@@ -420,7 +420,8 @@ namespace Mythologicum
                     var saved = data.buildings[i]; restored[i].RestoreAccounts(saved.price, saved.revenue, saved.expenses, saved.stock);
                     var species = Species(saved.research); if (species != null) staffWorld.SetResearchTarget(restored[i], species);
                 }
-                economy.Restore(data.balance, data.income, data.expenses, data.unlimited);
+                // A saved sandbox flag is legacy data, never permission to enable developer tools.
+                economy.Restore(data.balance, data.income, data.expenses, DeveloperMode.Enabled);
                 economy.RestoreFinance(data.finance);
                 visitorWorld.Reputation.Restore(data.reputation);visitorWorld.RefreshReputation();
                 visitorWorld.RestoreFeedbackCounts(data.rejectedAdmissions,data.expensiveServiceRefusals);

@@ -8,7 +8,7 @@ namespace Mythologicum
     {
         [Tooltip("Cash available when starting a new park. Loading a save keeps its saved balance.")]
         [Min(0)] public float startingFunds = 5000f;
-        [Tooltip("New parks begin with purchases and running expenses exempt from the cash balance. Can also be changed in Park Management.")]
+        [HideInInspector, Tooltip("Legacy sandbox rule retained for data compatibility. Live parks use the Editor-only Developer Mode instead.")]
         public bool startWithUnlimitedFunds;
 
         public void Validate() => startingFunds = ParkReputationRules.NonNegative(startingFunds, 5000f);

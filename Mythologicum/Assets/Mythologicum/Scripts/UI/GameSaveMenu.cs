@@ -17,6 +17,9 @@ namespace Mythologicum
         private Text message;
         private Font font;
         private float previousScale = 1f;
+#if UNITY_EDITOR
+        private Button developerModeButton;
+#endif
         public static void Attach(BuildModeController controller)
         {
             if (instance != null) return;
@@ -65,16 +68,44 @@ namespace Mythologicum
             var body=UIFramedPanel.Attach(window.gameObject,true,500).Content;
             float top=body.rect.height*.5f;
             Label(body, "ui.pause.paused", new Vector2(0,top-20), new Vector2(340,38));
-            Button(body, "ui.pause.resume", new Vector2(0,top-75), Toggle);
-            Button(body, "ui.pause.save_game", new Vector2(0,top-135), Save);
-            Button(body, "ui.pause.load_game", new Vector2(0,top-195), Load);
-            Button(body, "ui.pause.settings", new Vector2(0,top-255), () => SettingsPresentation.Open(canvas));
-            Button(body, "ui.pause.quit_to_menu", new Vector2(0,top-315), () => Confirm("ui.pause.return_confirmation", () => Navigate("MainMenuScene")));
-            Button(body, "ui.pause.quit_game", new Vector2(0,top-375), () => Confirm("ui.pause.quit_confirmation", () => { Time.timeScale = 1f; FindFirstObjectByType<SceneNavigation>().QuitGame(); }));
+            float pitch = 60f, actionHeight = 48f;
+#if UNITY_EDITOR
+            pitch = 50f; actionHeight = 42f;
+#endif
+            float row = top - 75f;
+            void ActionButton(string title, UnityEngine.Events.UnityAction action)
+            {
+                var button = Button(body, title, new Vector2(0, row), action);
+                ((RectTransform)button.transform).sizeDelta = new Vector2(280, actionHeight);
+                button.GetComponentInChildren<Text>().rectTransform.sizeDelta = new Vector2(270, actionHeight - 2f);
+                row -= pitch;
+            }
+            ActionButton("ui.pause.resume", Toggle);
+            ActionButton("ui.pause.save_game", Save);
+            ActionButton("ui.pause.load_game", Load);
+            ActionButton("ui.pause.settings", () => SettingsPresentation.Open(canvas));
+#if UNITY_EDITOR
+            developerModeButton = Button(body, "ui.pause.developer_mode", new Vector2(0, row), DeveloperMode.Toggle);
+            developerModeButton.name = "Developer Mode";
+            ((RectTransform)developerModeButton.transform).sizeDelta = new Vector2(280, actionHeight);
+            developerModeButton.GetComponentInChildren<Text>().rectTransform.sizeDelta = new Vector2(270, actionHeight - 2f);
+            row -= pitch;
+            DeveloperMode.Changed += RefreshDeveloperMode;
+            RefreshDeveloperMode(DeveloperMode.Enabled);
+#endif
+            ActionButton("ui.pause.quit_to_menu", () => Confirm("ui.pause.return_confirmation", () => Navigate("MainMenuScene")));
+            ActionButton("ui.pause.quit_game", () => Confirm("ui.pause.quit_confirmation", () => { Time.timeScale = 1f; FindFirstObjectByType<SceneNavigation>().QuitGame(); }));
             message = Label(body, "", new Vector2(0,-top+35), new Vector2(330,60));
             overlay.SetActive(false);
             UIThemeApplicator.ApplyAll(canvas);
         }
+#if UNITY_EDITOR
+        private void RefreshDeveloperMode(bool enabled)
+        {
+            if (developerModeButton != null) Loc.Set(developerModeButton.GetComponentInChildren<Text>(),
+                DeveloperMode.Enabled ? "ui.pause.developer_mode_on" : "ui.pause.developer_mode_off");
+        }
+#endif
         private void Update()
         {
             if (SceneTransition.IsLoading || GameInput.BlocksGameplayInput) return;
@@ -226,6 +257,12 @@ namespace Mythologicum
             label.supportRichText = false;
             var rect = label.rectTransform; rect.anchorMin = rect.anchorMax = new Vector2(.5f,.5f); rect.sizeDelta = size; rect.anchoredPosition = position; return label;
         }
-        private void OnDestroy() { if (instance == this) { instance = null; if(!SceneTransition.IsLoading)Time.timeScale = 1f; } }
+        private void OnDestroy()
+        {
+#if UNITY_EDITOR
+            DeveloperMode.Changed -= RefreshDeveloperMode;
+#endif
+            if (instance == this) { instance = null; if(!SceneTransition.IsLoading)Time.timeScale = 1f; }
+        }
     }
 }

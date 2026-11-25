@@ -680,7 +680,7 @@ Zookeepers refill low troughs when they can reach them. Add staff gates for encl
 "park.build_mode_controller.demolition_clears_construction_undo_history","Demolition clears construction undo history.","","","","","","","","","","",""
 "park.build_mode_controller.left_click_drag_demolish_construction_esc_finish","Left click / drag: demolish construction | Esc: finish","","","","","","","","","","",""
 "park.build_mode_controller.no_clear_route_choose_another_target_right_click_new_start","No clear route | Choose another target | Right click: new start","","","","","","","","","","",""
-"park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel","Not enough funds: need {0:0}. Enable Infinite funds to build freely.","","","","","","","","","","",""
+"park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel","Not enough funds: need {0:0}.","","","","","","","","","","",""
 "park.build_mode_controller.place","Place {0}","","","","","","","","","","",""
 "park.build_mode_controller.place_gravestone","Place gravestone","","","","","","","","","","",""
 "park.build_mode_controller.place_staff_gate","Place staff gate","","","","","","","","","","",""
@@ -1339,9 +1339,7 @@ The Finances page separates operating profit from total cash flow. Its per-minut
 
 Higher park reputation supports higher prices. Visitors can refuse overpriced admission or services, so an increased price does not guarantee increased income.
 
-Satisfied visitors and accessible creature exhibitions improve the park's star rating. Dangerous or rare exhibits have appeal, but visitor deaths and poor departing reviews damage reputation.
-
-Infinite funds can be switched on in Park Management when you want to build freely in the sandbox.","","","","","","","","","","",""
+Satisfied visitors and accessible creature exhibitions improve the park's star rating. Dangerous or rare exhibits have appeal, but visitor deaths and poor departing reviews damage reputation.","","","","","","","","","","",""
 "ui.encyclopedia.guide.economy_prices.summary","Use Park Management to balance regular income against running costs.","","","","","","","","","","",""
 "ui.encyclopedia.guide.economy_prices.title","Economy & prices","","","","","","","","","","",""
 "ui.encyclopedia.guide.expeditions.article","Select an operating expedition centre to open the world map. Purchase expedition teams and permits for the regions you want to explore.
@@ -1802,3 +1800,6 @@ Unmet needs: {2}
 "creature.needs.space","Space","","","","","","","","","","",""
 "creature.needs.herd","Group size","","","","","","","","","","",""
 "creature.needs.open_ground","Open ground","","","","","","","","","","",""
+"ui.pause.developer_mode","Developer Mode","","","","","","","","","","",""
+"ui.pause.developer_mode_on","Developer Mode: On","","","","","","","","","","",""
+"ui.pause.developer_mode_off","Developer Mode: Off","","","","","","","","","","",""

@@ -171,6 +171,8 @@ namespace Mythologicum
             if (visitorSettings == null)
             { visitorSettings = ScriptableObject.CreateInstance<VisitorDefinition>(); ownsVisitorSettings = true; }
             economy = new ParkEconomy(parkSettings.economy);
+            DeveloperMode.Changed += ApplyDeveloperMode;
+            ApplyDeveloperMode(DeveloperMode.Enabled);
             visitorWorld = new VisitorWorld(grid, fences.Layout, buildingConstruction.Network, creatureWorld, visitorSettings, economy,
                 new ParkReputation(parkSettings.reputation));
             creatureWorld.ConfigureLuring(visitorWorld);
@@ -234,6 +236,11 @@ namespace Mythologicum
                 ParkSaveStore.Pending = null;
                 RestorePark(saved);
             }
+        }
+
+        private void ApplyDeveloperMode(bool enabled)
+        {
+            if (economy != null) economy.UnlimitedFunds = DeveloperMode.Enabled;
         }
 
         private void CreateUI()
@@ -838,6 +845,7 @@ namespace Mythologicum
 
         private void OnDestroy()
         {
+            DeveloperMode.Changed -= ApplyDeveloperMode;
             specialEnclosures?.Dispose();DisposeTerrain();fences?.Dispose();
             terrainEditing?.Dispose();rocks?.Dispose();
             waterTroughs?.Dispose(); shelters?.Dispose(); habitatSurface?.Dispose();

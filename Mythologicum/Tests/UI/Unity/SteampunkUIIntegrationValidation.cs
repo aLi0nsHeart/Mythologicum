@@ -796,8 +796,8 @@ public static class SteampunkUIIntegrationValidation
             && Near(controller.Visitors.Reputation.GuestScore, park.reputation.initialGuestScore),
             "The live visitor world uses the park asset's reputation rules and initial score");
         Check(Near(controller.Economy.Balance, park.economy.startingFunds)
-            && controller.Economy.UnlimitedFunds == park.economy.startWithUnlimitedFunds,
-            "A new park uses the asset's starting cash and unlimited-funds setting");
+            && controller.Economy.UnlimitedFunds == DeveloperMode.Enabled,
+            "A new park uses the asset's starting cash and the Editor developer-mode funds policy");
         Check(ReferenceEquals(controller.Barriers.Rules, fences.rules)
             && ReferenceEquals(Field<CreatureSimulationDefinition>(Field<CreatureWorld>(controller, "creatureWorld"), "simulation"), simulation),
             "The live fence and creature worlds receive the shared balance assets");

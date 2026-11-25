@@ -25,7 +25,6 @@ namespace Mythologicum
         public void ConfigureOverlays(Action<ParkOverlayMode> choose) => chooseOverlay = choose;
         private readonly RectTransform priceContent;
         private readonly StarRatingGraphic stars;
-        private readonly Button fundsMode;
         private readonly List<KeyValuePair<ParkBuildingRecord, InputField>> prices = new List<KeyValuePair<ParkBuildingRecord, InputField>>();
         private string buildingSignature;
         private readonly int[] visitorTypes = new int[Enum.GetValues(typeof(VisitorType)).Length];
@@ -53,9 +52,7 @@ namespace Mythologicum
             finances = ManagementWidgets.Label(pages[1].transform, "park.park_management_presentation.recent_finances", Vector2.zero, new Vector2(530, 346), 18);
             breakdown = ManagementWidgets.Label(pages[1].transform, "park.park_management_presentation.cash_flow_breakdown", new Vector2(555, 0), new Vector2(555, 346), 18);
             financeNotes = ManagementWidgets.Label(pages[1].transform,"park.park_management_presentation.finance_period",new Vector2(0,354),new Vector2(1110,42),16);
-            budget = ManagementWidgets.Label(pages[2].transform, "park.park_management_presentation.pricing_and_budget", Vector2.zero, new Vector2(810, 90), 18);
-            fundsMode = ManagementWidgets.Button(pages[2].transform, "park.park_management_presentation.park_funds_mode", new Vector2(826, 0), new Vector2(284, 38),
-                () => { economy.UnlimitedFunds = !economy.UnlimitedFunds; Refresh(); }, 17);
+            budget = ManagementWidgets.Label(pages[2].transform, "park.park_management_presentation.pricing_and_budget", Vector2.zero, new Vector2(1110, 90), 18);
             priceContent = ManagementWidgets.Scroll(pages[2].transform, "Revenue building prices", new Vector2(0, 100), new Vector2(1110, 248), 0);
             priceMessage = ManagementWidgets.Label(pages[2].transform, "park.park_management_presentation.prices_apply_to_new_admissions_and_new_service_orders", new Vector2(0, 358), new Vector2(1110, 38), 17);
             var graphic = ManagementWidgets.Rect(pages[3].transform, "Park stars", Vector2.zero, new Vector2(300, 50));
@@ -131,7 +128,6 @@ namespace Mythologicum
             Add(b, "park.park_management_presentation.other_expenses", economy.OtherExpensesPerMinute);
             breakdown.text = b.ToString().TrimEnd('\n');
             budget.text = Loc.Format("park.park_management_presentation.committed_upkeep_and_salaries_minute_fair_entry_price_admi", upkeep, reputation.RecommendedAdmissionPrice, visitors.AdmissionAcceptance, visitors.ExpectedArrivalsPerMinute);
-            fundsMode.GetComponentInChildren<Text>().text = Loc.Format("park.park_management_presentation.infinite_funds", (economy.UnlimitedFunds ? Loc.Text("park.park_management_presentation.on") : Loc.Text("park.park_management_presentation.off")));
             RefreshPrices();
             stars.SetRating(reputation.Stars);
             rating.text = Loc.Format("park.park_management_presentation.park_rating_5_stars_exhibition_appeal_100_visitor_reputati", reputation.Stars, reputation.ExhibitionScore, reputation.GuestScore, reputation.SafetyPenalty, reputation.ReviewedVisitors, reputation.Fatalities, reputation.RecommendedAdmissionPrice, reputation.RecommendedFoodPrice, reputation.RecommendedRestPrice);
