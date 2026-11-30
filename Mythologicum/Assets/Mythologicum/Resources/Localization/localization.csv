@@ -1342,7 +1342,7 @@ Higher park reputation supports higher prices. Visitors can refuse overpriced ad
 Satisfied visitors and accessible creature exhibitions improve the park's star rating. Dangerous or rare exhibits have appeal, but visitor deaths and poor departing reviews damage reputation.","","","","","","","","","","",""
 "ui.encyclopedia.guide.economy_prices.summary","Use Park Management to balance regular income against running costs.","","","","","","","","","","",""
 "ui.encyclopedia.guide.economy_prices.title","Economy & prices","","","","","","","","","","",""
-"ui.encyclopedia.guide.expeditions.article","Select an operating expedition centre to open the world map. Purchase expedition teams and permits for the regions you want to explore.
+"ui.encyclopedia.guide.expeditions.article","Open Park Management, then Expeditions, to view the world map. An operating expedition centre is required to purchase teams and permits or send missions.
 
 Choose a region and mission difficulty, then assign teams. More difficult missions offer higher-rated discoveries but have lower success chances. Sending multiple teams on the same mission improves the chance of success.
 
@@ -1359,7 +1359,7 @@ Connect the entrance to the park with paths. Visitor services and staff building
 
 Start with useful visitor services and a manageable exhibition. Use Park Management to follow finances, prices, visitor satisfaction and the park's star rating.
 
-Open the expedition centre to acquire creatures. Successful missions add specimens to the Creatures placement list. Creature care information is recorded here as your researchers discover it.
+Open Park Management, then Expeditions, to acquire creatures through an operating expedition centre. Successful missions add specimens to the Creatures placement list. Creature care information is recorded here as your researchers discover it.
 
 The letter button holds notifications about events such as opened fences, completed expeditions and finished research. Pause contains saving, loading, settings and exit options.","","","","","","","","","","",""
 "ui.encyclopedia.guide.getting_started.summary","Plan the exhibition around its entrance, visitors and creatures.","","","","","","","","","","",""
@@ -1381,7 +1381,7 @@ Creature research reveals care notes in four stages. The Creatures section of th
 
 The discoveries cover food, habitat and sleep, space and social needs, and containment. Before a discovery is made, its species-specific details remain undisclosed here.
 
-Technology research unlocks additional fence types, visitor services, staff improvements and expedition improvements. Open the research centre's technology screen to choose an available project.
+Technology research unlocks additional fence types, visitor services, staff improvements and expedition improvements. Open Park Management, then Research, and choose a research centre and an available project.
 
 Technology projects and creature observation use your research staff. Watch their workplace connection and assigned work when progress is slow.","","","","","","","","","","",""
 "ui.encyclopedia.guide.research.summary","Creature knowledge and technology are separate kinds of progress.","","","","","","","","","","",""
@@ -1803,3 +1803,64 @@ Unmet needs: {2}
 "ui.pause.developer_mode","Developer Mode","","","","","","","","","","",""
 "ui.pause.developer_mode_on","Developer Mode: On","","","","","","","","","","",""
 "ui.pause.developer_mode_off","Developer Mode: Off","","","","","","","","","","",""
+"park.management.expeditions","Expeditions","","","","","","","","","","",""
+"park.management.research","Research","","","","","","","","","","",""
+"progression.management.build_expedition","Build an expedition centre first.","","","","","","","","","","",""
+"progression.management.build_research","Build a research centre to start technology research.","","","","","","","","","","",""
+"progression.management.connect_expedition","Reconnect an expedition centre's path.","","","","","","","","","","",""
+"progression.management.research_centre","Research centre {0}/{1}","","","","","","","","","","",""
+"progression.management.previous_centre","Previous centre","","","","","","","","","","",""
+"progression.management.next_centre","Next centre","","","","","","","","","","",""
+"progression.management.technology_page","Technology projects {0}/{1}","","","","","","","","","","",""
+"progression.management.previous_page","Previous","","","","","","","","","","",""
+"progression.management.next_page","Next","","","","","","","","","","",""
+"progression.management.missions_page","Active expeditions ({0}/{1})","","","","","","","","","","",""
+"progression.management.mission_status","{0}
+{1}: {2} teams / {3}s / {4:0}%","","","","","","","","","","",""
+"progression.management.no_missions","No expeditions underway.","","","","","","","","","","",""
+"progression.management.hire_researcher","Hire at least one researcher at this centre.","","","","","","","","","","",""
+"progression.management.no_research_centre","No research centre built","","","","","","","","","","",""
+"research.category.amenities","Visitor services","","","","","","","","","","",""
+"research.category.attractions","Attractions","","","","","","","","","","",""
+"research.category.containment","Containment","","","","","","","","","","",""
+"research.category.staff","Staff","","","","","","","","","","",""
+"research.category.expeditions","Expeditions","","","","","","","","","","",""
+"research.category.other","Other","","","","","","","","","","",""
+"research.view.title","Research","","","","","","","","","","",""
+"research.view.funds","${0:N0}","","","","","","","","","","",""
+"research.view.price","${0:N0}","","","","","","","","","","",""
+"research.view.now_researching","Now researching:","","","","","","","","","","",""
+"research.view.progress","Progress: {0:0}%","","","","","","","","","","",""
+"research.view.none","No project","","","","","","","","","","",""
+"research.view.paused","Paused","","","","","","","","","","",""
+"research.view.researching","Researching","","","","","","","","","","",""
+"research.view.centre","Research centre {0}/{1} · Researchers: {2}/{3}","","","","","","","","","","",""
+"research.view.work","Work: {0:0} researcher-seconds","","","","","","","","","","",""
+"research.view.items_page","{0}/{1}","","","","","","","","","","",""
+"research.view.description_page","Description {0}/{1}","","","","","","","","","","",""
+"research.view.empty","No projects in this category.","","","","","","","","","","",""
+"expedition.view.teams","Available teams: {0}/{1}","","","","","","","","","","",""
+"expedition.view.funds","${0:N0}","","","","","","","","","","",""
+"expedition.view.assigned_teams","Teams: {0}","","","","","","","","","","",""
+"expedition.view.fewer_teams","Assign fewer teams","","","","","","","","","","",""
+"expedition.view.more_teams","Assign more teams","","","","","","","","","","",""
+"expedition.view.progress","{0:0}%","","","","","","","","","","",""
+"expedition.view.no_mission","No expedition at this location.","","","","","","","","","","",""
+"expedition.view.in_progress","Expedition in progress
+Teams: {0} · {1:0}s left","","","","","","","","","","",""
+"expedition.view.location_busy","One expedition per location.","","","","","","","","","","",""
+"expedition.view.preview","Success: {0:0}% · Time: {1:0}s
+Cost: ${2:0} · Rating: {3}–{4}/5
+On success: {5} of one species
+{6}","","","","","","","","","","",""
+"expedition.view.active_preview","{0} mission
+Teams: {1} · Success: {2:0}%
+Duration: {3:0}s
+On success: {4} of one species","","","","","","","","","","",""
+"expedition.view.build_centre","Build an expedition centre.","","","","","","","","","","",""
+"expedition.view.connect_centre","Connect the centre to a path.","","","","","","","","","","",""
+"expedition.view.empty_region","No creatures available here yet.","","","","","","","","","","",""
+"expedition.view.buy_permit","Buy this region's permit first.","","","","","","","","","","",""
+"expedition.view.choose_difficulty","Choose another difficulty.","","","","","","","","","","",""
+"expedition.view.no_teams","All teams are on expeditions.","","","","","","","","","","",""
+"expedition.view.insufficient_funds","Insufficient funds.","","","","","","","","","","",""

@@ -31,3 +31,24 @@ Developer tools should follow the UI's no-scrolling-text rule: split longer
 information into tabs or pages.
 
 No scene or art changes are required; the pause menu is constructed at runtime.
+
+## Validation, 2026-11-28
+
+Run `Tests/UI/RunDeveloperModeChecks.ps1` from the project root. The Editor
+probe passed 8 checks, the player probe passed 6 exclusion checks, and the
+complete player runtime compiled without Editor symbols or UnityEditor
+references. The compile log is
+`LocalCache/DeveloperModeValidation/CompileProbes.log`.
+
+`DeveloperModeIntegrationValidation.Start` passed 93 Play-mode checks in the
+ignored `LocalCache/SaveValidation` project. These cover the actual pause
+button, localized state, seven non-overlapping actions without scrolling,
+infinite funds, normal spending after disabling, and two real disk/scene load
+round trips. Legacy saved cheat flags did not enable Developer Mode. The
+result is `LocalCache/SaveValidation/DeveloperModeIntegrationValidationResults.txt`.
+Run this fixture only in the disposable copy, never the designer's working
+project.
+
+The existing `SteampunkUIIntegrationValidation.Start` run also passed 5,193
+checks with 63 GPU captures. The pause-menu capture was reviewed to confirm
+that the new toggle fits inside the frame without overlapping other actions.

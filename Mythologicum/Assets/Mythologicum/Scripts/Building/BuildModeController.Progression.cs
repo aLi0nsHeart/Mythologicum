@@ -36,6 +36,7 @@ namespace Mythologicum
             parkStatus=new ParkStatusPresentation(canvas,economy,visitorWorld);
             management=new ProgressionPresentation(canvas,Progression,staffWorld,economy,id=>Species(id)?.DisplayName??id);
             parkManagement=new ParkManagementPresentation(canvas,buildingConstruction.Network,visitorWorld,creatureWorld,economy);
+            parkManagement.ConfigureProgression(() => OpenExpeditions(null), () => OpenTechnologies(null));
             parkManagement.ConfigureViewingWindows(() => { int count = 0; foreach (var edge in fences.Layout.Windows) count++; return count; });
             overlays=new ParkOverlayPresentation(canvas,grid,fences.Layout,buildingConstruction.Network,enclosureMap,creatureWorld.IsClear);
             parkManagement.ConfigureOverlays(mode =>
@@ -56,7 +57,6 @@ namespace Mythologicum
                 management.Close();parkManagement.Close();encyclopedia.Close();SelectTool(Tool.None);GetComponent<IsometricCameraController>()?.FocusOn(grid.CellCenter(cell));
             },()=>{SelectTool(Tool.None);management.Close();parkManagement.Close();encyclopedia.Close();});
             palette.ConfigureProgression(Progression);
-            buildingInspection.ConfigureManagement(OpenExpeditions,OpenTechnologies);
         }
         private void OpenExpeditions(ParkBuildingRecord home)
         {SelectTool(Tool.None);parkManagement.Close();encyclopedia.Close();notifications.Close();management.OpenExpeditions(home);}

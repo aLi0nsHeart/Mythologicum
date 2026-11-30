@@ -585,7 +585,6 @@ namespace Mythologicum
             {
                 buildingInspection.Select(selected.Record); creatureInspection.Select(null);
                 visitorPresentation.Select(null); enclosurePresentation.Select(null);
-                if (selected.Record.Footprint.Definition.kind == BuildingKind.ExpeditionCentre) OpenExpeditions(selected.Record);
                 FollowInspectedObject(selected.transform, hit);
                 return true;
             }

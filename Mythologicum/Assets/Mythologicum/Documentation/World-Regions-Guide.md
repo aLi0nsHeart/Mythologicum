@@ -58,9 +58,12 @@ Under **Rules > Regions**, each entry has its stable ID, localized name,
 continent group, permit cost, map position and species IDs. Adjust prices,
 positions and creature pools there. Keep the agreed region IDs and groups.
 The large world overview shows all 23 numbered region markers together.
-Hover a marker for its localized name; select it to show its permit, creatures
-and mission controls in the compact right column. Teams and active expeditions
-remain available along the bottom. There is no continent filter to hide regions.
+Hover a marker for its localized name; select it to show its permit and creatures
+below the map, with mission controls in the compact right column. Team icons
+appear at the top, with busy teams greyed out. The selected location's current
+mission and progress appear at the bottom right. Only one new mission can run
+per location; different locations can run concurrently. There is no continent
+filter to hide regions.
 The existing UI layout and typography presets control the panel and its text;
 region **Map Position** still controls each marker's geographic anchor.
 
@@ -91,7 +94,7 @@ schema marker so a later load does not repeat the old split.
 
 ## Quick Play-mode check
 
-1. Open an expedition centre. Check that all 23 world-map markers are visible
+1. Open **Park Management > Expeditions**. Check that all 23 world-map markers are visible
    together and that hovering them reveals the correct region names.
 2. Select East Asia and confirm both the Japanese creatures and Allghoi Khorkhoi
    are offered at the relevant mission difficulties.

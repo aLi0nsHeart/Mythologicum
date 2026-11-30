@@ -20,9 +20,17 @@ namespace Mythologicum
         private readonly GameObject[] pages = new GameObject[5];
         private readonly Button[] tabs = new Button[5];
         private Action<ParkOverlayMode> chooseOverlay;
+        private Action openExpeditions, openResearch;
+        private readonly Button expeditionButton, researchButton;
         private Func<int> viewingWindowCount;
         public void ConfigureViewingWindows(Func<int> count) => viewingWindowCount = count;
         public void ConfigureOverlays(Action<ParkOverlayMode> choose) => chooseOverlay = choose;
+        public void ConfigureProgression(Action expeditions, Action research)
+        {
+            openExpeditions = expeditions; openResearch = research;
+            expeditionButton.interactable = expeditions != null;
+            researchButton.interactable = research != null;
+        }
         private readonly RectTransform priceContent;
         private readonly StarRatingGraphic stars;
         private readonly List<KeyValuePair<ParkBuildingRecord, InputField>> prices = new List<KeyValuePair<ParkBuildingRecord, InputField>>();
@@ -41,12 +49,21 @@ namespace Mythologicum
                 .GetComponentInChildren<Text>().text = Loc.Text("park.park_management_presentation.close");
             summary = ManagementWidgets.Label(card, "park.park_management_presentation.park_management_summary", new Vector2(16, 4), new Vector2(996, 32), 20);
             string[] names = { "park.park_management_presentation.statistics", "park.park_management_presentation.finances", "park.park_management_presentation.prices_budget", "park.park_management_presentation.star_rating", "park.park_management_presentation.map_overlays" };
+            const float navigationGap = 8f;
+            float navigationWidth = (1128f - navigationGap * (pages.Length + 1)) / (pages.Length + 2);
             for (int i = 0; i < pages.Length; i++)
             {
                 int index = i;
-                tabs[i] = ManagementWidgets.Button(card, names[i], new Vector2(16 + i * 226, 48), new Vector2(214, 42), () => ShowPage(index));
+                tabs[i] = ManagementWidgets.Button(card, names[i], new Vector2(16 + i * (navigationWidth + navigationGap), 48), new Vector2(navigationWidth, 42), () => ShowPage(index));
                 pages[i] = ManagementWidgets.Rect(card, Loc.English(names[i]) + " page", new Vector2(16, 104), new Vector2(1128, 396)).gameObject;
             }
+            expeditionButton = ManagementWidgets.Button(card, "park.management.expeditions",
+                new Vector2(16 + pages.Length * (navigationWidth + navigationGap), 48), new Vector2(navigationWidth, 42), () => openExpeditions?.Invoke());
+            expeditionButton.name = "Expeditions";
+            researchButton = ManagementWidgets.Button(card, "park.management.research",
+                new Vector2(16 + (pages.Length + 1) * (navigationWidth + navigationGap), 48), new Vector2(navigationWidth, 42), () => openResearch?.Invoke());
+            researchButton.name = "Research";
+            expeditionButton.interactable = researchButton.interactable = false;
             statistics = ManagementWidgets.Label(pages[0].transform, "park.park_management_presentation.park_statistics", Vector2.zero, new Vector2(530, 380), 20);
             parkStatistics = ManagementWidgets.Label(pages[0].transform, "park.park_management_presentation.exhibition_statistics", new Vector2(560,0), new Vector2(550,380), 20);
             finances = ManagementWidgets.Label(pages[1].transform, "park.park_management_presentation.recent_finances", Vector2.zero, new Vector2(530, 346), 18);

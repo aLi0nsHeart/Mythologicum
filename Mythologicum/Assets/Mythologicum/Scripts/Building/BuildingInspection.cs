@@ -13,12 +13,10 @@ namespace Mythologicum
         private readonly InputField price;
         private readonly Button hire, fire;
         private readonly Dropdown researchChoice;
-        private readonly Button management;
         private readonly UIFramedPanel frame;
         private readonly RectTransform body, content;
         private readonly ScrollRect detailsScroll;
         private readonly Button applyPrice;
-        private Action<ParkBuildingRecord> openExpeditions, openTechnology;
         private readonly StaffWorld staff;
         private readonly SpeciesResearch research;
         private readonly CreatureDefinition[] species;
@@ -39,11 +37,6 @@ namespace Mythologicum
             panel = Box(canvas.transform, "Building information", new Vector2(1f,1f), new Vector2(-24f,-24f), Vector2.zero);
             frame=UIFramedPanel.Attach(panel,true,500f);body=frame.Content;
             title = Label(body, "park.building_inspection.building_name", font, 22, Vector2.zero, new Vector2(406f,38f));
-            management = MakeButton(body,"park.building_inspection.technology_research",font,new Vector2(0f,46f),new Vector2(406f,38f),()=>
-            {
-                if(selected?.Footprint.Definition.kind==BuildingKind.ExpeditionCentre)openExpeditions?.Invoke(selected);
-                else if(selected?.Footprint.Definition.kind==BuildingKind.ResearchCentre)openTechnology?.Invoke(selected);
-            });
             content=ManagementWidgets.Scroll(body,"Building details - scroll",Vector2.zero,new Vector2(406f,400f),0f);
             detailsScroll=content.GetComponentInParent<ScrollRect>();
             var scrollRect=(RectTransform)content.parent.parent;scrollRect.anchorMin=Vector2.zero;scrollRect.anchorMax=Vector2.one;
@@ -93,8 +86,6 @@ namespace Mythologicum
             selected = null; selectedTrough = null; selectedWindow = window; windowLayout = layout;
             message.text = ""; detailsScroll.StopMovement(); detailsScroll.verticalNormalizedPosition = 1f; Refresh();
         }
-        public void ConfigureManagement(Action<ParkBuildingRecord> expeditions,Action<ParkBuildingRecord> technology)
-        {openExpeditions=expeditions;openTechnology=technology;}
         public void SelectTrough(WaterTroughRecord trough, WaterTroughConstruction owner)
         {
             selected = null; selectedWindow = null; selectedTrough = trough; troughOwner = owner;
@@ -107,7 +98,7 @@ namespace Mythologicum
             {
                 bool valid = inspecting && troughOwner != null && troughOwner.Contains(selectedTrough);
                 panel.SetActive(valid); if (!valid) return;
-                frame.Refresh(); management.gameObject.SetActive(false); priceGroup.SetActive(false); staffGroup.SetActive(false); researchGroup.SetActive(false);
+                frame.Refresh(); priceGroup.SetActive(false); staffGroup.SetActive(false); researchGroup.SetActive(false);
                 title.text = Loc.Text("habitat.trough.name");
                 accounts.text = Loc.Format("habitat.trough.accounts", selectedTrough.Stock, selectedTrough.Capacity, selectedTrough.Expenses,
                     selectedTrough.Definition.refillThreshold, selectedTrough.Definition.refillCost);
@@ -117,7 +108,7 @@ namespace Mythologicum
             {
                 bool valid = inspecting && windowLayout?.WindowAt(selectedWindow.Edge) == selectedWindow;
                 panel.SetActive(valid); if (!valid) return;
-                frame.Refresh(); management.gameObject.SetActive(false); staffGroup.SetActive(false); researchGroup.SetActive(false);
+                frame.Refresh(); staffGroup.SetActive(false); researchGroup.SetActive(false);
                 priceGroup.SetActive(true); title.text = Loc.Text("attraction.viewing_window.name");
                 bool open = staff.Buildings.IsPathConnected(selectedWindow.Edge.CellA) || staff.Buildings.IsPathConnected(selectedWindow.Edge.CellB);
                 accounts.text = Loc.Format("attraction.window.accounts", open ? Loc.Text("park.building_inspection.open") : Loc.Text("park.building_inspection.closed_reconnect_its_entrance_path"),
@@ -137,9 +128,6 @@ namespace Mythologicum
             }
             frame.Refresh();
             BuildingDefinition definition = selected.Footprint.Definition;
-            management.gameObject.SetActive(definition.kind==BuildingKind.ExpeditionCentre||definition.kind==BuildingKind.ResearchCentre);
-            management.GetComponentInChildren<Text>().text=definition.kind==BuildingKind.ExpeditionCentre?Loc.Text("park.building_inspection.open_expedition_world_map"):Loc.Text("park.building_inspection.technology_research");
-            UIIcon.Attach(management,definition.kind==BuildingKind.ExpeditionCentre?UIIconKind.Expeditions:UIIconKind.Research);
             title.text = definition.DisplayName;
             accounts.text = Loc.Format("park.building_inspection.base_upkeep_minute_salaries_minute_total_upkeep_minute_inc", (selected.IsOpen ? Loc.Text("park.building_inspection.open") : Loc.Text("park.building_inspection.closed_reconnect_its_entrance_path")), definition.operatingCostPerSecond * 60f, selected.HiredCount * definition.staffSalaryPerSecond * 60f, selected.UpkeepPerSecond * 60f, selected.Revenue, selected.Expenses, selected.Profit);
             if (definition.IsEmployeeBuilding)
@@ -202,8 +190,7 @@ namespace Mythologicum
         {
             float width=body.rect.width;
             TopLeft(title.rectTransform,Vector2.zero,new Vector2(width,38));
-            TopLeft((RectTransform)management.transform,new Vector2(0,46),new Vector2(width,38));
-            ((RectTransform)detailsScroll.transform).offsetMax=new Vector2(0,management.gameObject.activeSelf?-94:-46);
+            ((RectTransform)detailsScroll.transform).offsetMax=new Vector2(0,-46);
             float w=Mathf.Max(100,detailsScroll.viewport.rect.width-16f),y=0;
             PlaceText(accounts,w,ref y);
             if(priceGroup.activeSelf)

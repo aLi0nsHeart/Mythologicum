@@ -99,7 +99,7 @@ public static class WorldRegionsUIValidation
         Check(NewGameSetup.IsOpen, "The production New Game action opens park setup");
         Click(FindButton(GameObject.Find("New park setup").transform, "Create park"));
         yield return null;
-        while (UnityEngine.Object.FindFirstObjectByType<BuildModeController>()?.Progression == null) yield return null;
+        while (UnityEngine.Object.FindFirstObjectByType<BuildModeController>()?.IsReady != true) yield return null;
         Check(SceneManager.GetActiveScene().name == "GameScene", "The production setup loads the park scene");
         var controller = UnityEngine.Object.FindFirstObjectByType<BuildModeController>();
         controller.enabled = false; controller.GetComponent<IsometricCameraController>().enabled = false; Time.timeScale = 0;
@@ -108,10 +108,13 @@ public static class WorldRegionsUIValidation
         checks += WorldRegionMigrationNativeChecks.RunChecks();
         var home = PrepareCentre(controller);
         var presentation = Field<ProgressionPresentation>(controller, "management");
-        typeof(BuildModeController).GetMethod("OpenExpeditions", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(controller, new object[] { home });
+        var palette = Field<ConstructionPalette>(controller, "palette");
+        FindButton(palette.Root.transform, "Park Management").onClick.Invoke();
+        var parkManagement = Field<ParkManagementPresentation>(controller, "parkManagement");
+        FindButton(Field<GameObject>(parkManagement, "root").transform, "Expeditions").onClick.Invoke();
         yield return null;
         var map = Field<GameObject>(presentation, "map");
-        Check(map.activeInHierarchy && controller.ManagementOpen, "The real expedition centre opens the map modal");
+        Check(map.activeInHierarchy && controller.ManagementOpen, "Park Management opens the map modal without selecting the expedition centre");
         Check(Field<string>(presentation, "selectedRegion") == "north-america", "A new map starts with North America selected");
         Check(map.GetComponentsInChildren<Image>().Single(image => image.name == "World map").sprite == UITheme.Current.expeditionMapBackground,
             "World orientation retains the configured parchment artwork");
@@ -368,7 +371,7 @@ public static class WorldRegionsUIValidation
             var area = Field<RectTransform>(presentation, "mapArea");
             var areaPixels = ScreenBounds(area, camera);
             float scale = Mathf.Min(width / 1280f, height / 720f);
-            Check(areaPixels.width >= 600f * scale && areaPixels.height >= 300f * scale,
+            Check(areaPixels.width >= 600f * scale && areaPixels.height >= 260f * scale,
                 "The usable world drawing is substantially larger than the former 330x151 map at " + width + "x" + height + ": " + RectValues(areaPixels));
             Check(areaPixels.xMin >= 0 && areaPixels.yMin >= 0 && areaPixels.xMax <= width && areaPixels.yMax <= height,
                 "The entire world drawing stays on screen at " + width + "x" + height);

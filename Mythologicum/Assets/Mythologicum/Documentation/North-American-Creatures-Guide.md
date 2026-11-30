@@ -86,7 +86,7 @@ DefaultFences**. The default cage height is 8 m and pool excavation depth 1.2 m.
 
 ## Quick Play-mode check
 
-1. Open an expedition centre and select North America. Send a suitable mission;
+1. Open **Park Management > Expeditions** and select North America. Send a suitable mission;
    all three new creatures have ratings within Dangerous missions. Successful
    rewards should add their specimens to the creature placement menu.
 2. Give Wendigo a large forested habitat, a cave and goats. Watch its brief

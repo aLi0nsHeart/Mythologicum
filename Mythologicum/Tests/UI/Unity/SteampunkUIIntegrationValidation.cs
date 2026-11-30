@@ -80,6 +80,20 @@ public static class SteampunkUIIntegrationValidation
     static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
     static object Invoke(object owner, string name, params object[] args) => owner.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(owner, args);
     static Button FindButton(Transform owner, string name) => owner.GetComponentsInChildren<Button>(true).Single(button => button.name == name);
+    static void SelectResearchIcon(TechnologyResearchPresentation ui, string id)
+    {
+        string category = ui.Catalog.CategoryFor(id).id;
+        ui.CategoryButtons.Single(button => button.name == "Research category " + category).onClick.Invoke();
+        for (int i = 0; ui.PreviousItemsButton.interactable && i < 100; i++) ui.PreviousItemsButton.onClick.Invoke();
+        for (int i = 0; i < 100; i++)
+        {
+            var item = ui.ItemButtons.FirstOrDefault(pair => pair.Key.id == id && pair.Value.gameObject.activeInHierarchy);
+            if (item.Value != null) { item.Value.onClick.Invoke(); return; }
+            if (!ui.NextItemsButton.interactable) break;
+            ui.NextItemsButton.onClick.Invoke();
+        }
+        throw new Exception("Research icon is unreachable through its category pages: " + id);
+    }
     static Canvas CurrentCanvas => SceneTransition.GameplayCanvas;
     static Vector2Int Cell(int x, int y) => new Vector2Int(x, y);
     static Camera CurrentCamera => UnityEngine.Object.FindFirstObjectByType<Camera>();
@@ -515,20 +529,62 @@ public static class SteampunkUIIntegrationValidation
             .Any(text => text.text == "No unread letters."), "The unread filter shows a clear empty state after letters are read");
         FindButton(Field<GameObject>(notifications, "panel").transform, "Filter unread letters").onClick.Invoke();
         notifications.Close();
-        Invoke(controller, "OpenExpeditions", records[BuildingKind.ExpeditionCentre]);
+        FindButton(palette.Root.transform, "Park Management").onClick.Invoke();
+        var progressionLinks = Field<GameObject>(Field<ParkManagementPresentation>(controller, "parkManagement"), "root");
+        FindButton(progressionLinks.transform, "Expeditions").onClick.Invoke();
         yield return null;
         var progression = Field<ProgressionPresentation>(controller, "management");
         Capture("Expeditions", Field<GameObject>(progression, "map"), 1280, 720);
+        Capture("Expeditions-1920", Field<GameObject>(progression, "map"), 1920, 1080);
         var worldMap = Field<GameObject>(progression, "map").GetComponentsInChildren<Image>()
             .Single(image => image.name == "World map");
         Check(worldMap.sprite != null && worldMap.sprite.name == "Steampunk_UI_Dialogue_1_1",
             "The actual expedition region map renders on the chosen parchment artwork");
         Check(worldMap.color.a > .9f, "The world map parchment is visible behind its continent drawing and region controls");
         FindButton(Field<GameObject>(progression, "map").transform, "Buy team").onClick.Invoke();
-        Check(controller.Progression.Teams == 1, "Restyled expedition controls preserve their purchase action"); progression.Close();
-        Invoke(controller, "OpenTechnologies", records[BuildingKind.ResearchCentre]);
+        Check(controller.Progression.Teams == 1, "Restyled expedition controls preserve their purchase action");
+        FindButton(Field<GameObject>(progression, "map").transform, "Buy team").onClick.Invoke(); progression.Refresh();
+        Check(progression.TeamIcons.Count(icon => icon.gameObject.activeInHierarchy) == 2
+            && progression.TeamIcons.All(icon => icon.color.grayscale >= .75f && icon.sprite != null && icon.preserveAspect),
+            "The top team strip displays both purchased teams as available artwork");
+        var expeditionPins = Field<List<KeyValuePair<ExpeditionRegion, Button>>>(progression, "pins");
+        expeditionPins.Single(pair => pair.Key.id == "north-america").Value.onClick.Invoke();
+        if (!controller.Progression.HasAccess("north-america"))
+            Field<Button>(progression, "buyRegion").onClick.Invoke();
+        Field<List<KeyValuePair<ExpeditionDifficulty, Button>>>(progression, "difficulties")
+            .First(pair => controller.Progression.Eligible("north-america", pair.Key.id).Count > 0).Value.onClick.Invoke();
+        Check(Field<Button>(progression, "send").interactable, "An unlocked idle region can dispatch an available team");
+        Field<Button>(progression, "send").onClick.Invoke();
+        var expeditionMission = controller.Progression.ActiveMission("north-america");
+        Check(expeditionMission != null && expeditionMission.teams == 1, "The selected map location owns its newly dispatched mission");
+        controller.Progression.Tick(expeditionMission.duration * .25f); progression.Refresh(); yield return null;
+        Check(Near(progression.MissionProgressFill.fillAmount, .25f)
+            && progression.TeamIcons.Count(icon => icon.color.grayscale < .75f) == 1
+            && controller.Progression.AvailableTeams == 1 && !Field<Button>(progression, "send").interactable,
+            "The selected region shows quarter progress, a greyed busy team and a spare available team without allowing duplicate dispatch");
+        Capture("Expeditions-Active-Selected-Region", Field<GameObject>(progression, "map"), 1280, 720);
+        Capture("Expeditions-Active-Selected-Region-1920", Field<GameObject>(progression, "map"), 1920, 1080);
+        expeditionPins.Single(pair => pair.Key.id == "caribbean").Value.onClick.Invoke(); progression.Refresh();
+        Check(Near(progression.MissionProgressFill.fillAmount, 0), "An idle selected region never inherits another location's progress");
+        expeditionPins.Single(pair => pair.Key.id == "north-america").Value.onClick.Invoke(); progression.Close();
+        FindButton(palette.Root.transform, "Park Management").onClick.Invoke();
+        FindButton(progressionLinks.transform, "Research").onClick.Invoke();
         yield return null;
-        Capture("Technology-Research", Field<GameObject>(progression, "research"), 1280, 720); progression.Close();
+        Capture("Technology-Research", Field<GameObject>(progression, "research"), 1280, 720);
+        Capture("Technology-Research-1920", Field<GameObject>(progression, "research"), 1920, 1080);
+        var researchScreen = Field<TechnologyResearchPresentation>(progression, "researchUI");
+        var foodResearch = controller.Progression.Technology("food-service");
+        SelectResearchIcon(researchScreen, foodResearch.id); progression.Refresh();
+        Check(researchScreen.StartButton.interactable, "The selected research item has an explicit affordable Start action");
+        researchScreen.StartButton.onClick.Invoke();
+        controller.Progression.AdvanceResearch(researchScreen.Home, foodResearch.workSeconds * .25f);
+        SelectResearchIcon(researchScreen, "reinforced-fences"); progression.Refresh(); yield return null;
+        Check(researchScreen.SelectedTechnologyId == "reinforced-fences"
+            && researchScreen.CurrentProjectText.text.Contains(foodResearch.DisplayName)
+            && Near(researchScreen.ProgressFill.fillAmount, .25f),
+            "The bottom band retains active research and progress while another icon is selected");
+        Capture("Research-Active-Selected-Fence", Field<GameObject>(progression, "research"), 1280, 720);
+        Capture("Research-Active-Selected-Fence-1920", Field<GameObject>(progression, "research"), 1920, 1080); progression.Close();
         FindButton(palette.Root.transform, "Park Management").onClick.Invoke();
         yield return null;
         var management = Field<ParkManagementPresentation>(controller, "parkManagement"); var managementRoot = Field<GameObject>(management, "root");
@@ -671,6 +727,11 @@ public static class SteampunkUIIntegrationValidation
         var manualSlot = ParkSaveStore.ListSlots().Single(slot => !slot.IsAutosave && !slot.IsLegacy && slot.Name == "UI validation park");
         Check(manualSlot.IsValid, "Creating a named save writes a readable manual park slot");
         saved = ParkSaveStore.ReadSlot(manualSlot.Id); controller.ValidateSave(saved);
+        Check(saved.progression.projects.Any(project => project.technology == foodResearch.id && project.work > 0),
+            "The normal save menu stores the project started through the category/icon research screen");
+        Check(saved.progression.missions.Any(mission => mission.id == expeditionMission.id && mission.region == "north-america"
+            && mission.remaining > 0 && mission.remaining < mission.duration),
+            "The normal save menu stores the partly completed expedition shown on the selected world-map location");
         Capture("Save-Browser-NamedPark", saveBrowser, 1280, 720);
         FindButton(saveBrowser.transform, "Overwrite " + manualSlot.Id).onClick.Invoke();
         yield return null;
@@ -733,6 +794,17 @@ public static class SteampunkUIIntegrationValidation
             "UI replacement does not charge or reset saved money");
         Check(actual.reputation.reviewedVisitors == saved.reputation.reviewedVisitors && actual.reputation.fatalities == saved.reputation.fatalities,
             "UI replacement preserves saved park reputation history");
+        Check(actual.progression.projects.Count == saved.progression.projects.Count
+            && saved.progression.projects.All(expected => actual.progression.projects.Any(project =>
+                project.building == expected.building && project.technology == expected.technology && Near(project.work, expected.work))),
+            "The category/icon research redesign preserves each saved project's workplace, technology and completed work");
+        Check(actual.progression.missions.Count == saved.progression.missions.Count
+            && saved.progression.missions.All(expected => actual.progression.missions.Any(mission =>
+                mission.id == expected.id && mission.region == expected.region && mission.difficulty == expected.difficulty
+                && mission.teams == expected.teams && Near(mission.remaining, expected.remaining) && Near(mission.duration, expected.duration)
+                && Near(mission.chance, expected.chance) && mission.succeeds == expected.succeeds
+                && mission.species == expected.species && mission.quantity == expected.quantity)),
+            "The world-map redesign preserves every saved mission's location, teams, exact progress and pre-rolled outcome");
         Check(Near(controller.Personnel.Research.Progress(Resources.Load<CreatureDefinition>("Creatures/Chupacabra")), 100),
             "The park save preserves the encyclopedia's completed species research");
         ValidateParkStatus(controller, false);
@@ -1814,7 +1886,14 @@ public static class SteampunkUIIntegrationValidation
             {
                 if (button.GetComponentInParent<ScrollRect>() == null) CheckOnScreen((RectTransform)button.transform, camera, width, height, name + "/" + button.name);
                 var graphic = button.targetGraphic as Image;
-                Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
+                if (button.name.StartsWith("Research item ", StringComparison.Ordinal))
+                {
+                    var itemIcon = button.transform.Find("Item icon")?.GetComponent<Image>();
+                    Check(graphic != null && itemIcon != null && itemIcon.sprite != null && itemIcon.preserveAspect
+                        && AssetDatabase.GetAssetPath(itemIcon.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
+                        "The square " + name + " research tile uses actual integrated icon artwork: " + button.name);
+                }
+                else Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
                     "The " + name + " button uses integrated artwork: " + button.name);
                 foreach (var label in button.GetComponentsInChildren<Text>()) Check(label.font != null, "A themed button retains readable text: " + button.name);
             }
