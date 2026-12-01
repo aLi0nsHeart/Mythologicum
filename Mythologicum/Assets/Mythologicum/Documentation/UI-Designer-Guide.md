@@ -19,6 +19,9 @@ selected UI control. No C# changes are needed for these adjustments.
 | The position or size of one particular control | **Designer Tools**, or **Layout > Individual controls** |
 | Which theme the game uses | **Layout > Active Theme** |
 | Amenity menu/programme options, their costs/effects/icons and price-arrow increments | **UI/Resources/AmenityCustomization.asset** |
+| Main-menu artwork, font, action positions, colours and background animation | **UI/Resources/ArtDecoMainMenu.asset** |
+| Pause action positions, font sizes, game blur and darkening | **UI/Resources/ArtDecoPauseMenu.asset** |
+| Options frame/header, scrolling list, footer actions, fonts, colours and gold controls | **UI/Resources/ArtDecoOptions.asset** |
 
 The default assets are:
 
@@ -28,6 +31,67 @@ The default assets are:
 **Select Active Theme** follows the Active Theme reference, so it also works if
 you have switched to a duplicate theme. The existing theme's saved fonts, colours
 and artwork are preserved.
+
+## Main-menu background images
+
+Add images to `Assets/Mythologicum/UI/MainMenuBackgrounds` in the Project window.
+Unity automatically updates the background catalogue after importing, moving or
+deleting images, including images in subfolders. The same catalogue is refreshed
+before a player build, so new backgrounds also appear in the released game.
+No scene references or manual list entries are needed. Keep this folder's name
+and location; edit its images rather than the generated
+`UI/Resources/MainMenuBackgroundCatalog.asset` list.
+
+Open `Assets/Mythologicum/UI/Resources/ArtDecoMainMenu.asset` to adjust the main
+menu independently of the in-game theme. **Frame** selects the gold artwork;
+**Text** controls its font and normal, highlighted, pressed and disabled colours.
+**Actions** controls each caption's localization ID, position, size and font size.
+Coordinates use the top left of the **1920 x 1080 reference layout**. The layout
+scales uniformly to fit other resolutions; the source artwork stays in proportion.
+Continue loads the newest usable save, while Load Game opens the save browser.
+
+Under **Background slideshow**, adjust how long images remain visible, crossfade
+time, blur, drift speed, pan, zoom and darkening. Motion runs independently of
+simulation speed. Added images appear the next time the menu is created; restart
+Play mode to preview a changed folder. Existing images are never resized or
+rewritten by this system. Save the settings asset to keep your adjustments.
+
+## Pause menu
+
+`Assets/Mythologicum/UI/Resources/ArtDecoPauseMenu.asset` shares the main menu's
+gold frame, font and colours through **Appearance**. Change its **Actions** to
+adjust pause-specific positions, sizes and captions. The Developer Mode action
+is created only in the Unity Editor; player builds have the six ordinary actions.
+
+**Blur Radius Pixels**, **Darken** and **Max Capture Height** control the paused
+park background. Opening Pause captures the world once on the GPU, without the
+HUD. It stays frozen while using Settings, Save/Load or a confirmation. Resume
+releases the image and restores the previous simulation speed, including a park
+that was already held at zero speed. Opening Pause again captures the new view.
+Save asset edits and reopen Pause to preview changed blur settings.
+
+## Options menu
+
+`Assets/Mythologicum/UI/Resources/ArtDecoOptions.asset` controls the blue frame,
+green header, gold sliders and dropdowns, fonts, colours and bottom action buttons.
+Its geometry uses the same top-left 1920 x 1080 reference coordinates as the main
+menu. Viewport and scrollbar positions are relative to the body rectangle;
+individual controls use the row rectangles in the stacked-list settings.
+Source-image crops remove transparent PNG padding while retaining the original
+art files. Reopen Options after editing its control geometry or typography.
+
+All preferences and key bindings appear beneath one another, with section
+headings and a gold scrollbar on the right. The mouse wheel, draggable thumb,
+arrow buttons and keyboard navigation move through the list. This Options screen
+intentionally permits scrolling following the updated design.
+
+**Cancel** discards every pending edit. **Reset defaults** selects default values
+and bindings in the draft; it does not change the live game or saved preferences.
+**Apply** validates and saves the complete draft, then closes Options. Language,
+audio, graphics, interface scale and keyboard bindings take effect together when
+applied. Escape cancels a pending key capture or closes an open selector first,
+then cancels Options. Opening or closing Options never changes simulation speed.
+The main menu's animated backdrop or Pause's frozen game image stays visible.
 
 ## Change fonts, sizes and colours
 

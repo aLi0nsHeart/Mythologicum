@@ -1,0 +1,210 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9507da2347274972826d1202ae739868, type: 3}
+  m_Name: ArtDecoOptions
+  m_EditorClassIdentifier: 
+  referenceSize: {x: 1920, y: 1080}
+  position: {x: 0, y: 0}
+  scale: 1
+  frame: {fileID: 21300000, guid: 12bb22f1c966076468889b811606a91c, type: 3}
+  header: {fileID: 21300000, guid: 5838bc7f6ff73ed47abe472b6952046c, type: 3}
+  frameRect:
+    serializedVersion: 2
+    x: -63
+    y: -134
+    width: 2048
+    height: 1024
+  headerRect:
+    serializedVersion: 2
+    x: 448
+    y: 162
+    width: 1024
+    height: 128
+  bodyRect:
+    serializedVersion: 2
+    x: 466
+    y: 290
+    width: 989
+    height: 594
+  titleRect:
+    serializedVersion: 2
+    x: 650
+    y: 202
+    width: 620
+    height: 64
+  viewportRect:
+    serializedVersion: 2
+    x: 34
+    y: 24
+    width: 900
+    height: 520
+  scrollbarRect:
+    serializedVersion: 2
+    x: 958
+    y: 4
+    width: 30
+    height: 586
+  contentWidth: 900
+  sectionHeadingHeight: 44
+  rowHeight: 86
+  sectionGap: 24
+  labelRectInRow:
+    serializedVersion: 2
+    x: 30
+    y: 18
+    width: 390
+    height: 36
+  sliderRectInRow:
+    serializedVersion: 2
+    x: 494
+    y: 14
+    width: 360
+    height: 46
+  dropdownRectInRow:
+    serializedVersion: 2
+    x: 444
+    y: 14
+    width: 410
+    height: 46
+  actionRects:
+  - serializedVersion: 2
+    x: 526
+    y: 891
+    width: 260
+    height: 40
+  - serializedVersion: 2
+    x: 790
+    y: 891
+    width: 340
+    height: 40
+  - serializedVersion: 2
+    x: 1136
+    y: 891
+    width: 262
+    height: 40
+  feedbackRect:
+    serializedVersion: 2
+    x: 506
+    y: 844
+    width: 900
+    height: 32
+  feedbackFontSize: 16
+  titleFont: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  bodyFont: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  bodyFontSize: 22
+  titleFontSize: 48
+  textColor: {r: 0.97, g: 0.94, b: 0.86, a: 1}
+  goldColor: {r: 0.89, g: 0.77, b: 0.49, a: 1}
+  backgroundColor: {r: 0.105, g: 0.055, b: 0.05, a: 1}
+  highlightedColor: {r: 1, g: 0.95, b: 0.79, a: 1}
+  pressedColor: {r: 0.76, g: 0.59, b: 0.29, a: 1}
+  disabledColor: {r: 0.43, g: 0.4, b: 0.31, a: 1}
+  darkening: 0.55
+  colourFadeSeconds: 0.12
+  tabLeft: {fileID: 21300000, guid: 6d886eed8a110d04fa0a8fb4f063e388, type: 3}
+  tabMiddle: {fileID: 21300000, guid: a228d34e16bb2bf4c8bd8b0f6cda4b56, type: 3}
+  tabRight: {fileID: 21300000, guid: 541f887a141cf6e44896799b47a80b01, type: 3}
+  tabLeftSelected: {fileID: 21300000, guid: 6d886eed8a110d04fa0a8fb4f063e388, type: 3}
+  tabMiddleSelected: {fileID: 21300000, guid: a228d34e16bb2bf4c8bd8b0f6cda4b56, type: 3}
+  tabRightSelected: {fileID: 21300000, guid: 541f887a141cf6e44896799b47a80b01, type: 3}
+  tabLeftCrop:
+    serializedVersion: 2
+    x: 0
+    y: 0.328125
+    width: 0.511719
+    height: 0.671875
+  tabMiddleCrop:
+    serializedVersion: 2
+    x: 0.160156
+    y: 0.328125
+    width: 0.677734
+    height: 0.671875
+  tabRightCrop:
+    serializedVersion: 2
+    x: 0.488281
+    y: 0.328125
+    width: 0.511719
+    height: 0.671875
+  tabBorder: {x: 78, y: 2, z: 78, w: 2}
+  actionButton: {fileID: 0}
+  sliderFrame: {fileID: 21300000, guid: c6a3d7f8034aaf348b21c62455f2fcf6, type: 3}
+  sliderTrack: {fileID: 21300000, guid: f43da0c8521ea344397e5d9c6e0f23d0, type: 3}
+  sliderFill: {fileID: 21300000, guid: 47a96b6a198cd794dbc212bf09a95a21, type: 3}
+  sliderHandle: {fileID: 21300000, guid: ae4a6b4a2c86a4f46813b2c3bc233da1, type: 3}
+  sliderFrameCrop:
+    serializedVersion: 2
+    x: 0.294922
+    y: 0.28125
+    width: 0.705078
+    height: 0.71875
+  sliderTrackCrop:
+    serializedVersion: 2
+    x: 0.023438
+    y: 0
+    width: 0.949219
+    height: 1
+  sliderFillCrop:
+    serializedVersion: 2
+    x: 0
+    y: 0.15625
+    width: 1
+    height: 0.71875
+  sliderHandleCrop:
+    serializedVersion: 2
+    x: 0.203125
+    y: 0.203125
+    width: 0.59375
+    height: 0.609375
+  sliderTrackArea:
+    serializedVersion: 2
+    x: 0.107
+    y: 0.3
+    width: 0.842
+    height: 0.37
+  sliderHandleSize: 34
+  dropdownFrame: {fileID: 21300000, guid: 7a9af2601907f394a852bc92aff84a20, type: 3}
+  dropdownOpen: {fileID: 21300000, guid: 81e77ff9f78efa246b493ee806579f64, type: 3}
+  checkmark: {fileID: 21300000, guid: d536bf11ea2468645850a439994431f7, type: 3}
+  dropdownCrop:
+    serializedVersion: 2
+    x: 0.207031
+    y: 0.28125
+    width: 0.585938
+    height: 0.71875
+  dropdownOpenCrop:
+    serializedVersion: 2
+    x: 0.207031
+    y: 0.207031
+    width: 0.585938
+    height: 0.585938
+  dropdownRowHeight: 28
+  dropdownFontSize: 20
+  scrollRail: {fileID: 21300000, guid: 75619a928b6924a42b0f6c0a1d864cf6, type: 3}
+  scrollThumb: {fileID: 21300000, guid: 14c617e966ea84744b2d7c46e67b962f, type: 3}
+  scrollRailCrop:
+    serializedVersion: 2
+    x: 0.0625
+    y: 0
+    width: 0.9375
+    height: 1
+  scrollThumbCrop:
+    serializedVersion: 2
+    x: 0
+    y: 0.015625
+    width: 1
+    height: 0.96875
+  scrollRailBorder: {x: 2, y: 34, z: 2, w: 34}
+  scrollThumbBorder: {x: 6, y: 7, z: 6, w: 7}
+  scrollTrackInsets: {x: 7, y: 34, z: 7, w: 34}
+  scrollButtonHeight: 32
+  scrollSensitivity: 42
+  scrollButtonStep: 86

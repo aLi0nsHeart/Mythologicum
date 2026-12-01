@@ -13,6 +13,7 @@ namespace Mythologicum
         public static void TogglePause() { if(!SceneTransition.IsLoading)instance?.Toggle(); }
         private BuildModeController park;
         private GameObject overlay;
+        private PauseMenuPresentation pausePresentation;
         private GameObject confirmation;
         private Text message;
         private Font font;
@@ -42,7 +43,7 @@ namespace Mythologicum
             component.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var navigation = FindFirstObjectByType<SceneNavigation>();
             if(navigation==null)navigation=canvas.gameObject.AddComponent<SceneNavigation>();
-            var menu=MainMenuPresentation.Create(canvas,navigation,component.Load);
+            var menu=MainMenuPresentation.Create(canvas,navigation,component.Load,component.ContinueLatest);
             component.message = menu.Message;
             component.message.text = ParkSaveStore.LoadError ?? ""; ParkSaveStore.LoadError = null;
         }
@@ -58,52 +59,39 @@ namespace Mythologicum
                         button.gameObject.SetActive(false);
                         break;
                     }
-            overlay = new GameObject("Pause menu", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            overlay.transform.SetParent(canvas.transform, false);
-            var rect = (RectTransform)overlay.transform; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            overlay.GetComponent<Image>().color = new Color(.025f,.04f,.06f,.97f);
-            var window=ManagementWidgets.Rect(overlay.transform,"Pause window",Vector2.zero,Vector2.one);
-            window.anchorMin=window.anchorMax=window.pivot=new Vector2(.5f,.5f);
-            var body=UIFramedPanel.Attach(window.gameObject,true,500).Content;
-            float top=body.rect.height*.5f;
-            Label(body, "ui.pause.paused", new Vector2(0,top-20), new Vector2(340,38));
-            float pitch = 60f, actionHeight = 48f;
+            pausePresentation = PauseMenuPresentation.Create(canvas, ExecutePauseAction,
+                () => SceneTransition.IsLoading || SettingsPresentation.IsOpen || SaveBrowserPresentation.IsOpen || confirmation != null);
+            overlay = pausePresentation.OverlayRoot;
+            message = pausePresentation.Message;
 #if UNITY_EDITOR
-            pitch = 50f; actionHeight = 42f;
-#endif
-            float row = top - 75f;
-            void ActionButton(string title, UnityEngine.Events.UnityAction action)
-            {
-                var button = Button(body, title, new Vector2(0, row), action);
-                ((RectTransform)button.transform).sizeDelta = new Vector2(280, actionHeight);
-                button.GetComponentInChildren<Text>().rectTransform.sizeDelta = new Vector2(270, actionHeight - 2f);
-                row -= pitch;
-            }
-            ActionButton("ui.pause.resume", Toggle);
-            ActionButton("ui.pause.save_game", Save);
-            ActionButton("ui.pause.load_game", Load);
-            ActionButton("ui.pause.settings", () => SettingsPresentation.Open(canvas));
-#if UNITY_EDITOR
-            developerModeButton = Button(body, "ui.pause.developer_mode", new Vector2(0, row), DeveloperMode.Toggle);
-            developerModeButton.name = "Developer Mode";
-            ((RectTransform)developerModeButton.transform).sizeDelta = new Vector2(280, actionHeight);
-            developerModeButton.GetComponentInChildren<Text>().rectTransform.sizeDelta = new Vector2(270, actionHeight - 2f);
-            row -= pitch;
+            developerModeButton = pausePresentation.ButtonFor(PauseMenuActionKind.DeveloperMode);
             DeveloperMode.Changed += RefreshDeveloperMode;
             RefreshDeveloperMode(DeveloperMode.Enabled);
 #endif
-            ActionButton("ui.pause.quit_to_menu", () => Confirm("ui.pause.return_confirmation", () => Navigate("MainMenuScene")));
-            ActionButton("ui.pause.quit_game", () => Confirm("ui.pause.quit_confirmation", () => { Time.timeScale = 1f; FindFirstObjectByType<SceneNavigation>().QuitGame(); }));
-            message = Label(body, "", new Vector2(0,-top+35), new Vector2(330,60));
-            overlay.SetActive(false);
             UIThemeApplicator.ApplyAll(canvas);
+        }
+
+        private void ExecutePauseAction(PauseMenuActionKind action)
+        {
+            switch (action)
+            {
+                case PauseMenuActionKind.Resume: Toggle(); break;
+                case PauseMenuActionKind.SaveGame: Save(); break;
+                case PauseMenuActionKind.LoadGame: Load(); break;
+                case PauseMenuActionKind.Settings: SettingsPresentation.Open(SceneTransition.GameplayCanvas); break;
+#if UNITY_EDITOR
+                case PauseMenuActionKind.DeveloperMode: DeveloperMode.Toggle(); break;
+#endif
+                case PauseMenuActionKind.QuitToMainMenu:
+                    Confirm("ui.pause.return_confirmation", () => Navigate("MainMenuScene")); break;
+                case PauseMenuActionKind.QuitGame:
+                    Confirm("ui.pause.quit_confirmation", () => { Time.timeScale = 1f; FindFirstObjectByType<SceneNavigation>().QuitGame(); }); break;
+            }
         }
 #if UNITY_EDITOR
         private void RefreshDeveloperMode(bool enabled)
         {
-            if (developerModeButton != null) Loc.Set(developerModeButton.GetComponentInChildren<Text>(),
-                DeveloperMode.Enabled ? "ui.pause.developer_mode_on" : "ui.pause.developer_mode_off");
+            pausePresentation?.RefreshCaptions();
         }
 #endif
         private void Update()
@@ -123,10 +111,16 @@ namespace Mythologicum
         private void Toggle()
         {
             if(SettingsPresentation.IsOpen){SettingsPresentation.CloseActive();return;}
+            if (confirmation != null) { CloseConfirmation(); return; }
             if (SaveBrowserPresentation.IsOpen) { SaveBrowserPresentation.CloseActive(); return; }
             if (overlay == null) return;
-            if (IsOpen) { overlay.SetActive(false); Time.timeScale = previousScale; }
-            else { previousScale = SceneTransition.IsLoading&&Time.timeScale<=0?SimulationSpeed.SelectedSpeed:Time.timeScale; Time.timeScale = 0f; overlay.SetActive(true); overlay.transform.SetAsLastSibling(); message.text = ""; }
+            if (IsOpen) { pausePresentation.Close(); Time.timeScale = previousScale; }
+            else
+            {
+                previousScale = SceneTransition.IsLoading && Time.timeScale <= 0 ? SimulationSpeed.SelectedSpeed : Time.timeScale;
+                Time.timeScale = 0f;
+                pausePresentation.Open(Camera.main);
+            }
         }
         private void Save()
         {
@@ -143,6 +137,21 @@ namespace Mythologicum
             if(SettingsPresentation.IsOpen||SceneTransition.IsLoading)return;
             if (!ParkSaveStore.Exists) { Loc.Set(message, "ui.save.no_saved_game"); return; }
             OpenBrowser(false);
+        }
+        private void ContinueLatest()
+        {
+            if (SettingsPresentation.IsOpen || SceneTransition.IsLoading) return;
+            try
+            {
+                foreach (var slot in ParkSaveStore.ListSlots())
+                    if (slot.IsValid) { LoadSlot(slot, false); return; }
+                Loc.Set(message, "ui.save.no_saved_game");
+            }
+            catch (Exception error)
+            {
+                Loc.Set(message, "ui.save.folder_unavailable");
+                Debug.LogWarning("Cannot continue saved park: " + error.Message);
+            }
         }
         private void OpenBrowser(bool saving)
         {
@@ -195,7 +204,8 @@ namespace Mythologicum
                 }
                 catch (Exception error)
                 {
-                    SaveBrowserPresentation.ShowFeedback("ui.save.load_failed_recovery");
+                    if (SaveBrowserPresentation.IsOpen) SaveBrowserPresentation.ShowFeedback("ui.save.load_failed_recovery");
+                    else if (message != null) Loc.Set(message, "ui.save.load_failed_recovery");
                     Debug.LogWarning("Load failed: " + error.Message);
                 }
             };

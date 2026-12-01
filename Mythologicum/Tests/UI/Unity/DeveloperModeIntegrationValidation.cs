@@ -78,8 +78,9 @@ public static class DeveloperModeIntegrationValidation
         Check(GameSaveMenu.IsOpen && Time.timeScale == 0, "the developer control uses the real paused game menu");
         var overlay = Field<GameObject>(park.GetComponent<GameSaveMenu>(), "overlay");
         Check(overlay.GetComponentsInChildren<ScrollRect>(true).Length == 0, "the pause menu contains no scrolling text or controls");
-        var frame = overlay.GetComponentsInChildren<UIFramedPanel>(true).Single(item => item.name == "Pause window");
-        var body = frame.Content; var buttons = body.GetComponentsInChildren<Button>(true).Where(item => item.gameObject.activeInHierarchy).ToArray();
+        var presentation = overlay.GetComponent<PauseMenuPresentation>();
+        Check(presentation != null && presentation.Artwork.sprite != null, "pause uses the shared Art Deco artwork");
+        var body = presentation.LayoutRoot; var buttons = presentation.MenuButtons.Where(item => item.gameObject.activeInHierarchy).ToArray();
         Check(buttons.Length == 7 && buttons.Any(item => item.name == "Developer Mode"), "the Editor pause menu has its seven visible actions");
         var corners = new Vector3[4];
         foreach (var button in buttons)

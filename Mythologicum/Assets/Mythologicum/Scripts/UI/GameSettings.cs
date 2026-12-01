@@ -6,9 +6,14 @@ namespace Mythologicum
     /// <summary>Player preferences, shared by the menu and every gameplay camera.</summary>
     public static class GameSettings
     {
+        public const float DefaultMasterVolume = 1f, DefaultSensitivity = 1f, DefaultUIScale = 1f;
+        public const int DefaultWindowMode = 1;
+        public const GameLanguage DefaultLanguage = GameLanguage.ENGLISH;
+        public static int DefaultQuality => Math.Max(0, QualitySettings.names.Length - 1);
         private const string Prefix = "Mythologicum.Settings.";
         private static bool loaded, dirty;
-        private static float masterVolume = 1f, moveSensitivity = 1f, rotationSensitivity = 1f, zoomSensitivity = 1f, uiScale = 1f;
+        private static float masterVolume = DefaultMasterVolume, moveSensitivity = DefaultSensitivity,
+            rotationSensitivity = DefaultSensitivity, zoomSensitivity = DefaultSensitivity, uiScale = DefaultUIScale;
         private static int windowMode, quality;
         public static float MasterVolume { get { EnsureLoaded(); return masterVolume; } }
         public static float MoveSensitivity { get { EnsureLoaded(); return moveSensitivity; } }
@@ -33,11 +38,11 @@ namespace Mythologicum
         {
             if (loaded) return;
             loaded = true;
-            masterVolume = SanitizeVolume(PlayerPrefs.GetFloat(Prefix + "Volume", 1f));
-            moveSensitivity = SanitizeSensitivity(PlayerPrefs.GetFloat(Prefix + "CameraMove", 1f));
-            rotationSensitivity = SanitizeSensitivity(PlayerPrefs.GetFloat(Prefix + "CameraRotation", 1f));
-            zoomSensitivity = SanitizeSensitivity(PlayerPrefs.GetFloat(Prefix + "CameraZoom", 1f));
-            uiScale = SanitizeUIScale(PlayerPrefs.GetFloat(Prefix + "UIScale", 1f));
+            masterVolume = SanitizeVolume(PlayerPrefs.GetFloat(Prefix + "Volume", DefaultMasterVolume));
+            moveSensitivity = SanitizeSensitivity(PlayerPrefs.GetFloat(Prefix + "CameraMove", DefaultSensitivity));
+            rotationSensitivity = SanitizeSensitivity(PlayerPrefs.GetFloat(Prefix + "CameraRotation", DefaultSensitivity));
+            zoomSensitivity = SanitizeSensitivity(PlayerPrefs.GetFloat(Prefix + "CameraZoom", DefaultSensitivity));
+            uiScale = SanitizeUIScale(PlayerPrefs.GetFloat(Prefix + "UIScale", DefaultUIScale));
             int currentMode = Screen.fullScreenMode == FullScreenMode.Windowed ? 0
                 : Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen ? 2 : 1;
             windowMode = Math.Max(0, Math.Min(2, PlayerPrefs.GetInt(Prefix + "WindowMode", currentMode)));
@@ -48,12 +53,12 @@ namespace Mythologicum
             if (QualitySettings.GetQualityLevel() != quality) QualitySettings.SetQualityLevel(quality, true);
         }
 
-        public static float SanitizeVolume(float value) => Finite(value) ? Math.Max(0f, Math.Min(1f, value)) : 1f;
-        public static float SanitizeSensitivity(float value) => Finite(value) ? Math.Max(.25f, Math.Min(3f, value)) : 1f;
+        public static float SanitizeVolume(float value) => Finite(value) ? Math.Max(0f, Math.Min(1f, value)) : DefaultMasterVolume;
+        public static float SanitizeSensitivity(float value) => Finite(value) ? Math.Max(.25f, Math.Min(3f, value)) : DefaultSensitivity;
         public static float SanitizeUIScale(float value) => SanitizeUIScale(value, PlayControlsDefinition.Current.minimumUIScale,
             PlayControlsDefinition.Current.maximumUIScale);
         public static float SanitizeUIScale(float value, float minimum, float maximum)
-            => Finite(value) ? Math.Max(minimum, Math.Min(maximum, value)) : 1f;
+            => Finite(value) ? Math.Max(minimum, Math.Min(maximum, value)) : DefaultUIScale;
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
         public static void SetMasterVolume(float value)
@@ -84,10 +89,11 @@ namespace Mythologicum
 
         public static void ResetDefaults()
         {
-            EnsureLoaded(); masterVolume = moveSensitivity = rotationSensitivity = zoomSensitivity = 1f;
-            uiScale = 1f; GameInput.ResetDefaults(); PlayerUIScale.RefreshAll();
-            Loc.SetLanguage(GameLanguage.ENGLISH);
-            quality = Math.Max(0, QualitySettings.names.Length - 1); windowMode = 1;
+            EnsureLoaded(); masterVolume = DefaultMasterVolume;
+            moveSensitivity = rotationSensitivity = zoomSensitivity = DefaultSensitivity;
+            uiScale = DefaultUIScale; GameInput.ResetDefaults(); PlayerUIScale.RefreshAll();
+            Loc.SetLanguage(DefaultLanguage);
+            quality = DefaultQuality; windowMode = DefaultWindowMode;
             AudioListener.volume = masterVolume; ApplyDisplay(); QualitySettings.SetQualityLevel(quality, true);
             Record(); Save();
         }

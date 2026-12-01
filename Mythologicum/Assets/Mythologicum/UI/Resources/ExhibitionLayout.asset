@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   activeTheme: {fileID: 11400000, guid: fff3111b34bcacd42894f535252411c5, type: 2}
   canvasMargin: 24
+  matchFrameBackingToArtwork: 1
+  frameBackingOverlapPixels: 2
   verticalBodyInsets:
     left: 0.13
     bottom: 0.12

@@ -140,9 +140,9 @@ public static class SteampunkUIIntegrationValidation
         yield return null;
         ValidateThemeAssets(); ValidateFrameBackingShapes(); ValidateMenuActions(menu);
         ValidateCursor(true);
-        ValidateButtonIcon(FindButton(menu.transform, "New Game"), UIIconKind.Play, true);
-        ValidateButtonIcon(FindButton(menu.transform, "Settings"), UIIconKind.Settings);
-        ValidateButtonIcon(FindButton(menu.transform, "Quit"), UIIconKind.Quit);
+        Check(menu.GetComponentsInChildren<UIIcon>().All(icon => icon.Kind == UIIconKind.None),
+            "The Art Deco main menu uses plain gold lettering without legacy button icons");
+        Check(!FindButton(menu.transform, "Continue").interactable, "Continue is disabled when the save slot is empty");
         Check(!FindButton(menu.transform, "Load Game").interactable, "Load Game is disabled when the save slot is empty");
         Capture("MainMenu-NoSave", menu, 1280, 720);
         Capture("MainMenu-NoSave-1920", menu, 1920, 1080);
@@ -150,22 +150,32 @@ public static class SteampunkUIIntegrationValidation
         yield return null;
         Check(SettingsPresentation.IsOpen, "Main-menu Settings opens a working settings window");
         var settings = GameObject.Find("Settings window");
+        var settingsController = settings.GetComponent<SettingsPresentation>();
+        float originalVolume = GameSettings.MasterVolume, originalMovement = GameSettings.MoveSensitivity;
+        float originalRotation = GameSettings.RotationSensitivity, originalZoom = GameSettings.ZoomSensitivity;
+        settingsController.ScrollTo("Movement keys");
+        yield return null;
         ValidateMovementInstructions(settings);
+        settingsController.ScrollTo("Master volume");
         var volume = settings.transform.Find("Master volume")?.GetComponent<Slider>()
             ?? settings.GetComponentsInChildren<Slider>(true).Single(slider => slider.name == "Master volume");
         volume.value = .35f;
-        Check(Near(AudioListener.volume, .35f) && Near(GameSettings.MasterVolume, .35f), "Master volume changes actual game audio immediately");
+        Check(Near(settingsController.Draft.MasterVolume, .35f) && Near(AudioListener.volume, originalVolume)
+            && Near(GameSettings.MasterVolume, originalVolume), "Master volume remains pending until Apply");
         foreach (var item in new[] { new KeyValuePair<string, float>("Camera movement", 1.4f),
             new KeyValuePair<string, float>("Camera rotation", 1.6f), new KeyValuePair<string, float>("Camera zoom", 1.8f) })
             settings.GetComponentsInChildren<Slider>(true).Single(slider => slider.name == item.Key).value = item.Value;
-        Check(Near(GameSettings.MoveSensitivity, 1.4f) && Near(GameSettings.RotationSensitivity, 1.6f)
-            && Near(GameSettings.ZoomSensitivity, 1.8f), "All camera sensitivity controls update real game settings");
+        Check(Near(settingsController.Draft.MoveSensitivity, 1.4f) && Near(settingsController.Draft.RotationSensitivity, 1.6f)
+            && Near(settingsController.Draft.ZoomSensitivity, 1.8f) && Near(GameSettings.MoveSensitivity, originalMovement)
+            && Near(GameSettings.RotationSensitivity, originalRotation) && Near(GameSettings.ZoomSensitivity, originalZoom),
+            "All camera sensitivity edits remain in the options draft");
         var quality = settings.GetComponentsInChildren<Dropdown>(true).Single(dropdown => dropdown.name == "Quality");
         Check(quality.options.Select(option => option.text).SequenceEqual(QualitySettings.names), "Quality choices come from the project's actual quality levels");
         int oldQuality = QualitySettings.GetQualityLevel();
         int nextQuality = (oldQuality + 1) % Mathf.Max(1, QualitySettings.names.Length);
         quality.value = nextQuality;
-        Check(QualitySettings.GetQualityLevel() == nextQuality, "Quality dropdown changes the active render quality");
+        Check(settingsController.Draft.Quality == nextQuality && QualitySettings.GetQualityLevel() == oldQuality,
+            "Quality selection does not change rendering before Apply");
         quality.value = oldQuality;
         var mode = settings.GetComponentsInChildren<Dropdown>(true).Single(dropdown => dropdown.name == "Window mode");
         Check(mode.options.Count >= 2, "Display settings offer fullscreen and windowed modes");
@@ -173,7 +183,9 @@ public static class SteampunkUIIntegrationValidation
             "The window-mode dropdown displays its currently selected option");
         Check(!string.IsNullOrWhiteSpace(quality.captionText.text) && quality.captionText.text == quality.options[quality.value].text,
             "The quality dropdown displays its currently selected option");
+        settingsController.ScrollTo("Window mode"); yield return null;
         Capture("Settings", settings, 1280, 720);
+        settingsController.ScrollTo("Language");
         var languagePicker = settings.GetComponentsInChildren<Dropdown>(true).Single(dropdown => dropdown.name == "Language");
         languagePicker.Show(); yield return null;
         var languageList = GameObject.Find("Dropdown List");
@@ -184,47 +196,51 @@ public static class SteampunkUIIntegrationValidation
             && languageBlocker.GetComponent<Image>().sprite == null, "A dropdown's outside-click blocker remains transparent after theming");
         Capture("Settings-Languages", languageList, Screen.width, Screen.height);
         languagePicker.Hide(); yield return null;
+        settingsController.ScrollTo("Window mode");
         mode.Show(); yield return null;
         var dropdownList = GameObject.Find("Dropdown List");
         Check(dropdownList != null, "The display dropdown creates its real option popup");
         Capture("Settings-DisplayOptions", dropdownList, 1280, 720);
-        var options = settings.GetComponentsInChildren<Toggle>().Where(toggle => toggle.gameObject.activeInHierarchy).ToArray();
+        var options = dropdownList.GetComponentsInChildren<Toggle>().Where(toggle => toggle.gameObject.activeInHierarchy).ToArray();
         Check(options.Length == mode.options.Count, "The display dropdown opens all real window-mode choices");
         mode.Hide(); yield return null;
-        FindButton(settings.transform, "Keyboard shortcuts").onClick.Invoke();
+        settingsController.ScrollTo("Rebind Buildings"); yield return null;
+        Check(settings.GetComponentsInChildren<Button>(true).Count(button => button.name.StartsWith("Rebind "))
+            == Enum.GetValues(typeof(GameplayAction)).Length, "The single options scroll exposes every configurable shortcut");
+        Check(settingsController.SettingsScroll != null && settingsController.SettingsContent != null,
+            "All options and shortcuts share the explicit settings scroll");
+        Capture("Settings-KeyboardShortcuts", settings, 1280, 720);
         yield return null;
-        var shortcutWindow = GameObject.Find("Keyboard shortcuts window");
-        Check(shortcutWindow != null && shortcutWindow.GetComponentsInChildren<Button>(true).Count(button => button.name.StartsWith("Rebind "))
-            == Enum.GetValues(typeof(GameplayAction)).Length, "Settings expose every configurable gameplay shortcut");
-        Check(shortcutWindow.GetComponentsInChildren<ScrollRect>(true).Length == 0,
-            "The expanded shortcut list uses pages rather than a scrolling field");
-        Capture("Settings-KeyboardShortcuts", shortcutWindow, 1280, 720);
-        FindButton(shortcutWindow.transform, "Rebind Buildings").onClick.Invoke();
+        FindButton(settings.transform, "Rebind Buildings").onClick.Invoke();
         Check(GameInput.IsCapturing && GameInput.BlocksGameplayInput, "The visible shortcut button starts protected key capture");
-        FindButton(shortcutWindow.transform, "Next shortcut page").onClick.Invoke();
-        Check(!GameInput.IsCapturing && FindButton(shortcutWindow.transform, "Rebind Attractions").gameObject.activeInHierarchy
-            && FindButton(shortcutWindow.transform, "Rebind Decorations").gameObject.activeInHierarchy,
-            "Changing shortcut pages cancels capture and exposes both new construction actions");
-        yield return null;
-        Capture("Settings-KeyboardShortcuts-Page2", shortcutWindow, 1280, 720);
-        FindButton(shortcutWindow.transform, "Rebind Decorations").onClick.Invoke();
-        Check(GameInput.IsCapturing, "The decoration shortcut can enter protected rebinding from its page");
-        FindButton(shortcutWindow.transform, "Close keyboard shortcuts").onClick.Invoke();
-        Check(!GameInput.IsCapturing && SettingsPresentation.IsOpen, "Closing keyboard shortcuts cancels capture and returns to Settings");
-        yield return null;
-        FindButton(settings.transform, "Back").onClick.Invoke();
-        Check(!SettingsPresentation.IsOpen && menu.activeInHierarchy, "Back returns from Settings to the main menu");
+        GameInput.CancelCapture(); settingsController.ScrollTo("Rebind Decorations"); yield return null;
+        Check(!GameInput.IsCapturing && FindButton(settings.transform, "Rebind Decorations").gameObject.activeInHierarchy,
+            "The final shortcut remains available in the same options scroll after cancelling capture");
+        Capture("Settings-KeyboardShortcuts-End", settings, 1280, 720);
+        settingsController.ApplyButton.onClick.Invoke();
+        Check(!SettingsPresentation.IsOpen && menu.activeInHierarchy && Near(GameSettings.MasterVolume, .35f)
+            && Near(AudioListener.volume, .35f) && Near(GameSettings.MoveSensitivity, 1.4f)
+            && Near(GameSettings.RotationSensitivity, 1.6f) && Near(GameSettings.ZoomSensitivity, 1.8f),
+            "Apply commits the complete options draft and returns to the main menu");
         Check(PlayerPrefs.HasKey("Mythologicum.Settings.Volume") && Near(PlayerPrefs.GetFloat("Mythologicum.Settings.Volume"), .35f)
             && Near(PlayerPrefs.GetFloat("Mythologicum.Settings.CameraMove"), 1.4f), "Settings record audio and camera preferences for later sessions");
         FindButton(menu.transform, "Settings").onClick.Invoke();
         yield return null;
         settings = GameObject.Find("Settings window");
+        settingsController = settings.GetComponent<SettingsPresentation>();
         Check(Near(settings.GetComponentsInChildren<Slider>(true).Single(slider => slider.name == "Master volume").value, .35f),
             "Settings retain their chosen values when reopened");
-        FindButton(settings.transform, "Reset defaults").onClick.Invoke();
+        settingsController.ResetButton.onClick.Invoke();
+        Check(Near(settingsController.Draft.MasterVolume, GameSettings.DefaultMasterVolume)
+            && Near(GameSettings.MasterVolume, .35f) && Near(GameSettings.MoveSensitivity, 1.4f),
+            "Reset defaults changes the draft without overwriting applied preferences");
+        settingsController.CancelButton.onClick.Invoke();
+        Check(!SettingsPresentation.IsOpen && Near(GameSettings.MasterVolume, .35f), "Cancel discards a pending reset");
+        FindButton(menu.transform, "Settings").onClick.Invoke(); yield return null;
+        settingsController = GameObject.Find("Settings window").GetComponent<SettingsPresentation>();
+        settingsController.ResetButton.onClick.Invoke(); settingsController.ApplyButton.onClick.Invoke();
         Check(Near(GameSettings.MasterVolume, 1f) && Near(GameSettings.MoveSensitivity, 1f)
-            && Near(GameSettings.RotationSensitivity, 1f) && Near(GameSettings.ZoomSensitivity, 1f), "Reset defaults restores audio and camera controls");
-        FindButton(settings.transform, "Back").onClick.Invoke();
+            && Near(GameSettings.RotationSensitivity, 1f) && Near(GameSettings.ZoomSensitivity, 1f), "Applying defaults restores audio and camera controls");
         FindButton(menu.transform, "New Game").onClick.Invoke();
         yield return null;
         Check(NewGameSetup.IsOpen && SceneManager.GetActiveScene().name == "MainMenuScene", "New Game opens map setup before entering a park");
@@ -314,8 +330,8 @@ public static class SteampunkUIIntegrationValidation
     static void ValidateMenuActions(GameObject menu)
     {
         var buttons = menu.GetComponentsInChildren<Button>().Where(button => button.gameObject.activeInHierarchy).ToArray();
-        Check(buttons.Length == 4 && buttons.Select(button => button.name).OrderBy(name => name).SequenceEqual(
-            new[] { "New Game", "Load Game", "Settings", "Quit" }.OrderBy(name => name)), "Main menu exposes exactly the four requested actions");
+        Check(buttons.Length == 5 && buttons.Select(button => button.name).OrderBy(name => name).SequenceEqual(
+            new[] { "Continue", "New Game", "Load Game", "Settings", "Quit" }.OrderBy(name => name)), "Main menu exposes the five Art Deco reference actions");
         Check(FindButton(menu.transform, "New Game").interactable && FindButton(menu.transform, "Settings").interactable
             && FindButton(menu.transform, "Quit").interactable, "New Game, Settings and Quit remain available");
     }
@@ -771,9 +787,11 @@ public static class SteampunkUIIntegrationValidation
         {
             FindButton(overlay.transform, "Settings").onClick.Invoke(); Check(SettingsPresentation.IsOpen, "Settings are available from the in-game pause menu");
             yield return null;
+            GameObject.Find("Settings window").GetComponent<SettingsPresentation>().ScrollTo("Movement keys");
+            yield return null;
             ValidateMovementInstructions(GameObject.Find("Settings window"));
             Capture("Pause-Settings", GameObject.Find("Settings window"), 1280, 720);
-            FindButton(GameObject.Find("Settings window").transform, "Back").onClick.Invoke();
+            FindButton(GameObject.Find("Settings window").transform, "Cancel").onClick.Invoke();
             Check(GameSaveMenu.IsOpen && Time.timeScale == 0, "Returning from settings preserves the pause state");
         }
         FindButton(overlay.transform, "Save game").onClick.Invoke();
@@ -1410,6 +1428,7 @@ public static class SteampunkUIIntegrationValidation
             EditorJsonUtility.FromJsonOverwrite(originalTheme, theme); kiosk.SetPrice(originalPrice); inspector.Refresh();
             yield return null; ApplyDesignerChanges(canvas);
             var settings = SettingsPresentation.Open(canvas); designerSettingsOpen = true;
+            settings.ScrollTo("Window mode");
             var display = settings.GetComponentsInChildren<Dropdown>().Single(dropdown => dropdown.name == "Window mode");
             int authoredOptionSize = display.itemText.fontSize;
             theme.globalTextScale = 1.1f; theme.inputText.fontSize = 20; theme.inputText.fitMode = UITextFitMode.FixedSize;
@@ -1417,18 +1436,18 @@ public static class SteampunkUIIntegrationValidation
             display.Show(); yield return null; ApplyDesignerChanges(canvas);
             var optionLabels = GameObject.Find("Dropdown List").GetComponentsInChildren<Text>()
                 .Where(text => text.GetComponentInParent<Toggle>() != null).ToArray();
-            Check(optionLabels.Length == display.options.Count && optionLabels.All(text => text.fontSize == 22),
-                "Opened dropdown choices retain the configured input size and global text scale");
+            Check(optionLabels.Length == display.options.Count && optionLabels.All(text => text.fontSize == settings.Definition.dropdownFontSize
+                && text.font == settings.Definition.bodyFont),
+                "Opened Art Deco options retain their own editable font and row size under global maintenance");
             display.Hide(); yield return null;
             theme.inputText.fontSize = 0; theme.inputText.sizeScale = 1.1f;
             ApplyDesignerChanges(canvas); display.Show(); yield return null; ApplyDesignerChanges(canvas);
             optionLabels = GameObject.Find("Dropdown List").GetComponentsInChildren<Text>()
                 .Where(text => text.GetComponentInParent<Toggle>() != null).ToArray();
-            int inheritedOptionSize = Mathf.RoundToInt(authoredOptionSize * 1.1f * 1.1f);
-            Check(optionLabels.All(text => text.fontSize == inheritedOptionSize),
-                "Cloned dropdown choices inherit their authored base size without applying scale a second time; expected "
-                    + inheritedOptionSize + "; actual " + string.Join(",", optionLabels.Select(text => text.fontSize)));
-            display.Hide(); SettingsPresentation.CloseActive(); designerSettingsOpen = false;
+            Check(optionLabels.All(text => text.fontSize == authoredOptionSize && text.font == settings.Definition.bodyFont),
+                "Cloned Art Deco choices preserve options typography when the park theme changes; expected "
+                    + authoredOptionSize + "; actual " + string.Join(",", optionLabels.Select(text => text.fontSize)));
+            display.Hide(); settings.Cancel(); designerSettingsOpen = false;
             EditorJsonUtility.FromJsonOverwrite(originalTheme, theme);
             yield return null; ApplyDesignerChanges(canvas);
             var panelSettings = layout.Panel("Building information");
@@ -1985,12 +2004,17 @@ public static class SteampunkUIIntegrationValidation
                         && AssetDatabase.GetAssetPath(itemIcon.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
                         "The square " + name + " research tile uses actual integrated icon artwork: " + button.name);
                 }
+                else if (button.targetGraphic is Text && (button.GetComponentInParent<MainMenuPresentation>() != null
+                    || button.GetComponentInParent<PauseMenuPresentation>() != null || button.GetComponentInParent<SettingsPresentation>() != null))
+                    Check(button.targetGraphic is Text && (graphic == null || graphic.sprite == null),
+                        "The " + name + " Art Deco action uses plain lettering: " + button.name);
                 else Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
                     "The " + name + " button uses integrated artwork: " + button.name);
                 foreach (var label in button.GetComponentsInChildren<Text>()) Check(label.font != null, "A themed button retains readable text: " + button.name);
             }
             foreach (var icon in focus.GetComponentsInChildren<UIIcon>())
             {
+                if (icon.Kind == UIIconKind.None) continue;
                 var set = UITheme.Current.Icon(icon.Kind);
                 var graphic = icon.IconImage;
                 Check(set != null && graphic != null && graphic.enabled && !graphic.raycastTarget && graphic.preserveAspect,
@@ -2002,7 +2026,16 @@ public static class SteampunkUIIntegrationValidation
             {
                 if (selectable is Button) continue;
                 var graphic = selectable.targetGraphic as Image;
-                Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
+                if (selectable.GetComponentInParent<SettingsPresentation>() != null)
+                {
+                    // Option sprites are runtime crops of imported textures. Popup rows use a solid tint.
+                    if (selectable is Toggle)
+                        Check(graphic != null, "The " + name + " option row retains its visible selection surface: " + selectable.name);
+                    else Check(graphic != null && graphic.sprite != null
+                        && AssetDatabase.GetAssetPath(graphic.sprite.texture).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
+                        "The " + name + " options control uses a crop of integrated artwork: " + selectable.name);
+                }
+                else Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
                     "The " + name + " input control uses integrated artwork: " + selectable.name);
             }
             foreach (var text in focus.GetComponentsInChildren<Text>())

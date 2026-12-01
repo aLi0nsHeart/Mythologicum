@@ -856,7 +856,8 @@ namespace Mythologicum
 
         private void OnDisable()
         {
-            if (gridObject != null && !SceneTransition.IsLoading) SelectTool(Tool.None);
+            // Scene/application teardown can destroy the canvas before this controller.
+            if (gridObject != null && palette?.Root != null && !SceneTransition.IsLoading) SelectTool(Tool.None);
         }
 
         private void OnDestroy()
