@@ -146,10 +146,10 @@ public static class CreatureNeedsIntegrationValidation
         foreach (var need in new[] { CreatureUnmetNeeds.Hunger, CreatureUnmetNeeds.Exhaustion, CreatureUnmetNeeds.Thirst, CreatureUnmetNeeds.Ground })
             Check(Has(actor, need), "real sampled welfare diagnoses " + need);
         var inspection = Field<CreatureInspection>(park, "creatureInspection"); inspection.Select(actor); inspection.Refresh();
-        string info = Field<Text>(inspection, "text").text;
+        string info = ReadDeveloperReport(inspection);
         Check(info.Contains(Loc.Text("creature.info.agitated").Trim()) && info.Contains(Loc.Text("creature.needs.hunger"))
             && info.Contains(Loc.Text("creature.needs.exhaustion")) && info.Contains(Loc.Text("creature.needs.thirst"))
-            && info.Contains(Loc.Text("creature.needs.ground")), "the real inspection panel explains agitation and each unmet need");
+            && info.Contains(Loc.Text("creature.needs.ground")), "the developer inspection pages explain agitation and each unmet need");
         Check(!info.Contains("creature.info.wellbeing") && !info.Contains("creature.needs."),
             "the added wellbeing information resolves localization IDs rather than exposing them");
         var saved = park.CapturePark(); park.ValidateSave(saved);
@@ -200,8 +200,23 @@ public static class CreatureNeedsIntegrationValidation
             && Has(actor, CreatureUnmetNeeds.Hunger) && Has(actor, CreatureUnmetNeeds.Exhaustion),
             "the paused loaded creature already has authoritative need scores instead of zero-filled inspection data");
         inspection = Field<CreatureInspection>(park, "creatureInspection"); inspection.Select(actor); inspection.Refresh();
-        Check(Field<Text>(inspection, "text").text.Contains(Loc.Text("creature.needs.exhaustion")),
-            "the loaded object's real inspector immediately displays the persisted crisis");
+        Check(ReadDeveloperReport(inspection).Contains(Loc.Text("creature.needs.exhaustion")),
+            "the loaded object's developer inspector immediately displays the persisted crisis");
+    }
+
+    private static string ReadDeveloperReport(CreatureInspection inspection)
+    {
+        bool wasEnabled = DeveloperMode.Enabled;
+        DeveloperMode.SetEnabled(true); inspection.ShowDeveloperDetails(true);
+        while (inspection.PreviousDetailsButton.interactable) inspection.PreviousDetailsButton.onClick.Invoke();
+        var pages = new List<string>();
+        for (int page = 0; page < inspection.DetailsPageCount; page++)
+        {
+            pages.Add(inspection.DeveloperDetailsText.text);
+            if (page + 1 < inspection.DetailsPageCount) inspection.NextDetailsButton.onClick.Invoke();
+        }
+        inspection.ShowDeveloperDetails(false); DeveloperMode.SetEnabled(wasEnabled);
+        return string.Join("\n", pages);
     }
 
     private static void Cleanup()

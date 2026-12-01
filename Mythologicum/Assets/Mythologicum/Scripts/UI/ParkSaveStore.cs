@@ -16,7 +16,12 @@ namespace Mythologicum
         public List<SavedTreeVisual> treeVisuals;
         public MapGenerationOptions generation;
         public List<Vector2Int> rocks;
+        // Optional in older parks. Stable catalogue IDs preserve decoration choices and orientation.
+        public List<SavedDecoration> decorations;
         public ProgressionSave progression;
+        // Optional in older parks. Reserved stock is represented by exactly one queued/outbound delivery.
+        public List<SavedCreatureDelivery> creatureDeliveries;
+        public int nextCreatureDeliveryId;
         public SavedSpecialEnclosures specialEnclosures;
         public FinanceSnapshot finance;
         public ParkReputationSnapshot reputation;
@@ -45,11 +50,17 @@ namespace Mythologicum
         public bool hasRide;
         public float height, price, revenue, expenses;
         public string research;
+        public AmenityChoiceSelection[] choices;
+        // Explicit presence also supports Unity JSON's nullable nested-object behaviour.
+        public bool hasFinance;
+        public FinanceSnapshot finance;
     }
     [Serializable] public sealed class SavedFence
     {
         public Vector2Int cell; public bool alongX, gate, window; public FenceKind kind; public float health;
         public float windowPrice, windowRevenue, windowExpenses;
+        public bool hasWindowFinance;
+        public FinanceSnapshot windowFinance;
     }
     [Serializable] public sealed class SavedResearch { public string species; public float progress; }
     [Serializable] public sealed class SavedActor

@@ -2,6 +2,8 @@
 
 Restart Play mode after scripts compile. The creature menu now contains **Goat**, **Chupacabra**, **Hitotsume**, **Yurei** and **Oni**. Chupacabra uses its capsule placeholder; the others use their available models. Unsupported character actions use animation fallbacks.
 
+For direct placement tests, enable **Developer Mode** from the pause menu in the Unity Editor. **Creatures (C)** then offers every catalogue species without using expedition stock or enforcing the population limit. Place on suitable clear ground; right click or Escape finishes placement. In ordinary play, claim acquired creatures through an expedition centre instead.
+
 ## Combat, fear and feeding
 
 1. Place the park entrance, then select **Creatures (C)** and place a goat on clear ground. It grazes as hunger rises.

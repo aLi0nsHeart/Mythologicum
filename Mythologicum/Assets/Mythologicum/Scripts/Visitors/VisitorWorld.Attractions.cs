@@ -23,6 +23,9 @@ namespace Mythologicum
         public bool hasWindow, hasPettingPortal, insidePetting, completed, interrupted, performanceSeen;
         public bool hasViewingRoom, insideViewingRoom;
         public bool hasInterior, insideInterior, hasQuote, orphanExit;
+        // Optional snapshots; older visits remain neutral rather than adopting a newly chosen programme.
+        public bool hasAmenityQuote;
+        public float amenityCost, amenitySatisfactionBonus;
         public int seat = -1, seatCapacity;
         public Vector3 transitionOrigin;
         public Vector2Int windowCell, access, interior;
@@ -40,7 +43,8 @@ namespace Mythologicum
             if (data == null) return;
             bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value) && value >= 0;
             if (!Enum.IsDefined(typeof(VisitorAttractionPhase), data.phase) || !Finite(data.remaining) || !Finite(data.quotedPrice)
-                || !Finite(data.interest) || data.interest > 1 || !Finite(data.choiceCooldown) || data.building < -1 || data.building >= records.Count)
+                || !Finite(data.interest) || data.interest > 1 || !Finite(data.choiceCooldown) || data.building < -1 || data.building >= records.Count
+                || !Finite(data.amenityCost) || !Finite(data.amenitySatisfactionBonus))
                 throw new InvalidDataException(Loc.Text("attraction.save.invalid"));
             var unique = new HashSet<string>(StringComparer.Ordinal);
             if (data.history != null)
@@ -132,6 +136,8 @@ namespace Mythologicum
         public bool HasPettingPortal, InsidePetting, Completed, Interrupted, PerformanceSeen;
         public bool HasViewingRoom, InsideViewingRoom;
         public bool HasInterior, InsideInterior, HasQuote, OrphanExit;
+        public bool HasAmenityQuote;
+        public float AmenityCost, AmenitySatisfactionBonus;
         public int Seat = -1, SeatCapacity;
         public Vector3 TransitionOrigin;
         public VisitorAttractionPhase Phase;
@@ -367,7 +373,13 @@ namespace Mythologicum
                     visit.Completed = true;
                     if (visit.Building != null) visit.Building.RecordRevenue(visit.QuotedPrice); else visit.Window.RecordRevenue(visit.QuotedPrice);
                     economy.Earn(visit.QuotedPrice, ParkTransactionCategory.Attractions);
-                    guest.Mood.Reward(settings.satisfactionReward * visit.Interest * (1f + quality * settings.exhibitBonus));
+                    if (visit.Building != null && visit.HasAmenityQuote && visit.AmenityCost > 0)
+                    {
+                        visit.Building.RecordOperatingExpense(visit.AmenityCost);
+                        economy.Tick(1, visit.AmenityCost, ParkTransactionCategory.Supplies);
+                    }
+                    guest.Mood.Reward(settings.satisfactionReward * visit.Interest * (1f + quality * settings.exhibitBonus)
+                        + (visit.HasAmenityQuote ? visit.AmenitySatisfactionBonus : 0));
                     guest.AttractionHistory[visit.Key] = time + settings.revisitSeconds;
                     guest.NextAttractionDecision = time + Definition.attractionVisitGapSeconds;
                     if (visit.Exhibit != null)
@@ -448,7 +460,7 @@ namespace Mythologicum
             var visit = guest.Attraction;
             if (!VenueExists(visit) || !visit.HasQuote && !AttractionAffordable(guest, visit) || !EvaluateAttraction(guest, visit, out _))
             { CancelAttraction(guest, true); return; }
-            if (!visit.HasQuote) { visit.QuotedPrice = AttractionPrice(visit); visit.HasQuote = true; }
+            QuoteAttraction(visit);
             visit.Phase = VisitorAttractionPhase.Visiting;
             guest.StateTimer = Mathf.Max(.1f, AttractionDuration(visit));
             TryTheatrePerformance(guest);
@@ -470,6 +482,15 @@ namespace Mythologicum
                 visit.PerformanceSeen = true;
                 theatrePerformances[visit.Exhibit] = time + Mathf.Max(.1f, visit.Exhibit.Definition.scareSeconds);
             }
+        }
+
+        private void QuoteAttraction(VisitorAttractionVisit visit)
+        {
+            if (visit.HasQuote) return;
+            visit.QuotedPrice = AttractionPrice(visit); visit.HasQuote = true;
+            var quote = AmenityServiceQuote.Capture(visit.Building);
+            visit.HasAmenityQuote = true; visit.AmenityCost = quote.unitCost;
+            visit.AmenitySatisfactionBonus = quote.satisfactionBonus;
         }
 
         private bool ApproachPettable(VisitorAgent guest)
@@ -604,6 +625,8 @@ namespace Mythologicum
             data.hasPettingPortal = visit.HasPettingPortal; data.insidePetting = visit.InsidePetting;
             data.hasViewingRoom = visit.HasViewingRoom; data.insideViewingRoom = visit.InsideViewingRoom;
             data.hasInterior = visit.HasInterior; data.insideInterior = visit.InsideInterior; data.hasQuote = visit.HasQuote;
+            data.hasAmenityQuote = visit.HasAmenityQuote; data.amenityCost = visit.AmenityCost;
+            data.amenitySatisfactionBonus = visit.AmenitySatisfactionBonus;
             data.seat = visit.Seat; data.seatCapacity = visit.SeatCapacity;
             data.transitionOrigin = visit.TransitionOrigin; data.orphanExit = visit.OrphanExit;
             data.access = visit.Access; data.interior = visit.Interior; data.phase = visit.Phase;
@@ -636,6 +659,7 @@ namespace Mythologicum
                 Access = data.access, Interior = data.interior, HasPettingPortal = data.hasPettingPortal,
                 HasViewingRoom = data.hasViewingRoom, InsideViewingRoom = data.insideViewingRoom,
                 HasInterior = data.hasInterior, InsideInterior = data.insideInterior, HasQuote = data.hasQuote || data.phase == VisitorAttractionPhase.Visiting || data.completed,
+                HasAmenityQuote = data.hasAmenityQuote, AmenityCost = data.amenityCost, AmenitySatisfactionBonus = data.amenitySatisfactionBonus,
                 Seat = data.seat, SeatCapacity = data.seatCapacity, TransitionOrigin = data.transitionOrigin, OrphanExit = data.orphanExit,
                 InsidePetting = data.insidePetting, Phase = data.phase, Completed = data.completed, Interrupted = data.interrupted,
                 PerformanceSeen = data.performanceSeen, QuotedPrice = data.quotedPrice, Interest = data.interest };

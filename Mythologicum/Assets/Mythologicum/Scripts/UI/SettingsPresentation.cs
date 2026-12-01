@@ -14,7 +14,11 @@ namespace Mythologicum
         private Dropdown display, quality, language;
         private Text volumeLabel, movementLabel, rotationLabel, zoomLabel, scaleLabel, notice, movementKeys;
         private GameObject shortcutsWindow;
-        private Text bindingMessage;
+        private Text bindingMessage, shortcutPageLabel;
+        private Button previousShortcutPage, nextShortcutPage;
+        private readonly List<GameObject> shortcutRows = new List<GameObject>();
+        private int shortcutPage;
+        private const int ShortcutRowsPerColumn = 7, ShortcutsPerPage = ShortcutRowsPerColumn * 2;
         private readonly Dictionary<GameplayAction, Button> bindingButtons = new Dictionary<GameplayAction, Button>();
         private bool refreshing;
         private float saveAt;
@@ -128,15 +132,18 @@ namespace Mythologicum
             bindingMessage = ManagementWidgets.Label(card, "ui.settings.select_shortcut",
                 new Vector2(20, 48), new Vector2(1100, 42), 17);
             var actions = (GameplayAction[])Enum.GetValues(typeof(GameplayAction));
-            int rows = (actions.Length + 1) / 2;
-            var content = ManagementWidgets.Scroll(card, "Shortcut list", new Vector2(20, 100), new Vector2(1100, 330), rows * 50);
+            var content = ManagementWidgets.Rect(card, "Shortcut list", new Vector2(20, 100), new Vector2(1100, 330));
+            shortcutPage = 0; shortcutRows.Clear();
             bindingButtons.Clear();
             for (int i = 0; i < actions.Length; i++)
             {
                 GameplayAction action = actions[i];
-                float x = (i / rows) * 550, y = (i % rows) * 50;
-                ManagementWidgets.Label(content, GameInput.NameId(action), new Vector2(x + 8, y + 6), new Vector2(320, 36), 18);
-                var button = ManagementWidgets.Button(content, "Rebind " + action, new Vector2(x + 330, y), new Vector2(190, 36), () =>
+                int slot = i % ShortcutsPerPage;
+                float x = (slot / ShortcutRowsPerColumn) * 550, y = (slot % ShortcutRowsPerColumn) * 46;
+                var row = ManagementWidgets.Rect(content, "Shortcut " + action, new Vector2(x, y), new Vector2(550, 44));
+                shortcutRows.Add(row.gameObject);
+                ManagementWidgets.Label(row, GameInput.NameId(action), new Vector2(8, 6), new Vector2(320, 36), 18);
+                var button = ManagementWidgets.Button(row, "Rebind " + action, new Vector2(330, 0), new Vector2(190, 36), () =>
                 {
                     Loc.Set(bindingMessage, "ui.settings.press_shortcut", GameInput.Name(action));
                     GameInput.BeginCapture(action, (success, message) =>
@@ -148,6 +155,16 @@ namespace Mythologicum
                 }, 17);
                 bindingButtons.Add(action, button);
             }
+            previousShortcutPage = ManagementWidgets.Button(card, "Previous shortcut page", new Vector2(700, 448), new Vector2(100, 38),
+                () => ChangeShortcutPage(-1), 18);
+            previousShortcutPage.GetComponentInChildren<Text>().text = "<";
+            UIHoverTooltip.Attach(previousShortcutPage, Loc.Text("progression.management.previous_page"));
+            nextShortcutPage = ManagementWidgets.Button(card, "Next shortcut page", new Vector2(1040, 448), new Vector2(100, 38),
+                () => ChangeShortcutPage(1), 18);
+            nextShortcutPage.GetComponentInChildren<Text>().text = ">";
+            UIHoverTooltip.Attach(nextShortcutPage, Loc.Text("progression.management.next_page"));
+            shortcutPageLabel = ManagementWidgets.Label(card, "Shortcut page", new Vector2(810, 448), new Vector2(220, 38), 18);
+            shortcutPageLabel.alignment = TextAnchor.MiddleCenter;
             ManagementWidgets.Button(card, "ui.settings.reset_shortcuts", new Vector2(20, 448), new Vector2(320, 38), () =>
             {
                 GameInput.ResetDefaults(); RefreshBindingButtons(); Refresh();
@@ -156,16 +173,39 @@ namespace Mythologicum
             shortcutsWindow.SetActive(true); shortcutsWindow.transform.SetAsLastSibling();
             RefreshBindingButtons(); UIThemeApplicator.ApplyAll(canvas);
         }
+        private void ChangeShortcutPage(int direction)
+        {
+            GameInput.CancelCapture();
+            int pages = Math.Max(1, (shortcutRows.Count + ShortcutsPerPage - 1) / ShortcutsPerPage);
+            shortcutPage = Mathf.Clamp(shortcutPage + direction, 0, pages - 1);
+            Loc.Set(bindingMessage, "ui.settings.select_shortcut");
+            RefreshShortcutPage();
+        }
+        private void RefreshShortcutPage()
+        {
+            if (shortcutsWindow == null) return;
+            int pages = Math.Max(1, (shortcutRows.Count + ShortcutsPerPage - 1) / ShortcutsPerPage);
+            shortcutPage = Mathf.Clamp(shortcutPage, 0, pages - 1);
+            for (int i = 0; i < shortcutRows.Count; i++) shortcutRows[i].SetActive(i / ShortcutsPerPage == shortcutPage);
+            bool paging = pages > 1;
+            previousShortcutPage.gameObject.SetActive(paging); nextShortcutPage.gameObject.SetActive(paging); shortcutPageLabel.gameObject.SetActive(paging);
+            previousShortcutPage.interactable = shortcutPage > 0; nextShortcutPage.interactable = shortcutPage + 1 < pages;
+            Loc.Set(shortcutPageLabel, "amenity.ui.page", shortcutPage + 1, pages);
+            UIHoverTooltip.Attach(previousShortcutPage, Loc.Text("progression.management.previous_page"));
+            UIHoverTooltip.Attach(nextShortcutPage, Loc.Text("progression.management.next_page"));
+        }
         private void RefreshBindingButtons()
         {
             foreach (var pair in bindingButtons)
                 if (pair.Value != null) pair.Value.GetComponentInChildren<Text>().text = GameInput.KeyCaption(pair.Key);
+            RefreshShortcutPage();
         }
         private void CloseShortcuts()
         {
             GameInput.CancelCapture();
             if (shortcutsWindow == null) return;
-            shortcutsWindow.SetActive(false); Destroy(shortcutsWindow); shortcutsWindow = null; bindingButtons.Clear();
+            shortcutsWindow.SetActive(false); Destroy(shortcutsWindow); shortcutsWindow = null; bindingButtons.Clear(); shortcutRows.Clear();
+            previousShortcutPage = nextShortcutPage = null; shortcutPageLabel = null;
         }
 
         private Slider SliderControl(Transform parent, string name, Vector2 position, float min, float max, Action<float> changed)

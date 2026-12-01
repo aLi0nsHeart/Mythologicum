@@ -146,6 +146,21 @@ namespace Mythologicum
             if(Stock(species)<1||place==null||!place())return false;
             stock[species]--;Revision++;return true;
         }
+        /// <summary>Reserve one acquired creature after a delivery destination has been accepted.</summary>
+        public bool TryReserveCreature(string species)
+        {
+            if(species==null||!ratings.ContainsKey(species)||Stock(species)<1)return false;
+            stock[species]--;Revision++;return true;
+        }
+        /// <summary>Return an unspawned reservation. The delivery order owns the exactly-once cancellation guard.</summary>
+        public bool ReturnReservedCreature(string species)
+        {
+            if(species==null||!ratings.ContainsKey(species))return false;
+            int previous=Stock(species);
+            stock[species]=(int)Math.Min(int.MaxValue,(long)previous+1);
+            if(stock[species]!=previous)Revision++;
+            return true;
+        }
         public TechnologyProject ActiveProject(ParkBuildingRecord home) => projects.Find(p=>p.Home==home);
         public string ResearchBlock(ParkBuildingRecord home,string id)
         {

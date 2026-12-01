@@ -1,105 +1,183 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Mythologicum
 {
-    /// <summary>The selected guest's needs. Park totals are available in Park Management.</summary>
-    public sealed class VisitorPresentation
+    /// <summary>Guest identity, intent and satisfaction, with paginated Editor diagnostics.</summary>
+    public sealed class VisitorPresentation : IDisposable
     {
-        private readonly GameObject panel;
-        private readonly Text details;
+        private readonly GameObject panel, normalRoot, developerDetailsRoot;
+        private readonly Text details, developerDetails, pageLabel;
         private readonly UIFramedPanel frame;
-        private readonly ScrollRect detailsScroll;
+        private readonly List<string> infoPages = new List<string>(), developerPages = new List<string>();
         private VisitorAgent selected;
-        private bool inspecting = true;
+        private bool inspecting = true, developerView;
+        private string infoSignature, developerSignature;
         public RectTransform PanelRect => (RectTransform)panel.transform;
+        public GameObject InfoRoot => normalRoot;
+        public Text InfoText => details;
+        public GameObject DeveloperDetailsRoot => developerDetailsRoot;
+        public Text DeveloperDetailsText => developerDetails;
+        public Button DeveloperTabButton { get; }
+        public Button PreviousDetailsButton { get; }
+        public Button NextDetailsButton { get; }
+        public Button PreviousInfoButton => PreviousDetailsButton;
+        public Button NextInfoButton => NextDetailsButton;
+        public int DetailsPage { get; private set; }
+        public int DetailsPageCount => developerPages.Count;
+        public int InfoPage { get; private set; }
+        public int InfoPageCount => infoPages.Count;
+        public int Page => developerView ? DetailsPage : InfoPage;
+        public int PageCount => developerView ? DetailsPageCount : InfoPageCount;
+        public bool DeveloperView => developerView;
 
         public VisitorPresentation(Canvas canvas, Font font, VisitorWorld world, ParkEconomy economy)
         {
-            panel = Box(canvas, "Visitor needs", new Vector2(1f, 1f), new Vector2(-24f, -24f), Vector2.zero);
-            frame=UIFramedPanel.Attach(panel,true,500f);var body=frame.Content;
-            Text title=Label(body,"Visitor",font,22);Loc.Set(title,"visitor.name");
-            title.rectTransform.anchorMin=new Vector2(0,1);title.rectTransform.anchorMax=Vector2.one;
-            title.rectTransform.pivot=new Vector2(.5f,1);title.rectTransform.sizeDelta=new Vector2(0,38);
-            var content=ManagementWidgets.Scroll(body,"Visitor details",Vector2.zero,new Vector2(370,400),0);
-            detailsScroll=content.GetComponentInParent<ScrollRect>();
-            var scrollRect=(RectTransform)detailsScroll.transform;
-            scrollRect.anchorMin=Vector2.zero;scrollRect.anchorMax=Vector2.one;
-            scrollRect.offsetMin=Vector2.zero;scrollRect.offsetMax=new Vector2(0,-46);
-            details = Label(content, "Selected visitor", font, 18);
-            details.rectTransform.anchorMin=new Vector2(0,1);details.rectTransform.anchorMax=Vector2.one;
-            details.rectTransform.pivot=new Vector2(.5f,1);details.rectTransform.anchoredPosition=Vector2.zero;
-            UIOverflowScroll.Attach(detailsScroll);
-            Refresh();
+            panel = new GameObject("Visitor needs", typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(canvas.transform, false);
+            var rect = (RectTransform)panel.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+            rect.anchoredPosition = new Vector2(-24, -24);
+            frame = UIFramedPanel.Attach(panel, true, 500);
+            var content = ManagementWidgets.Rect(frame.Content, "Visitor controls", Vector2.zero, new Vector2(350, 520));
+            frame.SetLogicalContent(content, new Vector2(350, 520));
+            var title = Label(frame.Header, "Visitor name", Vector2.zero, Vector2.one, 24);
+            Loc.Set(title, "visitor.name");
+            title.rectTransform.anchorMin = Vector2.zero; title.rectTransform.anchorMax = Vector2.one;
+            title.rectTransform.offsetMin = new Vector2(8, 4); title.rectTransform.offsetMax = new Vector2(-8, -4);
+            title.alignment = TextAnchor.MiddleCenter;
+            UIThemeElement.Mark(title.gameObject, UIThemeRole.Heading);
+
+            normalRoot = ManagementWidgets.Rect(content, "Visitor information", Vector2.zero, new Vector2(350, 464)).gameObject;
+            details = Label(normalRoot.transform, "Selected visitor", Vector2.zero, new Vector2(350, 462), 21);
+            developerDetailsRoot = ManagementWidgets.Rect(content, "Visitor developer report", Vector2.zero, new Vector2(350, 464)).gameObject;
+            developerDetails = Label(developerDetailsRoot.transform, "Visitor diagnostic information", Vector2.zero, new Vector2(350, 462), 18);
+
+            PreviousDetailsButton = ManagementWidgets.Button(content, "Previous visitor report", new Vector2(0, 484), new Vector2(36, 32), () => ChangePage(-1), 18);
+            PreviousDetailsButton.GetComponentInChildren<Text>().text = "<";
+            NextDetailsButton = ManagementWidgets.Button(content, "Next visitor report", new Vector2(176, 484), new Vector2(36, 32), () => ChangePage(1), 18);
+            NextDetailsButton.GetComponentInChildren<Text>().text = ">";
+            pageLabel = Label(content, "Visitor report page", new Vector2(44, 484), new Vector2(124, 32), 17);
+            pageLabel.alignment = TextAnchor.MiddleCenter;
+            DeveloperTabButton = ManagementWidgets.Button(content, "Visitor developer details", new Vector2(226, 484), new Vector2(124, 32),
+                () => ShowDeveloperDetails(!developerView), 16);
+            DeveloperMode.Changed += DeveloperChanged;
+            panel.SetActive(false);
+        }
+
+        private static Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
+        {
+            var label = ManagementWidgets.Label(parent, name, position, size, fontSize);
+            label.alignment = TextAnchor.UpperLeft; label.supportRichText = false;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap; label.verticalOverflow = VerticalWrapMode.Overflow;
+            return label;
         }
 
         public void Select(VisitorAgent visitor)
         {
-            if(selected!=visitor){detailsScroll.StopMovement();detailsScroll.verticalNormalizedPosition=1f;}
+            if (selected != visitor)
+            {
+                developerView = false; InfoPage = DetailsPage = 0;
+                infoSignature = developerSignature = null;
+            }
             selected = visitor; Refresh();
         }
+
         public void SetInspecting(bool value) { inspecting = value; Refresh(); }
+        public void ShowDeveloperDetails(bool show) { developerView = show && DeveloperMode.Enabled; Refresh(); }
+
+        private void DeveloperChanged(bool enabled)
+        {
+            if (!enabled)
+            {
+                developerView = false;
+                developerDetailsRoot.SetActive(false); normalRoot.SetActive(true);
+            }
+            Refresh();
+        }
 
         public void Refresh()
         {
             if (panel == null) return;
             bool show = inspecting && selected != null && selected.Actor != null && selected.Actor.Alive;
-            panel.SetActive(show);
-            if (!show) return;
+            panel.SetActive(show); if (!show) return;
             frame.Refresh();
+            if (!DeveloperMode.Enabled) developerView = false;
+            normalRoot.SetActive(!developerView); developerDetailsRoot.SetActive(developerView);
+            DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
+            DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");
+            if (developerView)
+            {
+                RefreshPages(developerDetails, DetailedReport(), developerPages, ref developerSignature);
+                DetailsPage = Mathf.Clamp(DetailsPage, 0, Math.Max(0, developerPages.Count - 1));
+                developerDetails.text = developerPages[DetailsPage];
+            }
+            else
+            {
+                var profile = selected.TypeSettings;
+                string type = profile != null ? profile.DisplayName : Loc.Text("visitor.info.general_type");
+                string interests = profile != null ? profile.Description : Loc.Text("visitor.info.general_interests");
+                string report = Loc.Format("visitor.inspection.summary", type, interests,
+                    Loc.Enum(selected.Activity), selected.Mood.Satisfaction, selected.Status);
+                if (!string.IsNullOrEmpty(selected.PriceComplaint)) report += "\n" + selected.PriceComplaint;
+                RefreshPages(details, report, infoPages, ref infoSignature);
+                InfoPage = Mathf.Clamp(InfoPage, 0, Math.Max(0, infoPages.Count - 1));
+                details.text = infoPages[InfoPage];
+            }
+            RefreshPager();
+        }
+
+        private static void RefreshPages(Text text, string report, List<string> pages, ref string signature)
+        {
+            string next = UIReportPages.Signature(text, report);
+            if (signature == next) return;
+            signature = next; UIReportPages.Split(text, report, pages);
+        }
+
+        private void ChangePage(int direction)
+        {
+            if (developerView) DetailsPage = Mathf.Clamp(DetailsPage + direction, 0, Math.Max(0, DetailsPageCount - 1));
+            else InfoPage = Mathf.Clamp(InfoPage + direction, 0, Math.Max(0, InfoPageCount - 1));
+            Refresh();
+        }
+
+        private void RefreshPager()
+        {
+            bool paging = PageCount > 1;
+            PreviousDetailsButton.gameObject.SetActive(paging); NextDetailsButton.gameObject.SetActive(paging); pageLabel.gameObject.SetActive(paging);
+            PreviousDetailsButton.interactable = Page > 0; NextDetailsButton.interactable = Page + 1 < PageCount;
+            pageLabel.text = Loc.Format("amenity.ui.page", Page + 1, PageCount);
+        }
+
+        private string DetailedReport()
+        {
             CreatureAgent actor = selected.Actor;
             int seconds = Mathf.Max(0, Mathf.FloorToInt(selected.TimeInPark));
             var profile = selected.TypeSettings;
             string type = profile != null ? profile.DisplayName : Loc.Text("visitor.info.general_type");
             string interests = profile != null ? profile.Description : Loc.Text("visitor.info.general_interests");
-            details.text = Loc.Format("visitor.info.type", type, interests)
+            string report = Loc.Format("visitor.info.type", type, interests)
                 + Loc.Format("visitor.info.needs", Loc.Enum(selected.Activity), selected.Mood.Satisfaction,
-                actor.Health.Current, actor.Health.Maximum, actor.Vitals.Hunger, actor.Vitals.Fear,
-                actor.Energy.Energy, seconds / 60, seconds % 60, 100f * (1f - selected.Mood.VisitProgress),
-                100f * selected.Mood.Willingness)
+                    actor.Health.Current, actor.Health.Maximum, actor.Vitals.Hunger, actor.Vitals.Fear,
+                    actor.Energy.Energy, seconds / 60, seconds % 60, 100f * (1f - selected.Mood.VisitProgress),
+                    100f * selected.Mood.Willingness)
                 + selected.Status + (string.IsNullOrEmpty(selected.PriceComplaint) ? "" : "\n" + selected.PriceComplaint);
             if (selected.Activity == VisitorActivity.Watching && selected.Watching != null && selected.Watching.Alive)
-                details.text += Loc.Format("visitor.info.exhibit_interest", selected.Watching.Definition.DisplayName,
+                report += Loc.Format("visitor.info.exhibit_interest", selected.Watching.Definition.DisplayName,
                     Mathf.Clamp01(selected.LastExhibitInterest) * 100f);
             if (selected.Type == VisitorType.Adventurers)
-                details.text += Loc.Format("visitor.info.discoveries", selected.ObservedSpecies.Count, selected.ObservedOrigins.Count);
-            if (!string.IsNullOrEmpty(selected.AttractionName)) details.text += Loc.Format("attraction.visitor.info",
-                selected.AttractionName, selected.AttractionInterest * 100f, selected.AttractionSecondsRemaining);
-            details.text += Loc.Text("visitor.info.deselect");
-            float height=Mathf.Ceil(details.preferredHeight);
-            details.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,height);
-            detailsScroll.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,height);
-            UIOverflowScroll.Attach(detailsScroll).Refresh();
+                report += Loc.Format("visitor.info.discoveries", selected.ObservedSpecies.Count, selected.ObservedOrigins.Count);
+            if (!string.IsNullOrEmpty(selected.AttractionName))
+                report += Loc.Format("attraction.visitor.info", selected.AttractionName, selected.AttractionInterest * 100f, selected.AttractionSecondsRemaining);
+            return report + Loc.Text("visitor.info.deselect");
         }
 
         public void Dispose()
         {
-            if (panel != null) Object.Destroy(panel);
+            DeveloperMode.Changed -= DeveloperChanged;
+            if (panel != null) UnityEngine.Object.Destroy(panel);
         }
-
-        private static GameObject Box(Canvas canvas, string name, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            var box = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            box.transform.SetParent(canvas.transform, false);
-            var rect = (RectTransform)box.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-            rect.anchoredPosition = position; rect.sizeDelta = size;
-            box.GetComponent<Image>().color = new Color(0.04f, 0.07f, 0.09f, 0.96f);
-            return box;
-        }
-
-        private static Text Label(Transform parent, string name, Font font, int size)
-        {
-            var root = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            root.transform.SetParent(parent, false);
-            Text label = root.GetComponent<Text>();
-            label.font = UITheme.BodyFont; label.fontSize = size; label.raycastTarget = false;
-            label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Overflow;
-            label.alignment = TextAnchor.UpperLeft; label.color = new Color(0.94f, 0.86f, 0.66f);
-            label.rectTransform.anchorMin = Vector2.zero; label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = Vector2.zero; label.rectTransform.offsetMax = Vector2.zero;
-            return label;
-        }
-
     }
 }

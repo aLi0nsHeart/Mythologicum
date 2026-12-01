@@ -196,9 +196,19 @@ public static class SteampunkUIIntegrationValidation
         var shortcutWindow = GameObject.Find("Keyboard shortcuts window");
         Check(shortcutWindow != null && shortcutWindow.GetComponentsInChildren<Button>(true).Count(button => button.name.StartsWith("Rebind "))
             == Enum.GetValues(typeof(GameplayAction)).Length, "Settings expose every configurable gameplay shortcut");
+        Check(shortcutWindow.GetComponentsInChildren<ScrollRect>(true).Length == 0,
+            "The expanded shortcut list uses pages rather than a scrolling field");
         Capture("Settings-KeyboardShortcuts", shortcutWindow, 1280, 720);
         FindButton(shortcutWindow.transform, "Rebind Buildings").onClick.Invoke();
         Check(GameInput.IsCapturing && GameInput.BlocksGameplayInput, "The visible shortcut button starts protected key capture");
+        FindButton(shortcutWindow.transform, "Next shortcut page").onClick.Invoke();
+        Check(!GameInput.IsCapturing && FindButton(shortcutWindow.transform, "Rebind Attractions").gameObject.activeInHierarchy
+            && FindButton(shortcutWindow.transform, "Rebind Decorations").gameObject.activeInHierarchy,
+            "Changing shortcut pages cancels capture and exposes both new construction actions");
+        yield return null;
+        Capture("Settings-KeyboardShortcuts-Page2", shortcutWindow, 1280, 720);
+        FindButton(shortcutWindow.transform, "Rebind Decorations").onClick.Invoke();
+        Check(GameInput.IsCapturing, "The decoration shortcut can enter protected rebinding from its page");
         FindButton(shortcutWindow.transform, "Close keyboard shortcuts").onClick.Invoke();
         Check(!GameInput.IsCapturing && SettingsPresentation.IsOpen, "Closing keyboard shortcuts cancels capture and returns to Settings");
         yield return null;
@@ -364,19 +374,24 @@ public static class SteampunkUIIntegrationValidation
         ExecuteEvents.Execute(hoverButton.gameObject, hoverPointer, ExecuteEvents.pointerExitHandler);
         yield return null;
         Check(!hover.IsVisible, "Leaving an icon removes its tooltip and restores the uncluttered HUD");
-        palette.Refresh(false);
+        DeveloperMode.SetEnabled(false); palette.Refresh(false);
         FindButton(palette.Root.transform, "Building").onClick.Invoke();
         yield return null;
         Check(palette.IsOpen, "Building unfolds the construction categories");
         var tools = GameObject.Find("Building tools");
         Check(tools != null, "Building has its own expandable construction row");
-        Check(tools.GetComponentsInChildren<Button>().Select(button => button.name).SequenceEqual(new[]
-            { "Buildings (B)", "Enclosures (H)", "Terrain (T)", "Paths (P)", "Fences (F)", "Creatures (C)", "Demolish (X)" }),
-            "Building groups the seven requested categories in their requested order");
+        var ordinaryCategories = tools.GetComponentsInChildren<Button>().Select(button => button.name).ToArray();
+        Check(ordinaryCategories.SequenceEqual(new[]
+            { "Buildings (B)", "Enclosures (H)", "Terrain (T)", "Paths (P)", "Fences (F)", "Attractions", "Decorations", "Demolish (X)" }),
+            "Ordinary construction shows eight building tools with dedicated attractions and decorations; actual="
+                + string.Join(" | ", ordinaryCategories));
+        Check(!FindButton(tools.transform, "Creatures (C)").gameObject.activeInHierarchy,
+            "The direct creature-placement catalogue is hidden outside Developer Mode");
         Check(FindButton(tools.transform, "Buildings (B)").interactable && FindButton(tools.transform, "Terrain (T)").interactable,
             "New parks can choose buildings and terrain before placing an entrance");
         Check(!FindButton(tools.transform, "Paths (P)").interactable && !FindButton(tools.transform, "Fences (F)").interactable
-            && !FindButton(tools.transform, "Enclosures (H)").interactable && !FindButton(tools.transform, "Creatures (C)").interactable,
+            && !FindButton(tools.transform, "Enclosures (H)").interactable && !FindButton(tools.transform, "Attractions").interactable
+            && !FindButton(tools.transform, "Decorations").interactable,
             "The nested construction menu preserves the park-entrance requirement");
         Capture("Building-Tools-BeforeEntrance", palette.Root, 1280, 720);
         FindButton(palette.Root.transform, "Building").onClick.Invoke();
@@ -447,10 +462,32 @@ public static class SteampunkUIIntegrationValidation
         yield return null;
         Check(FindButton(GameObject.Find("Building tools").transform, "Paths (P)").interactable,
             "Placing the entrance enables the nested path tools");
+        DeveloperMode.SetEnabled(true); palette.Refresh(true);
+        Check(FindButton(GameObject.Find("Building tools").transform, "Creatures (C)").gameObject.activeInHierarchy,
+            "Developer Mode retains the direct creature-placement tools for debugging");
+        Check(GameObject.Find("Building tools").GetComponentsInChildren<Button>().Length == 9,
+            "Developer Mode adds its creature catalogue without displacing either new construction category");
+        DeveloperMode.SetEnabled(false); palette.Refresh(true);
+        Check(!FindButton(GameObject.Find("Building tools").transform, "Creatures (C)").gameObject.activeInHierarchy,
+            "Disabling Developer Mode removes the creature catalogue again without changing the park's stock");
         FindButton(GameObject.Find("Building tools").transform, "Buildings (B)").onClick.Invoke();
         yield return null;
+        Check(!GameObject.Find("Buildings Choices").GetComponentsInChildren<Button>().Any(button => button.name == "Attractions"),
+            "The building flyout no longer nests the attraction catalogue");
         Capture("Construction-Buildings", palette.Root, 1280, 720);
         Capture("Construction-Buildings-1920", palette.Root, 1920, 1080); palette.Close();
+        palette.ToggleBuilding();
+        FindButton(GameObject.Find("Building tools").transform, "Attractions").onClick.Invoke();
+        yield return null;
+        Check(GameObject.Find("Attractions Choices") != null && GameObject.Find("Buildings Choices") == null,
+            "The top-level Attractions category opens its own catalogue directly");
+        Capture("Construction-Attractions", palette.Root, 1280, 720); palette.Close();
+        palette.ToggleBuilding();
+        FindButton(GameObject.Find("Building tools").transform, "Decorations").onClick.Invoke();
+        yield return null;
+        Check(GameObject.Find("Decorations Choices") != null && GameObject.Find("Decorations Choices").GetComponentsInChildren<Button>().Length >= 2,
+            "The top-level Decorations category contains placeable park furnishings");
+        Capture("Construction-Decorations", palette.Root, 1280, 720); palette.Close();
         palette.Toggle(ConstructionCategory.Enclosures); yield return null;
         Capture("Construction-Enclosures", palette.Root, 1280, 720); palette.Close();
         FindButton(palette.Root.transform, "Building").onClick.Invoke();
@@ -460,19 +497,33 @@ public static class SteampunkUIIntegrationValidation
         Invoke(controller, "OpenParkManagement");
         Field<ParkManagementPresentation>(controller, "parkManagement").Close();
         var buildingInfo = Field<BuildingInspection>(controller, "buildingInspection");
+        DeveloperMode.SetEnabled(false);
         foreach (var kind in new[] { BuildingKind.ParkEntrance, BuildingKind.Kiosk, BuildingKind.RestArea })
         {
             buildingInfo.SetInspecting(true); buildingInfo.Select(records[kind]);
             yield return null;
             RefreshResponsiveInspectors();
             var shortPanel = Field<GameObject>(buildingInfo, "panel");
-            ValidateInfoFrame(shortPanel, true);
-            var shortScrolls = shortPanel.GetComponentsInChildren<ScrollRect>()
-                .Where(scroll => scroll.gameObject.activeInHierarchy).ToArray();
-            Check(shortScrolls.Length == 1, kind + " information has one content surface rather than nested scrolling boxes");
-            ValidateScrollInput(shortScrolls.Single(), false, kind + " information");
+            ValidateInfoFrame(shortPanel, false);
+            Check(shortPanel.GetComponentsInChildren<ScrollRect>(true).Length == 0,
+                kind + " uses a horizontal amenity layout with no scrolling text surface");
+            Check(buildingInfo.ProfitText.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(buildingInfo.ProfitText.text)
+                && !buildingInfo.DeveloperDetailsRoot.activeInHierarchy && !buildingInfo.DeveloperTabButton.gameObject.activeInHierarchy,
+                kind + " shows current profit while hiding technical operating information from players");
+            Check(shortPanel.GetComponentsInChildren<InputField>(true).Length == 0
+                && buildingInfo.PriceDecreaseButton.gameObject.activeInHierarchy && buildingInfo.PriceIncreaseButton.gameObject.activeInHierarchy,
+                kind + " changes its price with immediate arrow controls rather than an input and Apply action");
             if (kind == BuildingKind.Kiosk)
             {
+                float before = records[kind].Price;
+                buildingInfo.PriceIncreaseButton.onClick.Invoke(); buildingInfo.Refresh();
+                Check(Near(records[kind].Price, before + AmenityCustomizationDefinition.Current.Profile(kind).priceStep),
+                    "The real kiosk charge arrow immediately changes the price used by future customers");
+                var mealRow = buildingInfo.ChoiceRows.Single(row => row.GroupId == "meal");
+                string previousMeal = records[kind].ChoiceId("meal");
+                mealRow.NextButton.onClick.Invoke(); buildingInfo.Refresh();
+                Check(records[kind].ChoiceId("meal") != previousMeal && mealRow.IconImage.sprite != null,
+                    "The real kiosk meal arrow changes the selected menu while retaining imported item artwork");
                 Capture("Building-Kiosk", shortPanel, 1280, 720);
                 Capture("Building-Kiosk-1920", shortPanel, 1920, 1080);
             }
@@ -481,19 +532,27 @@ public static class SteampunkUIIntegrationValidation
         while (designerChecks.MoveNext()) yield return designerChecks.Current;
         buildingInfo.SetInspecting(true); buildingInfo.Select(records[BuildingKind.ResearchCentre]);
         yield return null;
-        ValidateInfoFrame(Field<GameObject>(buildingInfo, "panel"), true);
+        ValidateInfoFrame(Field<GameObject>(buildingInfo, "panel"), false);
         Capture("Building-Inspector", Field<GameObject>(buildingInfo, "panel"), 1280, 720);
         buildingInfo.Select(null);
         var creatureInfo = Field<CreatureInspection>(controller, "creatureInspection");
         creatureInfo.SetInspecting(true); creatureInfo.Select(animal);
         yield return null;
         ValidateInfoFrame(Field<GameObject>(creatureInfo, "panel"), true);
+        Check(creatureInfo.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0
+            && creatureInfo.InfoRoot.activeInHierarchy && !creatureInfo.DeveloperDetailsRoot.activeInHierarchy,
+            "Ordinary creature inspection uses compact vertical information without scrolling diagnostics");
+        Check(creatureInfo.MoveButton.gameObject.activeInHierarchy && !creatureInfo.MoveButton.interactable,
+            "The awake creature's Move action remains visible but greyed out");
         Capture("Creature-Inspector", Field<GameObject>(creatureInfo, "panel"), 1280, 720);
         Capture("Creature-Inspector-1920", Field<GameObject>(creatureInfo, "panel"), 1920, 1080);
         creatureInfo.Select(null);
         var visitorInfo = Field<VisitorPresentation>(controller, "visitorPresentation"); visitorInfo.SetInspecting(true); visitorInfo.Select(guest);
         yield return null;
         ValidateInfoFrame(Field<GameObject>(visitorInfo, "panel"), true);
+        Check(visitorInfo.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0
+            && visitorInfo.InfoRoot.activeInHierarchy && !visitorInfo.DeveloperDetailsRoot.activeInHierarchy,
+            "Ordinary visitor information is compact and its diagnostics use developer pages without scrolling");
         Capture("Visitor-Inspector", Field<GameObject>(visitorInfo, "panel"), 1280, 720); visitorInfo.Select(null);
 
         for (int x = 18; x < 22; x++) { fences.TryPlace(new FenceEdge(Cell(x, 17), true)); fences.TryPlace(new FenceEdge(Cell(x, 21), true)); }
@@ -505,6 +564,9 @@ public static class SteampunkUIIntegrationValidation
         var enclosures = Field<EnclosureMap>(controller, "enclosureMap"); enclosures.Refresh(building.Network.IsPathConnected);
         var enclosureInfo = Field<EnclosurePresentation>(controller, "enclosurePresentation"); enclosureInfo.SetInspecting(true); enclosureInfo.Select(Cell(19, 18)); enclosureInfo.Refresh();
         Check(Field<GameObject>(enclosureInfo, "panel").activeSelf, "Enclosure information remains selectable after restyling");
+        Check(enclosureInfo.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0
+            && !enclosureInfo.PanelRect.GetComponent<UIFramedPanel>().Vertical,
+            "Enclosure environment reports use horizontal tabs/pages without a scrolling text field");
         yield return null;
         Capture("Enclosure-Inspector", Field<GameObject>(enclosureInfo, "panel"), 1280, 720); enclosureInfo.Select(null); enclosureInfo.Refresh();
         var notifications = Field<NotificationPresentation>(controller, "notifications");
@@ -659,27 +721,28 @@ public static class SteampunkUIIntegrationValidation
         Capture("Encyclopedia-Management-Ultrawide", book, 2560, 1080);
         Check(controller.CloseManagementWindow() && !encyclopedia.IsOpen,
             "The normal management-window close route dismisses the encyclopedia");
-        // The research panel defaults to the first species; additions to the roster
-        // must not replace the fully researched profile used by this overflow case.
+        // Long technical reports are explicitly paginated and available only in Developer Mode.
         controller.Personnel.SetResearchTarget(records[BuildingKind.ResearchCentre], chupacabra);
         buildingInfo.Select(records[BuildingKind.ResearchCentre]);
+        DeveloperMode.SetEnabled(true); buildingInfo.ShowDeveloperDetails(true);
         yield return null;
         RefreshResponsiveInspectors();
         var researchPanel = Field<GameObject>(buildingInfo, "panel");
-        var researchScroll = researchPanel.GetComponentsInChildren<ScrollRect>()
-            .Single(scroll => scroll.gameObject.activeInHierarchy);
-        ValidateScrollInput(researchScroll, true, "Research workplace with fully unlocked care notes");
-        researchScroll.verticalNormalizedPosition = .4f;
-        buildingInfo.Refresh(); UIOverflowScroll.Attach(researchScroll).Refresh();
-        Check(Near(researchScroll.verticalNormalizedPosition, .4f, .035f),
-            "Refreshing a long building report preserves its current reading position");
+        Check(researchPanel.GetComponentsInChildren<ScrollRect>(true).Length == 0
+            && buildingInfo.DeveloperDetailsRoot.activeInHierarchy && buildingInfo.DetailsPageCount > 1,
+            "Fully researched workplace notes use explicit Developer Mode pages without creating a text scroller");
+        buildingInfo.NextDetailsButton.onClick.Invoke(); int retainedPage = buildingInfo.DetailsPage;
+        buildingInfo.Refresh();
+        Check(buildingInfo.DetailsPage == retainedPage,
+            "Refreshing a long developer report preserves its selected page");
         Capture("Building-Research-Expanded", researchPanel, 1280, 720);
+        DeveloperMode.SetEnabled(false); buildingInfo.Refresh();
         foreach (int repeat in new[] { 0, 1 })
         {
             buildingInfo.Select(records[BuildingKind.Kiosk]); RefreshResponsiveInspectors();
-            var compactScroll = researchPanel.GetComponentsInChildren<ScrollRect>()
-                .Single(scroll => scroll.gameObject.activeInHierarchy);
-            ValidateScrollInput(compactScroll, false, "Short kiosk report after long research report, selection " + repeat);
+            Check(researchPanel.GetComponentsInChildren<ScrollRect>(true).Length == 0
+                && !buildingInfo.DeveloperDetailsRoot.activeInHierarchy,
+                "Returning to the kiosk restores player controls without scrolling or leaked developer details, selection " + repeat);
             buildingInfo.Select(records[BuildingKind.ResearchCentre]); RefreshResponsiveInspectors();
         }
         buildingInfo.Select(null);
@@ -794,6 +857,11 @@ public static class SteampunkUIIntegrationValidation
             "UI replacement does not charge or reset saved money");
         Check(actual.reputation.reviewedVisitors == saved.reputation.reviewedVisitors && actual.reputation.fatalities == saved.reputation.fatalities,
             "UI replacement preserves saved park reputation history");
+        Check(saved.buildings.Select((expected, index) => new { expected, actual = actual.buildings[index] }).All(pair =>
+            Near(pair.expected.price, pair.actual.price) && pair.actual.hasFinance && pair.actual.finance != null
+            && (pair.expected.choices ?? Array.Empty<AmenityChoiceSelection>()).All(choice =>
+                (pair.actual.choices ?? Array.Empty<AmenityChoiceSelection>()).Any(loaded => loaded.groupId == choice.groupId && loaded.optionId == choice.optionId))),
+            "The real save-menu round trip retains every building charge, amenity menu selection and operating-window presence");
         Check(actual.progression.projects.Count == saved.progression.projects.Count
             && saved.progression.projects.All(expected => actual.progression.projects.Any(project =>
                 project.building == expected.building && project.technology == expected.technology && Near(project.work, expected.work))),
@@ -1212,15 +1280,18 @@ public static class SteampunkUIIntegrationValidation
         bool designerSettingsOpen = false;
         var fixtures = new GameObject("Designer configuration fixtures", typeof(RectTransform));
         fixtures.transform.SetParent(canvas.transform, false);
-        var unrelated = DesignerText(fixtures.transform, "Operating accounts", Color.white);
         var warning = DesignerText(fixtures.transform, "Designer warning", new Color(.95f, .1f, .1f));
         inspector.SetInspecting(true); inspector.Select(kiosk);
         var panel = Field<GameObject>(inspector, "panel"); var frame = panel.GetComponent<UIFramedPanel>();
-        var accounts = Field<Text>(inspector, "accounts");
-        var apply = panel.GetComponentsInChildren<Button>().Single(button => button.name == "Apply price");
-        var applyText = apply.GetComponentInChildren<Text>(); var price = Field<InputField>(inspector, "price");
+        var accounts = inspector.PriceText;
+        var unrelated = DesignerText(fixtures.transform, accounts.name, Color.white);
+        var apply = inspector.PriceIncreaseButton;
+        var applyText = apply.GetComponentInChildren<Text>(); var price = inspector.ChoiceRows.First().ValueText;
+        string accountsName = accounts.name, priceIncreaseName = apply.name;
         var funds = GameObject.Find("Park status").GetComponentsInChildren<Text>().Single(text => text.name == "Park funds");
         bool originalInteractable = apply.interactable;
+        float originalPrice = kiosk.Price;
+        bool originalDeveloperMode = DeveloperMode.Enabled;
         var accountsStyle = accounts.GetComponent<UIThemeElement>();
         const string savedThemePath = "Assets/Editor/DesignerValidationTheme.asset";
         const string textReadbackPath = "Assets/Editor/DesignerAuthoringThemeReadback.asset";
@@ -1251,11 +1322,11 @@ public static class SteampunkUIIntegrationValidation
             theme.iconTint = new Color(.83f, .94f, 1f);
             yield return null; ApplyDesignerChanges(canvas);
             Check(accounts.font == alternativeFont && accounts.fontSize == 20 && SameColor(accounts.color, bodyColor),
-                "Editing the theme updates the real building report's font, size and colour while the screen is open");
+                "Editing the theme updates the real building price label's font, size and colour while the screen is open");
             Check(applyText.fontSize == 19 && SameColor(applyText.color, buttonColor),
                 "Button captions use their independently editable size and colour profile");
-            Check(price.textComponent.fontSize == 21 && SameColor(price.textComponent.color, inputColor),
-                "Editable prices use the input text profile rather than inheriting button styling");
+            Check(price.fontSize == 20 && SameColor(price.color, bodyColor),
+                "The selected amenity option uses the editable body text profile without introducing an input field");
             Check(funds.fontSize == 31 && SameColor(funds.color, hudColor),
                 "The funds HUD responds to its separate editable typography profile");
             var shadow = accounts.GetComponent<Shadow>();
@@ -1278,24 +1349,27 @@ public static class SteampunkUIIntegrationValidation
             ExecuteEvents.Execute(apply.gameObject, buttonPointer, ExecuteEvents.pointerExitHandler);
             theme.globalTextScale = 1.25f;
             yield return null; ApplyDesignerChanges(canvas);
-            Check(accounts.fontSize == 25 && price.textComponent.fontSize == 26 && funds.fontSize == 39,
-                "Global text scaling applies predictably across body, input and HUD profiles");
+            Check(accounts.fontSize == 25 && price.fontSize == 25 && funds.fontSize == 39,
+                "Global text scaling applies predictably across selected-price, amenity-option and HUD labels");
             theme.globalTextScale = 1f;
             yield return null; ApplyDesignerChanges(canvas);
-            float normalHeight = accounts.preferredHeight;
             theme.bodyText.fontSize = 36;
             yield return null; ApplyDesignerChanges(canvas);
-            var reportScroll = panel.GetComponentsInChildren<ScrollRect>().Single(scroll => scroll.gameObject.activeInHierarchy);
-            Check(accounts.preferredHeight > normalHeight + 40f, "Larger designer text remeasures the real report content");
-            ValidateScrollInput(reportScroll, true, "Kiosk report with intentionally large designer text");
+            DeveloperMode.SetEnabled(true); inspector.ShowDeveloperDetails(true); ApplyDesignerChanges(canvas);
+            Check(inspector.DeveloperDetailsText.fontSize == 36 && inspector.DetailsPageCount > 1,
+                "Larger designer text reflows the technical report into explicit pages at its configured size");
+            Check(panel.GetComponentsInChildren<ScrollRect>(true).Length == 0,
+                "Intentionally large developer text never turns a building panel into a scrolling text field");
             theme.bodyText.fontSize = 20;
             yield return null; ApplyDesignerChanges(canvas);
-            ValidateScrollInput(reportScroll, false, "Kiosk report after restoring a fitting designer text size");
+            inspector.ShowDeveloperDetails(false); DeveloperMode.SetEnabled(originalDeveloperMode); ApplyDesignerChanges(canvas);
+            Check(inspector.ProfitText.gameObject.activeInHierarchy && panel.GetComponentsInChildren<ScrollRect>(true).Length == 0,
+                "Restoring normal designer text returns to the compact profit-and-customization layout");
 
             Color individualColor = new Color(.72f, .46f, .95f);
             theme.textOverrides = (theme.textOverrides ?? Array.Empty<UITextOverride>()).Concat(new[]
             {
-                new UITextOverride { elementNameOrPath = "Operating accounts", screenName = "Building information",
+                new UITextOverride { elementNameOrPath = accountsName, screenName = "Building information",
                     appearance = new UITextAppearance { fontSize = 23, fitMode = UITextFitMode.FixedSize,
                         overrideColor = true, color = individualColor } }
             }).ToArray();
@@ -1314,7 +1388,8 @@ public static class SteampunkUIIntegrationValidation
             accountsStyle.LocalAppearanceEnabled = false;
             theme.bodyText.overrideColor = false; theme.buttonText.overrideColor = false;
             theme.dangerColor = new Color(.93f, .43f, .17f); theme.mutedColor = new Color(.46f, .56f, .66f);
-            theme.buttonDisabledTint = new Color(.28f, .38f, .45f, .65f); apply.interactable = false;
+            theme.buttonDisabledTint = new Color(.28f, .38f, .45f, .65f);
+            kiosk.SetPrice(AmenityCustomizationDefinition.Current.Profile(BuildingKind.Kiosk).maxPrice); inspector.Refresh();
             theme.buttonDisabled = theme.buttonPressed;
             theme.textShadows = false;
             yield return null; ApplyDesignerChanges(canvas);
@@ -1332,7 +1407,7 @@ public static class SteampunkUIIntegrationValidation
             theme.textOutlines = false; ApplyDesignerChanges(canvas);
             Check(!textOutline.enabled, "Ordinary text outlines can be disabled again without changing HUD outlines");
 
-            EditorJsonUtility.FromJsonOverwrite(originalTheme, theme); apply.interactable = originalInteractable;
+            EditorJsonUtility.FromJsonOverwrite(originalTheme, theme); kiosk.SetPrice(originalPrice); inspector.Refresh();
             yield return null; ApplyDesignerChanges(canvas);
             var settings = SettingsPresentation.Open(canvas); designerSettingsOpen = true;
             var display = settings.GetComponentsInChildren<Dropdown>().Single(dropdown => dropdown.name == "Window mode");
@@ -1364,15 +1439,15 @@ public static class SteampunkUIIntegrationValidation
             yield return null; ApplyDesignerChanges(canvas);
             Check(Near(rect.rect.width, 420f) && Vector2.Distance(rect.anchoredPosition, panelSettings.position) < .1f,
                 "Changing panel width and position in the layout asset updates the open inspector");
-            ValidateInfoFrame(panel, true);
+            ValidateInfoFrame(panel, false);
             float bodyWidth = frame.Content.rect.width;
-            var insets = layout.verticalBodyInsets; insets.left += .03f; layout.verticalBodyInsets = insets;
+            var insets = layout.horizontalBodyInsets; insets.left += .03f; layout.horizontalBodyInsets = insets;
             yield return null; ApplyDesignerChanges(canvas);
             Check(frame.Content.rect.width < bodyWidth - 10f,
                 "Frame safe-area settings adjust the actual content area without reshaping the artwork");
             layout.elementOverrides = (layout.elementOverrides ?? Array.Empty<UIElementLayoutOverride>()).Concat(new[]
             {
-                new UIElementLayoutOverride { elementNameOrPath = "Apply price", screenName = "Building information",
+                new UIElementLayoutOverride { elementNameOrPath = priceIncreaseName, screenName = "Building information",
                     overridePosition = true, position = new Vector2(100, -3), overrideSize = true, size = new Vector2(110, 32) }
             }).ToArray();
             yield return null; ApplyDesignerChanges(canvas);
@@ -1450,6 +1525,8 @@ public static class SteampunkUIIntegrationValidation
         finally
         {
             if (designerSettingsOpen) SettingsPresentation.CloseActive();
+            inspector.ShowDeveloperDetails(false); DeveloperMode.SetEnabled(originalDeveloperMode);
+            kiosk.SetPrice(originalPrice);
             accountsStyle.LocalAppearanceEnabled = false; accountsStyle.LocalAppearance = new UITextAppearance();
             apply.interactable = originalInteractable;
             EditorJsonUtility.FromJsonOverwrite(originalTheme, theme); EditorJsonUtility.FromJsonOverwrite(originalLayout, layout);
@@ -1543,10 +1620,10 @@ public static class SteampunkUIIntegrationValidation
         var animalViewport = CurrentCamera.WorldToViewportPoint(animal.GetComponent<Collider>().bounds.center);
         var creatureInfo = Field<CreatureInspection>(controller, "creatureInspection");
         float creatureViewportX = animalViewport.x;
-        Check(animalViewport.z > 0 && animalViewport.x > .15f
-            && animalViewport.x < InspectorLeft(Field<GameObject>(creatureInfo, "panel")) - .04f
-            && Near(animalViewport.y, .5f, .08f),
-            "The selected creature is centered in the park area left clear by its information panel");
+        Check(animalViewport.z > 0 && animalViewport.x > .05f
+            && animalViewport.x < InspectorLeft(Field<GameObject>(creatureInfo, "panel")) - .02f
+            && animalViewport.y > .05f && animalViewport.y < .95f,
+            "The selected creature is framed in the visible park area beside its vertical information panel");
         Check(Field<GameObject>(creatureInfo, "panel").activeSelf,
             "Camera focus preserves the selected creature's information panel");
         Capture("Camera-Follow-Creature", Field<GameObject>(creatureInfo, "panel"), 1280, 720);
@@ -1570,6 +1647,11 @@ public static class SteampunkUIIntegrationValidation
         Check((bool)Invoke(controller, "TryInspectObject", worker.Actor.GetComponent<Collider>())
             && camera.FollowingTarget == worker.Actor.transform,
             "Selecting a staff member follows the person rather than their workplace");
+        var staffInfo = Field<StaffInspection>(controller, "staffInspection");
+        Check(staffInfo.Selected == worker && staffInfo.PanelRect.gameObject.activeSelf
+            && staffInfo.PanelRect.GetComponent<UIFramedPanel>().Vertical
+            && !Field<GameObject>(Field<BuildingInspection>(controller, "buildingInspection"), "panel").activeSelf,
+            "Selecting staff opens that employee's own vertical panel rather than their workplace inspector");
         var selection = UnityEngine.Object.FindObjectsByType<BuildingSelection>(FindObjectsSortMode.None)
             .Single(candidate => candidate.Record == building);
         Check((bool)Invoke(controller, "TryInspectObject", selection.GetComponent<Collider>())
@@ -1577,10 +1659,11 @@ public static class SteampunkUIIntegrationValidation
             "Selecting a building moves camera attachment to that building");
         for (int i = 0; i < 6; i++) yield return null;
         var viewport = CurrentCamera.WorldToViewportPoint(selection.GetComponent<Collider>().bounds.center);
-        float buildingLeft = InspectorLeft(Field<GameObject>(Field<BuildingInspection>(controller, "buildingInspection"), "panel"));
-        Check(viewport.z > 0 && viewport.x > .15f && viewport.x < buildingLeft - .04f && Near(viewport.y, .5f, .08f),
-            "The focused building remains visibly framed beside its information panel");
-        ValidateSelectionBounds(selection.GetComponent<Collider>().bounds, buildingLeft);
+        var buildingPanel = Field<GameObject>(Field<BuildingInspection>(controller, "buildingInspection"), "panel");
+        float buildingTop = InspectorTop(buildingPanel);
+        Check(viewport.z > 0 && Near(viewport.x, .5f, .08f) && viewport.y > buildingTop + .02f && viewport.y < .98f,
+            "The focused building remains visibly framed above its horizontal amenity panel");
+        ValidateBuildingSelectionBounds(selection.GetComponent<Collider>().bounds, buildingPanel);
         var previousKeyboard = Keyboard.current;
         var keyboard = InputSystem.AddDevice<Keyboard>("Camera follow validation keyboard");
         float oldTimeScale = Time.timeScale;
@@ -1598,7 +1681,7 @@ public static class SteampunkUIIntegrationValidation
                     + CameraInputDiagnostic(camera, keyboard, controller, oldYaw));
             InputSystem.QueueStateEvent(keyboard, new KeyboardState()); InputSystem.Update();
             for (int i = 0; i < 4; i++) yield return null;
-            ValidateSelectionBounds(selection.GetComponent<Collider>().bounds, buildingLeft);
+            ValidateBuildingSelectionBounds(selection.GetComponent<Collider>().bounds, buildingPanel);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W)); InputSystem.Update();
             keyboard.MakeCurrent(); Invoke(camera, "Update");
             Check(!camera.IsFollowing, "Manual WASD camera movement releases the selected-object attachment; "
@@ -1637,21 +1720,8 @@ public static class SteampunkUIIntegrationValidation
         camera.enabled = false;
         Field<BuildingInspection>(controller, "buildingInspection").Select(null);
         Field<VisitorPresentation>(controller, "visitorPresentation").Select(null);
+        staffInfo.Select(null);
         creatureInfo.Select(null);
-    }
-
-    static void ValidateSelectionBounds(Bounds bounds, float inspectorLeft)
-    {
-        for (int x = -1; x <= 1; x += 2)
-            for (int y = -1; y <= 1; y += 2)
-                for (int z = -1; z <= 1; z += 2)
-                {
-                    var viewport = CurrentCamera.WorldToViewportPoint(bounds.center
-                        + Vector3.Scale(bounds.extents, new Vector3(x, y, z)));
-                    Check(viewport.z > 0 && viewport.x > -.02f && viewport.x < inspectorLeft + .02f
-                        && viewport.y > -.02f && viewport.y < 1.02f,
-                        "Every selected building corner stays inside the park view beside the inspector: " + viewport);
-                }
     }
 
     static float InspectorLeft(GameObject panel)
@@ -1659,6 +1729,28 @@ public static class SteampunkUIIntegrationValidation
         var corners = new Vector3[4]; ((RectTransform)panel.transform).GetWorldCorners(corners);
         Camera input = CurrentCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : CurrentCanvas.worldCamera;
         return RectTransformUtility.WorldToScreenPoint(input, corners[0]).x / Screen.width;
+    }
+
+    static float InspectorTop(GameObject panel)
+    {
+        var corners = new Vector3[4]; ((RectTransform)panel.transform).GetWorldCorners(corners);
+        Camera input = CurrentCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : CurrentCanvas.worldCamera;
+        return RectTransformUtility.WorldToScreenPoint(input, corners[2]).y / Screen.height;
+    }
+
+    static void ValidateBuildingSelectionBounds(Bounds bounds, GameObject panel)
+    {
+        float top = InspectorTop(panel);
+        for (int x = -1; x <= 1; x += 2)
+            for (int y = -1; y <= 1; y += 2)
+                for (int z = -1; z <= 1; z += 2)
+                {
+                    var viewport = CurrentCamera.WorldToViewportPoint(bounds.center
+                        + Vector3.Scale(bounds.extents, new Vector3(x, y, z)));
+                    Check(viewport.z > 0 && viewport.x > -.02f && viewport.x < 1.02f
+                        && viewport.y > top - .02f && viewport.y < 1.02f,
+                        "Every selected building corner stays visible above the horizontal amenity panel: " + viewport);
+                }
     }
 
     static string CameraInputDiagnostic(IsometricCameraController camera, Keyboard keyboard,
@@ -1962,6 +2054,8 @@ public static class SteampunkUIIntegrationValidation
             Field<CreatureInspection>(controller, "creatureInspection")?.Refresh();
             Field<BuildingInspection>(controller, "buildingInspection")?.Refresh();
             Field<VisitorPresentation>(controller, "visitorPresentation")?.Refresh();
+            Field<StaffInspection>(controller, "staffInspection")?.Refresh();
+            Field<EnclosurePresentation>(controller, "enclosurePresentation")?.Refresh();
         }
         Canvas.ForceUpdateCanvases();
         foreach (var scroll in canvas.GetComponentsInChildren<ScrollRect>()) UIOverflowScroll.Attach(scroll).Refresh();

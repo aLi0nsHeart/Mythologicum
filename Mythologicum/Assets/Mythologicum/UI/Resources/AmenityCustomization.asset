@@ -1,0 +1,205 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d98a048223ca45ed947aee11d11ada80, type: 3}
+  m_Name: AmenityCustomization
+  m_EditorClassIdentifier: 
+  defaultPriceStep: 1
+  defaultMinPrice: 0
+  defaultMaxPrice: 1000
+  profiles:
+  - kind: 2
+    priceStep: 1
+    minPrice: 0
+    maxPrice: 1000
+    groups:
+    - id: meal
+      name: amenity.group.meal
+      options:
+      - id: stew
+        name: amenity.option.hearty_stew
+        icon: {fileID: 0}
+        fallbackIcon: 13
+        unitCost: 0
+        foodReliefBonus: 0
+        satisfactionBonus: 0
+        restRecoveryMultiplier: 1
+      - id: skewers
+        name: amenity.option.grilled_skewers
+        icon: {fileID: 0}
+        fallbackIcon: 13
+        unitCost: 1
+        foodReliefBonus: 10
+        satisfactionBonus: 2
+        restRecoveryMultiplier: 1
+      - id: garden
+        name: amenity.option.garden_platter
+        icon: {fileID: 0}
+        fallbackIcon: 13
+        unitCost: 0.5
+        foodReliefBonus: -5
+        satisfactionBonus: 1
+        restRecoveryMultiplier: 1
+    - id: side
+      name: amenity.group.side
+      options:
+      - id: none
+        name: amenity.option.no_side
+        icon: {fileID: 0}
+        fallbackIcon: 13
+        unitCost: 0
+        foodReliefBonus: 0
+        satisfactionBonus: 0
+        restRecoveryMultiplier: 1
+      - id: wedges
+        name: amenity.option.potato_wedges
+        icon: {fileID: 0}
+        fallbackIcon: 13
+        unitCost: 0.5
+        foodReliefBonus: 5
+        satisfactionBonus: 1
+        restRecoveryMultiplier: 1
+      - id: fruit
+        name: amenity.option.fresh_fruit
+        icon: {fileID: 0}
+        fallbackIcon: 13
+        unitCost: 0.75
+        foodReliefBonus: 10
+        satisfactionBonus: 2
+        restRecoveryMultiplier: 1
+  - kind: 4
+    priceStep: 1
+    minPrice: 0
+    maxPrice: 1000
+    groups:
+    - id: comfort
+      name: amenity.group.comfort
+      options:
+      - id: standard
+        name: amenity.option.standard_seating
+        icon: {fileID: 0}
+        fallbackIcon: 12
+        unitCost: 0
+        foodReliefBonus: 0
+        satisfactionBonus: 0
+        restRecoveryMultiplier: 1
+      - id: cushioned
+        name: amenity.option.cushioned_seating
+        icon: {fileID: 0}
+        fallbackIcon: 12
+        unitCost: 0.25
+        foodReliefBonus: 0
+        satisfactionBonus: 1
+        restRecoveryMultiplier: 1.25
+      - id: picnic
+        name: amenity.option.picnic_seating
+        icon: {fileID: 0}
+        fallbackIcon: 12
+        unitCost: 0.5
+        foodReliefBonus: 0
+        satisfactionBonus: 2
+        restRecoveryMultiplier: 1.1
+  - kind: 12
+    priceStep: 1
+    minPrice: 0
+    maxPrice: 1000
+    groups:
+    - id: programme
+      name: amenity.group.programme
+      options:
+      - id: silly
+        name: amenity.option.silly_scares
+        icon: {fileID: 0}
+        fallbackIcon: 11
+        unitCost: 0
+        foodReliefBonus: 0
+        satisfactionBonus: 0
+        restRecoveryMultiplier: 1
+      - id: spooky
+        name: amenity.option.spooky_stories
+        icon: {fileID: 0}
+        fallbackIcon: 11
+        unitCost: 0.5
+        foodReliefBonus: 0
+        satisfactionBonus: 2
+        restRecoveryMultiplier: 1
+  - kind: 13
+    priceStep: 1
+    minPrice: 0
+    maxPrice: 1000
+    groups:
+    - id: collection
+      name: amenity.group.collection
+      options:
+      - id: folklore
+        name: amenity.option.folklore_collection
+        icon: {fileID: 0}
+        fallbackIcon: 3
+        unitCost: 0
+        foodReliefBonus: 0
+        satisfactionBonus: 0
+        restRecoveryMultiplier: 1
+      - id: oddities
+        name: amenity.option.rare_oddities
+        icon: {fileID: 0}
+        fallbackIcon: 3
+        unitCost: 0.5
+        foodReliefBonus: 0
+        satisfactionBonus: 2
+        restRecoveryMultiplier: 1
+  - kind: 14
+    priceStep: 1
+    minPrice: 0
+    maxPrice: 1000
+    groups:
+    - id: programme
+      name: amenity.group.programme
+      options:
+      - id: stories
+        name: amenity.option.explorer_stories
+        icon: {fileID: 0}
+        fallbackIcon: 8
+        unitCost: 0
+        foodReliefBonus: 0
+        satisfactionBonus: 0
+        restRecoveryMultiplier: 1
+      - id: demonstrations
+        name: amenity.option.field_demonstrations
+        icon: {fileID: 0}
+        fallbackIcon: 8
+        unitCost: 0.5
+        foodReliefBonus: 0
+        satisfactionBonus: 2
+        restRecoveryMultiplier: 1
+  - kind: 15
+    priceStep: 1
+    minPrice: 0
+    maxPrice: 1000
+    groups:
+    - id: programme
+      name: amenity.group.programme
+      options:
+      - id: classic
+        name: amenity.option.classic_ride
+        icon: {fileID: 0}
+        fallbackIcon: 5
+        unitCost: 0
+        foodReliefBonus: 0
+        satisfactionBonus: 0
+        restRecoveryMultiplier: 1
+      - id: exhibition
+        name: amenity.option.grand_exhibition
+        icon: {fileID: 0}
+        fallbackIcon: 5
+        unitCost: 0.5
+        foodReliefBonus: 0
+        satisfactionBonus: 2
+        restRecoveryMultiplier: 1

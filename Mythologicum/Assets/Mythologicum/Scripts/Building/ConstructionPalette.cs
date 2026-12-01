@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Mythologicum
 {
-    public enum ConstructionCategory { Buildings, Paths, Fences, Creatures, Enclosures, Terrain, Attractions }
+    public enum ConstructionCategory { Buildings, Paths, Fences, Creatures, Enclosures, Terrain, Attractions, Decorations }
 
     /// <summary>A curved icon dock with compact construction flyouts.</summary>
     public sealed class ConstructionPalette
@@ -18,12 +18,36 @@ namespace Mythologicum
         private readonly List<KeyValuePair<BuildingDefinition, Button>> buildingButtons = new List<KeyValuePair<BuildingDefinition, Button>>();
         private readonly Button pathsCategory, fencesCategory, pathChoice, fenceChoice, spikedFenceChoice, heavyFenceChoice, sanctifiedFenceChoice, deepFenceChoice, aviaryChoice, aquariumChoice, gateChoice;
         private readonly Button creaturesCategory;
-        private readonly Button windowChoice, windowAttractionChoice, attractionsChoice;
+        private readonly Button windowChoice, windowAttractionChoice, attractionsChoice, decorationsCategory;
+        private readonly Button buttonTemplate;
+        private readonly List<KeyValuePair<DecorationItemDefinition, Button>> decorationButtons = new List<KeyValuePair<DecorationItemDefinition, Button>>();
+        private Action<DecorationItemDefinition> selectDecoration;
+        public void ConfigureDecorations(DecorationDefinition catalogue, Action<DecorationItemDefinition> choose)
+        {
+            selectDecoration = choose;
+            foreach (var pair in decorationButtons)
+            {
+                pair.Value.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(pair.Value.gameObject);
+            }
+            decorationButtons.Clear();
+            foreach (var definition in catalogue?.decorations ?? Array.Empty<DecorationItemDefinition>())
+            {
+                if (definition == null || string.IsNullOrEmpty(definition.id)) continue;
+                var button = MakeButton(buttonTemplate, groups[ConstructionCategory.Decorations].transform,
+                    definition.displayName, Vector2.zero,
+                    () => { Close(); selectDecoration?.Invoke(definition); }, true, stableName: "Decoration " + definition.id);
+                decorationButtons.Add(new KeyValuePair<DecorationItemDefinition, Button>(definition, button));
+            }
+            Refresh(hasEntrance);
+        }
         private Action selectViewingWindow;
         public void ConfigureWindowTool(Action choose) { selectViewingWindow = choose; Refresh(hasEntrance); }
         private readonly Button enclosuresCategory, treeChoice, gravestoneChoice, scarecrowChoice;
         private readonly Button troughChoice, caveChoice;
         private Action selectTrough, selectCave;
+        private Action openCreatureHolding;
+        public void ConfigureCreatureHolding(Action open) => openCreatureHolding = open;
         public void ConfigureHabitatTools(Action trough, Action cave)
         { selectTrough = trough; selectCave = cave; Refresh(hasEntrance); }
         private readonly List<KeyValuePair<CreatureDefinition,Button>> creatureButtons = new List<KeyValuePair<CreatureDefinition,Button>>();
@@ -33,8 +57,8 @@ namespace Mythologicum
         private bool hasEntrance;
         private ConstructionCategory? expanded;
         private readonly GameplayAction[] categoryActions = { GameplayAction.Buildings, GameplayAction.Enclosures, GameplayAction.Terrain,
-            GameplayAction.Paths, GameplayAction.Fences, GameplayAction.Creatures, GameplayAction.Demolish };
-        private readonly string[] categoryNames = { "park.construction_palette.buildings", "park.construction_palette.enclosures", "park.construction_palette.terrain", "park.construction_palette.paths", "park.construction_palette.fences", "park.construction_palette.creatures", "park.construction_palette.demolish" };
+            GameplayAction.Paths, GameplayAction.Fences, GameplayAction.Attractions, GameplayAction.Decorations, GameplayAction.Demolish, GameplayAction.Creatures };
+        private readonly string[] categoryNames = { "park.construction_palette.buildings", "park.construction_palette.enclosures", "park.construction_palette.terrain", "park.construction_palette.paths", "park.construction_palette.fences", "attraction.palette.attractions", "park.construction_palette.decorations", "park.construction_palette.demolish", "park.construction_palette.creatures" };
 
         public ConstructionPalette(Canvas canvas, Button template, BuildingDefinition[] definitions,
             Action<BuildingDefinition> selectBuilding, Action selectPath, Action<FenceKind> selectFence, Action selectGate, Action demolish, Action categoryOpened,
@@ -42,6 +66,7 @@ namespace Mythologicum
             Action openEncyclopedia=null,Action openPause=null,Action selectScarecrow=null)
         {
             this.categoryOpened = categoryOpened;
+            buttonTemplate = template;
             Root = new GameObject("Construction Palette", typeof(RectTransform));
             Root.transform.SetParent(canvas.transform, false);
             var rootRect = (RectTransform)Root.transform;
@@ -67,8 +92,12 @@ namespace Mythologicum
             MakeButton(template,buildingMenu.transform,"park.construction_palette.terrain_t",new Vector2(-140f,0f),()=>Toggle(ConstructionCategory.Terrain),true,134);
             pathsCategory = MakeButton(template, buildingMenu.transform, "park.construction_palette.paths_p", Vector2.zero, () => Toggle(ConstructionCategory.Paths),true,134);
             fencesCategory = MakeButton(template, buildingMenu.transform, "park.construction_palette.fences_f", new Vector2(140f,0f), () => Toggle(ConstructionCategory.Fences),true,134);
-            creaturesCategory = MakeButton(template, buildingMenu.transform, "park.construction_palette.creatures_c", new Vector2(280f,0f), () => Toggle(ConstructionCategory.Creatures),true,134);
+            attractionsChoice = MakeButton(template, buildingMenu.transform, "attraction.palette.attractions", Vector2.zero,
+                () => Toggle(ConstructionCategory.Attractions), true, 134, stableName: "Attractions");
+            decorationsCategory = MakeButton(template, buildingMenu.transform, "park.construction_palette.decorations", Vector2.zero,
+                () => Toggle(ConstructionCategory.Decorations), true, 134, stableName: "Decorations");
             MakeButton(template, buildingMenu.transform, "park.construction_palette.demolish_x", new Vector2(420f,0f), () => { Close(); demolish(); },true,134);
+            creaturesCategory = MakeButton(template, buildingMenu.transform, "park.construction_palette.creatures_c", new Vector2(280f,0f), () => Toggle(ConstructionCategory.Creatures),true,134);
             buildingMenu.SetActive(false);
             foreach (ConstructionCategory category in Enum.GetValues(typeof(ConstructionCategory)))
             {
@@ -97,8 +126,6 @@ namespace Mythologicum
                 () => { Close(); selectTrough?.Invoke(); }, true);
             caveChoice = MakeButton(template, groups[ConstructionCategory.Enclosures].transform, "habitat.cave.name", Vector2.zero,
                 () => { Close(); selectCave?.Invoke(); }, true);
-            attractionsChoice = MakeButton(template, groups[ConstructionCategory.Buildings].transform, "attraction.palette.attractions", Vector2.zero,
-                () => Toggle(ConstructionCategory.Attractions), true);
             for (int i = 0; i < definitions.Length; i++)
             {
                 BuildingDefinition definition = definitions[i];
@@ -184,6 +211,15 @@ namespace Mythologicum
                 LayoutGrid(group, columns, layout.choiceCellSize);
                 var rect = (RectTransform)group.transform;
                 rect.anchoredPosition = besideCategories ? layout.compactPosition : layout.choicePosition;
+                if (!besideCategories)
+                {
+                    // The Editor's extra creature category can add a third row.
+                    // Keep choices above the complete category grid at any row count.
+                    float categoryTop = layout.categoryPosition.y + ((RectTransform)buildingMenu.transform).rect.height;
+                    var position = rect.anchoredPosition;
+                    position.y = Mathf.Max(position.y, categoryTop + layout.flyoutGap);
+                    rect.anchoredPosition = position;
+                }
                 float availableWidth = Mathf.Max(100, canvasSize.x - rect.anchoredPosition.x - 20);
                 float availableHeight = Mathf.Max(80, canvasSize.y - rect.anchoredPosition.y - 100);
                 rect.localScale = Vector3.one * Mathf.Min(1f, availableWidth / rect.rect.width, availableHeight / rect.rect.height);
@@ -195,7 +231,7 @@ namespace Mythologicum
             float padding = UILayoutSettings.Current.flyoutPadding, gap = UILayoutSettings.Current.flyoutGap;
             var buttons = new List<Button>();
             foreach (Transform child in group.transform)
-                if (child.TryGetComponent<Button>(out var button)) buttons.Add(button);
+                if (child.gameObject.activeSelf && child.TryGetComponent<Button>(out var button)) buttons.Add(button);
             int columns = Mathf.Clamp(buttons.Count, 1, Mathf.Max(1,maximumColumns));
             int rows = Mathf.Max(1, Mathf.CeilToInt(buttons.Count / (float)columns));
             ((RectTransform)group.transform).sizeDelta = new Vector2(
@@ -232,6 +268,8 @@ namespace Mythologicum
 
         public void Toggle(ConstructionCategory category)
         {
+            if (category == ConstructionCategory.Creatures && !DeveloperMode.Enabled)
+            { Close(); openCreatureHolding?.Invoke(); return; }
             if (!hasEntrance && category != ConstructionCategory.Buildings && category != ConstructionCategory.Terrain) return;
             bool wasOpen = expanded == category;
             categoryOpened?.Invoke();
@@ -262,6 +300,8 @@ namespace Mythologicum
 
         public void Refresh(bool entranceExists)
         {
+            creaturesCategory.gameObject.SetActive(DeveloperMode.Enabled);
+            if (!DeveloperMode.Enabled && expanded == ConstructionCategory.Creatures) CloseChoices();
             LayoutFlyouts();
             hasEntrance = entranceExists;
             var categoryButtons = buildingMenu.GetComponentsInChildren<Button>(true);
@@ -276,6 +316,14 @@ namespace Mythologicum
             troughChoice.GetComponentInChildren<Text>().text = Loc.Format("habitat.trough.place_cost", WaterTroughDefinition.Current.constructionCost);
             caveChoice.GetComponentInChildren<Text>().text = Loc.Format("habitat.cave.place_cost", ShelterDefinition.Current.caveConstructionCost);
             attractionsChoice.interactable = hasEntrance;
+            decorationsCategory.interactable = hasEntrance && selectDecoration != null && decorationButtons.Count > 0;
+            foreach (var pair in decorationButtons)
+            {
+                pair.Value.interactable = hasEntrance && selectDecoration != null;
+                pair.Value.GetComponentInChildren<Text>().text = Loc.Format("decoration.palette.place_cost", pair.Key.DisplayName, pair.Key.constructionCost);
+                UIHoverTooltip.Attach(pair.Value, !hasEntrance ? Loc.Text("park.construction_palette.place_the_park_entrance_first")
+                    : Loc.Format("decoration.controls", pair.Key.DisplayName, GameInput.KeyCaption(GameplayAction.RotateBuilding), pair.Key.constructionCost));
+            }
             bool windowUnlocked = progression?.Completed("viewing-window") ?? false;
             foreach (var button in new[] { windowChoice, windowAttractionChoice })
             {
@@ -301,12 +349,10 @@ namespace Mythologicum
             SetFenceLabel(aquariumChoice,"construction.aquarium_wall",FenceKind.Aquarium);
             foreach (var pair in creatureButtons)
             {
-                pair.Value.interactable = hasEntrance && (progression==null || progression.Stock(pair.Key.name)>0);
+                pair.Value.interactable = hasEntrance && DeveloperMode.Enabled;
                 UIHoverTooltip.Attach(pair.Value, !hasEntrance ? Loc.Text("park.construction_palette.place_the_park_entrance_first")
-                    : !pair.Value.interactable ? Loc.Text("park.construction_palette.no_specimens_available_obtain_this_species_through_expedit") : pair.Key.DisplayName);
-                if(progression!=null) pair.Value.GetComponentInChildren<Text>().text=pair.Key.IsDomestic
-                    ?Loc.Format("park.construction_palette.domestic_specimen",pair.Key.DisplayName)
-                    :Loc.Format("park.construction_palette.specimen_stock",pair.Key.DisplayName,progression.Stock(pair.Key.name),pair.Key.rating);
+                    : pair.Key.DisplayName);
+                pair.Value.GetComponentInChildren<Text>().text = Loc.Format("park.construction_palette.unlimited_specimens", pair.Key.DisplayName, pair.Key.rating);
             }
             foreach (var pair in buildingButtons)
             {
@@ -318,7 +364,7 @@ namespace Mythologicum
                     : pair.Key.kind == BuildingKind.ParkEntrance && hasEntrance ? Loc.Text("park.construction_palette.the_park_already_has_its_main_entrance")
                     : !hasEntrance && pair.Key.kind != BuildingKind.ParkEntrance ? Loc.Text("park.construction_palette.place_the_park_entrance_first") : pair.Key.DisplayName);
             }
-            foreach (var button in new[] { pathsCategory, fencesCategory, creaturesCategory, enclosuresCategory, pathChoice, fenceChoice, gateChoice, treeChoice, gravestoneChoice, scarecrowChoice })
+            foreach (var button in new[] { pathsCategory, fencesCategory, creaturesCategory, enclosuresCategory, attractionsChoice, decorationsCategory, pathChoice, fenceChoice, gateChoice, treeChoice, gravestoneChoice, scarecrowChoice })
                 UIHoverTooltip.Attach(button, !hasEntrance ? Loc.Text("park.construction_palette.place_the_park_entrance_first") : button.GetComponentInChildren<Text>().text);
         }
         private void SetFenceLabel(Button button,string title,FenceKind kind)

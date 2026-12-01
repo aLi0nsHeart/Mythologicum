@@ -18,6 +18,7 @@ selected UI control. No C# changes are needed for these adjustments.
 | Scroll speed, scrollbar width, hover delay and tooltip dimensions | **Layout > Scroll & hover** |
 | The position or size of one particular control | **Designer Tools**, or **Layout > Individual controls** |
 | Which theme the game uses | **Layout > Active Theme** |
+| Amenity menu/programme options, their costs/effects/icons and price-arrow increments | **UI/Resources/AmenityCustomization.asset** |
 
 The default assets are:
 
@@ -44,7 +45,11 @@ and artwork are preserved.
 An empty font in a category inherits the default font. Category settings can also
 control line spacing, font style, alignment and text fitting. **Fixed Size** turns
 off automatic shrinking; **Shrink To Fit** allows captions to shrink within their
-controls. A larger font may need a larger control or may cause a report to scroll.
+controls. A larger font may need a larger control. Building developer reports and research descriptions use pages rather than scrolling text.
+
+Building panels now use the horizontal frame, with selection arrows and selected-item icons, plus one profit-per-minute footer. **Building information** in the layout asset controls their width and placement (default: 800 UI units, bottom centred). Price/option values and the profit footer use Body Text; arrow captions use Button Text.
+
+**Creature needs**, **Visitor needs** and **Staff information** use vertical, 500-unit panels at the top right. Creature identity sits above its actions; visitor and staff panels keep their ordinary summaries separate from Developer pages. **Enclosure information** remains horizontal, 800 units at the bottom centre. These layout keys use the same theme typography and colours as buildings. Longer reports use measured pages that adapt to font and layout changes, without scrolling. The camera frames creatures, visitors and employees to the left of their portrait panel, and buildings above their horizontal panel. The staff workplace action switches to the selected building's frame and camera target.
 
 With **Preserve Status Colors** enabled, warning, positive and disabled states use
 the shared danger/accent/muted colours. Disable it when your custom text colours

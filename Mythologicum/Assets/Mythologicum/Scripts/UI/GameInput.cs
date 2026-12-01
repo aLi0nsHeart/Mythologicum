@@ -8,7 +8,8 @@ namespace Mythologicum
     {
         MoveForward, MoveBack, MoveLeft, MoveRight, RotateLeft, RotateRight,
         Buildings, Paths, Fences, Creatures, Enclosures, Terrain, Demolish, Gate, RotateBuilding,
-        Pause, ToggleSimulationPause, NormalSpeed, DoubleSpeed, TripleSpeed
+        Pause, ToggleSimulationPause, NormalSpeed, DoubleSpeed, TripleSpeed,
+        Attractions, Decorations
     }
 
     /// <summary>Keyboard preferences shared by camera, construction and play controls.</summary>
@@ -17,10 +18,11 @@ namespace Mythologicum
         private const string Prefix = "Mythologicum.Controls.";
         private static readonly Key[] defaults = { Key.W, Key.S, Key.A, Key.D, Key.Q, Key.E,
             Key.B, Key.P, Key.F, Key.C, Key.H, Key.T, Key.X, Key.G, Key.R,
-            Key.Escape, Key.Space, Key.Digit1, Key.Digit2, Key.Digit3 };
+            Key.Escape, Key.Space, Key.Digit1, Key.Digit2, Key.Digit3, Key.I, Key.O };
         private static readonly string[] names = { "ui.input.action.MoveForward", "ui.input.action.MoveBack", "ui.input.action.MoveLeft", "ui.input.action.MoveRight", "ui.input.action.RotateLeft", "ui.input.action.RotateRight",
             "ui.input.action.Buildings", "ui.input.action.Paths", "ui.input.action.Fences", "ui.input.action.Creatures", "ui.input.action.Enclosures", "ui.input.action.Terrain", "ui.input.action.Demolish", "ui.input.action.Gate", "ui.input.action.RotateBuilding",
-            "ui.input.action.Pause", "ui.input.action.ToggleSimulationPause", "ui.input.action.NormalSpeed", "ui.input.action.DoubleSpeed", "ui.input.action.TripleSpeed" };
+            "ui.input.action.Pause", "ui.input.action.ToggleSimulationPause", "ui.input.action.NormalSpeed", "ui.input.action.DoubleSpeed", "ui.input.action.TripleSpeed",
+            "ui.input.action.Attractions", "ui.input.action.Decorations" };
         private static Key[] bindings;
         private static GameplayAction capturing;
         private static Action<bool, string> completion;
@@ -115,6 +117,24 @@ namespace Mythologicum
             {
                 var key = (Key)PlayerPrefs.GetInt(Prefix + (GameplayAction)i, (int)defaults[i]);
                 if (AllowedKey(key, (GameplayAction)i)) bindings[i] = key;
+            }
+            // Existing players may already use I or O for a customized shortcut.
+            // Give newly added, unconfigured actions an unused key instead of
+            // making one key trigger two construction menus.
+            for (int i = (int)GameplayAction.Attractions; i < bindings.Length; i++)
+            {
+                if (PlayerPrefs.HasKey(Prefix + (GameplayAction)i)) continue;
+                bool used = false;
+                for (int j = 0; j < bindings.Length; j++) if (i != j && bindings[j] == bindings[i]) { used = true; break; }
+                if (!used) continue;
+                foreach (Key candidate in Enum.GetValues(typeof(Key)))
+                {
+                    if (candidate < Key.A || candidate > Key.Z) continue;
+                    if (!AllowedKey(candidate, (GameplayAction)i)) continue;
+                    bool available = true;
+                    for (int j = 0; j < bindings.Length; j++) if (i != j && bindings[j] == candidate) { available = false; break; }
+                    if (available) { bindings[i] = candidate; break; }
+                }
             }
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

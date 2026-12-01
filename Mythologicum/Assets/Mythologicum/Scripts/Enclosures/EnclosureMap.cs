@@ -25,10 +25,17 @@ namespace Mythologicum
         private readonly List<EnclosureRecord> records = new List<EnclosureRecord>();
         public IReadOnlyList<EnclosureRecord> Records => records;
         public int Revision { get; private set; }
+        public int StatsRevision { get; private set; }
         private int fenceRevision = -1, environmentRevision = -1, nextId = 1;
+        private int gridRevision = -1, habitatRevision = -1, foreignRevision = -1;
+        private Func<Vector2Int, bool> occupied;
+        private Func<int> occupancyRevision;
 
         public EnclosureMap(SquareBuildGrid grid, FenceLayout fences, EnvironmentGrid environment)
         { this.grid = grid; this.fences = fences; this.environment = environment; }
+
+        public void ConfigureSpace(Func<Vector2Int, bool> occupied, Func<int> revision = null)
+        { this.occupied = occupied; occupancyRevision = revision; gridRevision = -1; }
 
         public void Refresh(Func<Vector2Int, bool> pathConnected)
         {
@@ -39,11 +46,15 @@ namespace Mythologicum
                 fenceRevision = fences.Revision;
                 Revision++;
             }
-            bool statsChanged = geometryChanged || environmentRevision != environment.Revision;
+            int externalRevision = occupancyRevision?.Invoke() ?? 0;
+            bool statsChanged = geometryChanged || environmentRevision != environment.Revision || gridRevision != grid.Revision
+                || habitatRevision != grid.Habitat.Revision || foreignRevision != externalRevision;
             environmentRevision = environment.Revision;
+            gridRevision = grid.Revision; habitatRevision = grid.Habitat.Revision; foreignRevision = externalRevision;
+            if (statsChanged) StatsRevision++;
             foreach (EnclosureRecord record in records)
             {
-                if (statsChanged) record.Environment = environment.Sample(record.Cells);
+                if (statsChanged) record.Environment = environment.SampleEnclosure(record.Cells, occupied);
                 record.GateCount = 0;
                 record.HasStaffAccess = false;
                 foreach (FenceEdge gate in fences.Gates)

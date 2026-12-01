@@ -60,6 +60,10 @@ public static class VisitorAttractionSaveChecks
             access = room.Footprint.AccessCell, interior = room.Footprint.RearAccessCell, remaining = 5, quotedPrice = 6, interest = 1
         };
         Valid(null); Valid(new VisitorAttractionSave()); Valid(Visit());
+        var amenityVisit = Visit(); amenityVisit.hasAmenityQuote = true; amenityVisit.amenityCost = .5f; amenityVisit.amenitySatisfactionBonus = 2;
+        Valid(amenityVisit);
+        Check(amenityVisit.amenityCost == .5f && amenityVisit.amenitySatisfactionBonus == 2,
+            "Save validation preserves the original quoted programme rather than current building options");
         foreach (VisitorAttractionPhase phase in Enum.GetValues(typeof(VisitorAttractionPhase)))
             if (phase != VisitorAttractionPhase.None && phase != VisitorAttractionPhase.EnteringViewingRoom
                 && phase != VisitorAttractionPhase.ExitingViewingRoom && phase != VisitorAttractionPhase.EnteringAttraction
@@ -115,6 +119,8 @@ public static class VisitorAttractionSaveChecks
             data = Visit(); data.quotedPrice = bad; Invalid(data);
             data = Visit(); data.interest = bad; Invalid(data);
             data = Visit(); data.choiceCooldown = bad; Invalid(data);
+            data = Visit(); data.amenityCost = bad; Invalid(data);
+            data = Visit(); data.amenitySatisfactionBonus = bad; Invalid(data);
             data = Visit(); data.history.Add(new VisitorAttractionMemory { id = "b:15:4:4:0", remaining = bad }); Invalid(data);
         }
         foreach (string bad in new[] { null, "", " ", "bad\nkey", new string('a', 129) })

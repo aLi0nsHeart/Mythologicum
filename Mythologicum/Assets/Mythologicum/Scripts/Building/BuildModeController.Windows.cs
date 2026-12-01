@@ -60,13 +60,8 @@ namespace Mythologicum
             else if (!affordable) status.text = Loc.Text("attraction.window.funds");
             else status.text += Loc.Format("park.build_mode_controller.cost", definition.constructionCost);
             if (!valid || !affordable || !mouse.leftButton.wasPressedThisFrame) return;
-            BeginConstructionAction("attraction.window.place");
-            if (buildingConstruction.TryPlace(footprint))
-            {
-                economy.TrySpend(definition.constructionCost, ParkTransactionCategory.Construction);
-                CommitConstructionAction(definition.constructionCost); fences.Refresh(); SelectTool(Tool.None);
-            }
-            else CancelConstructionAction();
+            if (TryPlaceConstruction(() => buildingConstruction.TryPlace(footprint), "attraction.window.place",
+                definition.constructionCost)) fences.Refresh();
         }
     }
 }

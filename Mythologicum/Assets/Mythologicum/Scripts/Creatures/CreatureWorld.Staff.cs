@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Mythologicum
 {
     public sealed partial class CreatureWorld
     {
+        private readonly HashSet<CreatureAgent> transportCargo = new HashSet<CreatureAgent>();
         private bool RegisteredLiving(CreatureAgent actor) => actor != null && actor.Alive
             && actor.Health != null && actor.Health.Alive && agents.Contains(actor);
 
@@ -77,11 +79,47 @@ namespace Mythologicum
             return true;
         }
 
-        public bool DropCarried(CreatureAgent actor, Vector2Int cell)
+        /// <summary>Creates only a held cargo actor, including aquatic species temporarily carried over dry land.</summary>
+        public CreatureAgent SpawnCarried(CreatureDefinition definition, CreatureAgent carrier)
+        {
+            if (!RegisteredLiving(carrier) || !carrier.ExternallyControlled || definition == null
+                || !TrySpawnActor(definition, carrier.Cell, null, null, false, true)) return null;
+            var actor = agents[agents.Count - 1];
+            actor.transform.position = carrier.transform.position;
+            // The transport owner supplies its configured sedation lifetime before ticking.
+            actor.IsSedated = true;
+            if (!BeginCarry(actor, carrier)) { RemoveActor(actor); return null; }
+            transportCargo.Add(actor); return actor;
+        }
+
+        internal bool ReturnTransportCargo(CreatureAgent actor)
+        {
+            if (actor == null || !transportCargo.Remove(actor) || !agents.Contains(actor)) return false;
+            actor.CarriedBy = null; ClearCombatLinks(actor); RemoveActor(actor); return true;
+        }
+
+        internal void ReleaseTransportOwnership(CreatureAgent actor) => transportCargo.Remove(actor);
+
+        internal void RefreshTransportCargoPose(CreatureAgent actor)
+        {
+            if (actor == null || !transportCargo.Contains(actor) || !RegisteredLiving(actor.CarriedBy)) return;
+            FollowCarrier(actor, actor.CarriedBy); RefreshVisual(actor);
+        }
+
+        public bool DropCarried(CreatureAgent actor, Vector2Int cell, bool allowAdjacent = false)
         {
             if (!RegisteredLiving(actor) || actor.CarriedBy == null || !CanRelocate(actor, cell, actor.CarriedBy)) return false;
             // Staff movement, rather than this method, must bring the animal to its destination.
-            if (actor.CarriedBy.Cell != cell) return false;
+            if (actor.CarriedBy.Cell != cell)
+            {
+                Vector2Int from = actor.CarriedBy.Cell;
+                if (!allowAdjacent || Mathf.Abs(from.x-cell.x)+Mathf.Abs(from.y-cell.y) != 1) return false;
+                var edge = from.x != cell.x
+                    ? new FenceEdge(new Vector2Int(Mathf.Max(from.x, cell.x), from.y), false)
+                    : new FenceEdge(new Vector2Int(from.x, Mathf.Max(from.y, cell.y)), true);
+                if (fences.HasFence(edge) && !fences.IsGate(edge)) return false;
+            }
+            transportCargo.Remove(actor);
             actor.CarriedBy = null; actor.Cell = cell; actor.Elevation = 0f;
             actor.transform.position = GroundPosition(actor, cell);
             actor.Activity = CreatureActivity.Sedated; actor.MoveRequestedDestination = null;

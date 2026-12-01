@@ -69,13 +69,8 @@ namespace Mythologicum
             else if (!affordable) status.text = Loc.Format("park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel", selectedBuilding.constructionCost);
             else status.text += Loc.Format("park.build_mode_controller.cost", selectedBuilding.constructionCost);
             if (!valid || !affordable || !mouse.leftButton.wasPressedThisFrame) return;
-            BeginLocalizedConstructionAction("park.build_mode_controller.place", selectedBuilding.displayName);
-            if (buildingConstruction.TryPlace(footprint))
-            {
-                economy.TrySpend(selectedBuilding.constructionCost, ParkTransactionCategory.Construction);
-                CommitConstructionAction(selectedBuilding.constructionCost); fences.Refresh(); SelectTool(Tool.None);
-            }
-            else CancelConstructionAction();
+            if (TryPlaceConstruction(() => buildingConstruction.TryPlace(footprint), "park.build_mode_controller.place",
+                selectedBuilding.constructionCost, selectedBuilding.displayName)) fences.Refresh();
         }
 
         private void TickWindowEconomy(float dt)
@@ -85,6 +80,7 @@ namespace Mythologicum
             foreach (var edge in fences.Layout.Windows)
             {
                 var window = fences.Layout.WindowAt(edge);
+                window.AdvanceFinance(dt);
                 economy.Tick(dt, ViewingWindowDefinition.Current.operatingCostPerSecond, ParkTransactionCategory.BuildingUpkeep); window.RecordExpense(cost);
             }
         }

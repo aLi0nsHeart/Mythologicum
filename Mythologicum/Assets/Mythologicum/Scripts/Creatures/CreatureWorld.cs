@@ -98,9 +98,17 @@ namespace Mythologicum
 
         public bool CanSpawn(Vector2Int cell) => CanSpawn(null, cell);
         public bool CanSpawn(CreatureDefinition definition, Vector2Int cell)
+            => CanSpawn(definition, cell, false);
+
+        /// <summary>Editor testing ignores population limits but retains habitat and spacing rules.</summary>
+        public bool CanSpawnForTesting(CreatureDefinition definition, Vector2Int cell)
+            => DeveloperMode.Enabled && definition != null && definition.manuallyPlaceable && CanSpawn(definition, cell, true);
+
+        private bool CanSpawn(CreatureDefinition definition, Vector2Int cell, bool ignorePopulationLimit)
         {
             RefreshNavigation();
-            if (Population >= PopulationLimit || (definition == null ? !navigation.IsWalkable(cell) : !CanOccupy(definition, cell))) return false;
+            if ((!ignorePopulationLimit && Population >= PopulationLimit)
+                || (definition == null ? !navigation.IsWalkable(cell) : !CanOccupy(definition, cell))) return false;
             Vector3 point = grid.CellCenter(cell);
             foreach (CreatureAgent other in agents)
                 if (other.Alive && HorizontalDistance(other.transform.position, point) < grid.CellSize * simulation.placementSpacingTiles) return false;
@@ -141,6 +149,11 @@ namespace Mythologicum
         public void RemoveExternal(CreatureAgent actor)
         {
             if (actor == null || !actor.ExternallyControlled || !agents.Contains(actor)) return;
+            RemoveActor(actor);
+        }
+
+        private void RemoveActor(CreatureAgent actor)
+        {
             foreach (CreatureAgent carried in agents) if (carried.CarriedBy == actor) CancelCarry(carried);
             ReleaseClaim(actor);
             actor.Alive = false;
@@ -149,6 +162,7 @@ namespace Mythologicum
             {
                 if (other.Prey == actor)
                 {
+                    if (other.WaterHuntActive) StopAquaticHunt(other);
                     ReleaseClaim(other);
                     if (other.Activity == CreatureActivity.Attacking || other.Activity == CreatureActivity.Feeding)
                     {
@@ -179,10 +193,16 @@ namespace Mythologicum
         public bool TrySpawn(CreatureDefinition definition, Vector2Int cell, ParkBuildingRecord dispenser = null, GameObject visualPrefab = null)
             => TrySpawnActor(definition, cell, dispenser, visualPrefab, false);
 
+        /// <summary>Direct developer placement never reserves expedition stock or raises the normal population limit.</summary>
+        public bool TrySpawnForTesting(CreatureDefinition definition, Vector2Int cell)
+            => DeveloperMode.Enabled && definition != null && definition.manuallyPlaceable
+                && TrySpawnActor(definition, cell, null, null, false, ignorePopulationLimit: true);
+
         private bool TrySpawnActor(CreatureDefinition definition, Vector2Int cell, ParkBuildingRecord dispenser,
-            GameObject visualPrefab, bool externallyControlled)
+            GameObject visualPrefab, bool externallyControlled, bool carriedSpawn = false, bool ignorePopulationLimit = false)
         {
-            if (definition == null || (RestoringSave ? !grid.Contains(cell) : !CanSpawn(definition, cell))) return false;
+            if (definition == null || (RestoringSave ? !grid.Contains(cell)
+                : carriedSpawn ? !grid.Contains(cell) || Population >= PopulationLimit : !CanSpawn(definition, cell, ignorePopulationLimit))) return false;
             var go = new GameObject(Loc.InternalName(definition.displayName));
             go.name = Loc.InternalName(definition.displayName);
             go.transform.SetParent(root.transform);
@@ -210,7 +230,7 @@ namespace Mythologicum
             agents.Add(agent);
             // Inspection must work even when placement happens while paused. People
             // use their own needs system; restore refreshes all creatures together.
-            if (!externallyControlled && !RestoringSave) UpdateWellbeing(agent, 0f);
+            if (!externallyControlled && !RestoringSave && !carriedSpawn) UpdateWellbeing(agent, 0f);
             return true;
         }
 

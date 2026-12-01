@@ -30,6 +30,7 @@ namespace Mythologicum
         private int lastKnowledge = -1, lastLocalizationRevision = -1;
         private Entry selected;
         public bool IsOpen => root != null && root.activeSelf;
+        public CreatureDefinition SelectedSpecies => selected?.Species;
 
         public EncyclopediaPresentation(Canvas canvas, CreatureDefinition[] species, SpeciesResearch research)
         {
@@ -72,6 +73,27 @@ namespace Mythologicum
         {
             root.SetActive(true); root.transform.SetAsLastSibling();
             RefreshArticle(false); UIThemeApplicator.ApplyAll(canvas);
+        }
+        public bool HasSpecies(CreatureDefinition definition)
+        {
+            if (definition == null) return false;
+            foreach (var item in sections[1])
+                if (item.Species != null && (item.Species == definition || item.Species.name == definition.name)) return true;
+            return false;
+        }
+        public bool OpenSpecies(CreatureDefinition definition)
+        {
+            if (definition == null) return false;
+            var entry = sections[1].Find(item => item.Species != null && (item.Species == definition || item.Species.name == definition.name));
+            if (entry == null) return false;
+            Open();
+            SelectSection(1);
+            SelectEntry(entry);
+            // Keep the selected catalogue row visible as well as opening its article.
+            int index = sections[1].IndexOf(entry);
+            float overflow = entries.rect.height - entriesScroll.viewport.rect.height;
+            if (overflow > 0) entriesScroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(index * 66f / overflow);
+            return true;
         }
         public void Close() => root.SetActive(false);
         public void Dispose() { Loc.Changed -= Refresh; if (root != null) UnityEngine.Object.Destroy(root); }

@@ -30,6 +30,37 @@ when its panel is hidden. Editor-only controls can additionally use
 Developer tools should follow the UI's no-scrolling-text rule: split longer
 information into tabs or pages.
 
+Building inspection follows this rule: ordinary play shows amenity choices,
+charge arrows and current profit per minute. Enable the mode, then choose
+**Developer** on a building panel for lifetime accounts, upkeep, salaries,
+staff activity, attraction diagnostics and care notes. Reports use previous/next
+pages. **Back** returns to the normal controls; disabling the mode hides the
+report and its button immediately.
+
+Creature inspection uses the same **Developer / Back** control. Ordinary play
+shows origin, species, activity and actions. Developer pages retain health,
+damage/threat, needs, happiness, agitation, local habitat, shelter, escape and
+research diagnostics. Disabling the mode hides these immediately. Ground
+percentages and enclosure-wide space are ordinary enclosure information under
+its **Overview** and **Ground & water** tabs.
+
+Visitor and employee inspection also use **Developer / Back** in their vertical
+panels. Ordinary visitors show identity, interests, current intent and
+satisfaction; health and need values, patience, visit timers and attraction
+diagnostics stay in Developer pages. Ordinary staff show role, actual work task,
+job status, workplace and a workplace navigation action; target, vitals and job
+timers stay in Developer pages. Neither inspector creates a scrolling field.
+
+The full **Creatures (C)** construction catalogue is also a developer tool.
+Ordinary play claims acquired specimens through an expedition centre and uses
+temporary couriers to deliver them. Enabling Developer Mode restores direct
+placement of every catalogue species for testing, with unlimited specimens
+and no population cap for these placements. This neither requires nor consumes
+expedition stock. A park entrance, suitable habitat, clear ground and normal
+spacing are still required. Visitors, feeders and expedition claims keep their
+normal population limit. Placed test creatures save normally. Turning the mode
+off closes an open debug creature flyout and cancels direct placement.
+
 No scene or art changes are required; the pause menu is constructed at runtime.
 
 ## Validation, 2026-11-28

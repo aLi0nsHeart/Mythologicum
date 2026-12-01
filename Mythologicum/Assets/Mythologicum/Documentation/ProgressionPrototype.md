@@ -23,7 +23,44 @@ Older saves can already contain multiple missions at one location, especially af
 
 Chupacabra (rating 2) appears across the four American regions. East Asia offers Hitotsume (1), Kappa (2), Yurei (3), Allghoi Khorkhoi (4) and Oni (5), depending on mission difficulty. Europe and Africa also have populated regional pools; West Asia offers Manticore. Empty future regions stay visible but cannot be purchased until they have a creature roster. Rating is separate from combat threat.
 
-A successful return adds stock to the bottom **Creatures** menu. For example, `Chupacabra x2` allows two placements. Invalid placement does not consume stock. Acquiring a creature does not spawn it automatically. Normal goat dispensers remain independent of this inventory.
+A successful return adds specimens to **Acquired creatures** in the expedition centre's building panel. Click a centre to see only species with stock or deliveries in progress. For example, two Chupacabras permit two individual claims. Centres share the park's existing specimen inventory; normal goat dispensers remain independent of it.
+
+## Claim and deliver creatures
+
+1. Click an expedition centre, then **Claim** on a held species. The holding panel uses six cards per page instead of listing every zero-stock species in construction.
+2. Choose a suitable location in the park. The preview checks the creature's habitat, spacing and the courier's access. Use a staff gate or opening to reach a sealed enclosure. Aquatic creatures can be lowered into suitable water from an adjacent reachable dry bank, through an opening or staff gate.
+3. Confirm a location to reserve one specimen. The tool stays active for another delivery of the same species from that centre; each additional confirmed location reserves one more specimen. Empty stock blocks further claims. Right click or Escape finishes destination selection without spending more stock or cancelling deliveries already confirmed.
+4. A temporary mercenary appears at the centre entrance, physically carries the sedated creature to the destination, puts it down, returns to the centre and despawns. It does not occupy an employee slot, need a mercenary headquarters or earn a normal staff salary.
+
+Additional confirmed claims queue at their centre; the default is one active courier per centre. Blocked routes, exits and occupied drop-off points wait and retry rather than teleporting. If a centre is demolished before a queued specimen departs, that reservation returns to holding once. A departed creature remains accounted for if its courier is lost; it is released safely, or returned to holding when the courier's terrain cannot support it. Placed creatures retain the existing freedom to live outside an enclosure.
+
+Queued, carrying and returning deliveries survive saves. Held cargo is saved once in its delivery payload rather than also appearing as a placed creature. Once put down, the creature is saved normally while the empty courier returns. Old saves keep their original stock and placed creatures; no delivery fields are required.
+
+The ordinary construction menu no longer shows the full creature catalogue. In the Editor, **Developer Mode** restores the direct-placement catalogue with unlimited specimens for testing. These placements neither require nor consume expedition stock and bypass the population cap; a park entrance, suitable habitat, clear ground and normal spacing are still required. Visitors, feeders and expedition claims retain their normal population limit. Test creatures save normally, and disabling Developer Mode cancels direct placement. The normal **C** shortcut opens holding at an available expedition centre.
+
+Tune travel speed, retries, sedation, courier health/threat and per-centre concurrency in `Assets/Mythologicum/Resources/Progression/CreatureDeliverySettings.asset`. All 23 expedition regions and their legacy migration rules remain unchanged.
+
+### Delivery validation, 2026-12-01
+
+`CreatureDeliveryValidation.Start` passed 145 checks in the disposable Unity
+project. It exercises the real Claim controls, cancellation without stock loss,
+staff-gate access, queued orders, physical travel, conservation of specimens,
+and actual scene loads while queued, carrying and returning. It also checks
+aquatic cargo carried over dry ground and lowered into a pond from a dry bank,
+closed aquarium walls, blocked-route recovery, queued-centre demolition,
+legacy saves, courier despawning and the absence of employee salaries.
+The imported courier settings and holding panel are checked in Unity, with
+rendered captures at 1280x720 and 1920x1080. The panel has no scrolling fields.
+
+`CreatureDeliverySaveChecks` passed 49 model checks; the existing progression,
+region migration and staff navigation suites passed 77, 51 and 33 respectively.
+The native fixture is `Tests/UI/Unity/CreatureDeliveryValidation.cs`; its result
+is `LocalCache/SaveValidation/CreatureDeliveryValidationResults.txt`.
+
+The updated `SteampunkUIIntegrationValidation.Start` also passed 6,499 checks
+with 69 GPU captures, including the six ordinary construction categories,
+developer-only creature catalogue, existing management menus, building controls
+and actual save/load round trips.
 
 ## Technology research
 

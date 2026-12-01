@@ -122,29 +122,38 @@ public static class CreatureStaffControlValidation
         int retired = 0, sedated = 0, moved = 0;
         inspection.ConfigureStaffActions(actor => { if (actor == animal) retired++; },
             actor => { if (actor == animal) sedated++; }, actor => { if (actor == animal) moved++; });
+        inspection.ConfigureStaffAvailability(() => true, () => true);
         inspection.ConfigureResearch(profile => "UNLOCKED CARE NOTE"); inspection.Select(animal);
         Button retire = null, sedate = null, move = null;
         foreach (Button button in canvasObject.GetComponentsInChildren<Button>(true))
         { if (button.name == "Retire") retire = button; if (button.name == "Sedate") sedate = button; if (button.name == "Move") move = button; }
-        Check(retire != null && sedate != null && move != null && !move.gameObject.activeSelf,
-            "Creature panel offers staff requests and hides Move until sedated");
+        Check(retire != null && sedate != null && move != null && move.gameObject.activeSelf && !move.interactable,
+            "Creature panel offers staff requests and keeps Move visible but disabled until sedated");
         retire.onClick.Invoke(); sedate.onClick.Invoke();
         Check(retired == 1 && sedated == 1, "Staff request buttons dispatch the currently selected creature");
         f.World.Sedate(animal,30); inspection.Refresh(); move.onClick.Invoke();
         Check(move.gameObject.activeSelf && move.interactable && moved == 1,
-            "Sedation reveals an enabled location-selection request");
-        bool researchAndStats = false;
-        foreach (Text label in canvasObject.GetComponentsInChildren<Text>(true))
-            if (label.text.Contains("Health:") && label.text.Contains("UNLOCKED CARE NOTE")) researchAndStats = true;
-        Check(researchAndStats && canvasObject.GetComponentInChildren<ScrollRect>(true) != null,
-            "Research notes and all creature stats remain accessible in the scrolling panel");
-        var panel=(RectTransform)retire.transform.parent;
+            "Sedation enables the always-visible location-selection request");
+        DeveloperMode.SetEnabled(true); inspection.ShowDeveloperDetails(true);
+        string report = "";
+        for (int page = 0; page < inspection.DetailsPageCount; page++)
+        {
+            report += "\n" + inspection.DeveloperDetailsText.text;
+            if (page + 1 < inspection.DetailsPageCount) inspection.NextDetailsButton.onClick.Invoke();
+        }
+        report = System.Text.RegularExpressions.Regex.Replace(report, @"\s+", " ");
+        Check(report.Contains("Health:") && report.Contains("UNLOCKED CARE NOTE")
+            && canvasObject.GetComponentInChildren<ScrollRect>(true) == null,
+            "Research notes and creature stats remain available in developer pages without scrolling");
+        DeveloperMode.SetEnabled(false);
+        var panel=inspection.PanelRect;
         canvasObject.GetComponent<Canvas>().renderMode=RenderMode.WorldSpace;
         ((RectTransform)canvasObject.transform).sizeDelta=new Vector2(1280,720);
         inspection.Refresh(); Canvas.ForceUpdateCanvases();
-        Check(((RectTransform)retire.transform).anchorMin.y==1f && ((RectTransform)move.transform).anchorMin.y==1f,
-            "Creature actions stay at the top of the info panel instead of below the screen");
-        Check(panel.sizeDelta.y<=480f,"Creature details fit a 720-high canvas with space for the build toolbar");
+        Check(retire.gameObject.activeInHierarchy && sedate.gameObject.activeInHierarchy && move.gameObject.activeInHierarchy,
+            "Creature actions remain visible in the ordinary info/actions layout");
+        Check(panel.rect.height<=720f && panel.GetComponent<UIFramedPanel>().Vertical,
+            "Creature details use the vertical frame within the available canvas");
         inspection.Dispose();
     }
     private static void Run()

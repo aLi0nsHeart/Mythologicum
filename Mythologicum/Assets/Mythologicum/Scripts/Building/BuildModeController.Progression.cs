@@ -43,7 +43,7 @@ namespace Mythologicum
             {
                 if(mode!=ParkOverlayMode.Off)
                 {
-                    buildingInspection.Select(null);creatureInspection.Select(null);visitorPresentation.Select(null);enclosurePresentation.Select(null);
+                    ClearInspections();
                     GetComponent<IsometricCameraController>()?.StopFollowing();
                 }
                 overlays.SetMode(mode);
@@ -68,6 +68,13 @@ namespace Mythologicum
         {SelectTool(Tool.None);management?.Close();parkManagement?.Close();encyclopedia?.Close();notifications?.Close();}
         private void OpenEncyclopedia()
         {SelectTool(Tool.None);management.Close();parkManagement.Close();notifications.Close();encyclopedia.Open();}
+        private void OpenCreatureEncyclopedia(CreatureDefinition species)
+        {
+            if (species == null || encyclopedia == null) return;
+            SelectTool(Tool.None);
+            management.Close(); parkManagement.Close(); notifications.Close();
+            encyclopedia.OpenSpecies(species);
+        }
         private void OpenPauseMenu()
         {SelectTool(Tool.None);management.Close();parkManagement.Close();encyclopedia.Close();notifications.Close();GameSaveMenu.TogglePause();}
         public bool CloseManagementWindow()
@@ -80,7 +87,7 @@ namespace Mythologicum
             if(GetComponent<IsometricCameraController>()?.IsFollowing==true)
             {
                 GetComponent<IsometricCameraController>().StopFollowing();
-                buildingInspection.Select(null);creatureInspection.Select(null);visitorPresentation.Select(null);
+                ClearInspections();
                 return true;
             }
             return false;
