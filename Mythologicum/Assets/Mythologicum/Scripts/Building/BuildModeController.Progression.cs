@@ -13,7 +13,7 @@ namespace Mythologicum
         private ParkAlertMonitor alerts;
         private ParkOverlayPresentation overlays;
         public bool ManagementOpen => (management?.IsOpen ?? false)||(parkManagement?.IsOpen ?? false)
-            ||(encyclopedia?.IsOpen ?? false)||SettingsPresentation.IsOpen;
+            ||(encyclopedia?.IsOpen ?? false)||(notifications?.IsOpen ?? false)||SettingsPresentation.IsOpen;
         private void InitializeProgression()
         {
             var definition=Resources.Load<ProgressionDefinition>("Progression/DefaultProgression");
@@ -33,30 +33,37 @@ namespace Mythologicum
         private void CreateManagementUI()
         {
             Canvas.ForceUpdateCanvases();var canvas=SceneTransition.GameplayCanvas;
-            parkStatus=new ParkStatusPresentation(canvas,economy,visitorWorld);
+            parkStatus=new ParkStatusPresentation(canvas,economy,visitorWorld,creatureWorld,staffWorld);
             management=new ProgressionPresentation(canvas,Progression,staffWorld,economy,id=>Species(id)?.DisplayName??id);
             parkManagement=new ParkManagementPresentation(canvas,buildingConstruction.Network,visitorWorld,creatureWorld,economy);
             parkManagement.ConfigureViewingWindows(() => { int count = 0; foreach (var edge in fences.Layout.Windows) count++; return count; });
             overlays=new ParkOverlayPresentation(canvas,grid,fences.Layout,buildingConstruction.Network,enclosureMap,creatureWorld.IsClear);
-            parkManagement.ConfigureOverlays(mode =>
-            {
-                if(mode!=ParkOverlayMode.Off)
-                {
-                    buildingInspection.Select(null);creatureInspection.Select(null);visitorPresentation.Select(null);enclosurePresentation.Select(null);
-                    GetComponent<IsometricCameraController>()?.StopFollowing();
-                }
-                overlays.SetMode(mode);
-            });
             alerts=new ParkAlertMonitor(grid,fences.Layout,buildingConstruction.Network,creatureWorld,visitorWorld,staffWorld,enclosureMap,Progression.Inbox);
             alerts.ResetBaseline();
-            SimulationSpeedControls.Attach(canvas);
+            SimulationSpeedControls.Attach(canvas,showButtons:false);
             InitializeConstructionHistory(canvas);
             encyclopedia=new EncyclopediaPresentation(canvas,creatureCatalog,staffWorld.Research);
             notifications=new NotificationPresentation(canvas,Progression.Inbox,cell=>{
                 management.Close();parkManagement.Close();encyclopedia.Close();SelectTool(Tool.None);GetComponent<IsometricCameraController>()?.FocusOn(grid.CellCenter(cell));
-            },()=>{SelectTool(Tool.None);management.Close();parkManagement.Close();encyclopedia.Close();});
+            },()=>{SelectTool(Tool.None);management.Close();parkManagement.Close();encyclopedia.Close();},externalHud:true);
+            var hud = parkStatus.View;
+            hud.ConfigureNavigation(OpenParkManagement, OpenEncyclopedia,
+                () => OpenTechnologies(null), () => OpenExpeditions(null), OpenPauseMenu);
+            hud.ConfigureOverlays(ChooseHudOverlay, () => overlays.Mode);
+            hud.AdoptUndo(undoConstructionButton); hud.AdoptMail(notifications.LetterButton);
+            palette.BindHud(hud);
+            overlays.UseHudControls();
+            hud.SetMailCount(Progression.Inbox.UnreadCount);
             palette.ConfigureProgression(Progression);
-            buildingInspection.ConfigureManagement(OpenExpeditions,OpenTechnologies);
+        }
+        private void ChooseHudOverlay(ParkOverlayMode mode)
+        {
+            if (mode != ParkOverlayMode.Off)
+            {
+                SelectTool(Tool.None); ClearInspections();
+                GetComponent<IsometricCameraController>()?.StopFollowing();
+            }
+            overlays.SetMode(mode);
         }
         private void OpenExpeditions(ParkBuildingRecord home)
         {SelectTool(Tool.None);parkManagement.Close();encyclopedia.Close();notifications.Close();management.OpenExpeditions(home);}
@@ -68,6 +75,13 @@ namespace Mythologicum
         {SelectTool(Tool.None);management?.Close();parkManagement?.Close();encyclopedia?.Close();notifications?.Close();}
         private void OpenEncyclopedia()
         {SelectTool(Tool.None);management.Close();parkManagement.Close();notifications.Close();encyclopedia.Open();}
+        private void OpenCreatureEncyclopedia(CreatureDefinition species)
+        {
+            if (species == null || encyclopedia == null) return;
+            SelectTool(Tool.None);
+            management.Close(); parkManagement.Close(); notifications.Close();
+            encyclopedia.OpenSpecies(species);
+        }
         private void OpenPauseMenu()
         {SelectTool(Tool.None);management.Close();parkManagement.Close();encyclopedia.Close();notifications.Close();GameSaveMenu.TogglePause();}
         public bool CloseManagementWindow()
@@ -77,10 +91,11 @@ namespace Mythologicum
             if(management?.IsOpen==true){management.Close();return true;}
             if(notifications?.IsOpen==true){notifications.Close();return true;}
             if(palette?.IsOpen==true||tool!=Tool.None){SelectTool(Tool.None);return true;}
+            if(parkStatus?.View.CloseControls()==true)return true;
             if(GetComponent<IsometricCameraController>()?.IsFollowing==true)
             {
                 GetComponent<IsometricCameraController>().StopFollowing();
-                buildingInspection.Select(null);creatureInspection.Select(null);visitorPresentation.Select(null);
+                ClearInspections();
                 return true;
             }
             return false;

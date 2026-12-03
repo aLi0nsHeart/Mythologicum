@@ -1,361 +1,433 @@
 using System;
-using System.Globalization;
+using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Mythologicum
 {
-    /// <summary>Per-building prices, operating accounts, personnel and creature-study assignments.</summary>
-    public sealed class BuildingInspection : IDisposable
+    public sealed class AmenityInspectionRow
     {
-        private readonly GameObject panel, priceGroup, staffGroup, researchGroup;
-        private readonly Text title, accounts, priceCaption, message, employees, researchNotes;
-        private readonly InputField price;
-        private readonly Button hire, fire;
-        private readonly Dropdown researchChoice;
-        private readonly Button management;
-        private readonly UIFramedPanel frame;
-        private readonly RectTransform body, content;
-        private readonly ScrollRect detailsScroll;
-        private readonly Button applyPrice;
-        private Action<ParkBuildingRecord> openExpeditions, openTechnology;
+        public string GroupId { get; internal set; }
+        public Button PreviousButton { get; internal set; }
+        public Button NextButton { get; internal set; }
+        public Text ValueText { get; internal set; }
+        public Text CaptionText { get; internal set; }
+        public Text CostText { get; internal set; }
+        public Image IconImage { get; internal set; }
+        internal GameObject Root, Preview;
+        internal Text PreviewCaption;
+    }
+
+    /// <summary>Immediate amenity choices and prices. Operating reports are paginated Editor developer tools.</summary>
+    public sealed partial class BuildingInspection : IDisposable
+    {
+        private readonly GameObject panel, controls, previews, developerDetailsRoot;
+        private readonly BuildingPopupPresentation frame;
+        public BuildingPopupPresentation Presentation => frame;
+        private readonly Text title, accounts, detailsPageText, optionsPageText, buildingIconCaption;
+        private readonly Image buildingIcon;
         private readonly StaffWorld staff;
         private readonly SpeciesResearch research;
         private readonly CreatureDefinition[] species;
+        private readonly List<AmenityInspectionRow> choiceRows = new List<AmenityInspectionRow>();
+        private readonly List<GameObject> controlRows = new List<GameObject>();
+        private readonly List<string> detailsPages = new List<string>();
+        private readonly AmenityInspectionRow priceRow, personnelRow, studyRow;
         private ParkBuildingRecord selected;
         private FenceWindowRecord selectedWindow;
         private FenceLayout windowLayout;
         private WaterTroughRecord selectedTrough;
         private WaterTroughConstruction troughOwner;
-        private bool inspecting = true;
+        private bool inspecting = true, developerView;
+        private int rowsSignature = int.MinValue, optionsPage;
+        private string detailsSignature;
         private Func<ParkBuildingRecord, int> attractionOccupancy;
         private Func<ParkBuildingRecord, string> attractionAvailability;
-        private int languageRevision=-1;
+        private const int RowsPerPage = 3;
+
         public RectTransform PanelRect => (RectTransform)panel.transform;
+        public IReadOnlyList<AmenityInspectionRow> ChoiceRows => choiceRows;
+        public Button PriceDecreaseButton => priceRow.PreviousButton;
+        public Button PriceIncreaseButton => priceRow.NextButton;
+        public Text PriceText => priceRow.ValueText;
+        public Text ProfitText { get; }
+        public Button DeveloperTabButton { get; }
+        public GameObject DeveloperDetailsRoot => developerDetailsRoot;
+        public Text DeveloperDetailsText => accounts;
+        public Button PreviousDetailsButton { get; }
+        public Button NextDetailsButton { get; }
+        public int DetailsPage { get; private set; }
+        public int DetailsPageCount => detailsPages.Count;
+        public Button PreviousOptionsButton { get; }
+        public Button NextOptionsButton { get; }
+        public Button StaffHireButton => personnelRow.NextButton;
+        public Button StaffFireButton => personnelRow.PreviousButton;
+        public Text StaffCountText => personnelRow.ValueText;
+        public Button PreviousSpeciesButton => studyRow.PreviousButton;
+        public Button NextSpeciesButton => studyRow.NextButton;
+        public Text StudyNameText => studyRow.ValueText;
+        public Text StatusText => buildingIconCaption;
 
         public BuildingInspection(Canvas canvas, Font font, StaffWorld staff, SpeciesResearch research, CreatureDefinition[] species)
         {
             this.staff = staff; this.research = research; this.species = species ?? Array.Empty<CreatureDefinition>();
-            panel = Box(canvas.transform, "Building information", new Vector2(1f,1f), new Vector2(-24f,-24f), Vector2.zero);
-            frame=UIFramedPanel.Attach(panel,true,500f);body=frame.Content;
-            title = Label(body, "park.building_inspection.building_name", font, 22, Vector2.zero, new Vector2(406f,38f));
-            management = MakeButton(body,"park.building_inspection.technology_research",font,new Vector2(0f,46f),new Vector2(406f,38f),()=>
-            {
-                if(selected?.Footprint.Definition.kind==BuildingKind.ExpeditionCentre)openExpeditions?.Invoke(selected);
-                else if(selected?.Footprint.Definition.kind==BuildingKind.ResearchCentre)openTechnology?.Invoke(selected);
-            });
-            content=ManagementWidgets.Scroll(body,"Building details - scroll",Vector2.zero,new Vector2(406f,400f),0f);
-            detailsScroll=content.GetComponentInParent<ScrollRect>();
-            var scrollRect=(RectTransform)content.parent.parent;scrollRect.anchorMin=Vector2.zero;scrollRect.anchorMax=Vector2.one;
-            scrollRect.offsetMin=Vector2.zero;scrollRect.offsetMax=new Vector2(0,-94);
-            accounts = Label(content, "park.building_inspection.operating_accounts", font, 18, Vector2.zero, new Vector2(406f,168f));
-            message = Label(content, "park.building_inspection.action_result", font, 16, new Vector2(0f,221f), new Vector2(406f,36f));
-
-            priceGroup = Group(content, "Price controls", new Vector2(0f,172f), new Vector2(406f,45f));
-            priceCaption = Label(priceGroup.transform, "park.building_inspection.price_type", font, 17, Vector2.zero, new Vector2(150f,38f));
-            price = PriceInput(priceGroup.transform, font, new Vector2(155f,0f), new Vector2(120f,36f));
-            applyPrice=MakeButton(priceGroup.transform, "park.building_inspection.apply_price", font, new Vector2(285f,0f), new Vector2(112f,36f), ApplyPrice);
-
-            staffGroup = Group(content, "Personnel controls", new Vector2(0f,262f), new Vector2(406f,118f));
-            hire = MakeButton(staffGroup.transform, "park.building_inspection.hire", font, Vector2.zero, new Vector2(194f,36f), Hire);
-            fire = MakeButton(staffGroup.transform, "park.building_inspection.dismiss_one", font, new Vector2(208f,0f), new Vector2(194f,36f), Fire);
-            employees = Label(staffGroup.transform, "park.building_inspection.personnel_activity", font, 16, new Vector2(0f,43f), new Vector2(406f,100f));
-
-            researchGroup = Group(content, "Creature research", new Vector2(0f,415f), new Vector2(406f,160f));
-            researchChoice = ResearchDropdown(researchGroup.transform, font, this.species);
-            researchChoice.onValueChanged.AddListener(index =>
-            {
-                if (selected != null && index >= 0 && index < this.species.Length)
-                    staff.SetResearchTarget(selected, this.species[index]);
-                Refresh();
-            });
-            researchNotes = Label(researchGroup.transform,"park.building_inspection.unlocked_notes",font,16,new Vector2(0,46),new Vector2(406,0));
-            UIOverflowScroll.Attach(detailsScroll);
+            panel = new GameObject("Building information", typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(canvas.transform, false);
+            var rect = (RectTransform)panel.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, 0);
+            rect.anchoredPosition = new Vector2(0, 24);
+            frame = BuildingPopupPresentation.Attach(panel, () => { Select(null); Camera.main?.GetComponent<IsometricCameraController>()?.StopFollowing(); });
+            var content = ManagementWidgets.Rect(frame.Content, "Building controls", Vector2.zero, new Vector2(680, 310));
+            title = Label(frame.Header, "Building name", Vector2.zero, Vector2.one, 24);
+            title.rectTransform.anchorMin = Vector2.zero; title.rectTransform.anchorMax = Vector2.one;
+            title.rectTransform.offsetMin = new Vector2(8, 4); title.rectTransform.offsetMax = new Vector2(-8, -4);
+            title.alignment = TextAnchor.MiddleCenter;
+            controls = ManagementWidgets.Rect(content, "Amenity options", Vector2.zero, new Vector2(680, 174)).gameObject;
+            previews = ManagementWidgets.Rect(content, "Amenity previews", new Vector2(0, 174), new Vector2(680, 100)).gameObject;
+            frame.AddEmblem(previews.transform);
+            priceRow = Row(controls.transform, "Charge", () => ChangePrice(-1), () => ChangePrice(1));
+            personnelRow = Row(controls.transform, "Personnel", Fire, Hire);
+            studyRow = Row(controls.transform, "Study species", () => ChangeSpecies(-1), () => ChangeSpecies(1));
+            priceRow.PreviousButton.name = "Decrease price"; priceRow.NextButton.name = "Increase price";
+            personnelRow.PreviousButton.name = "Dismiss employee"; personnelRow.NextButton.name = "Hire employee";
+            studyRow.PreviousButton.name = "Previous study species"; studyRow.NextButton.name = "Next study species";
+            buildingIcon = MakeImage(previews.transform, "Amenity icon", new Vector2(308, -8), new Vector2(64, 64));
+            buildingIconCaption = Label(frame.StatusBadge, "Building operational status", Vector2.zero, frame.StatusBadge.sizeDelta, 18);
+            buildingIconCaption.alignment = TextAnchor.MiddleCenter;
+            PreviousOptionsButton = Arrow(content, "Previous building options", Vector2.zero, () => { optionsPage--; Refresh(); }, "<");
+            NextOptionsButton = Arrow(content, "Next building options", new Vector2(34, 0), () => { optionsPage++; Refresh(); }, ">");
+            optionsPageText = Label(content, "Building options page", new Vector2(76, 0), new Vector2(120, 28), 17);
+            DeveloperTabButton = ManagementWidgets.Button(content, "Building developer details", new Vector2(544, 0),
+                new Vector2(136, 28), () => ShowDeveloperDetails(!developerView), 16);
+            frame.StyleButton(DeveloperTabButton);
+            developerDetailsRoot = ManagementWidgets.Rect(content, "Building developer report", Vector2.zero, new Vector2(680, 274)).gameObject;
+            accounts = Label(developerDetailsRoot.transform, "Operating accounts", new Vector2(0, 38), new Vector2(680, 202), 18);
+            accounts.supportRichText = false;
+            accounts.alignment = TextAnchor.UpperLeft;
+            PreviousDetailsButton = Arrow(developerDetailsRoot.transform, "Previous building report", new Vector2(0, 246), () => ChangeDetails(-1), "<");
+            NextDetailsButton = Arrow(developerDetailsRoot.transform, "Next building report", new Vector2(648, 246), () => ChangeDetails(1), ">");
+            detailsPageText = Label(developerDetailsRoot.transform, "Building report page", new Vector2(40, 246), new Vector2(600, 28), 17);
+            detailsPageText.alignment = TextAnchor.MiddleCenter;
+            DeveloperTabButton.transform.SetAsLastSibling();
+            ProfitText = Label(content, "Building profit per minute", new Vector2(0, 270), new Vector2(680, 40), 22);
+            ProfitText.alignment = TextAnchor.MiddleCenter;
+            CreateHoldingUI(content);
+            DeveloperMode.Changed += DeveloperChanged;
             panel.SetActive(false);
+        }
+
+        private Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
+        {
+            var text = ManagementWidgets.Label(parent, name, position, size, fontSize);
+            frame.StyleLabel(text, fontSize); return text;
+        }
+        private static Image MakeImage(Transform parent, string name, Vector2 position, Vector2 size)
+        {
+            var image = ManagementWidgets.Rect(parent, name, position, size).gameObject.AddComponent<Image>();
+            image.preserveAspect = true; image.raycastTarget = false;
+            UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore); return image;
+        }
+        private Button Arrow(Transform parent, string name, Vector2 position, Action click, string caption, float width = 32)
+        {
+            var button = ManagementWidgets.Button(parent, name, position, new Vector2(width, 32), click, 20);
+            frame.StyleButton(button);
+            button.GetComponentInChildren<Text>().text = caption;
+            button.GetComponentInChildren<Text>().verticalOverflow = VerticalWrapMode.Overflow;
+            return button;
+        }
+        private AmenityInspectionRow Row(Transform parent, string name, Action previous, Action next)
+        {
+            var root = ManagementWidgets.Rect(parent, name + " controls", Vector2.zero, new Vector2(680, 36));
+            var row = new AmenityInspectionRow { Root = root.gameObject };
+            frame.StyleRow(root);
+            row.CaptionText = Label(root, name + " caption", new Vector2(12, 0), new Vector2(138, 36), 22);
+            row.PreviousButton = Arrow(root, name + " previous", new Vector2(160, 2), previous, "<", 44);
+            var backing = ManagementWidgets.Box(root, name + " value surface", new Vector2(208, 0), new Vector2(276, 36));
+            backing.GetComponent<Image>().color = Color.clear;
+            UIThemeElement.Mark(backing, UIThemeRole.Ignore);
+            row.ValueText = Label(backing.transform, name + " value", new Vector2(6, 0), new Vector2(264, 36), 22);
+            row.ValueText.alignment = TextAnchor.MiddleCenter;
+            row.NextButton = Arrow(root, name + " next", new Vector2(488, 2), next, ">", 44);
+            row.CostText = Label(root, name + " cost", new Vector2(542, 0), new Vector2(138, 36), 17);
+            row.CostText.alignment = TextAnchor.MiddleRight; return row;
         }
 
         public void Select(ParkBuildingRecord building)
         {
-            bool changed=selected!=building;
-            selected = building; selectedWindow = null; selectedTrough = null; message.text = "";
-            if(changed){detailsScroll.StopMovement();detailsScroll.verticalNormalizedPosition=1f;}
-            if (selected != null) price.text = selected.Price.ToString("0.##", Loc.Culture);
+            if (selected != building || selectedWindow != null || selectedTrough != null) ResetView();
+            selected = building; selectedWindow = null; selectedTrough = null;
             if (selected != null && selected.Footprint.Definition.kind == BuildingKind.ResearchCentre
-                && staff.ResearchTarget(selected) == null && species.Length > 0)
-                staff.SetResearchTarget(selected,species[0]);
-            Refresh();
+                && staff.ResearchTarget(selected) == null && species.Length > 0) staff.SetResearchTarget(selected, species[0]);
+            Refresh(); BringToFront();
         }
+        public void SelectWindow(FenceWindowRecord window, FenceLayout layout)
+        { ResetView(); selected = null; selectedTrough = null; selectedWindow = window; windowLayout = layout; Refresh(); BringToFront(); }
+        public void SelectTrough(WaterTroughRecord trough, WaterTroughConstruction owner)
+        { ResetView(); selected = null; selectedWindow = null; selectedTrough = trough; troughOwner = owner; Refresh(); BringToFront(); }
+        private void BringToFront() { if (panel.activeSelf) panel.transform.SetAsLastSibling(); }
+        private void ResetView()
+        { rowsSignature = int.MinValue; DetailsPage = optionsPage = 0; detailsSignature = null; }
         public void SetInspecting(bool value) { inspecting = value; Refresh(); }
         public void ConfigureAttractions(Func<ParkBuildingRecord, int> occupancy, Func<ParkBuildingRecord, string> availability)
         { attractionOccupancy = occupancy; attractionAvailability = availability; }
-        public void SelectWindow(FenceWindowRecord window, FenceLayout layout)
-        {
-            selected = null; selectedTrough = null; selectedWindow = window; windowLayout = layout;
-            message.text = ""; detailsScroll.StopMovement(); detailsScroll.verticalNormalizedPosition = 1f; Refresh();
-        }
-        public void ConfigureManagement(Action<ParkBuildingRecord> expeditions,Action<ParkBuildingRecord> technology)
-        {openExpeditions=expeditions;openTechnology=technology;}
-        public void SelectTrough(WaterTroughRecord trough, WaterTroughConstruction owner)
-        {
-            selected = null; selectedWindow = null; selectedTrough = trough; troughOwner = owner;
-            message.text = ""; detailsScroll.StopMovement(); detailsScroll.verticalNormalizedPosition = 1; Refresh();
-        }
+        private bool ValidSelection => selected != null ? staff.Buildings.Contains(selected)
+            : selectedWindow != null ? windowLayout?.WindowAt(selectedWindow.Edge) == selectedWindow
+            : selectedTrough != null && troughOwner != null && troughOwner.Contains(selectedTrough);
+        private BuildingKind Kind => selected?.Footprint.Definition.kind ?? BuildingKind.ViewingWindow;
+        private bool HasPrice => selectedWindow != null || selected != null && selected.Footprint.Definition.CanSetPrice;
+        private float CurrentPrice => selectedWindow?.Price ?? selected?.Price ?? 0;
         public void Refresh()
         {
             if (panel == null) return;
-            if (selectedTrough != null)
+            bool show = inspecting && ValidSelection; panel.SetActive(show); if (!show) return;
+            frame.RefreshLayout();
+            if (!DeveloperMode.Enabled) developerView = false;
+            title.text = selectedTrough != null ? Loc.Text("habitat.trough.name") : selectedWindow != null
+                ? Loc.Text("attraction.viewing_window.name") : selected.Footprint.Definition.DisplayName;
+            DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
+            DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");
+            developerDetailsRoot.SetActive(developerView && DeveloperMode.Enabled);
+            bool holding = selected != null && Kind == BuildingKind.ExpeditionCentre && holdingProgression != null;
+            holdingRoot.SetActive(!developerView && holding);
+            controls.SetActive(!developerView && !holding); previews.SetActive(!developerView && !holding);
+            if (!developerView && holding) RefreshHolding();
+            else if (!developerView) RefreshControls(); else RefreshDetails();
+            ProfitText.text = selectedTrough != null ? Loc.Text("amenity.ui.profit_not_applicable")
+                : Loc.Format("amenity.ui.profit_per_minute", selectedWindow?.ProfitPerMinute ?? selected.ProfitPerMinute);
+        }
+        private int RowsSignature(AmenityProfile profile)
+        {
+            unchecked
             {
-                bool valid = inspecting && troughOwner != null && troughOwner.Contains(selectedTrough);
-                panel.SetActive(valid); if (!valid) return;
-                frame.Refresh(); management.gameObject.SetActive(false); priceGroup.SetActive(false); staffGroup.SetActive(false); researchGroup.SetActive(false);
-                title.text = Loc.Text("habitat.trough.name");
-                accounts.text = Loc.Format("habitat.trough.accounts", selectedTrough.Stock, selectedTrough.Capacity, selectedTrough.Expenses,
-                    selectedTrough.Definition.refillThreshold, selectedTrough.Definition.refillCost);
-                LayoutContents(); return;
+                int hash = (selected?.RuntimeId ?? 0) ^ (int)Kind ^ Loc.Revision;
+                if (profile.groups != null) foreach (var group in profile.groups)
+                    if (group != null) hash = hash * 397 ^ (group.id ?? "").GetHashCode() ^ (group.options?.Length ?? 0);
+                return hash;
             }
+        }
+        private void RebuildRows(AmenityProfile profile)
+        {
+            foreach (var row in choiceRows)
+            {
+                row.Root.SetActive(false); row.Preview.SetActive(false);
+                UnityEngine.Object.Destroy(row.Root); UnityEngine.Object.Destroy(row.Preview);
+            }
+            choiceRows.Clear(); controlRows.Clear();
+            if (selected != null && profile.groups != null) foreach (var group in profile.groups)
+            {
+                if (group?.options == null || group.options.Length == 0) continue;
+                string id = group.id;
+                var row = Row(controls.transform, "Amenity " + id, () => ChangeChoice(id, -1), () => ChangeChoice(id, 1));
+                row.GroupId = id;
+                row.Preview = ManagementWidgets.Rect(previews.transform, "Selected " + id, Vector2.zero, new Vector2(180, 100)).gameObject;
+                row.IconImage = MakeImage(row.Preview.transform, "Selected option icon", new Vector2(58, 0), new Vector2(64, 64));
+                row.PreviewCaption = Label(row.Preview.transform, "Selected option category", new Vector2(0, 68), new Vector2(180, 26), 18);
+                row.PreviewCaption.alignment = TextAnchor.MiddleCenter;
+                choiceRows.Add(row); controlRows.Add(row.Root);
+            }
+            priceRow.Root.SetActive(HasPrice); if (HasPrice) controlRows.Add(priceRow.Root);
+            bool employees = selected != null && selected.Footprint.Definition.IsEmployeeBuilding;
+            personnelRow.Root.SetActive(employees); if (employees) controlRows.Add(personnelRow.Root);
+            bool studies = selected != null && Kind == BuildingKind.ResearchCentre;
+            studyRow.Root.SetActive(studies); if (studies) controlRows.Add(studyRow.Root);
+            UIThemeApplicator.ApplyAll(panel.GetComponentInParent<Canvas>());
+        }
+        private void RefreshControls()
+        {
+            var profile = AmenityCustomizationDefinition.Current.Profile(Kind);
+            int signature = RowsSignature(profile);
+            if (rowsSignature != signature) { rowsSignature = signature; RebuildRows(profile); }
+            int pages = Math.Max(1, (controlRows.Count + RowsPerPage - 1) / RowsPerPage);
+            optionsPage = Mathf.Clamp(optionsPage, 0, pages - 1);
+            bool paging = pages > 1;
+            PreviousOptionsButton.gameObject.SetActive(paging); NextOptionsButton.gameObject.SetActive(paging); optionsPageText.gameObject.SetActive(paging);
+            PreviousOptionsButton.interactable = optionsPage > 0; NextOptionsButton.interactable = optionsPage + 1 < pages;
+            optionsPageText.text = Loc.Format("amenity.ui.page", optionsPage + 1, pages);
+            float top = DeveloperMode.Enabled || paging ? 34 : 0;
+            for (int i = 0; i < controlRows.Count; i++)
+            {
+                bool visible = i / RowsPerPage == optionsPage; controlRows[i].SetActive(visible);
+                if (visible) ((RectTransform)controlRows[i].transform).anchoredPosition = new Vector2(0, -top - i % RowsPerPage * 48);
+            }
+            var visiblePreviews = new List<AmenityInspectionRow>();
+            foreach (var row in choiceRows)
+            {
+                var option = selected.Choice(row.GroupId); var group = FindGroup(profile, row.GroupId);
+                row.ValueText.text = option?.DisplayName ?? "";
+                row.CostText.text = Loc.Format("amenity.ui.unit_cost", option?.unitCost ?? 0);
+                row.CaptionText.text = row.PreviewCaption.text = group?.DisplayName ?? "";
+                row.PreviousButton.interactable = row.NextButton.interactable = (group?.options?.Length ?? 0) > 1;
+                row.IconImage.sprite = option?.Icon; row.Preview.SetActive(row.Root.activeSelf);
+                if (row.Root.activeSelf) visiblePreviews.Add(row);
+            }
+            for (int i = 0; i < visiblePreviews.Count; i++)
+                ((RectTransform)visiblePreviews[i].Preview.transform).anchoredPosition = new Vector2(340 - visiblePreviews.Count * 100 + i * 200 + 10, 0);
+            buildingIcon.gameObject.SetActive(visiblePreviews.Count == 0); buildingIconCaption.gameObject.SetActive(visiblePreviews.Count == 0);
+            frame.ShowEmblem(visiblePreviews.Count == 0);
+            buildingIcon.sprite = UITheme.Current.Icon(Kind == BuildingKind.Kiosk || Kind == BuildingKind.GoatDispenser ? UIIconKind.Food
+                : selectedTrough != null || Kind == BuildingKind.RestArea ? UIIconKind.Rest
+                : selected != null && selected.Footprint.Definition.IsEmployeeBuilding ? UIIconKind.Visitors : UIIconKind.Building)?.normal;
+            bool open = selected != null ? selected.IsOpen : selectedWindow != null
+                ? staff.Buildings.IsPathConnected(selectedWindow.Edge.CellA) || staff.Buildings.IsPathConnected(selectedWindow.Edge.CellB)
+                : selectedTrough != null && selectedTrough.Stock > 0;
+            buildingIconCaption.text = Loc.Text(selectedTrough != null ? (open ? "park.building_inspection.ready" : "enum.BuildCellContent.Empty")
+                : open ? "park.building_inspection.open" : "amenity.ui.closed");
+            buildingIconCaption.color = open ? frame.Definition.openStatusColor : frame.Definition.closedStatusColor;
+            personnelRow.PreviousButton.GetComponentInChildren<Text>().text = "-";
+            personnelRow.NextButton.GetComponentInChildren<Text>().text = "+";
+            priceRow.CaptionText.text = Loc.Text("amenity.ui.charge"); PriceText.text = Loc.Format("amenity.ui.money", CurrentPrice);
+            priceRow.CostText.text = "";
+            PriceDecreaseButton.interactable = HasPrice && AdjustedPrice(-1, profile) < CurrentPrice;
+            PriceIncreaseButton.interactable = HasPrice && AdjustedPrice(1, profile) > CurrentPrice;
+            if (selected != null && selected.Footprint.Definition.IsEmployeeBuilding)
+            {
+                personnelRow.CaptionText.text = Loc.Text("amenity.ui.personnel");
+                StaffCountText.text = Loc.Format("amenity.ui.personnel_count", selected.HiredCount, selected.Capacity);
+                personnelRow.CostText.text = Loc.Format("amenity.ui.hire_cost", selected.Footprint.Definition.hireCost);
+                string reason = staff.HireUnavailableReason(selected);
+                StaffHireButton.interactable = string.IsNullOrEmpty(reason); StaffFireButton.interactable = selected.HiredCount > 0;
+                UIHoverTooltip.Attach(StaffHireButton, StaffHireButton.interactable ? "park.building_inspection.hire_one_employee_for_this_workplace" : reason);
+            }
+            studyRow.CaptionText.text = Loc.Text("amenity.ui.study"); studyRow.CostText.text = "";
+            StudyNameText.text = selected != null ? staff.ResearchTarget(selected)?.DisplayName ?? Loc.Text("amenity.ui.no_species") : "";
+            PreviousSpeciesButton.interactable = NextSpeciesButton.interactable = species.Length > 1;
+        }
+        private static AmenityChoiceGroup FindGroup(AmenityProfile profile, string id)
+        { if (profile.groups != null) foreach (var group in profile.groups) if (group?.id == id) return group; return null; }
+        private void ChangeChoice(string id, int direction)
+        {
+            if (!ValidSelection || selected == null) return;
+            var group = FindGroup(AmenityCustomizationDefinition.Current.Profile(Kind), id);
+            if (group?.options == null || group.options.Length == 0) return;
+            int current = Array.FindIndex(group.options, option => option?.id == selected.ChoiceId(id));
+            for (int offset = 1; offset <= group.options.Length; offset++)
+            {
+                int next = (Math.Max(0, current) + direction * offset + group.options.Length) % group.options.Length;
+                if (group.options[next] != null && selected.SetChoice(id, group.options[next].id)) break;
+            }
+            Refresh();
+        }
+        private void ChangePrice(int direction)
+        {
+            if (!ValidSelection || !HasPrice) return;
+            var profile = AmenityCustomizationDefinition.Current.Profile(Kind);
+            float next = AdjustedPrice(direction, profile);
+            if (direction > 0 && next <= CurrentPrice || direction < 0 && next >= CurrentPrice) return;
+            if (selectedWindow != null) selectedWindow.SetPrice(next); else selected.SetPrice(next);
+            Refresh();
+        }
+        private float AdjustedPrice(int direction, AmenityProfile profile)
+        {
+            double next = (double)CurrentPrice + direction * Math.Max(.01f, profile.priceStep);
+            // Preserve legacy high prices while reducing them gradually; a raised
+            // designer minimum takes effect when increasing a legacy low price.
+            return (float)(direction < 0 ? Math.Max(profile.minPrice, next)
+                : Math.Min(profile.maxPrice, Math.Max(profile.minPrice, next)));
+        }
+        private void Hire() { if (ValidSelection && selected != null) { staff.TryHire(selected); Refresh(); } }
+        private void Fire() { if (ValidSelection && selected != null) { staff.Fire(selected); Refresh(); } }
+        private void ChangeSpecies(int direction)
+        {
+            if (!ValidSelection || selected == null || Kind != BuildingKind.ResearchCentre || species.Length == 0) return;
+            int index = (Math.Max(0, Array.IndexOf(species, staff.ResearchTarget(selected))) + direction + species.Length) % species.Length;
+            staff.SetResearchTarget(selected, species[index]); Refresh();
+        }
+        public void ShowDeveloperDetails(bool show) { developerView = show && DeveloperMode.Enabled; Refresh(); }
+        private void DeveloperChanged(bool enabled) { if (!enabled) developerView = false; Refresh(); }
+        private void ChangeDetails(int direction)
+        { DetailsPage = Mathf.Clamp(DetailsPage + direction, 0, Math.Max(0, detailsPages.Count - 1)); ShowDetailsPage(); }
+        private void RefreshDetails()
+        {
+            PreviousOptionsButton.gameObject.SetActive(false); NextOptionsButton.gameObject.SetActive(false); optionsPageText.gameObject.SetActive(false);
+            string report = DetailedReport();
+            string signature = report + "|" + Loc.Revision + "|" + accounts.font.GetInstanceID() + "|" + accounts.fontSize + "|"
+                + accounts.fontStyle + "|" + accounts.lineSpacing + "|" + accounts.rectTransform.rect.size + "|" + accounts.pixelsPerUnit;
+            if (signature != detailsSignature)
+            {
+                detailsSignature = signature; detailsPages.Clear(); string remaining = report;
+                while (remaining.Length > 0)
+                {
+                    int low = 1, high = remaining.Length, count = 1;
+                    while (low <= high)
+                    {
+                        int middle = (low + high) / 2;
+                        if (FitsReport(remaining.Substring(0, middle))) { count = middle; low = middle + 1; } else high = middle - 1;
+                    }
+                    if (count < remaining.Length)
+                    {
+                        int whitespace = remaining.LastIndexOfAny(new[] { ' ', '\n', '\t' }, count - 1, count);
+                        if (whitespace > count / 2) count = whitespace;
+                        if (count > 1 && char.IsHighSurrogate(remaining[count - 1])) count--;
+                    }
+                    detailsPages.Add(remaining.Substring(0, count).TrimEnd()); remaining = remaining.Substring(count).TrimStart();
+                }
+                if (detailsPages.Count == 0) detailsPages.Add("");
+                DetailsPage = Mathf.Clamp(DetailsPage, 0, detailsPages.Count - 1);
+            }
+            ShowDetailsPage();
+        }
+        private bool FitsReport(string value)
+        {
+            var settings = accounts.GetGenerationSettings(new Vector2(accounts.rectTransform.rect.width, 0));
+            settings.verticalOverflow = VerticalWrapMode.Overflow; settings.textAnchor = TextAnchor.UpperLeft;
+            var generator = accounts.cachedTextGeneratorForLayout; generator.Populate(value, settings);
+            float top = 0, bottom = 0;
+            foreach (var vertex in generator.verts) { top = Mathf.Max(top, vertex.position.y); bottom = Mathf.Min(bottom, vertex.position.y); }
+            return (top - bottom + 1) / Mathf.Max(.01f, accounts.pixelsPerUnit) <= accounts.rectTransform.rect.height;
+        }
+        private void ShowDetailsPage()
+        {
+            if (detailsPages.Count == 0) return;
+            accounts.text = detailsPages[DetailsPage];
+            PreviousDetailsButton.gameObject.SetActive(detailsPages.Count > 1); NextDetailsButton.gameObject.SetActive(detailsPages.Count > 1);
+            PreviousDetailsButton.interactable = DetailsPage > 0; NextDetailsButton.interactable = DetailsPage + 1 < detailsPages.Count;
+            detailsPageText.gameObject.SetActive(detailsPages.Count > 1);
+            detailsPageText.text = Loc.Format("amenity.ui.page", DetailsPage + 1, detailsPages.Count);
+        }
+        private string DetailedReport()
+        {
+            if (selectedTrough != null) return Loc.Format("habitat.trough.accounts", selectedTrough.Stock, selectedTrough.Capacity, selectedTrough.Expenses,
+                selectedTrough.Definition.refillThreshold, selectedTrough.Definition.refillCost);
             if (selectedWindow != null)
             {
-                bool valid = inspecting && windowLayout?.WindowAt(selectedWindow.Edge) == selectedWindow;
-                panel.SetActive(valid); if (!valid) return;
-                frame.Refresh(); management.gameObject.SetActive(false); staffGroup.SetActive(false); researchGroup.SetActive(false);
-                priceGroup.SetActive(true); title.text = Loc.Text("attraction.viewing_window.name");
                 bool open = staff.Buildings.IsPathConnected(selectedWindow.Edge.CellA) || staff.Buildings.IsPathConnected(selectedWindow.Edge.CellB);
-                accounts.text = Loc.Format("attraction.window.accounts", open ? Loc.Text("park.building_inspection.open") : Loc.Text("park.building_inspection.closed_reconnect_its_entrance_path"),
+                return Loc.Format("attraction.window.accounts", open ? Loc.Text("park.building_inspection.open") : Loc.Text("park.building_inspection.closed_reconnect_its_entrance_path"),
                     ViewingWindowDefinition.Current.operatingCostPerSecond * 60, selectedWindow.Revenue, selectedWindow.Expenses, selectedWindow.Profit);
-                priceCaption.text = Loc.Text("attraction.ticket_price");
-                if (!price.isFocused) price.text = selectedWindow.Price.ToString("0.##", Loc.Culture);
-                LayoutContents(); return;
             }
-            bool show = inspecting && selected != null && staff.Buildings.Contains(selected);
-            panel.SetActive(show);
-            if (!show) return;
-            if(languageRevision!=Loc.Revision)
-            {
-                languageRevision=Loc.Revision;
-                for(int i=0;i<species.Length&&i<researchChoice.options.Count;i++)researchChoice.options[i].text=species[i].DisplayName;
-                researchChoice.RefreshShownValue();
-            }
-            frame.Refresh();
-            BuildingDefinition definition = selected.Footprint.Definition;
-            management.gameObject.SetActive(definition.kind==BuildingKind.ExpeditionCentre||definition.kind==BuildingKind.ResearchCentre);
-            management.GetComponentInChildren<Text>().text=definition.kind==BuildingKind.ExpeditionCentre?Loc.Text("park.building_inspection.open_expedition_world_map"):Loc.Text("park.building_inspection.technology_research");
-            UIIcon.Attach(management,definition.kind==BuildingKind.ExpeditionCentre?UIIconKind.Expeditions:UIIconKind.Research);
-            title.text = definition.DisplayName;
-            accounts.text = Loc.Format("park.building_inspection.base_upkeep_minute_salaries_minute_total_upkeep_minute_inc", (selected.IsOpen ? Loc.Text("park.building_inspection.open") : Loc.Text("park.building_inspection.closed_reconnect_its_entrance_path")), definition.operatingCostPerSecond * 60f, selected.HiredCount * definition.staffSalaryPerSecond * 60f, selected.UpkeepPerSecond * 60f, selected.Revenue, selected.Expenses, selected.Profit);
+            var definition = selected.Footprint.Definition;
+            var text = new StringBuilder(Loc.Format("park.building_inspection.base_upkeep_minute_salaries_minute_total_upkeep_minute_inc",
+                Loc.Text(selected.IsOpen ? "park.building_inspection.open" : "park.building_inspection.closed_reconnect_its_entrance_path"),
+                definition.operatingCostPerSecond * 60, selected.HiredCount * definition.staffSalaryPerSecond * 60,
+                selected.UpkeepPerSecond * 60, selected.Revenue, selected.Expenses, selected.Profit));
+            if (Kind == BuildingKind.GoatDispenser)
+                text.Append(Loc.Format("park.building_inspection.feed_stock_restock_delivery", selected.FeedStock, definition.feederCapacity, definition.restockCost));
             if (definition.IsEmployeeBuilding)
-                accounts.text += Loc.Format("park.building_inspection.personnel_each_minute", selected.HiredCount, selected.Capacity, definition.staffSalaryPerSecond * 60f);
-            else if (definition.kind == BuildingKind.GoatDispenser)
-                accounts.text += Loc.Format("park.building_inspection.feed_stock_restock_delivery", selected.FeedStock, definition.feederCapacity, definition.restockCost);
-            else accounts.text += Loc.Text("park.building_inspection.accounts_cover_this_building_s_current_session");
-            if (definition.IsAttraction) accounts.text += Loc.Format("attraction.building.info", definition.serviceCapacity,
-                definition.serviceSeconds, definition.attraction.appeal.thrill * 100, definition.attraction.appeal.wonder * 100,
-                definition.attraction.appeal.adventure * 100, definition.attraction.appeal.children * 100);
+            {
+                text.Append(Loc.Format("park.building_inspection.personnel_each_minute", selected.HiredCount, selected.Capacity, definition.staffSalaryPerSecond * 60));
+                foreach (var worker in staff.Staff)
+                    if (worker.Home == selected && worker.Actor != null && worker.Actor.Alive)
+                        text.Append(Loc.Format("park.building_inspection.format", worker.Status ?? Loc.Text("park.building_inspection.ready")));
+            }
             if (definition.IsAttraction)
             {
-                accounts.text += Loc.Format("attraction.building.occupancy", attractionOccupancy?.Invoke(selected) ?? 0, definition.serviceCapacity);
-                var unavailable = attractionAvailability?.Invoke(selected);
-                if (!string.IsNullOrEmpty(unavailable)) accounts.text += "\n" + unavailable;
+                text.Append(Loc.Format("attraction.building.info", definition.serviceCapacity, definition.serviceSeconds, definition.attraction.appeal.thrill * 100,
+                    definition.attraction.appeal.wonder * 100, definition.attraction.appeal.adventure * 100, definition.attraction.appeal.children * 100));
+                text.Append(Loc.Format("attraction.building.occupancy", attractionOccupancy?.Invoke(selected) ?? 0, definition.serviceCapacity));
+                string unavailable = attractionAvailability?.Invoke(selected); if (!string.IsNullOrEmpty(unavailable)) text.Append('\n').Append(unavailable);
             }
-
-            priceGroup.SetActive(definition.CanSetPrice);
-            if (definition.CanSetPrice)
+            if (Kind == BuildingKind.ResearchCentre)
             {
-                priceCaption.text = definition.kind == BuildingKind.ParkEntrance ? Loc.Text("park.building_inspection.entry_ticket")
-                    : definition.kind == BuildingKind.Kiosk ? Loc.Text("park.building_inspection.price_per_meal")
-                    : definition.IsAttraction ? Loc.Text("attraction.ticket_price") : Loc.Text("park.building_inspection.price_per_rest");
-                if (!price.isFocused) price.text = selected.Price.ToString("0.##", Loc.Culture);
-            }
-            staffGroup.SetActive(definition.IsEmployeeBuilding);
-            if (definition.IsEmployeeBuilding)
-            {
-                string hireReason = staff.HireUnavailableReason(selected);
-                hire.interactable = string.IsNullOrEmpty(hireReason);
-                UIHoverTooltip.Attach(hire, hire.interactable ? Loc.Text("park.building_inspection.hire_one_employee_for_this_workplace") : hireReason);
-                hire.GetComponentInChildren<Text>().text = Loc.Format("park.building_inspection.hire_2", definition.hireCost);
-                fire.interactable = selected.HiredCount > 0;
-                employees.text = "";
-                foreach (StaffAgent worker in staff.Staff)
-                {
-                    if (worker.Home != selected || worker.Actor == null || !worker.Actor.Alive) continue;
-                    string status = worker.Status ?? Loc.Text("park.building_inspection.ready");
-                    if (status.Length > 54) status = status.Substring(0,51) + "...";
-                    employees.text += Loc.Format("park.building_inspection.format", status);
-                }
-                if (selected.HiredCount == 0) employees.text = Loc.Text("park.building_inspection.hire_personnel_to_activate_this_building_s_work");
-            }
-            bool studies = definition.kind == BuildingKind.ResearchCentre;
-            researchGroup.SetActive(studies);
-            if (studies)
-            {
-                CreatureDefinition target = staff.ResearchTarget(selected);
-                int index = Array.IndexOf(species, target);
-                researchChoice.interactable = species.Length > 0;
-                researchChoice.SetValueWithoutNotify(Math.Max(0,index));
-                researchNotes.text = target == null ? Loc.Text("park.building_inspection.choose_a_creature_species_to_study")
+                var target = staff.ResearchTarget(selected);
+                string notes = target == null ? Loc.Text("park.building_inspection.choose_a_creature_species_to_study")
                     : Loc.Format("park.building_inspection.care_notes", research.Description(target));
-                if(staff.Progression?.ActiveProject(selected)!=null)researchNotes.text=Loc.Format("park.building_inspection.technology_project_active_creature_observation_resumes_whe", researchNotes.text);
+                if (staff.Progression?.ActiveProject(selected) != null)
+                    notes = Loc.Format("park.building_inspection.technology_project_active_creature_observation_resumes_whe", notes);
+                text.Append('\n').Append(notes);
             }
-            LayoutContents();
+            return text.ToString();
         }
-
-        private void LayoutContents()
-        {
-            float width=body.rect.width;
-            TopLeft(title.rectTransform,Vector2.zero,new Vector2(width,38));
-            TopLeft((RectTransform)management.transform,new Vector2(0,46),new Vector2(width,38));
-            ((RectTransform)detailsScroll.transform).offsetMax=new Vector2(0,management.gameObject.activeSelf?-94:-46);
-            float w=Mathf.Max(100,detailsScroll.viewport.rect.width-16f),y=0;
-            PlaceText(accounts,w,ref y);
-            if(priceGroup.activeSelf)
-            {
-                TopLeft((RectTransform)priceGroup.transform,new Vector2(8,y),new Vector2(w,38));
-                TopLeft(priceCaption.rectTransform,Vector2.zero,new Vector2(w*.36f,38));
-                TopLeft((RectTransform)price.transform,new Vector2(w*.38f,0),new Vector2(w*.25f,38));
-                TopLeft((RectTransform)applyPrice.transform,new Vector2(w*.65f,0),new Vector2(w*.35f,38));
-                y+=50;
-            }
-            if(staffGroup.activeSelf)
-            {
-                TopLeft((RectTransform)staffGroup.transform,new Vector2(8,y),new Vector2(w,0));
-                TopLeft((RectTransform)hire.transform,Vector2.zero,new Vector2((w-12)/2,38));
-                TopLeft((RectTransform)fire.transform,new Vector2((w+12)/2,0),new Vector2((w-12)/2,38));
-                float groupY=48;
-                PlaceText(employees,w,ref groupY,0);
-                ((RectTransform)staffGroup.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,groupY);
-                y+=groupY+12;
-            }
-            if(researchGroup.activeSelf)
-            {
-                TopLeft((RectTransform)researchGroup.transform,new Vector2(8,y),new Vector2(w,0));
-                TopLeft((RectTransform)researchChoice.transform,Vector2.zero,new Vector2(w,38));
-                TopLeft(researchChoice.captionText.rectTransform,new Vector2(10,5),new Vector2(w-20,28));
-                float groupY=48;
-                PlaceText(researchNotes,w,ref groupY,0);
-                ((RectTransform)researchGroup.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,groupY);
-                y+=groupY+12;
-            }
-            message.gameObject.SetActive(!string.IsNullOrWhiteSpace(message.text));
-            if(message.gameObject.activeSelf)PlaceText(message,w,ref y);
-            content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,Mathf.Max(0,y-12));
-            UIOverflowScroll.Attach(detailsScroll).Refresh();
-        }
-
-        private static void PlaceText(Text text,float width,ref float y,float left=8)
-        {
-            TopLeft(text.rectTransform,new Vector2(left,y),new Vector2(width,0));
-            float height=Mathf.Ceil(text.preferredHeight);
-            text.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,height);
-            y+=height+12;
-        }
-
-        private void ApplyPrice()
-        {
-            if (selectedWindow == null && (selected == null || !staff.Buildings.Contains(selected))) return;
-            bool parsed = float.TryParse(price.text,NumberStyles.Float,Loc.Culture,out float value)
-                ||float.TryParse(price.text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-            message.text = parsed && (selectedWindow != null ? selectedWindow.SetPrice(value) : selected.SetPrice(value))
-                ? Loc.Text("park.building_inspection.price_updated_for_new_customers") : Loc.Text("park.building_inspection.enter_a_price_of_zero_or_higher");
-            Refresh();
-        }
-        private void Hire()
-        {
-            if (selected == null) return;
-            message.text = staff.TryHire(selected) ? Loc.Text("park.building_inspection.personnel_hired_salary_is_included_in_upkeep")
-                : Loc.Text("park.building_inspection.cannot_hire_check_funds_access_and_personnel_capacity");
-            Refresh();
-        }
-        private void Fire()
-        {
-            if (selected == null) return;
-            message.text = staff.Fire(selected) ? Loc.Text("park.building_inspection.one_employee_dismissed") : Loc.Text("park.building_inspection.no_employee_is_available_to_dismiss");
-            Refresh();
-        }
-
-        private static GameObject Box(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = anchor; rect.anchoredPosition = position; rect.sizeDelta = size;
-            go.GetComponent<Image>().color = new Color(.04f,.07f,.09f,.97f);
-            return go;
-        }
-        private static GameObject Group(Transform parent, string name, Vector2 position, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(parent, false);
-            TopLeft((RectTransform)go.transform, position, size); return go;
-        }
-        private static void TopLeft(RectTransform rect, Vector2 position, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f,1f);
-            rect.anchoredPosition = new Vector2(position.x,-position.y); rect.sizeDelta = size;
-        }
-        private static Text Label(Transform parent, string name, Font font, int fontSize, Vector2 position, Vector2 size)
-        {
-            var go = new GameObject(Loc.InternalName(name), typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            go.transform.SetParent(parent, false); Text text = go.GetComponent<Text>();
-            TopLeft(text.rectTransform,position,size); text.font = UITheme.BodyFont; text.fontSize = fontSize;
-            text.color = new Color(.94f,.86f,.66f); text.alignment = TextAnchor.UpperLeft; text.raycastTarget = false;
-            text.horizontalOverflow=HorizontalWrapMode.Wrap;text.verticalOverflow=VerticalWrapMode.Overflow;
-            return text;
-        }
-        private static Button MakeButton(Transform parent, string name, Font font, Vector2 position, Vector2 size, Action clicked)
-        {
-            var go = new GameObject(Loc.InternalName(name),typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(Button));
-            go.transform.SetParent(parent,false); TopLeft((RectTransform)go.transform,position,size);
-            Image background = go.GetComponent<Image>(); background.color = new Color(.2f,.29f,.32f);
-            Button button = go.GetComponent<Button>(); button.targetGraphic = background;
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-            button.onClick.AddListener(() => clicked());
-            Text label = Label(go.transform,Loc.InternalName(name)+" label",font,17,Vector2.zero,size);
-            if(Loc.Has(name))Loc.Set(label,name);else label.text=Loc.Resolve(name);
-            label.alignment = TextAnchor.MiddleCenter;
-            return button;
-        }
-        private static InputField PriceInput(Transform parent, Font font, Vector2 position, Vector2 size)
-        {
-            var go = new GameObject("Price",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(InputField));
-            go.transform.SetParent(parent,false); TopLeft((RectTransform)go.transform,position,size);
-            Image background = go.GetComponent<Image>(); background.color = new Color(.15f,.2f,.23f);
-            Text input = Label(go.transform,"park.building_inspection.entered_price",font,18,new Vector2(8f,5f),size-new Vector2(16f,10f));
-            input.supportRichText = false;
-            InputField field = go.GetComponent<InputField>(); field.targetGraphic = background; field.textComponent = input;
-            field.characterLimit = 12; field.lineType = InputField.LineType.SingleLine;
-            return field;
-        }
-        private static Dropdown ResearchDropdown(Transform parent, Font font, CreatureDefinition[] options)
-        {
-            var go = new GameObject("Study species",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(Dropdown));
-            go.transform.SetParent(parent,false); TopLeft((RectTransform)go.transform,Vector2.zero,new Vector2(406f,36f));
-            go.GetComponent<Image>().color = new Color(.2f,.29f,.32f);
-            Dropdown dropdown = go.GetComponent<Dropdown>(); dropdown.targetGraphic = go.GetComponent<Image>();
-            Text caption = Label(go.transform,"park.building_inspection.selected_species",font,17,new Vector2(10f,6f),new Vector2(380f,28f));
-            dropdown.captionText = caption;
-            var template = new GameObject("Choices",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(ScrollRect));
-            template.transform.SetParent(go.transform,false); var templateRect=(RectTransform)template.transform;
-            templateRect.anchorMin=new Vector2(0f,0f); templateRect.anchorMax=new Vector2(1f,0f); templateRect.pivot=new Vector2(.5f,1f);
-            templateRect.anchoredPosition=new Vector2(0f,-2f); templateRect.sizeDelta=new Vector2(0f,160f);
-            template.GetComponent<Image>().color=new Color(.08f,.12f,.14f);
-            var viewport=new GameObject("Viewport",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(Mask));
-            viewport.transform.SetParent(template.transform,false); var viewportRect=(RectTransform)viewport.transform;
-            viewportRect.anchorMin=Vector2.zero; viewportRect.anchorMax=Vector2.one; viewportRect.offsetMin=viewportRect.offsetMax=Vector2.zero;
-            viewport.GetComponent<Mask>().showMaskGraphic=false;
-            var content=new GameObject("Content",typeof(RectTransform)); content.transform.SetParent(viewport.transform,false);
-            var contentRect=(RectTransform)content.transform; contentRect.anchorMin=new Vector2(0f,1f); contentRect.anchorMax=new Vector2(1f,1f);
-            contentRect.pivot=new Vector2(.5f,1f); contentRect.sizeDelta=new Vector2(0f,32f);
-            var item=new GameObject("Item",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(Toggle));
-            item.transform.SetParent(content.transform,false); var itemRect=(RectTransform)item.transform;
-            itemRect.anchorMin=new Vector2(0f,1f); itemRect.anchorMax=new Vector2(1f,1f); itemRect.pivot=new Vector2(.5f,1f);
-            itemRect.sizeDelta=new Vector2(0f,32f); item.GetComponent<Image>().color=new Color(.16f,.23f,.26f);
-            item.GetComponent<Toggle>().targetGraphic=item.GetComponent<Image>();
-            dropdown.itemText=Label(item.transform,"park.building_inspection.species_label",font,17,new Vector2(10f,5f),new Vector2(380f,27f));
-            ScrollRect scroll=template.GetComponent<ScrollRect>(); scroll.viewport=viewportRect; scroll.content=contentRect;
-            scroll.horizontal=false; scroll.movementType=ScrollRect.MovementType.Clamped;
-            dropdown.template=templateRect;
-            foreach (CreatureDefinition profile in options) dropdown.options.Add(new Dropdown.OptionData(profile.DisplayName));
-            dropdown.RefreshShownValue(); template.SetActive(false);
-            return dropdown;
-        }
-        public void Dispose() { if (panel != null) UnityEngine.Object.Destroy(panel); }
+        public void Dispose()
+        { DeveloperMode.Changed -= DeveloperChanged; if (panel != null) UnityEngine.Object.Destroy(panel); }
     }
 }

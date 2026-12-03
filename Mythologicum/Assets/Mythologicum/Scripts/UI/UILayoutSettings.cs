@@ -146,10 +146,11 @@ namespace Mythologicum
 
         private static UIPanelLayout[] DefaultPanels() => new[]
         {
-            new UIPanelLayout("Building information", 500, new Vector2(-24, -24), Vector2.one),
+            new UIPanelLayout("Building information", 800, new Vector2(0, 24), new Vector2(.5f, 0)),
             new UIPanelLayout("Creature needs", 500, new Vector2(-24, -24), Vector2.one),
             new UIPanelLayout("Visitor needs", 500, new Vector2(-24, -24), Vector2.one),
-            new UIPanelLayout("Enclosure information", 640, new Vector2(24, -180), new Vector2(0, 1)),
+            new UIPanelLayout("Staff information", 500, new Vector2(-24, -24), Vector2.one),
+            new UIPanelLayout("Enclosure information", 800, new Vector2(0, 24), new Vector2(.5f, 0)),
             new UIPanelLayout("Notification inbox", 720, new Vector2(24, 210), Vector2.zero),
             new UIPanelLayout("Terrain editing controls", 640, new Vector2(-24, 24), new Vector2(1, 0)),
             new UIPanelLayout("Pause window", 500, Vector2.zero, new Vector2(.5f, .5f)),

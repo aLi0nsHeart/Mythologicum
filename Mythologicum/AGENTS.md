@@ -1,5 +1,7 @@
 # Project decisions
 
+- Use `Assets/Mythologicum/UI/Fonts/BebasNeue.ttf` as the default font for all
+  new UI elements. Preserve designer font overrides and localization fallbacks.
 - Bigfoot, Yeti and the Loch Ness Monster are reserved for DLC. Do not add them
   to the base game's expedition pools.
 - Keep the 23 expedition regions in `Assets/Mythologicum/Scripts/Progression/WorldRegionCatalog.cs`.

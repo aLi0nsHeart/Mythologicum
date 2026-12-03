@@ -30,7 +30,7 @@ namespace Mythologicum
         {
             water = default; int nearest = int.MaxValue;
             var reachable = StrictRegion(actor);
-            foreach (var cell in grid.Habitat.WaterCells)
+            foreach (var cell in grid.Habitat.SwampCells)
             {
                 if (!reachable.Contains(cell) || !HuntingWaterValid(actor, cell)
                     || HorizontalDistance(grid.CellCenter(cell), actor.transform.position) > actor.Definition.Aquatic.waterSearchRadius) continue;
@@ -104,7 +104,7 @@ namespace Mythologicum
         {
             prey.Route.Clear(); prey.Goal = null;
             var target = hunter.transform.position;
-            target.y = grid.Habitat.IsWater(hunter.Cell) ? grid.Habitat.WaterLevel(hunter.Cell) + prey.Definition.bodyScale.y * .15f
+            target.y = grid.Habitat.IsSwamp(hunter.Cell) ? grid.Habitat.HabitatSurfaceHeight(hunter.Cell) + prey.Definition.bodyScale.y * .15f
                 : grid.ActorPosition(hunter.Cell, prey.Definition.bodyScale.y).y;
             prey.transform.position = Vector3.MoveTowards(prey.transform.position, target,
                 Mathf.Max(hunter.Definition.walkSpeed, hunter.Definition.Aquatic.swimSpeed) * Mathf.Max(.05f, dt) * 2);
@@ -122,7 +122,7 @@ namespace Mythologicum
             { StopAquaticHunt(actor); return true; }
             if (actor.Activity == CreatureActivity.Feeding)
             {
-                if (!grid.Habitat.IsWater(actor.Cell)) { StopAquaticHunt(actor); return true; }
+                if (!grid.Habitat.IsSwamp(actor.Cell)) { StopAquaticHunt(actor); return true; }
                 if (actor.StateTimer <= 0)
                 {
                     actor.Vitals.Eat(actor.Definition.foodRelief);
@@ -153,7 +153,7 @@ namespace Mythologicum
                     var next = actor.Route[0]; var nav = StrictNavigation(actor);
                     if (!nav.CanCross(actor.Cell, next)) { StopAquaticHunt(actor); return true; }
                     Vector3 goal = GroundPosition(actor, next);
-                    float speed = (grid.Habitat.IsWater(next) ? actor.Definition.Aquatic.swimSpeed : actor.Definition.walkSpeed)
+                    float speed = (grid.Habitat.IsSwamp(next) ? actor.Definition.Aquatic.swimSpeed : actor.Definition.walkSpeed)
                         * Mathf.Max(.05f, actor.Definition.Aquatic.dragSpeedMultiplier);
                     Vector3 direction = goal - actor.transform.position; direction.y = 0;
                     if (direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.LookRotation(direction);
@@ -168,7 +168,7 @@ namespace Mythologicum
             if (actor.Activity == CreatureActivity.DrowningPrey)
             {
                 FollowAquaticCaptor(prey, actor, dt);
-                if (!grid.Habitat.IsWater(actor.Cell)) { StopAquaticHunt(actor); return true; }
+                if (!grid.Habitat.IsSwamp(actor.Cell)) { StopAquaticHunt(actor); return true; }
                 if (actor.StateTimer > 0) return true;
                 // The kill happens only after physically reaching water and completing the struggle.
                 prey.Health.Damage(prey.Health.Current); prey.CapturedBy = null;
@@ -250,8 +250,8 @@ namespace Mythologicum
             {
                 prey.CapturedBy = hunter; prey.Route.Clear(); prey.Goal = null; prey.Cell=hunter.Cell;
                 var position=hunter.transform.position;
-                position.y=grid.Habitat.IsWater(hunter.Cell)
-                    ? grid.Habitat.WaterLevel(hunter.Cell)+prey.Definition.bodyScale.y*.15f
+                position.y=grid.Habitat.IsSwamp(hunter.Cell)
+                    ? grid.Habitat.HabitatSurfaceHeight(hunter.Cell)+prey.Definition.bodyScale.y*.15f
                     : grid.ActorPosition(hunter.Cell,prey.Definition.bodyScale.y).y;
                 prey.transform.position=position; RefreshVisual(prey);
             }

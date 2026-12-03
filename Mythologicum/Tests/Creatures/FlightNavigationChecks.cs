@@ -15,8 +15,8 @@ public static class FlightNavigationChecks
         for (int z = 0; z < grid.Depth; z++) grid.Habitat.TrySetWater(V(6, z), 1);
         var ground = new CreatureNavigation(grid, fences);
         var air = new CreatureNavigation(grid, fences, canFly: true);
-        Check(!ground.IsWalkable(V(6, 4)) && air.IsWalkable(V(6, 4)), "Flying is optional and crosses water without granting swimming to land creatures.");
-        Check(ground.FindPath(V(1, 4), V(9, 4)).Count == 0 && air.FindPath(V(1, 4), V(9, 4)).Count == 9,
+        Check(ground.IsWalkable(V(6, 4)) && air.IsWalkable(V(6, 4)), "Flying and ground creatures both cross swamp; submersion is separate.");
+        Check(ground.FindPath(V(1, 4), V(9, 4)).Count == 9 && air.FindPath(V(1, 4), V(9, 4)).Count == 9,
             "The flight graph reuses the cardinal pathfinder across a pond.");
         Check(!air.CanCross(V(1, 1), V(2, 2)) && !air.IsWalkable(V(-1, 1)), "Flight still respects cardinal cells and map limits.");
         var edge = new FenceEdge(V(3, 4), false);

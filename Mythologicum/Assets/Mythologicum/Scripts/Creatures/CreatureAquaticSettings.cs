@@ -8,17 +8,19 @@ namespace Mythologicum
     public sealed class CreatureAquaticSettings
     {
         public bool canSwim;
-        [Tooltip("Can walk along shallow pond edges before the water is deep enough to swim.")]
+        [HideInInspector]
         public bool canWadeShallows = true;
         public bool preferWater = true;
-        [Min(.05f)] public float minimumSwimDepth = .3f;
+        [HideInInspector, Min(.05f)] public float minimumSwimDepth = .3f;
         [Min(.1f)] public float swimSpeed = 3f;
         [Min(.1f)] public float waterSearchRadius = 40f;
-        [Min(0f), Tooltip("Nearby reachable water area in square metres needed for habitat satisfaction.")]
+        [Min(0f), Tooltip("Nearby reachable swamp area in square metres needed for habitat satisfaction.")]
         public float preferredWaterArea = 48f;
         [Tooltip("Offset from the ordinary body-height origin while swimming, relative to the water surface.")]
         public float swimmingBodyOffset = -.5f;
         public float restingBodyOffset = -.65f;
+        [Tooltip("Extra body submersion in swamp, in metres. Applies only to swimming species.")]
+        [Min(0f)] public float swampSubmersion = .7f;
         public bool dragPreyToWater;
         public CreatureTags preferredPreyTags = CreatureTags.Visitor | CreatureTags.Staff;
         [Min(.1f)] public float captureSeconds = .8f;
@@ -26,15 +28,15 @@ namespace Mythologicum
         [Min(.05f)] public float dragSpeedMultiplier = .65f;
 
         public bool IsSwimmable(SquareBuildGrid grid, Vector2Int cell) => grid != null && grid.Contains(cell)
-            && canSwim && grid.Habitat.IsWater(cell) && grid.Habitat.WaterDepth(cell) >= minimumSwimDepth;
+            && canSwim && grid.Habitat.IsSwamp(cell);
 
         public bool CanOccupy(SquareBuildGrid grid, Vector2Int cell) => grid != null && grid.Contains(cell)
             && grid.ContentAt(cell) != BuildCellContent.Building
-            && (grid.Habitat.IsWater(cell) ? IsSwimmable(grid, cell)
-                || canSwim && canWadeShallows && (grid.Terrain?.Walkable(cell) ?? true) : grid.GroundWalkable(cell));
+            && (IsSwimmable(grid, cell) || grid.GroundWalkable(cell));
 
         public void Validate()
         {
+            swampSubmersion = Amount(swampSubmersion);
             minimumSwimDepth = Mathf.Max(.05f, Amount(minimumSwimDepth));
             swimSpeed = Mathf.Max(.1f, Amount(swimSpeed)); waterSearchRadius = Mathf.Max(.1f, Amount(waterSearchRadius));
             preferredWaterArea = Amount(preferredWaterArea);

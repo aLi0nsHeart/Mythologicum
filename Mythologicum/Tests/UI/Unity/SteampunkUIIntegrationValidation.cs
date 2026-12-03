@@ -80,6 +80,20 @@ public static class SteampunkUIIntegrationValidation
     static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
     static object Invoke(object owner, string name, params object[] args) => owner.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(owner, args);
     static Button FindButton(Transform owner, string name) => owner.GetComponentsInChildren<Button>(true).Single(button => button.name == name);
+    static void SelectResearchIcon(TechnologyResearchPresentation ui, string id)
+    {
+        string category = ui.Catalog.CategoryFor(id).id;
+        ui.CategoryButtons.Single(button => button.name == "Research category " + category).onClick.Invoke();
+        for (int i = 0; ui.PreviousItemsButton.interactable && i < 100; i++) ui.PreviousItemsButton.onClick.Invoke();
+        for (int i = 0; i < 100; i++)
+        {
+            var item = ui.ItemButtons.FirstOrDefault(pair => pair.Key.id == id && pair.Value.gameObject.activeInHierarchy);
+            if (item.Value != null) { item.Value.onClick.Invoke(); return; }
+            if (!ui.NextItemsButton.interactable) break;
+            ui.NextItemsButton.onClick.Invoke();
+        }
+        throw new Exception("Research icon is unreachable through its category pages: " + id);
+    }
     static Canvas CurrentCanvas => SceneTransition.GameplayCanvas;
     static Vector2Int Cell(int x, int y) => new Vector2Int(x, y);
     static Camera CurrentCamera => UnityEngine.Object.FindFirstObjectByType<Camera>();
@@ -126,9 +140,9 @@ public static class SteampunkUIIntegrationValidation
         yield return null;
         ValidateThemeAssets(); ValidateFrameBackingShapes(); ValidateMenuActions(menu);
         ValidateCursor(true);
-        ValidateButtonIcon(FindButton(menu.transform, "New Game"), UIIconKind.Play, true);
-        ValidateButtonIcon(FindButton(menu.transform, "Settings"), UIIconKind.Settings);
-        ValidateButtonIcon(FindButton(menu.transform, "Quit"), UIIconKind.Quit);
+        Check(menu.GetComponentsInChildren<UIIcon>().All(icon => icon.Kind == UIIconKind.None),
+            "The Art Deco main menu uses plain gold lettering without legacy button icons");
+        Check(!FindButton(menu.transform, "Continue").interactable, "Continue is disabled when the save slot is empty");
         Check(!FindButton(menu.transform, "Load Game").interactable, "Load Game is disabled when the save slot is empty");
         Capture("MainMenu-NoSave", menu, 1280, 720);
         Capture("MainMenu-NoSave-1920", menu, 1920, 1080);
@@ -136,22 +150,32 @@ public static class SteampunkUIIntegrationValidation
         yield return null;
         Check(SettingsPresentation.IsOpen, "Main-menu Settings opens a working settings window");
         var settings = GameObject.Find("Settings window");
+        var settingsController = settings.GetComponent<SettingsPresentation>();
+        float originalVolume = GameSettings.MasterVolume, originalMovement = GameSettings.MoveSensitivity;
+        float originalRotation = GameSettings.RotationSensitivity, originalZoom = GameSettings.ZoomSensitivity;
+        settingsController.ScrollTo("Movement keys");
+        yield return null;
         ValidateMovementInstructions(settings);
+        settingsController.ScrollTo("Master volume");
         var volume = settings.transform.Find("Master volume")?.GetComponent<Slider>()
             ?? settings.GetComponentsInChildren<Slider>(true).Single(slider => slider.name == "Master volume");
         volume.value = .35f;
-        Check(Near(AudioListener.volume, .35f) && Near(GameSettings.MasterVolume, .35f), "Master volume changes actual game audio immediately");
+        Check(Near(settingsController.Draft.MasterVolume, .35f) && Near(AudioListener.volume, originalVolume)
+            && Near(GameSettings.MasterVolume, originalVolume), "Master volume remains pending until Apply");
         foreach (var item in new[] { new KeyValuePair<string, float>("Camera movement", 1.4f),
             new KeyValuePair<string, float>("Camera rotation", 1.6f), new KeyValuePair<string, float>("Camera zoom", 1.8f) })
             settings.GetComponentsInChildren<Slider>(true).Single(slider => slider.name == item.Key).value = item.Value;
-        Check(Near(GameSettings.MoveSensitivity, 1.4f) && Near(GameSettings.RotationSensitivity, 1.6f)
-            && Near(GameSettings.ZoomSensitivity, 1.8f), "All camera sensitivity controls update real game settings");
+        Check(Near(settingsController.Draft.MoveSensitivity, 1.4f) && Near(settingsController.Draft.RotationSensitivity, 1.6f)
+            && Near(settingsController.Draft.ZoomSensitivity, 1.8f) && Near(GameSettings.MoveSensitivity, originalMovement)
+            && Near(GameSettings.RotationSensitivity, originalRotation) && Near(GameSettings.ZoomSensitivity, originalZoom),
+            "All camera sensitivity edits remain in the options draft");
         var quality = settings.GetComponentsInChildren<Dropdown>(true).Single(dropdown => dropdown.name == "Quality");
         Check(quality.options.Select(option => option.text).SequenceEqual(QualitySettings.names), "Quality choices come from the project's actual quality levels");
         int oldQuality = QualitySettings.GetQualityLevel();
         int nextQuality = (oldQuality + 1) % Mathf.Max(1, QualitySettings.names.Length);
         quality.value = nextQuality;
-        Check(QualitySettings.GetQualityLevel() == nextQuality, "Quality dropdown changes the active render quality");
+        Check(settingsController.Draft.Quality == nextQuality && QualitySettings.GetQualityLevel() == oldQuality,
+            "Quality selection does not change rendering before Apply");
         quality.value = oldQuality;
         var mode = settings.GetComponentsInChildren<Dropdown>(true).Single(dropdown => dropdown.name == "Window mode");
         Check(mode.options.Count >= 2, "Display settings offer fullscreen and windowed modes");
@@ -159,7 +183,9 @@ public static class SteampunkUIIntegrationValidation
             "The window-mode dropdown displays its currently selected option");
         Check(!string.IsNullOrWhiteSpace(quality.captionText.text) && quality.captionText.text == quality.options[quality.value].text,
             "The quality dropdown displays its currently selected option");
+        settingsController.ScrollTo("Window mode"); yield return null;
         Capture("Settings", settings, 1280, 720);
+        settingsController.ScrollTo("Language");
         var languagePicker = settings.GetComponentsInChildren<Dropdown>(true).Single(dropdown => dropdown.name == "Language");
         languagePicker.Show(); yield return null;
         var languageList = GameObject.Find("Dropdown List");
@@ -170,46 +196,62 @@ public static class SteampunkUIIntegrationValidation
             && languageBlocker.GetComponent<Image>().sprite == null, "A dropdown's outside-click blocker remains transparent after theming");
         Capture("Settings-Languages", languageList, Screen.width, Screen.height);
         languagePicker.Hide(); yield return null;
+        settingsController.ScrollTo("Window mode");
         mode.Show(); yield return null;
         var dropdownList = GameObject.Find("Dropdown List");
         Check(dropdownList != null, "The display dropdown creates its real option popup");
         Capture("Settings-DisplayOptions", dropdownList, 1280, 720);
-        var options = settings.GetComponentsInChildren<Toggle>().Where(toggle => toggle.gameObject.activeInHierarchy).ToArray();
+        var options = dropdownList.GetComponentsInChildren<Toggle>().Where(toggle => toggle.gameObject.activeInHierarchy).ToArray();
         Check(options.Length == mode.options.Count, "The display dropdown opens all real window-mode choices");
         mode.Hide(); yield return null;
-        FindButton(settings.transform, "Keyboard shortcuts").onClick.Invoke();
+        settingsController.ScrollTo("Rebind Buildings"); yield return null;
+        Check(settings.GetComponentsInChildren<Button>(true).Count(button => button.name.StartsWith("Rebind "))
+            == Enum.GetValues(typeof(GameplayAction)).Length, "The single options scroll exposes every configurable shortcut");
+        Check(settingsController.SettingsScroll != null && settingsController.SettingsContent != null,
+            "All options and shortcuts share the explicit settings scroll");
+        Capture("Settings-KeyboardShortcuts", settings, 1280, 720);
         yield return null;
-        var shortcutWindow = GameObject.Find("Keyboard shortcuts window");
-        Check(shortcutWindow != null && shortcutWindow.GetComponentsInChildren<Button>(true).Count(button => button.name.StartsWith("Rebind "))
-            == Enum.GetValues(typeof(GameplayAction)).Length, "Settings expose every configurable gameplay shortcut");
-        Capture("Settings-KeyboardShortcuts", shortcutWindow, 1280, 720);
-        FindButton(shortcutWindow.transform, "Rebind Buildings").onClick.Invoke();
+        FindButton(settings.transform, "Rebind Buildings").onClick.Invoke();
         Check(GameInput.IsCapturing && GameInput.BlocksGameplayInput, "The visible shortcut button starts protected key capture");
-        FindButton(shortcutWindow.transform, "Close keyboard shortcuts").onClick.Invoke();
-        Check(!GameInput.IsCapturing && SettingsPresentation.IsOpen, "Closing keyboard shortcuts cancels capture and returns to Settings");
-        yield return null;
-        FindButton(settings.transform, "Back").onClick.Invoke();
-        Check(!SettingsPresentation.IsOpen && menu.activeInHierarchy, "Back returns from Settings to the main menu");
+        GameInput.CancelCapture(); settingsController.ScrollTo("Rebind Decorations"); yield return null;
+        Check(!GameInput.IsCapturing && FindButton(settings.transform, "Rebind Decorations").gameObject.activeInHierarchy,
+            "The final shortcut remains available in the same options scroll after cancelling capture");
+        Capture("Settings-KeyboardShortcuts-End", settings, 1280, 720);
+        settingsController.ApplyButton.onClick.Invoke();
+        Check(!SettingsPresentation.IsOpen && menu.activeInHierarchy && Near(GameSettings.MasterVolume, .35f)
+            && Near(AudioListener.volume, .35f) && Near(GameSettings.MoveSensitivity, 1.4f)
+            && Near(GameSettings.RotationSensitivity, 1.6f) && Near(GameSettings.ZoomSensitivity, 1.8f),
+            "Apply commits the complete options draft and returns to the main menu");
         Check(PlayerPrefs.HasKey("Mythologicum.Settings.Volume") && Near(PlayerPrefs.GetFloat("Mythologicum.Settings.Volume"), .35f)
             && Near(PlayerPrefs.GetFloat("Mythologicum.Settings.CameraMove"), 1.4f), "Settings record audio and camera preferences for later sessions");
         FindButton(menu.transform, "Settings").onClick.Invoke();
         yield return null;
         settings = GameObject.Find("Settings window");
+        settingsController = settings.GetComponent<SettingsPresentation>();
         Check(Near(settings.GetComponentsInChildren<Slider>(true).Single(slider => slider.name == "Master volume").value, .35f),
             "Settings retain their chosen values when reopened");
-        FindButton(settings.transform, "Reset defaults").onClick.Invoke();
+        settingsController.ResetButton.onClick.Invoke();
+        Check(Near(settingsController.Draft.MasterVolume, GameSettings.DefaultMasterVolume)
+            && Near(GameSettings.MasterVolume, .35f) && Near(GameSettings.MoveSensitivity, 1.4f),
+            "Reset defaults changes the draft without overwriting applied preferences");
+        settingsController.CancelButton.onClick.Invoke();
+        Check(!SettingsPresentation.IsOpen && Near(GameSettings.MasterVolume, .35f), "Cancel discards a pending reset");
+        FindButton(menu.transform, "Settings").onClick.Invoke(); yield return null;
+        settingsController = GameObject.Find("Settings window").GetComponent<SettingsPresentation>();
+        settingsController.ResetButton.onClick.Invoke(); settingsController.ApplyButton.onClick.Invoke();
         Check(Near(GameSettings.MasterVolume, 1f) && Near(GameSettings.MoveSensitivity, 1f)
-            && Near(GameSettings.RotationSensitivity, 1f) && Near(GameSettings.ZoomSensitivity, 1f), "Reset defaults restores audio and camera controls");
-        FindButton(settings.transform, "Back").onClick.Invoke();
+            && Near(GameSettings.RotationSensitivity, 1f) && Near(GameSettings.ZoomSensitivity, 1f), "Applying defaults restores audio and camera controls");
         FindButton(menu.transform, "New Game").onClick.Invoke();
+        Check(menu.GetComponent<MainMenuPresentation>().ChoosingMode && !NewGameSetup.IsOpen, "New Game opens the mode choices");
+        FindButton(menu.transform, "Free Play").onClick.Invoke();
         yield return null;
         Check(NewGameSetup.IsOpen && SceneManager.GetActiveScene().name == "MainMenuScene", "New Game opens map setup before entering a park");
         var setup = GameObject.Find("New park setup");
-        Check(setup.GetComponentInChildren<RawImage>(true)?.texture != null, "The themed new-game window retains its generated map preview");
+        Check(setup.GetComponent<NewGameSetup>().PreviewImage.texture != null, "The themed new-game window retains its generated map preview");
         Capture("NewGameSetup", setup, 1280, 720);
         FindButton(setup.transform, "Cancel").onClick.Invoke();
         Check(!NewGameSetup.IsOpen && menu.activeInHierarchy, "Cancelling setup returns to the main menu");
-        FindButton(menu.transform, "New Game").onClick.Invoke();
+        FindButton(menu.transform, "Free Play").onClick.Invoke();
         yield return null;
         setup = GameObject.Find("New park setup");
         FindButton(setup.transform, "Create park").onClick.Invoke();
@@ -290,8 +332,8 @@ public static class SteampunkUIIntegrationValidation
     static void ValidateMenuActions(GameObject menu)
     {
         var buttons = menu.GetComponentsInChildren<Button>().Where(button => button.gameObject.activeInHierarchy).ToArray();
-        Check(buttons.Length == 4 && buttons.Select(button => button.name).OrderBy(name => name).SequenceEqual(
-            new[] { "New Game", "Load Game", "Settings", "Quit" }.OrderBy(name => name)), "Main menu exposes exactly the four requested actions");
+        Check(buttons.Length == 5 && buttons.Select(button => button.name).OrderBy(name => name).SequenceEqual(
+            new[] { "Continue", "New Game", "Load Game", "Settings", "Quit" }.OrderBy(name => name)), "Main menu exposes the five Art Deco reference actions");
         Check(FindButton(menu.transform, "New Game").interactable && FindButton(menu.transform, "Settings").interactable
             && FindButton(menu.transform, "Quit").interactable, "New Game, Settings and Quit remain available");
     }
@@ -350,19 +392,24 @@ public static class SteampunkUIIntegrationValidation
         ExecuteEvents.Execute(hoverButton.gameObject, hoverPointer, ExecuteEvents.pointerExitHandler);
         yield return null;
         Check(!hover.IsVisible, "Leaving an icon removes its tooltip and restores the uncluttered HUD");
-        palette.Refresh(false);
+        DeveloperMode.SetEnabled(false); palette.Refresh(false);
         FindButton(palette.Root.transform, "Building").onClick.Invoke();
         yield return null;
         Check(palette.IsOpen, "Building unfolds the construction categories");
         var tools = GameObject.Find("Building tools");
         Check(tools != null, "Building has its own expandable construction row");
-        Check(tools.GetComponentsInChildren<Button>().Select(button => button.name).SequenceEqual(new[]
-            { "Buildings (B)", "Enclosures (H)", "Terrain (T)", "Paths (P)", "Fences (F)", "Creatures (C)", "Demolish (X)" }),
-            "Building groups the seven requested categories in their requested order");
+        var ordinaryCategories = tools.GetComponentsInChildren<Button>().Select(button => button.name).ToArray();
+        Check(ordinaryCategories.SequenceEqual(new[]
+            { "Buildings (B)", "Enclosures (H)", "Terrain (T)", "Paths (P)", "Fences (F)", "Attractions", "Decorations", "Demolish (X)" }),
+            "Ordinary construction shows eight building tools with dedicated attractions and decorations; actual="
+                + string.Join(" | ", ordinaryCategories));
+        Check(!FindButton(tools.transform, "Creatures (C)").gameObject.activeInHierarchy,
+            "The direct creature-placement catalogue is hidden outside Developer Mode");
         Check(FindButton(tools.transform, "Buildings (B)").interactable && FindButton(tools.transform, "Terrain (T)").interactable,
             "New parks can choose buildings and terrain before placing an entrance");
         Check(!FindButton(tools.transform, "Paths (P)").interactable && !FindButton(tools.transform, "Fences (F)").interactable
-            && !FindButton(tools.transform, "Enclosures (H)").interactable && !FindButton(tools.transform, "Creatures (C)").interactable,
+            && !FindButton(tools.transform, "Enclosures (H)").interactable && !FindButton(tools.transform, "Attractions").interactable
+            && !FindButton(tools.transform, "Decorations").interactable,
             "The nested construction menu preserves the park-entrance requirement");
         Capture("Building-Tools-BeforeEntrance", palette.Root, 1280, 720);
         FindButton(palette.Root.transform, "Building").onClick.Invoke();
@@ -433,10 +480,32 @@ public static class SteampunkUIIntegrationValidation
         yield return null;
         Check(FindButton(GameObject.Find("Building tools").transform, "Paths (P)").interactable,
             "Placing the entrance enables the nested path tools");
+        DeveloperMode.SetEnabled(true); palette.Refresh(true);
+        Check(FindButton(GameObject.Find("Building tools").transform, "Creatures (C)").gameObject.activeInHierarchy,
+            "Developer Mode retains the direct creature-placement tools for debugging");
+        Check(GameObject.Find("Building tools").GetComponentsInChildren<Button>().Length == 9,
+            "Developer Mode adds its creature catalogue without displacing either new construction category");
+        DeveloperMode.SetEnabled(false); palette.Refresh(true);
+        Check(!FindButton(GameObject.Find("Building tools").transform, "Creatures (C)").gameObject.activeInHierarchy,
+            "Disabling Developer Mode removes the creature catalogue again without changing the park's stock");
         FindButton(GameObject.Find("Building tools").transform, "Buildings (B)").onClick.Invoke();
         yield return null;
+        Check(!GameObject.Find("Buildings Choices").GetComponentsInChildren<Button>().Any(button => button.name == "Attractions"),
+            "The building flyout no longer nests the attraction catalogue");
         Capture("Construction-Buildings", palette.Root, 1280, 720);
         Capture("Construction-Buildings-1920", palette.Root, 1920, 1080); palette.Close();
+        palette.ToggleBuilding();
+        FindButton(GameObject.Find("Building tools").transform, "Attractions").onClick.Invoke();
+        yield return null;
+        Check(GameObject.Find("Attractions Choices") != null && GameObject.Find("Buildings Choices") == null,
+            "The top-level Attractions category opens its own catalogue directly");
+        Capture("Construction-Attractions", palette.Root, 1280, 720); palette.Close();
+        palette.ToggleBuilding();
+        FindButton(GameObject.Find("Building tools").transform, "Decorations").onClick.Invoke();
+        yield return null;
+        Check(GameObject.Find("Decorations Choices") != null && GameObject.Find("Decorations Choices").GetComponentsInChildren<Button>().Length >= 2,
+            "The top-level Decorations category contains placeable park furnishings");
+        Capture("Construction-Decorations", palette.Root, 1280, 720); palette.Close();
         palette.Toggle(ConstructionCategory.Enclosures); yield return null;
         Capture("Construction-Enclosures", palette.Root, 1280, 720); palette.Close();
         FindButton(palette.Root.transform, "Building").onClick.Invoke();
@@ -446,19 +515,33 @@ public static class SteampunkUIIntegrationValidation
         Invoke(controller, "OpenParkManagement");
         Field<ParkManagementPresentation>(controller, "parkManagement").Close();
         var buildingInfo = Field<BuildingInspection>(controller, "buildingInspection");
+        DeveloperMode.SetEnabled(false);
         foreach (var kind in new[] { BuildingKind.ParkEntrance, BuildingKind.Kiosk, BuildingKind.RestArea })
         {
             buildingInfo.SetInspecting(true); buildingInfo.Select(records[kind]);
             yield return null;
             RefreshResponsiveInspectors();
             var shortPanel = Field<GameObject>(buildingInfo, "panel");
-            ValidateInfoFrame(shortPanel, true);
-            var shortScrolls = shortPanel.GetComponentsInChildren<ScrollRect>()
-                .Where(scroll => scroll.gameObject.activeInHierarchy).ToArray();
-            Check(shortScrolls.Length == 1, kind + " information has one content surface rather than nested scrolling boxes");
-            ValidateScrollInput(shortScrolls.Single(), false, kind + " information");
+            ValidateInfoFrame(shortPanel, false);
+            Check(shortPanel.GetComponentsInChildren<ScrollRect>(true).Length == 0,
+                kind + " uses a horizontal amenity layout with no scrolling text surface");
+            Check(buildingInfo.ProfitText.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(buildingInfo.ProfitText.text)
+                && !buildingInfo.DeveloperDetailsRoot.activeInHierarchy && !buildingInfo.DeveloperTabButton.gameObject.activeInHierarchy,
+                kind + " shows current profit while hiding technical operating information from players");
+            Check(shortPanel.GetComponentsInChildren<InputField>(true).Length == 0
+                && buildingInfo.PriceDecreaseButton.gameObject.activeInHierarchy && buildingInfo.PriceIncreaseButton.gameObject.activeInHierarchy,
+                kind + " changes its price with immediate arrow controls rather than an input and Apply action");
             if (kind == BuildingKind.Kiosk)
             {
+                float before = records[kind].Price;
+                buildingInfo.PriceIncreaseButton.onClick.Invoke(); buildingInfo.Refresh();
+                Check(Near(records[kind].Price, before + AmenityCustomizationDefinition.Current.Profile(kind).priceStep),
+                    "The real kiosk charge arrow immediately changes the price used by future customers");
+                var mealRow = buildingInfo.ChoiceRows.Single(row => row.GroupId == "meal");
+                string previousMeal = records[kind].ChoiceId("meal");
+                mealRow.NextButton.onClick.Invoke(); buildingInfo.Refresh();
+                Check(records[kind].ChoiceId("meal") != previousMeal && mealRow.IconImage.sprite != null,
+                    "The real kiosk meal arrow changes the selected menu while retaining imported item artwork");
                 Capture("Building-Kiosk", shortPanel, 1280, 720);
                 Capture("Building-Kiosk-1920", shortPanel, 1920, 1080);
             }
@@ -467,19 +550,27 @@ public static class SteampunkUIIntegrationValidation
         while (designerChecks.MoveNext()) yield return designerChecks.Current;
         buildingInfo.SetInspecting(true); buildingInfo.Select(records[BuildingKind.ResearchCentre]);
         yield return null;
-        ValidateInfoFrame(Field<GameObject>(buildingInfo, "panel"), true);
+        ValidateInfoFrame(Field<GameObject>(buildingInfo, "panel"), false);
         Capture("Building-Inspector", Field<GameObject>(buildingInfo, "panel"), 1280, 720);
         buildingInfo.Select(null);
         var creatureInfo = Field<CreatureInspection>(controller, "creatureInspection");
         creatureInfo.SetInspecting(true); creatureInfo.Select(animal);
         yield return null;
         ValidateInfoFrame(Field<GameObject>(creatureInfo, "panel"), true);
+        Check(creatureInfo.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0
+            && creatureInfo.InfoRoot.activeInHierarchy && !creatureInfo.DeveloperDetailsRoot.activeInHierarchy,
+            "Ordinary creature inspection uses compact vertical information without scrolling diagnostics");
+        Check(creatureInfo.MoveButton.gameObject.activeInHierarchy && !creatureInfo.MoveButton.interactable,
+            "The awake creature's Move action remains visible but greyed out");
         Capture("Creature-Inspector", Field<GameObject>(creatureInfo, "panel"), 1280, 720);
         Capture("Creature-Inspector-1920", Field<GameObject>(creatureInfo, "panel"), 1920, 1080);
         creatureInfo.Select(null);
         var visitorInfo = Field<VisitorPresentation>(controller, "visitorPresentation"); visitorInfo.SetInspecting(true); visitorInfo.Select(guest);
         yield return null;
         ValidateInfoFrame(Field<GameObject>(visitorInfo, "panel"), true);
+        Check(visitorInfo.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0
+            && visitorInfo.InfoRoot.activeInHierarchy && !visitorInfo.DeveloperDetailsRoot.activeInHierarchy,
+            "Ordinary visitor information is compact and its diagnostics use developer pages without scrolling");
         Capture("Visitor-Inspector", Field<GameObject>(visitorInfo, "panel"), 1280, 720); visitorInfo.Select(null);
 
         for (int x = 18; x < 22; x++) { fences.TryPlace(new FenceEdge(Cell(x, 17), true)); fences.TryPlace(new FenceEdge(Cell(x, 21), true)); }
@@ -491,6 +582,9 @@ public static class SteampunkUIIntegrationValidation
         var enclosures = Field<EnclosureMap>(controller, "enclosureMap"); enclosures.Refresh(building.Network.IsPathConnected);
         var enclosureInfo = Field<EnclosurePresentation>(controller, "enclosurePresentation"); enclosureInfo.SetInspecting(true); enclosureInfo.Select(Cell(19, 18)); enclosureInfo.Refresh();
         Check(Field<GameObject>(enclosureInfo, "panel").activeSelf, "Enclosure information remains selectable after restyling");
+        Check(enclosureInfo.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0
+            && !enclosureInfo.PanelRect.GetComponent<UIFramedPanel>().Vertical,
+            "Enclosure environment reports use horizontal tabs/pages without a scrolling text field");
         yield return null;
         Capture("Enclosure-Inspector", Field<GameObject>(enclosureInfo, "panel"), 1280, 720); enclosureInfo.Select(null); enclosureInfo.Refresh();
         var notifications = Field<NotificationPresentation>(controller, "notifications");
@@ -515,20 +609,62 @@ public static class SteampunkUIIntegrationValidation
             .Any(text => text.text == "No unread letters."), "The unread filter shows a clear empty state after letters are read");
         FindButton(Field<GameObject>(notifications, "panel").transform, "Filter unread letters").onClick.Invoke();
         notifications.Close();
-        Invoke(controller, "OpenExpeditions", records[BuildingKind.ExpeditionCentre]);
+        FindButton(palette.Root.transform, "Park Management").onClick.Invoke();
+        var progressionLinks = Field<GameObject>(Field<ParkManagementPresentation>(controller, "parkManagement"), "root");
+        FindButton(progressionLinks.transform, "Expeditions").onClick.Invoke();
         yield return null;
         var progression = Field<ProgressionPresentation>(controller, "management");
         Capture("Expeditions", Field<GameObject>(progression, "map"), 1280, 720);
+        Capture("Expeditions-1920", Field<GameObject>(progression, "map"), 1920, 1080);
         var worldMap = Field<GameObject>(progression, "map").GetComponentsInChildren<Image>()
             .Single(image => image.name == "World map");
         Check(worldMap.sprite != null && worldMap.sprite.name == "Steampunk_UI_Dialogue_1_1",
             "The actual expedition region map renders on the chosen parchment artwork");
         Check(worldMap.color.a > .9f, "The world map parchment is visible behind its continent drawing and region controls");
         FindButton(Field<GameObject>(progression, "map").transform, "Buy team").onClick.Invoke();
-        Check(controller.Progression.Teams == 1, "Restyled expedition controls preserve their purchase action"); progression.Close();
-        Invoke(controller, "OpenTechnologies", records[BuildingKind.ResearchCentre]);
+        Check(controller.Progression.Teams == 1, "Restyled expedition controls preserve their purchase action");
+        FindButton(Field<GameObject>(progression, "map").transform, "Buy team").onClick.Invoke(); progression.Refresh();
+        Check(progression.TeamIcons.Count(icon => icon.gameObject.activeInHierarchy) == 2
+            && progression.TeamIcons.All(icon => icon.color.grayscale >= .75f && icon.sprite != null && icon.preserveAspect),
+            "The top team strip displays both purchased teams as available artwork");
+        var expeditionPins = Field<List<KeyValuePair<ExpeditionRegion, Button>>>(progression, "pins");
+        expeditionPins.Single(pair => pair.Key.id == "north-america").Value.onClick.Invoke();
+        if (!controller.Progression.HasAccess("north-america"))
+            Field<Button>(progression, "buyRegion").onClick.Invoke();
+        Field<List<KeyValuePair<ExpeditionDifficulty, Button>>>(progression, "difficulties")
+            .First(pair => controller.Progression.Eligible("north-america", pair.Key.id).Count > 0).Value.onClick.Invoke();
+        Check(Field<Button>(progression, "send").interactable, "An unlocked idle region can dispatch an available team");
+        Field<Button>(progression, "send").onClick.Invoke();
+        var expeditionMission = controller.Progression.ActiveMission("north-america");
+        Check(expeditionMission != null && expeditionMission.teams == 1, "The selected map location owns its newly dispatched mission");
+        controller.Progression.Tick(expeditionMission.duration * .25f); progression.Refresh(); yield return null;
+        Check(Near(progression.MissionProgressFill.fillAmount, .25f)
+            && progression.TeamIcons.Count(icon => icon.color.grayscale < .75f) == 1
+            && controller.Progression.AvailableTeams == 1 && !Field<Button>(progression, "send").interactable,
+            "The selected region shows quarter progress, a greyed busy team and a spare available team without allowing duplicate dispatch");
+        Capture("Expeditions-Active-Selected-Region", Field<GameObject>(progression, "map"), 1280, 720);
+        Capture("Expeditions-Active-Selected-Region-1920", Field<GameObject>(progression, "map"), 1920, 1080);
+        expeditionPins.Single(pair => pair.Key.id == "caribbean").Value.onClick.Invoke(); progression.Refresh();
+        Check(Near(progression.MissionProgressFill.fillAmount, 0), "An idle selected region never inherits another location's progress");
+        expeditionPins.Single(pair => pair.Key.id == "north-america").Value.onClick.Invoke(); progression.Close();
+        FindButton(palette.Root.transform, "Park Management").onClick.Invoke();
+        FindButton(progressionLinks.transform, "Research").onClick.Invoke();
         yield return null;
-        Capture("Technology-Research", Field<GameObject>(progression, "research"), 1280, 720); progression.Close();
+        Capture("Technology-Research", Field<GameObject>(progression, "research"), 1280, 720);
+        Capture("Technology-Research-1920", Field<GameObject>(progression, "research"), 1920, 1080);
+        var researchScreen = Field<TechnologyResearchPresentation>(progression, "researchUI");
+        var foodResearch = controller.Progression.Technology("food-service");
+        SelectResearchIcon(researchScreen, foodResearch.id); progression.Refresh();
+        Check(researchScreen.StartButton.interactable, "The selected research item has an explicit affordable Start action");
+        researchScreen.StartButton.onClick.Invoke();
+        controller.Progression.AdvanceResearch(researchScreen.Home, foodResearch.workSeconds * .25f);
+        SelectResearchIcon(researchScreen, "reinforced-fences"); progression.Refresh(); yield return null;
+        Check(researchScreen.SelectedTechnologyId == "reinforced-fences"
+            && researchScreen.CurrentProjectText.text.Contains(foodResearch.DisplayName)
+            && Near(researchScreen.ProgressFill.fillAmount, .25f),
+            "The bottom band retains active research and progress while another icon is selected");
+        Capture("Research-Active-Selected-Fence", Field<GameObject>(progression, "research"), 1280, 720);
+        Capture("Research-Active-Selected-Fence-1920", Field<GameObject>(progression, "research"), 1920, 1080); progression.Close();
         FindButton(palette.Root.transform, "Park Management").onClick.Invoke();
         yield return null;
         var management = Field<ParkManagementPresentation>(controller, "parkManagement"); var managementRoot = Field<GameObject>(management, "root");
@@ -603,27 +739,28 @@ public static class SteampunkUIIntegrationValidation
         Capture("Encyclopedia-Management-Ultrawide", book, 2560, 1080);
         Check(controller.CloseManagementWindow() && !encyclopedia.IsOpen,
             "The normal management-window close route dismisses the encyclopedia");
-        // The research panel defaults to the first species; additions to the roster
-        // must not replace the fully researched profile used by this overflow case.
+        // Long technical reports are explicitly paginated and available only in Developer Mode.
         controller.Personnel.SetResearchTarget(records[BuildingKind.ResearchCentre], chupacabra);
         buildingInfo.Select(records[BuildingKind.ResearchCentre]);
+        DeveloperMode.SetEnabled(true); buildingInfo.ShowDeveloperDetails(true);
         yield return null;
         RefreshResponsiveInspectors();
         var researchPanel = Field<GameObject>(buildingInfo, "panel");
-        var researchScroll = researchPanel.GetComponentsInChildren<ScrollRect>()
-            .Single(scroll => scroll.gameObject.activeInHierarchy);
-        ValidateScrollInput(researchScroll, true, "Research workplace with fully unlocked care notes");
-        researchScroll.verticalNormalizedPosition = .4f;
-        buildingInfo.Refresh(); UIOverflowScroll.Attach(researchScroll).Refresh();
-        Check(Near(researchScroll.verticalNormalizedPosition, .4f, .035f),
-            "Refreshing a long building report preserves its current reading position");
+        Check(researchPanel.GetComponentsInChildren<ScrollRect>(true).Length == 0
+            && buildingInfo.DeveloperDetailsRoot.activeInHierarchy && buildingInfo.DetailsPageCount > 1,
+            "Fully researched workplace notes use explicit Developer Mode pages without creating a text scroller");
+        buildingInfo.NextDetailsButton.onClick.Invoke(); int retainedPage = buildingInfo.DetailsPage;
+        buildingInfo.Refresh();
+        Check(buildingInfo.DetailsPage == retainedPage,
+            "Refreshing a long developer report preserves its selected page");
         Capture("Building-Research-Expanded", researchPanel, 1280, 720);
+        DeveloperMode.SetEnabled(false); buildingInfo.Refresh();
         foreach (int repeat in new[] { 0, 1 })
         {
             buildingInfo.Select(records[BuildingKind.Kiosk]); RefreshResponsiveInspectors();
-            var compactScroll = researchPanel.GetComponentsInChildren<ScrollRect>()
-                .Single(scroll => scroll.gameObject.activeInHierarchy);
-            ValidateScrollInput(compactScroll, false, "Short kiosk report after long research report, selection " + repeat);
+            Check(researchPanel.GetComponentsInChildren<ScrollRect>(true).Length == 0
+                && !buildingInfo.DeveloperDetailsRoot.activeInHierarchy,
+                "Returning to the kiosk restores player controls without scrolling or leaked developer details, selection " + repeat);
             buildingInfo.Select(records[BuildingKind.ResearchCentre]); RefreshResponsiveInspectors();
         }
         buildingInfo.Select(null);
@@ -652,9 +789,11 @@ public static class SteampunkUIIntegrationValidation
         {
             FindButton(overlay.transform, "Settings").onClick.Invoke(); Check(SettingsPresentation.IsOpen, "Settings are available from the in-game pause menu");
             yield return null;
+            GameObject.Find("Settings window").GetComponent<SettingsPresentation>().ScrollTo("Movement keys");
+            yield return null;
             ValidateMovementInstructions(GameObject.Find("Settings window"));
             Capture("Pause-Settings", GameObject.Find("Settings window"), 1280, 720);
-            FindButton(GameObject.Find("Settings window").transform, "Back").onClick.Invoke();
+            FindButton(GameObject.Find("Settings window").transform, "Cancel").onClick.Invoke();
             Check(GameSaveMenu.IsOpen && Time.timeScale == 0, "Returning from settings preserves the pause state");
         }
         FindButton(overlay.transform, "Save game").onClick.Invoke();
@@ -662,44 +801,52 @@ public static class SteampunkUIIntegrationValidation
         Check(SaveBrowserPresentation.IsOpen && GameSaveMenu.IsOpen && Time.timeScale == 0,
             "Save game opens the named-slot browser while the park stays paused");
         var saveBrowser = GameObject.Find("Save browser");
-        ValidateInfoFrame(saveBrowser, false);
+        Check(saveBrowser.GetComponent<SaveBrowserPresentation>().Definition.frame != null,
+            "The save browser uses its independent Art Deco frame definition");
         Capture("Save-Browser-NewPark", saveBrowser, 1280, 720);
         Capture("Save-Browser-NewPark-1920", saveBrowser, 1920, 1080);
         saveBrowser.GetComponentsInChildren<InputField>().Single(input => input.name == "Save name").text = "UI validation park";
-        FindButton(saveBrowser.transform, "Create new save").onClick.Invoke();
+        saveBrowser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
         yield return null;
         var manualSlot = ParkSaveStore.ListSlots().Single(slot => !slot.IsAutosave && !slot.IsLegacy && slot.Name == "UI validation park");
         Check(manualSlot.IsValid, "Creating a named save writes a readable manual park slot");
         saved = ParkSaveStore.ReadSlot(manualSlot.Id); controller.ValidateSave(saved);
+        Check(saved.progression.projects.Any(project => project.technology == foodResearch.id && project.work > 0),
+            "The normal save menu stores the project started through the category/icon research screen");
+        Check(saved.progression.missions.Any(mission => mission.id == expeditionMission.id && mission.region == "north-america"
+            && mission.remaining > 0 && mission.remaining < mission.duration),
+            "The normal save menu stores the partly completed expedition shown on the selected world-map location");
         Capture("Save-Browser-NamedPark", saveBrowser, 1280, 720);
-        FindButton(saveBrowser.transform, "Overwrite " + manualSlot.Id).onClick.Invoke();
+        saveBrowser.GetComponent<SaveBrowserPresentation>().SelectSlot(manualSlot.Id);
+        saveBrowser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
         yield return null;
-        confirm = GameObject.Find("Confirm action");
+        confirm = GameObject.Find("Save confirmation");
         Check(confirm != null && confirm.GetComponentsInChildren<Text>().Any(text => text.text.Contains("UI validation park")),
             "Overwriting a named park requires a confirmation identifying that park");
         Capture("Save-Browser-OverwriteConfirmation", confirm, 1280, 720);
-        FindButton(confirm.transform, "Confirm").onClick.Invoke();
+        FindButton(confirm.transform, "Confirm save action").onClick.Invoke();
         yield return null;
         Check(ParkSaveStore.ListSlots().Single(slot => slot.Id == manualSlot.Id).BackupIsValid,
             "Confirmed overwriting preserves the previous named save as a readable backup");
         // Keep the original API represented as well: old park-save.json remains selectable in the browser.
         ParkSaveStore.Write(saved);
-        FindButton(saveBrowser.transform, "Close save browser").onClick.Invoke();
+        saveBrowser.GetComponent<SaveBrowserPresentation>().BackButton.onClick.Invoke();
         FindButton(overlay.transform, "Load game").onClick.Invoke();
         yield return null;
         var loadBrowser = GameObject.Find("Save browser");
-        Check(SaveBrowserPresentation.IsOpen && FindButton(loadBrowser.transform, "Load legacy").interactable,
+        Check(SaveBrowserPresentation.IsOpen && loadBrowser.GetComponent<SaveBrowserPresentation>().SelectSlot(SaveSlotPaths.Legacy)
+            && loadBrowser.GetComponent<SaveBrowserPresentation>().PrimaryButton.interactable,
             "Pause Load game lists the existing legacy park save alongside named slots");
         Capture("Load-Browser-Pause", loadBrowser, 1280, 720);
         Capture("Load-Browser-Pause-1920", loadBrowser, 1920, 1080);
-        FindButton(loadBrowser.transform, "Load legacy").onClick.Invoke();
+        loadBrowser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
         yield return null;
-        confirm = GameObject.Find("Confirm action");
+        confirm = GameObject.Find("Save confirmation");
         Check(confirm != null, "Loading a slot during play asks before discarding unsaved changes");
-        FindButton(confirm.transform, "Cancel").onClick.Invoke();
+        FindButton(confirm.transform, "Cancel save action").onClick.Invoke();
         Check(SaveBrowserPresentation.IsOpen && GameSaveMenu.IsOpen && Time.timeScale == 0,
             "Cancelling a slot load preserves the paused park and browser");
-        FindButton(loadBrowser.transform, "Close save browser").onClick.Invoke();
+        loadBrowser.GetComponent<SaveBrowserPresentation>().BackButton.onClick.Invoke();
         saved = ParkSaveStore.Read(); controller.ValidateSave(saved);
         stage = 3; WaitForScene(); UnityEngine.Object.FindFirstObjectByType<SceneNavigation>().MainMenu();
     }
@@ -717,7 +864,8 @@ public static class SteampunkUIIntegrationValidation
         var browser = GameObject.Find("Save browser");
         Capture("Load-Browser-MainMenu", browser, 1280, 720);
         Capture("Load-Browser-MainMenu-1920", browser, 1920, 1080);
-        FindButton(browser.transform, "Load legacy").onClick.Invoke();
+        browser.GetComponent<SaveBrowserPresentation>().SelectSlot(SaveSlotPaths.Legacy);
+        browser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
         stage = 4; WaitForScene(2);
     }
     static void ValidateLoadedGame()
@@ -733,6 +881,22 @@ public static class SteampunkUIIntegrationValidation
             "UI replacement does not charge or reset saved money");
         Check(actual.reputation.reviewedVisitors == saved.reputation.reviewedVisitors && actual.reputation.fatalities == saved.reputation.fatalities,
             "UI replacement preserves saved park reputation history");
+        Check(saved.buildings.Select((expected, index) => new { expected, actual = actual.buildings[index] }).All(pair =>
+            Near(pair.expected.price, pair.actual.price) && pair.actual.hasFinance && pair.actual.finance != null
+            && (pair.expected.choices ?? Array.Empty<AmenityChoiceSelection>()).All(choice =>
+                (pair.actual.choices ?? Array.Empty<AmenityChoiceSelection>()).Any(loaded => loaded.groupId == choice.groupId && loaded.optionId == choice.optionId))),
+            "The real save-menu round trip retains every building charge, amenity menu selection and operating-window presence");
+        Check(actual.progression.projects.Count == saved.progression.projects.Count
+            && saved.progression.projects.All(expected => actual.progression.projects.Any(project =>
+                project.building == expected.building && project.technology == expected.technology && Near(project.work, expected.work))),
+            "The category/icon research redesign preserves each saved project's workplace, technology and completed work");
+        Check(actual.progression.missions.Count == saved.progression.missions.Count
+            && saved.progression.missions.All(expected => actual.progression.missions.Any(mission =>
+                mission.id == expected.id && mission.region == expected.region && mission.difficulty == expected.difficulty
+                && mission.teams == expected.teams && Near(mission.remaining, expected.remaining) && Near(mission.duration, expected.duration)
+                && Near(mission.chance, expected.chance) && mission.succeeds == expected.succeeds
+                && mission.species == expected.species && mission.quantity == expected.quantity)),
+            "The world-map redesign preserves every saved mission's location, teams, exact progress and pre-rolled outcome");
         Check(Near(controller.Personnel.Research.Progress(Resources.Load<CreatureDefinition>("Creatures/Chupacabra")), 100),
             "The park save preserves the encyclopedia's completed species research");
         ValidateParkStatus(controller, false);
@@ -757,6 +921,15 @@ public static class SteampunkUIIntegrationValidation
     static void ValidateInfoFrame(GameObject panel, bool vertical)
     {
         UIThemeApplicator.ApplyAll(CurrentCanvas); Canvas.ForceUpdateCanvases();
+        var portrait = panel.GetComponent<CreaturePopupPresentation>();
+        if (portrait != null)
+        {
+            var rectangle = (RectTransform)panel.transform;
+            Check(vertical && rectangle.rect.height > rectangle.rect.width
+                && portrait.Definition == CreaturePopupDefinition.Current,
+                panel.name + " uses the shared exhibition portrait frame");
+            return;
+        }
         string expected = vertical ? "Steampunk_UI_Frames_1_2" : "Steampunk_UI_Dialogue_2_0";
         var surfaces = panel.GetComponentsInChildren<Image>().Where(image => image.sprite != null
             && image.sprite.name == expected && image.isActiveAndEnabled).ToArray();
@@ -796,8 +969,8 @@ public static class SteampunkUIIntegrationValidation
             && Near(controller.Visitors.Reputation.GuestScore, park.reputation.initialGuestScore),
             "The live visitor world uses the park asset's reputation rules and initial score");
         Check(Near(controller.Economy.Balance, park.economy.startingFunds)
-            && controller.Economy.UnlimitedFunds == park.economy.startWithUnlimitedFunds,
-            "A new park uses the asset's starting cash and unlimited-funds setting");
+            && controller.Economy.UnlimitedFunds == DeveloperMode.Enabled,
+            "A new park uses the asset's starting cash and the Editor developer-mode funds policy");
         Check(ReferenceEquals(controller.Barriers.Rules, fences.rules)
             && ReferenceEquals(Field<CreatureSimulationDefinition>(Field<CreatureWorld>(controller, "creatureWorld"), "simulation"), simulation),
             "The live fence and creature worlds receive the shared balance assets");
@@ -1035,6 +1208,14 @@ public static class SteampunkUIIntegrationValidation
 
     static void ValidatePanelBacking(UIFramedPanel frame, string page)
     {
+        if (frame.GetComponent<UtilityPanelArt>() is UtilityPanelArt utility)
+        {
+            var backing = utility.GetComponentsInChildren<LoadingScreenRoundedGraphic>().Single(g => g.name == "Opaque utility backing");
+            Check(backing.color.a == 1 && !backing.raycastTarget, page + " has a complete opaque Art Deco backing");
+            Check(!frame.GetComponentsInChildren<Image>().Any(g => g.isActiveAndEnabled && g.sprite != null && g.sprite.name.StartsWith("Steampunk_UI_", StringComparison.Ordinal)),
+                page + " contains no enabled legacy frame artwork");
+            return;
+        }
         var fill = frame.GetComponentInChildren<UIFrameFillGraphic>();
         Check(fill != null && fill.Source == frame.Artwork && !fill.raycastTarget,
             page + " keeps the backing matched to its frame without intercepting clicks: " + frame.name);
@@ -1140,15 +1321,18 @@ public static class SteampunkUIIntegrationValidation
         bool designerSettingsOpen = false;
         var fixtures = new GameObject("Designer configuration fixtures", typeof(RectTransform));
         fixtures.transform.SetParent(canvas.transform, false);
-        var unrelated = DesignerText(fixtures.transform, "Operating accounts", Color.white);
         var warning = DesignerText(fixtures.transform, "Designer warning", new Color(.95f, .1f, .1f));
         inspector.SetInspecting(true); inspector.Select(kiosk);
         var panel = Field<GameObject>(inspector, "panel"); var frame = panel.GetComponent<UIFramedPanel>();
-        var accounts = Field<Text>(inspector, "accounts");
-        var apply = panel.GetComponentsInChildren<Button>().Single(button => button.name == "Apply price");
-        var applyText = apply.GetComponentInChildren<Text>(); var price = Field<InputField>(inspector, "price");
+        var accounts = inspector.PriceText;
+        var unrelated = DesignerText(fixtures.transform, accounts.name, Color.white);
+        var apply = inspector.PriceIncreaseButton;
+        var applyText = apply.GetComponentInChildren<Text>(); var price = inspector.ChoiceRows.First().ValueText;
+        string accountsName = accounts.name, priceIncreaseName = apply.name;
         var funds = GameObject.Find("Park status").GetComponentsInChildren<Text>().Single(text => text.name == "Park funds");
         bool originalInteractable = apply.interactable;
+        float originalPrice = kiosk.Price;
+        bool originalDeveloperMode = DeveloperMode.Enabled;
         var accountsStyle = accounts.GetComponent<UIThemeElement>();
         const string savedThemePath = "Assets/Editor/DesignerValidationTheme.asset";
         const string textReadbackPath = "Assets/Editor/DesignerAuthoringThemeReadback.asset";
@@ -1179,11 +1363,11 @@ public static class SteampunkUIIntegrationValidation
             theme.iconTint = new Color(.83f, .94f, 1f);
             yield return null; ApplyDesignerChanges(canvas);
             Check(accounts.font == alternativeFont && accounts.fontSize == 20 && SameColor(accounts.color, bodyColor),
-                "Editing the theme updates the real building report's font, size and colour while the screen is open");
+                "Editing the theme updates the real building price label's font, size and colour while the screen is open");
             Check(applyText.fontSize == 19 && SameColor(applyText.color, buttonColor),
                 "Button captions use their independently editable size and colour profile");
-            Check(price.textComponent.fontSize == 21 && SameColor(price.textComponent.color, inputColor),
-                "Editable prices use the input text profile rather than inheriting button styling");
+            Check(price.fontSize == 20 && SameColor(price.color, bodyColor),
+                "The selected amenity option uses the editable body text profile without introducing an input field");
             Check(funds.fontSize == 31 && SameColor(funds.color, hudColor),
                 "The funds HUD responds to its separate editable typography profile");
             var shadow = accounts.GetComponent<Shadow>();
@@ -1206,24 +1390,27 @@ public static class SteampunkUIIntegrationValidation
             ExecuteEvents.Execute(apply.gameObject, buttonPointer, ExecuteEvents.pointerExitHandler);
             theme.globalTextScale = 1.25f;
             yield return null; ApplyDesignerChanges(canvas);
-            Check(accounts.fontSize == 25 && price.textComponent.fontSize == 26 && funds.fontSize == 39,
-                "Global text scaling applies predictably across body, input and HUD profiles");
+            Check(accounts.fontSize == 25 && price.fontSize == 25 && funds.fontSize == 39,
+                "Global text scaling applies predictably across selected-price, amenity-option and HUD labels");
             theme.globalTextScale = 1f;
             yield return null; ApplyDesignerChanges(canvas);
-            float normalHeight = accounts.preferredHeight;
             theme.bodyText.fontSize = 36;
             yield return null; ApplyDesignerChanges(canvas);
-            var reportScroll = panel.GetComponentsInChildren<ScrollRect>().Single(scroll => scroll.gameObject.activeInHierarchy);
-            Check(accounts.preferredHeight > normalHeight + 40f, "Larger designer text remeasures the real report content");
-            ValidateScrollInput(reportScroll, true, "Kiosk report with intentionally large designer text");
+            DeveloperMode.SetEnabled(true); inspector.ShowDeveloperDetails(true); ApplyDesignerChanges(canvas);
+            Check(inspector.DeveloperDetailsText.fontSize == 36 && inspector.DetailsPageCount > 1,
+                "Larger designer text reflows the technical report into explicit pages at its configured size");
+            Check(panel.GetComponentsInChildren<ScrollRect>(true).Length == 0,
+                "Intentionally large developer text never turns a building panel into a scrolling text field");
             theme.bodyText.fontSize = 20;
             yield return null; ApplyDesignerChanges(canvas);
-            ValidateScrollInput(reportScroll, false, "Kiosk report after restoring a fitting designer text size");
+            inspector.ShowDeveloperDetails(false); DeveloperMode.SetEnabled(originalDeveloperMode); ApplyDesignerChanges(canvas);
+            Check(inspector.ProfitText.gameObject.activeInHierarchy && panel.GetComponentsInChildren<ScrollRect>(true).Length == 0,
+                "Restoring normal designer text returns to the compact profit-and-customization layout");
 
             Color individualColor = new Color(.72f, .46f, .95f);
             theme.textOverrides = (theme.textOverrides ?? Array.Empty<UITextOverride>()).Concat(new[]
             {
-                new UITextOverride { elementNameOrPath = "Operating accounts", screenName = "Building information",
+                new UITextOverride { elementNameOrPath = accountsName, screenName = "Building information",
                     appearance = new UITextAppearance { fontSize = 23, fitMode = UITextFitMode.FixedSize,
                         overrideColor = true, color = individualColor } }
             }).ToArray();
@@ -1242,7 +1429,8 @@ public static class SteampunkUIIntegrationValidation
             accountsStyle.LocalAppearanceEnabled = false;
             theme.bodyText.overrideColor = false; theme.buttonText.overrideColor = false;
             theme.dangerColor = new Color(.93f, .43f, .17f); theme.mutedColor = new Color(.46f, .56f, .66f);
-            theme.buttonDisabledTint = new Color(.28f, .38f, .45f, .65f); apply.interactable = false;
+            theme.buttonDisabledTint = new Color(.28f, .38f, .45f, .65f);
+            kiosk.SetPrice(AmenityCustomizationDefinition.Current.Profile(BuildingKind.Kiosk).maxPrice); inspector.Refresh();
             theme.buttonDisabled = theme.buttonPressed;
             theme.textShadows = false;
             yield return null; ApplyDesignerChanges(canvas);
@@ -1260,9 +1448,10 @@ public static class SteampunkUIIntegrationValidation
             theme.textOutlines = false; ApplyDesignerChanges(canvas);
             Check(!textOutline.enabled, "Ordinary text outlines can be disabled again without changing HUD outlines");
 
-            EditorJsonUtility.FromJsonOverwrite(originalTheme, theme); apply.interactable = originalInteractable;
+            EditorJsonUtility.FromJsonOverwrite(originalTheme, theme); kiosk.SetPrice(originalPrice); inspector.Refresh();
             yield return null; ApplyDesignerChanges(canvas);
             var settings = SettingsPresentation.Open(canvas); designerSettingsOpen = true;
+            settings.ScrollTo("Window mode");
             var display = settings.GetComponentsInChildren<Dropdown>().Single(dropdown => dropdown.name == "Window mode");
             int authoredOptionSize = display.itemText.fontSize;
             theme.globalTextScale = 1.1f; theme.inputText.fontSize = 20; theme.inputText.fitMode = UITextFitMode.FixedSize;
@@ -1270,18 +1459,18 @@ public static class SteampunkUIIntegrationValidation
             display.Show(); yield return null; ApplyDesignerChanges(canvas);
             var optionLabels = GameObject.Find("Dropdown List").GetComponentsInChildren<Text>()
                 .Where(text => text.GetComponentInParent<Toggle>() != null).ToArray();
-            Check(optionLabels.Length == display.options.Count && optionLabels.All(text => text.fontSize == 22),
-                "Opened dropdown choices retain the configured input size and global text scale");
+            Check(optionLabels.Length == display.options.Count && optionLabels.All(text => text.fontSize == settings.Definition.dropdownFontSize
+                && text.font == settings.Definition.bodyFont),
+                "Opened Art Deco options retain their own editable font and row size under global maintenance");
             display.Hide(); yield return null;
             theme.inputText.fontSize = 0; theme.inputText.sizeScale = 1.1f;
             ApplyDesignerChanges(canvas); display.Show(); yield return null; ApplyDesignerChanges(canvas);
             optionLabels = GameObject.Find("Dropdown List").GetComponentsInChildren<Text>()
                 .Where(text => text.GetComponentInParent<Toggle>() != null).ToArray();
-            int inheritedOptionSize = Mathf.RoundToInt(authoredOptionSize * 1.1f * 1.1f);
-            Check(optionLabels.All(text => text.fontSize == inheritedOptionSize),
-                "Cloned dropdown choices inherit their authored base size without applying scale a second time; expected "
-                    + inheritedOptionSize + "; actual " + string.Join(",", optionLabels.Select(text => text.fontSize)));
-            display.Hide(); SettingsPresentation.CloseActive(); designerSettingsOpen = false;
+            Check(optionLabels.All(text => text.fontSize == authoredOptionSize && text.font == settings.Definition.bodyFont),
+                "Cloned Art Deco choices preserve options typography when the park theme changes; expected "
+                    + authoredOptionSize + "; actual " + string.Join(",", optionLabels.Select(text => text.fontSize)));
+            display.Hide(); settings.Cancel(); designerSettingsOpen = false;
             EditorJsonUtility.FromJsonOverwrite(originalTheme, theme);
             yield return null; ApplyDesignerChanges(canvas);
             var panelSettings = layout.Panel("Building information");
@@ -1292,15 +1481,15 @@ public static class SteampunkUIIntegrationValidation
             yield return null; ApplyDesignerChanges(canvas);
             Check(Near(rect.rect.width, 420f) && Vector2.Distance(rect.anchoredPosition, panelSettings.position) < .1f,
                 "Changing panel width and position in the layout asset updates the open inspector");
-            ValidateInfoFrame(panel, true);
+            ValidateInfoFrame(panel, false);
             float bodyWidth = frame.Content.rect.width;
-            var insets = layout.verticalBodyInsets; insets.left += .03f; layout.verticalBodyInsets = insets;
+            var insets = layout.horizontalBodyInsets; insets.left += .03f; layout.horizontalBodyInsets = insets;
             yield return null; ApplyDesignerChanges(canvas);
             Check(frame.Content.rect.width < bodyWidth - 10f,
                 "Frame safe-area settings adjust the actual content area without reshaping the artwork");
             layout.elementOverrides = (layout.elementOverrides ?? Array.Empty<UIElementLayoutOverride>()).Concat(new[]
             {
-                new UIElementLayoutOverride { elementNameOrPath = "Apply price", screenName = "Building information",
+                new UIElementLayoutOverride { elementNameOrPath = priceIncreaseName, screenName = "Building information",
                     overridePosition = true, position = new Vector2(100, -3), overrideSize = true, size = new Vector2(110, 32) }
             }).ToArray();
             yield return null; ApplyDesignerChanges(canvas);
@@ -1378,6 +1567,8 @@ public static class SteampunkUIIntegrationValidation
         finally
         {
             if (designerSettingsOpen) SettingsPresentation.CloseActive();
+            inspector.ShowDeveloperDetails(false); DeveloperMode.SetEnabled(originalDeveloperMode);
+            kiosk.SetPrice(originalPrice);
             accountsStyle.LocalAppearanceEnabled = false; accountsStyle.LocalAppearance = new UITextAppearance();
             apply.interactable = originalInteractable;
             EditorJsonUtility.FromJsonOverwrite(originalTheme, theme); EditorJsonUtility.FromJsonOverwrite(originalLayout, layout);
@@ -1471,10 +1662,10 @@ public static class SteampunkUIIntegrationValidation
         var animalViewport = CurrentCamera.WorldToViewportPoint(animal.GetComponent<Collider>().bounds.center);
         var creatureInfo = Field<CreatureInspection>(controller, "creatureInspection");
         float creatureViewportX = animalViewport.x;
-        Check(animalViewport.z > 0 && animalViewport.x > .15f
-            && animalViewport.x < InspectorLeft(Field<GameObject>(creatureInfo, "panel")) - .04f
-            && Near(animalViewport.y, .5f, .08f),
-            "The selected creature is centered in the park area left clear by its information panel");
+        Check(animalViewport.z > 0 && animalViewport.x > .05f
+            && animalViewport.x < InspectorLeft(Field<GameObject>(creatureInfo, "panel")) - .02f
+            && animalViewport.y > .05f && animalViewport.y < .95f,
+            "The selected creature is framed in the visible park area beside its vertical information panel");
         Check(Field<GameObject>(creatureInfo, "panel").activeSelf,
             "Camera focus preserves the selected creature's information panel");
         Capture("Camera-Follow-Creature", Field<GameObject>(creatureInfo, "panel"), 1280, 720);
@@ -1494,10 +1685,16 @@ public static class SteampunkUIIntegrationValidation
         Check((bool)Invoke(controller, "TryInspectObject", guest.Actor.GetComponent<Collider>())
             && camera.FollowingTarget == guest.Actor.transform,
             "Selecting a visitor switches camera attachment to that visitor");
+        float visitorZoom = (float)Invoke(camera, "SelectionZoom");
         var worker = controller.Personnel.Staff.First();
         Check((bool)Invoke(controller, "TryInspectObject", worker.Actor.GetComponent<Collider>())
             && camera.FollowingTarget == worker.Actor.transform,
             "Selecting a staff member follows the person rather than their workplace");
+        var staffInfo = Field<StaffInspection>(controller, "staffInspection");
+        Check(staffInfo.Selected == worker && staffInfo.PanelRect.gameObject.activeSelf
+            && staffInfo.PanelRect.GetComponent<CreaturePopupPresentation>() != null
+            && !Field<GameObject>(Field<BuildingInspection>(controller, "buildingInspection"), "panel").activeSelf,
+            "Selecting staff opens that employee's own vertical panel rather than their workplace inspector");
         var selection = UnityEngine.Object.FindObjectsByType<BuildingSelection>(FindObjectsSortMode.None)
             .Single(candidate => candidate.Record == building);
         Check((bool)Invoke(controller, "TryInspectObject", selection.GetComponent<Collider>())
@@ -1505,10 +1702,11 @@ public static class SteampunkUIIntegrationValidation
             "Selecting a building moves camera attachment to that building");
         for (int i = 0; i < 6; i++) yield return null;
         var viewport = CurrentCamera.WorldToViewportPoint(selection.GetComponent<Collider>().bounds.center);
-        float buildingLeft = InspectorLeft(Field<GameObject>(Field<BuildingInspection>(controller, "buildingInspection"), "panel"));
-        Check(viewport.z > 0 && viewport.x > .15f && viewport.x < buildingLeft - .04f && Near(viewport.y, .5f, .08f),
-            "The focused building remains visibly framed beside its information panel");
-        ValidateSelectionBounds(selection.GetComponent<Collider>().bounds, buildingLeft);
+        var buildingPanel = Field<GameObject>(Field<BuildingInspection>(controller, "buildingInspection"), "panel");
+        float buildingTop = InspectorTop(buildingPanel);
+        Check(viewport.z > 0 && Near(viewport.x, .5f, .08f) && viewport.y > buildingTop + .02f && viewport.y < .98f,
+            "The focused building remains visibly framed above its horizontal amenity panel");
+        ValidateBuildingSelectionBounds(selection.GetComponent<Collider>().bounds, buildingPanel, visitorZoom);
         var previousKeyboard = Keyboard.current;
         var keyboard = InputSystem.AddDevice<Keyboard>("Camera follow validation keyboard");
         float oldTimeScale = Time.timeScale;
@@ -1526,7 +1724,7 @@ public static class SteampunkUIIntegrationValidation
                     + CameraInputDiagnostic(camera, keyboard, controller, oldYaw));
             InputSystem.QueueStateEvent(keyboard, new KeyboardState()); InputSystem.Update();
             for (int i = 0; i < 4; i++) yield return null;
-            ValidateSelectionBounds(selection.GetComponent<Collider>().bounds, buildingLeft);
+            ValidateBuildingSelectionBounds(selection.GetComponent<Collider>().bounds, buildingPanel, visitorZoom);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W)); InputSystem.Update();
             keyboard.MakeCurrent(); Invoke(camera, "Update");
             Check(!camera.IsFollowing, "Manual WASD camera movement releases the selected-object attachment; "
@@ -1565,21 +1763,8 @@ public static class SteampunkUIIntegrationValidation
         camera.enabled = false;
         Field<BuildingInspection>(controller, "buildingInspection").Select(null);
         Field<VisitorPresentation>(controller, "visitorPresentation").Select(null);
+        staffInfo.Select(null);
         creatureInfo.Select(null);
-    }
-
-    static void ValidateSelectionBounds(Bounds bounds, float inspectorLeft)
-    {
-        for (int x = -1; x <= 1; x += 2)
-            for (int y = -1; y <= 1; y += 2)
-                for (int z = -1; z <= 1; z += 2)
-                {
-                    var viewport = CurrentCamera.WorldToViewportPoint(bounds.center
-                        + Vector3.Scale(bounds.extents, new Vector3(x, y, z)));
-                    Check(viewport.z > 0 && viewport.x > -.02f && viewport.x < inspectorLeft + .02f
-                        && viewport.y > -.02f && viewport.y < 1.02f,
-                        "Every selected building corner stays inside the park view beside the inspector: " + viewport);
-                }
     }
 
     static float InspectorLeft(GameObject panel)
@@ -1587,6 +1772,23 @@ public static class SteampunkUIIntegrationValidation
         var corners = new Vector3[4]; ((RectTransform)panel.transform).GetWorldCorners(corners);
         Camera input = CurrentCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : CurrentCanvas.worldCamera;
         return RectTransformUtility.WorldToScreenPoint(input, corners[0]).x / Screen.width;
+    }
+
+    static float InspectorTop(GameObject panel)
+    {
+        var corners = new Vector3[4]; ((RectTransform)panel.transform).GetWorldCorners(corners);
+        Camera input = CurrentCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : CurrentCanvas.worldCamera;
+        return RectTransformUtility.WorldToScreenPoint(input, corners[2]).y / Screen.height;
+    }
+
+    static void ValidateBuildingSelectionBounds(Bounds bounds, GameObject panel, float visitorZoom)
+    {
+        float top = InspectorTop(panel);
+        var viewport = CurrentCamera.WorldToViewportPoint(bounds.center);
+        Check(viewport.z > 0 && viewport.x > 0 && viewport.x < 1 && viewport.y > top - .02f && viewport.y < 1,
+            "The selected building's centre stays above its horizontal inspector");
+        Check(Near((float)Invoke(CurrentCamera.GetComponent<IsometricCameraController>(), "SelectionZoom"), visitorZoom, .001f),
+            "Building inspection and rotation retain the visitor's close zoom instead of fitting every model corner");
     }
 
     static string CameraInputDiagnostic(IsometricCameraController camera, Keyboard keyboard,
@@ -1814,12 +2016,30 @@ public static class SteampunkUIIntegrationValidation
             {
                 if (button.GetComponentInParent<ScrollRect>() == null) CheckOnScreen((RectTransform)button.transform, camera, width, height, name + "/" + button.name);
                 var graphic = button.targetGraphic as Image;
-                Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
+                if (button.GetComponentInParent<GameHudPresentation>() != null || button.GetComponentInParent<DatabaseScreen>() != null || button.GetComponentInParent<ExpeditionMapPresentation>() != null)
+                    Check(button.targetGraphic != null, "The HUD control retains its pointer target: " + button.name);
+                else if (button.GetComponentInParent<UtilityPanelArt>() != null && button.GetComponentInParent<ConfirmationDialog>() == null)
+                    Check(button.GetComponent<Image>().sprite == UtilityPanelDefinition.Current.ButtonSprite, "The utility action uses the shared native Art Deco button: " + button.name);
+                else if (button.name.StartsWith("Research item ", StringComparison.Ordinal))
+                {
+                    var itemIcon = button.transform.Find("Item icon")?.GetComponent<Image>();
+                    Check(graphic != null && itemIcon != null && itemIcon.sprite != null && itemIcon.preserveAspect
+                        && AssetDatabase.GetAssetPath(itemIcon.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
+                        "The square " + name + " research tile uses actual integrated icon artwork: " + button.name);
+                }
+                else if (button.targetGraphic is Text && (button.GetComponentInParent<MainMenuPresentation>() != null
+                    || button.GetComponentInParent<PauseMenuPresentation>() != null || button.GetComponentInParent<SettingsPresentation>() != null
+                    || button.GetComponentInParent<BuildingPopupPresentation>() != null || button.GetComponentInParent<CreaturePopupPresentation>() != null || button.GetComponentInParent<SaveBrowserPresentation>() != null
+                    || button.GetComponentInParent<NewGameSetup>() != null || button.GetComponentInParent<ConfirmationDialog>() != null))
+                    Check(button.targetGraphic is Text && (graphic == null || graphic.sprite == null),
+                        "The " + name + " Art Deco action uses plain lettering: " + button.name);
+                else Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
                     "The " + name + " button uses integrated artwork: " + button.name);
                 foreach (var label in button.GetComponentsInChildren<Text>()) Check(label.font != null, "A themed button retains readable text: " + button.name);
             }
             foreach (var icon in focus.GetComponentsInChildren<UIIcon>())
             {
+                if (icon.Kind == UIIconKind.None) continue;
                 var set = UITheme.Current.Icon(icon.Kind);
                 var graphic = icon.IconImage;
                 Check(set != null && graphic != null && graphic.enabled && !graphic.raycastTarget && graphic.preserveAspect,
@@ -1831,7 +2051,18 @@ public static class SteampunkUIIntegrationValidation
             {
                 if (selectable is Button) continue;
                 var graphic = selectable.targetGraphic as Image;
-                Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
+                if (selectable.GetComponentInParent<DatabaseScreen>() != null)
+                    Check(selectable.targetGraphic != null, "The database control retains its pointer target: " + selectable.name);
+                else if (selectable.GetComponentInParent<SettingsPresentation>() != null)
+                {
+                    // Option sprites are runtime crops of imported textures. Popup rows use a solid tint.
+                    if (selectable is Toggle)
+                        Check(graphic != null, "The " + name + " option row retains its visible selection surface: " + selectable.name);
+                    else Check(graphic != null && graphic.sprite != null
+                        && AssetDatabase.GetAssetPath(graphic.sprite.texture).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
+                        "The " + name + " options control uses a crop of integrated artwork: " + selectable.name);
+                }
+                else Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
                     "The " + name + " input control uses integrated artwork: " + selectable.name);
             }
             foreach (var text in focus.GetComponentsInChildren<Text>())
@@ -1876,6 +2107,8 @@ public static class SteampunkUIIntegrationValidation
         // callback. Run the production sizing path before rendering instead of waiting a frame.
         var canvas = CurrentCanvas;
         foreach (var frame in canvas.GetComponentsInChildren<UIFramedPanel>()) frame.Refresh();
+        foreach (var hud in canvas.GetComponentsInChildren<GameHudPresentation>()) hud.RefreshLayout();
+        foreach (var database in canvas.GetComponentsInChildren<DatabaseScreen>()) database.RefreshLayout();
         Canvas.ForceUpdateCanvases();
         var controller = UnityEngine.Object.FindFirstObjectByType<BuildModeController>();
         if (controller != null)
@@ -1883,6 +2116,8 @@ public static class SteampunkUIIntegrationValidation
             Field<CreatureInspection>(controller, "creatureInspection")?.Refresh();
             Field<BuildingInspection>(controller, "buildingInspection")?.Refresh();
             Field<VisitorPresentation>(controller, "visitorPresentation")?.Refresh();
+            Field<StaffInspection>(controller, "staffInspection")?.Refresh();
+            Field<EnclosurePresentation>(controller, "enclosurePresentation")?.Refresh();
         }
         Canvas.ForceUpdateCanvases();
         foreach (var scroll in canvas.GetComponentsInChildren<ScrollRect>()) UIOverflowScroll.Attach(scroll).Refresh();

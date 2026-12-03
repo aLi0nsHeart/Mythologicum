@@ -118,12 +118,20 @@ public static class SceneTransitionNativeChecks
         hiddenPopup.transform.SetParent(originalCanvas.transform, false); hiddenPopup.SetActive(false);
         Check(SceneTransition.GameplayCanvas == originalCanvas, "An inactive dropdown canvas cannot become the gameplay UI parent");
         Object.DestroyImmediate(hiddenPopup);
+        yield return CheckExhibitionPresentation();
+        yield return ArtDecoSaveBrowserChecks.Run();
+        checks += ArtDecoSaveBrowserChecks.Checks;
+        yield return ArtDecoMapSetupChecks.Run();
+        checks += ArtDecoMapSetupChecks.Checks;
 
         try
         {
             var options = new MapGenerationOptions { width = 32, depth = 32, seed = 89231, relief = 0, featureSize = 28, forestDensity = 0 };
             phase = "new park request";
-            Object.FindFirstObjectByType<SceneNavigation>().StartConfiguredGame(options);
+            var setup = NewGameSetup.Open(SceneTransition.GameplayCanvas, Object.FindFirstObjectByType<SceneNavigation>().StartConfiguredGame);
+            setup.SizeButtons[0].onClick.Invoke(); setup.SeedField.text = options.seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            setup.ReliefSlider.value = options.relief; setup.FeatureSlider.value = options.featureSize; setup.ForestSlider.value = options.forestDensity;
+            setup.CreateButton.onClick.Invoke();
             Check(SceneTransition.IsLoading && SceneTransition.TargetScene == "GameScene", "New Game starts the shared asynchronous transition");
             Check(SceneManager.GetActiveScene().name == "MainMenuScene", "The loading overlay is created before replacing the menu scene");
             Check(SceneTransition.Overlay != null && SceneTransition.Overlay.Canvas.enabled && SceneTransition.Overlay.Root.activeInHierarchy,
@@ -144,6 +152,9 @@ public static class SceneTransitionNativeChecks
             Check(park.MapOptions.width == 32 && park.MapOptions.depth == 32 && park.Terrain.Seed == options.seed,
                 "New-game generation choices survive the asynchronous request");
             Check(!GameSaveMenu.IsOpen && Mathf.Approximately(Time.timeScale, 1), "A new park starts at normal running speed");
+            int browserChecks = ArtDecoSaveBrowserChecks.Checks;
+            yield return ArtDecoSaveBrowserChecks.InPark(park);
+            checks += ArtDecoSaveBrowserChecks.Checks - browserChecks;
             CheckSceneOwnsParkUI();
             yield return null;
             CheckNoPersistentOrphans();
@@ -185,8 +196,9 @@ public static class SceneTransitionNativeChecks
             menu.MenuButtons.Single(button => button.name == Loc.InternalName("ui.menu.load_game")).onClick.Invoke();
             yield return null;
             Check(SaveBrowserPresentation.IsOpen, "Main-menu Load Game opens its real save browser");
-            SaveBrowserPresentation.ActiveRoot.GetComponentsInChildren<Button>(true)
-                .Single(button => button.name == "Load " + ownedSlot).onClick.Invoke();
+            var browser = SaveBrowserPresentation.ActiveRoot.GetComponent<SaveBrowserPresentation>();
+            Check(browser.SelectSlot(ownedSlot), "The saved park can be selected in the shared list");
+            browser.PrimaryButton.onClick.Invoke();
             Check(SceneTransition.IsLoading && SceneTransition.TargetScene == "GameScene" && ParkSaveStore.Pending != null,
                 "Choosing a saved park queues its data before the asynchronous scene request");
             yield return WaitForOpaqueCover("saved park", "MainMenuScene");
@@ -319,43 +331,135 @@ public static class SceneTransitionNativeChecks
         var palette = canvas.GetComponentsInChildren<RectTransform>(true).Single(item => item.name == "Construction Palette");
         Check(palette.gameObject.scene == SceneManager.GetActiveScene() && palette.GetComponentInParent<LoadingScreenPresentation>() == null,
             "Park controls are not parented under the persistent loading screen");
-        foreach (var name in new[] { "Building", "Park Management", "Encyclopedia", "Letters", "Pause" })
+        var hud=canvas.GetComponentInChildren<GameHudPresentation>(true);
+        Check(hud!=null&&hud.gameObject.scene==SceneManager.GetActiveScene(),"the current Art Deco HUD belongs to the loaded game scene");
+        foreach(var button in new[]{hud.ManagementButton,hud.EncyclopediaButton,hud.ResearchButton,hud.ExpeditionsButton,hud.PauseButton})
         {
-            var button = canvas.GetComponentsInChildren<Button>(true).Single(item => item.name == name);
-            var symbol = button.GetComponent<UIIcon>();
-            Check(button.isActiveAndEnabled && symbol != null && symbol.IconOnly && symbol.isActiveAndEnabled,
-                "The " + name + " dock control remains an active standalone icon after loading");
-            Check(!button.GetComponentsInChildren<Text>(true).Any(text => text.isActiveAndEnabled),
-                "The " + name + " dock control has no permanent text after loading");
-            var image = symbol.IconImage;
-            var artwork = UITheme.Current.Icon(symbol.Kind);
-            Check(image != null && image.isActiveAndEnabled && image.color.a > .9f
-                && new[] { artwork.normal, artwork.highlighted, artwork.pressed, artwork.disabled }.Contains(image.overrideSprite),
-                "The " + name + " dock actually renders its icon artwork after loading; sprite="
-                + image?.sprite?.name + ", rendered=" + image?.overrideSprite?.name);
-            Check(button.GetComponent<Image>().color.a < .01f && button.transition == Selectable.Transition.None,
-                "The " + name + " dock control has no rectangular button backing after loading");
+            Check(button!=null&&button.isActiveAndEnabled&&button.GetComponentInParent<LoadingScreenPresentation>()==null,
+                "the current icon action remains active after loading: "+button?.name);
+            Check(!button.GetComponentsInChildren<Text>(true).Any(text=>text.isActiveAndEnabled),"the current HUD action has no permanent text: "+button.name);
+            Check(button.GetComponentsInChildren<Image>().Any(image=>image.isActiveAndEnabled&&image.sprite!=null),"the current HUD action renders its icon: "+button.name);
         }
+        var mail=canvas.GetComponentsInChildren<Button>(true).Single(button=>button.name=="Letters");
+        Check(mail.isActiveAndEnabled&&mail.GetComponentsInChildren<Image>().Any(image=>image.isActiveAndEnabled&&image.sprite!=null),"the current letter icon survives scene changes");
     }
+
     private static void CheckNoPersistentOrphans()
     {
         Check(Object.FindObjectsByType<SceneTransition>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == 0
             && Object.FindObjectsByType<LoadingScreenPresentation>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == 0,
             "Completed transitions leave no persistent coordinator or loading-screen objects");
     }
-    private static void Capture(string name)
+    private static IEnumerator CheckExhibitionPresentation()
+    {
+        phase = "exhibition loading artwork";
+        var definition = LoadingScreenDefinition.Current;
+        Check(definition.exhibitionStyle && definition.backgroundTexture != null && definition.fillPattern != null,
+            "Unity imports the exhibition background and live progress pattern");
+        Check(definition.useMainMenuPictures && MainMenuBackgroundCatalog.Current.images.Any(image => image != null)
+            && definition.tipIds.Length >= 6 && definition.tipIds.All(Loc.Has),
+            "Unity imports the shared menu-picture setting and all localized gameplay tips");
+        var parent = new GameObject("Loading presentation validation");
+        var view = LoadingScreenPresentation.Create(parent.transform);
+        try
+        {
+            var randomState = UnityEngine.Random.state;
+            view.Show("ui.loading.title", "ui.loading.stage.preparing");
+            Check(randomState.Equals(UnityEngine.Random.state), "Tip selection leaves gameplay randomness untouched");
+            Check(view.PictureImage != null && MainMenuBackgroundCatalog.Current.images.Contains(view.PictureImage.texture)
+                && view.PictureImage.GetComponentInParent<Mask>() != null,
+                "the loading picture uses a shared main-menu image inside the new rounded gold frame");
+            var selectedPicture = view.PictureImage.texture;
+            view.Show("ui.loading.title", "ui.loading.stage.preparing");
+            Check(view.PictureImage.texture == selectedPicture,
+                "repeated preparation updates keep the selected loading picture stable");
+            foreach (var name in new[] { "Left statue", "Right statue" })
+            {
+                var statue = view.GetComponentsInChildren<Image>(true).Single(image => image.name == name);
+                var expected = name == "Left statue" ? definition.leftStatuePanelPosition : definition.rightStatuePanelPosition;
+                Check(Vector2.Distance(statue.rectTransform.anchoredPosition, expected) < .01f
+                    && statue.rectTransform.rect.height >= definition.statuePanelSize.y * .9f && statue.preserveAspect,
+                    name + " is enlarged, centred in its niche and keeps its proportions");
+                Check(statue.sprite.rect.width < 230 && statue.sprite.rect.height <= 560,
+                    name + " uses a tight crop around the figure, removing uneven transparent padding");
+            }
+            string tip = view.TipText.text;
+            Check(!string.IsNullOrEmpty(tip) && view.TipText.gameObject.activeSelf && !view.TitleText.gameObject.activeSelf
+                && !view.StageText.gameObject.activeSelf, "The normal layout shows a tip without extra loading-text clutter");
+            Check(view.ProgressImage.GetComponentInParent<Mask>() != null
+                && view.GetComponentsInChildren<ScrollRect>(true).Length == 0,
+                "The loading bar has a rounded mask and the screen has no scrolling text");
+            Check(view.GetComponentsInChildren<LoadingScreenRoundedGraphic>(true).All(graphic => graphic.canvasRenderer != null),
+                "Every loading ornament and rounded mask has its native CanvasRenderer");
+            foreach (float amount in new[] { 0f, .34f, .67f, 1f, float.NaN, float.PositiveInfinity })
+            {
+                view.SetProgress(amount, "ui.loading.terrain");
+                Check(view.Progress >= 0 && view.Progress <= 1 && Mathf.Approximately(view.Progress, view.ProgressImage.fillAmount),
+                    "Progress artwork exactly follows a sanitized coordinator value");
+                Check(view.TipText.text == tip, "A loading stage does not change the selected tip");
+            }
+            view.SetProgress(.67f, "ui.loading.terrain");
+            Canvas.ForceUpdateCanvases();
+            var liveClip = (RectTransform)view.ProgressImage.transform.parent;
+            Check(Mathf.Abs(liveClip.rect.width - view.ProgressImage.rectTransform.rect.width * .67f) < .1f,
+                "The rounded leading edge clips the exact reported progress without shrinking the pattern");
+            Capture("Exhibition-1920x1080", view, 1920, 1080);
+            Capture("Exhibition-1280x720", view);
+            Capture("Exhibition-2560x1080", view, 2560, 1080);
+            Capture("Exhibition-800x600", view, 800, 600);
+            view.SetProgress(0, "ui.loading.terrain");
+            Check(!liveClip.gameObject.activeSelf, "Zero progress shows a completely empty track");
+            Capture("Exhibition-Empty", view);
+            view.SetProgress(1, "ui.loading.ready");
+            Check(liveClip.gameObject.activeSelf, "Completed progress restores the full rounded fill");
+            Capture("Exhibition-Complete", view);
+            bool returned = false;
+            view.SetError("ui.loading.failed", () => returned = true);
+            Check(view.ErrorVisible && view.ReturnButton.interactable && !view.TipText.gameObject.activeSelf
+                && view.TitleText.gameObject.activeSelf && view.StageText.gameObject.activeSelf,
+                "Failure replaces the tip with a readable error and recovery action");
+            float previous = view.Progress;
+            view.SetProgress(1, "ui.loading.ready");
+            Check(view.Progress == previous && view.StageText.text == Loc.Text("ui.loading.failed"),
+                "Late progress cannot erase the error state");
+            Capture("Exhibition-Recovery", view);
+            view.ReturnButton.onClick.Invoke();
+            Check(returned, "The styled return button invokes recovery");
+            view.Show("ui.loading.title", "ui.loading.stage.preparing");
+            Check(!view.ErrorVisible && !view.ReturnButton.gameObject.activeSelf && view.Progress == 0
+                && view.TipText.gameObject.activeSelf, "A reused loading screen clears its error state");
+            var catalog = MainMenuBackgroundCatalog.Current; var originalPictures = catalog.images;
+            try
+            {
+                catalog.images = new[] { originalPictures.First(image => image != null) };
+                var singlePicture = LoadingScreenPresentation.Create(parent.transform);
+                Check(singlePicture.PictureImage.texture == catalog.images[0], "a single shared picture is used directly without extra sprite setup");
+                Object.DestroyImmediate(singlePicture.gameObject);
+                catalog.images = Array.Empty<Texture2D>();
+                var emptyPictures = LoadingScreenPresentation.Create(parent.transform);
+                Check(emptyPictures.PictureImage.texture != null,
+                    "an empty shared picture folder uses the configured main-menu fallback");
+                Object.DestroyImmediate(emptyPictures.gameObject);
+            }
+            finally { catalog.images = originalPictures; }
+        }
+        finally { Object.DestroyImmediate(parent); }
+        yield return null;
+    }
+
+    private static void Capture(string name, LoadingScreenPresentation view = null, int width = 1280, int height = 720)
     {
         Directory.CreateDirectory(Captures);
         // Batch editors do not reliably run ScreenCapture's end-of-frame export.
         // Render the real loading canvas through URP synchronously instead.
-        var view = SceneTransition.Overlay;
+        view ??= SceneTransition.Overlay;
         var canvas = view.Canvas;
         var camera = Object.FindFirstObjectByType<Camera>();
         Require(camera != null, "A scene camera is available for the loading capture");
         var oldTarget = camera.targetTexture; var oldMode = canvas.renderMode;
         var oldCamera = canvas.worldCamera; var oldDistance = canvas.planeDistance;
         var oldActive = RenderTexture.active;
-        var target = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); target.Create();
+        var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32); target.Create();
         Texture2D pixels = null;
         try
         {
@@ -365,9 +469,17 @@ public static class SceneTransitionNativeChecks
             typeof(LoadingScreenPresentation).GetMethod("RefreshLayout", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(view, null);
             var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
             for (int i = 0; i < 3; i++) RenderPipeline.SubmitRenderRequest(camera, request);
+            if (view.PictureImage != null && view.PictureImage.texture != null)
+            {
+                var picture = view.PictureImage; var uv = picture.uvRect;
+                float sampledAspect = uv.width * picture.texture.width / (uv.height * picture.texture.height);
+                float actualAspect = picture.rectTransform.rect.width / picture.rectTransform.rect.height;
+                Check(Mathf.Abs(sampledAspect - actualAspect) < .01f && uv.xMin >= 0 && uv.yMin >= 0 && uv.xMax <= 1 && uv.yMax <= 1,
+                    name + " fills the picture frame without stretching or exposing image edges");
+            }
             RenderTexture.active = target;
-            pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);
-            pixels.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); pixels.Apply();
+            pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
+            pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0); pixels.Apply();
             File.WriteAllBytes(Path.Combine(Captures, name + ".png"), pixels.EncodeToPNG());
         }
         finally

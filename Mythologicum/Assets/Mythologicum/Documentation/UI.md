@@ -7,12 +7,15 @@ outside Documentation. The original PDF and licenses are in
 
 ## Main menu
 
-The menu is built at runtime from a list of actions: **New Game**, **Load Game**,
-**Settings** and **Quit**. Load Game is greyed out while no saved park exists. New
-Game opens the existing map setup and preview; Load Game opens the named-slot
+The menu is built at runtime from the **ArtDecoMainMenu** definition: **Continue**,
+**Load Game**, **New Game**, **Options** and **Exit**. Continue and Load Game are
+greyed out while no saved park exists. New Game opens mode selection: **The Grand
+Exhibition** (greyed out), **Free Play** and **Tutorial** (greyed out). Free Play
+opens the existing map setup and preview; cancelling returns to mode selection.
+Load Game opens the named-slot
 browser, including autosaves, available backups and the earlier legacy save.
-Add future menu entries in `MainMenuPresentation.CreateActions`; the
-scrolling layout does not need rebuilding for another action.
+The game's name sits above the lowered menu frame. Its font and size, panel
+offset and scale, and individual action positions are editable in the definition.
 
 The authored scenes are preserved. Their earlier menu graphics are hidden at
 runtime, and the new menu retains the existing scene navigation component.

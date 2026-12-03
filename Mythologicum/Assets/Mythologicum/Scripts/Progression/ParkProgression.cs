@@ -70,6 +70,14 @@ namespace Mythologicum
         public ExpeditionDifficulty Difficulty(string id) => Array.Find(Rules.difficulties,d=>d.id==id);
         public TechnologyDefinition Technology(string id) => Array.Find(Rules.technologies,t=>t.id==id);
         public bool HasAccess(string region) => access.Contains(ExpeditionRegionMigration.CanonicalId(region));
+        /// <summary>Existing saves may contain several missions merged into one region; show the first until each returns.</summary>
+        public ExpeditionMission ActiveMission(string region)
+        {
+            string canonical = ExpeditionRegionMigration.CanonicalId(region);
+            foreach (var mission in missions)
+                if (ExpeditionRegionMigration.CanonicalId(mission.region) == canonical) return mission;
+            return null;
+        }
         public bool Completed(string technology) => completed.Contains(technology);
         public int Stock(string species) => species!=null && stock.TryGetValue(species,out int count) ? count : 0;
         public bool CanUse(ParkBuildingRecord home,BuildingKind kind) => home!=null && buildings.Contains(home) && home.IsOpen && home.Footprint.Definition.kind==kind;
@@ -124,7 +132,7 @@ namespace Mythologicum
         public bool Launch(ParkBuildingRecord home,string region,string difficulty,int teams)
         {
             var d=Difficulty(difficulty);var eligible=Eligible(region,difficulty);
-            if(!CanUse(home,BuildingKind.ExpeditionCentre)||!HasAccess(region)||d==null||eligible.Count==0||teams<1||teams>AvailableTeams
+            if(!CanUse(home,BuildingKind.ExpeditionCentre)||!HasAccess(region)||ActiveMission(region)!=null||d==null||eligible.Count==0||teams<1||teams>AvailableTeams
                 ||!economy.TrySpend(d.costPerTeam*teams,ParkTransactionCategory.Expeditions))return false;
             home.RecordExpense(d.costPerTeam*teams);
             float chance=Chance(difficulty,teams), duration=MissionSeconds(d);
@@ -137,6 +145,21 @@ namespace Mythologicum
         {
             if(Stock(species)<1||place==null||!place())return false;
             stock[species]--;Revision++;return true;
+        }
+        /// <summary>Reserve one acquired creature after a delivery destination has been accepted.</summary>
+        public bool TryReserveCreature(string species)
+        {
+            if(species==null||!ratings.ContainsKey(species)||Stock(species)<1)return false;
+            stock[species]--;Revision++;return true;
+        }
+        /// <summary>Return an unspawned reservation. The delivery order owns the exactly-once cancellation guard.</summary>
+        public bool ReturnReservedCreature(string species)
+        {
+            if(species==null||!ratings.ContainsKey(species))return false;
+            int previous=Stock(species);
+            stock[species]=(int)Math.Min(int.MaxValue,(long)previous+1);
+            if(stock[species]!=previous)Revision++;
+            return true;
         }
         public TechnologyProject ActiveProject(ParkBuildingRecord home) => projects.Find(p=>p.Home==home);
         public string ResearchBlock(ParkBuildingRecord home,string id)

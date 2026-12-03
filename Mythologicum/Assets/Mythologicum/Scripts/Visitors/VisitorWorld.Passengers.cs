@@ -105,7 +105,7 @@ namespace Mythologicum
             { visit.Seat = -1; visit.SeatCapacity = RideFor(visit.Building).Capacity; }
             ReserveSeat(guest, visit);
             if (visit.Seat < 0) { CancelAttraction(guest, false); return; }
-            if (!visit.HasQuote) { visit.QuotedPrice = AttractionPrice(visit); visit.HasQuote = true; }
+            QuoteAttraction(visit);
             visit.InsideInterior = true; visit.Phase = VisitorAttractionPhase.EnteringAttraction;
             guest.StateTimer = Math.Max(.1f, AttractionSettings(visit).entrySeconds);
             guest.Actor.Route.Clear(); guest.Actor.Goal = null; guest.Actor.Cell = visit.Interior; guest.Actor.AttractionHost = visit.Building;

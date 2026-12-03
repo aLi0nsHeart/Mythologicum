@@ -64,6 +64,42 @@ public static class BuildingAccountChecks
         Equal(13,research.Expenses,"Demolished building's historical accounts remain fixed");
         economy.UnlimitedFunds=true; BuildingEconomy.Tick(network,economy,10);
         Equal(83,economy.Balance,"Infinite funds preserve balance"); Equal(6,entrance.Expenses,"Infinite funds still attribute operating expenses");
+        Equal(-6,entrance.ProfitPerMinute,"Current profit includes actual recent upkeep even with infinite funds");
+
+        var rolling=Record(new BuildingDefinition { kind=BuildingKind.Kiosk });
+        rolling.RestoreAccounts(8,1000,900,0);
+        Equal(100,rolling.Profit,"Historical totals remain available independently of recent profit");
+        Equal(0,rolling.ProfitPerMinute,"Legacy lifetime totals are not fabricated into a current rate");
+        rolling.AdvanceFinance(10); rolling.RecordRevenue(18); rolling.RecordOperatingExpense(3); rolling.RecordExpense(200);
+        Equal(15,rolling.ProfitPerMinute,"Recent profit subtracts supplies but excludes one-off investment purchases");
+        Equal(-85,rolling.Profit,"Lifetime profit still includes the one-off purchase");
+        var snapshot=rolling.CaptureFinance();
+        var loaded=Record(new BuildingDefinition { kind=BuildingKind.Kiosk });
+        loaded.RestoreAccounts(rolling.Price,rolling.Revenue,rolling.Expenses,0); loaded.RestoreFinance(snapshot);
+        Equal(15,loaded.ProfitPerMinute,"Saving and restoring preserves actual recent operating margin");
+        snapshot.buckets[0].income[(int)ParkTransactionCategory.Other]=500;
+        Equal(15,rolling.ProfitPerMinute,"Capturing a financial window does not expose live accounting arrays");
+        Equal(15,loaded.ProfitPerMinute,"Restoring a financial window copies accounting arrays");
+        loaded.AdvanceFinance(59); Equal(15,loaded.ProfitPerMinute,"A receipt remains in the rolling minute before expiry");
+        loaded.AdvanceFinance(1); Equal(0,loaded.ProfitPerMinute,"The receipt expires at sixty simulation seconds after loading");
+        Equal(rolling.Revenue,loaded.Revenue,"Expiring recent income does not erase lifetime income");
+        Equal(rolling.Expenses,loaded.Expenses,"Expiring recent expenses does not erase lifetime expenses");
+        loaded.RecordRevenue(7); loaded.RecordOperatingExpense(2);
+        foreach(float invalid in new[]{0f,-1f,float.NaN,float.PositiveInfinity}) loaded.AdvanceFinance(invalid);
+        Equal(5,loaded.ProfitPerMinute,"Paused and invalid elapsed time cannot age the current financial window");
+        foreach(float invalid in new[]{-1f,float.NaN,float.PositiveInfinity,float.NegativeInfinity})
+        { loaded.RecordRevenue(invalid); loaded.RecordOperatingExpense(invalid); }
+        Equal(5,loaded.ProfitPerMinute,"Invalid transactions cannot poison current profit");
+        loaded.RestoreFinance(null); Equal(0,loaded.ProfitPerMinute,"Older saves without recent accounting open with a fresh window");
+
+        var window=new FenceWindowRecord(new FenceEdge(new Vector2Int(2,2),true),4);
+        window.AdvanceFinance(10); window.RecordRevenue(10); window.RecordExpense(2);
+        Equal(8,window.ProfitPerMinute,"Fence amenities show their own recent ticket margin");
+        var loadedWindow=new FenceWindowRecord(window.Edge,0);
+        loadedWindow.RestoreAccounts(window.Price,window.Revenue,window.Expenses); loadedWindow.RestoreFinance(window.CaptureFinance());
+        Equal(8,loadedWindow.ProfitPerMinute,"Fence amenity rolling accounting survives save restoration");
+        loadedWindow.AdvanceFinance(60); Equal(0,loadedWindow.ProfitPerMinute,"Fence amenity receipts expire without altering totals");
+        Equal(8,loadedWindow.Profit,"Fence amenity lifetime accounts remain available for developer inspection");
         Check((int)BuildingKind.RestArea==4 && (int)BuildingKind.ResearchCentre==5,"New building values preserve serialized originals");
         Console.WriteLine("PASS: "+checks+" building accounts, pricing, salaries and feed stock checks.");
     }

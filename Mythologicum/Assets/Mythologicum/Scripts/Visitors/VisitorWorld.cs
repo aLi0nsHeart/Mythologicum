@@ -229,7 +229,8 @@ namespace Mythologicum
                     Definition.fearGainPerSecond * VisitorInterests.Factor(settings.fearGainMultiplier),
                     Definition.fearRecoveryPerSecond, threat != null);
                 bool resting = guest.Activity == VisitorActivity.Resting && ServiceAvailable(guest);
-                float recovery = resting ? guest.Service.Footprint.Definition.restRecoveryPerSecond : 0f;
+                float recovery = resting ? guest.Service.Footprint.Definition.restRecoveryPerSecond
+                    * (guest.HasServiceQuote ? guest.ServiceQuote.restRecoveryMultiplier : 1f) : 0f;
                 actor.Energy.Tick(dt, Definition.energyDrainPerSecond * VisitorInterests.Factor(settings.energyMultiplier),
                     guest.Activity == VisitorActivity.Fleeing ? Definition.fleeingEnergyMultiplier : 1f, resting, recovery);
                 bool watching = guest.Activity == VisitorActivity.Watching && guest.Watching != null
@@ -477,7 +478,11 @@ namespace Mythologicum
             return false;
         }
 
-        private static void ReleaseService(VisitorAgent guest) { guest.Service = null; }
+        private static void ReleaseService(VisitorAgent guest)
+        {
+            guest.Service = null; guest.QuotedPrice = 0; guest.HasServiceQuote = false;
+            guest.ServiceQuote = AmenityServiceQuote.Neutral;
+        }
 
         private bool TryViewingSpot(VisitorAgent guest, List<Vector2Int> paths)
         {
@@ -623,6 +628,7 @@ namespace Mythologicum
                     SetActivity(guest, VisitorActivity.Arriving, "visitor.status.looking_for_an_affordable_service"); return;
                 }
                 guest.QuotedPrice = guest.Service.Price;
+                guest.ServiceQuote = AmenityServiceQuote.Capture(guest.Service); guest.HasServiceQuote = true;
                 guest.StateTimer = Mathf.Max(.1f, guest.Service.Footprint.Definition.serviceSeconds);
                 SetActivity(guest, food ? VisitorActivity.Eating : VisitorActivity.Resting,
                     food ? "visitor.status.eating_at_a_kiosk" : "visitor.status.resting_at_a_bench_area");
@@ -630,13 +636,15 @@ namespace Mythologicum
             else if (guest.Activity == VisitorActivity.Eating && guest.StateTimer <= 0f && ServiceAvailable(guest))
             {
                 BuildingDefinition service = guest.Service.Footprint.Definition;
-                actor.Vitals.Eat(service.foodRelief); ChargeService(guest);
-                guest.Mood.Reward(Definition.mealSatisfactionReward * VisitorInterests.Factor(guest.TypeSettings.serviceRewardMultiplier));
+                actor.Vitals.Eat(Mathf.Clamp(service.foodRelief + guest.ServiceQuote.foodReliefBonus, 0, 100)); ChargeService(guest);
+                guest.Mood.Reward((Definition.mealSatisfactionReward + guest.ServiceQuote.satisfactionBonus)
+                    * VisitorInterests.Factor(guest.TypeSettings.serviceRewardMultiplier));
                 ReleaseService(guest); SetActivity(guest, VisitorActivity.Arriving, "visitor.status.finished_eating"); guest.DecisionTimer = 0f;
             }
             else if (guest.Activity == VisitorActivity.Resting && actor.Energy.Energy >= Definition.comfortableEnergy && ServiceAvailable(guest))
             {
-                ChargeService(guest); guest.Mood.Reward(Definition.restSatisfactionReward * VisitorInterests.Factor(guest.TypeSettings.serviceRewardMultiplier)); ReleaseService(guest);
+                ChargeService(guest); guest.Mood.Reward((Definition.restSatisfactionReward + guest.ServiceQuote.satisfactionBonus)
+                    * VisitorInterests.Factor(guest.TypeSettings.serviceRewardMultiplier)); ReleaseService(guest);
                 SetActivity(guest, VisitorActivity.Arriving, "visitor.status.feeling_rested"); guest.DecisionTimer = 0f;
             }
             else if (guest.Activity == VisitorActivity.Walking && guest.Watching != null)
@@ -679,6 +687,12 @@ namespace Mythologicum
             guest.Service.RecordRevenue(guest.QuotedPrice);
             economy.Earn(guest.QuotedPrice, guest.Service.Footprint.Definition.kind == BuildingKind.Kiosk
                 ? ParkTransactionCategory.Food : ParkTransactionCategory.Rest);
+            if (guest.HasServiceQuote && guest.ServiceQuote.unitCost > 0)
+            {
+                guest.Service.RecordOperatingExpense(guest.ServiceQuote.unitCost);
+                economy.Tick(1, guest.ServiceQuote.unitCost, ParkTransactionCategory.Supplies);
+                var quote = guest.ServiceQuote; quote.unitCost = 0; guest.ServiceQuote = quote;
+            }
             guest.QuotedPrice = 0f;
         }
 

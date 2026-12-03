@@ -55,14 +55,36 @@ means assigning it to one of the existing regions.
 
 Select **Assets > Mythologicum > Resources > Progression > DefaultProgression**.
 Under **Rules > Regions**, each entry has its stable ID, localized name,
-continent group, permit cost, map position and species IDs. Adjust prices,
-positions and creature pools there. Keep the agreed region IDs and groups.
-The large world overview shows all 23 numbered region markers together.
-Hover a marker for its localized name; select it to show its permit, creatures
-and mission controls in the compact right column. Teams and active expeditions
-remain available along the bottom. There is no continent filter to hide regions.
-The existing UI layout and typography presets control the panel and its text;
-region **Map Position** still controls each marker's geographic anchor.
+continent group, permit cost, legacy map position and species IDs. Adjust prices
+and creature pools there. Keep the agreed region IDs and groups.
+The large world overview shows all 23 flag-icon region markers together.
+Hover a marker for its localized name; select it to show its permit and creatures
+below the map, with mission controls in the compact right column. Team icons
+appear at the top, with busy teams greyed out. The selected location's current
+mission and progress appear at the bottom right. Only one new mission can run
+per location; different locations can run concurrently. There is no continent
+filter to hide regions.
+The Art Deco expedition panel uses
+`Assets/Mythologicum/UI/Resources/ArtDecoExpeditions.asset`, also available in
+**Mythologicum > Gameplay > Balancing Tools > Expedition map**. It controls the
+frame and control rectangles, font, colours, map artwork and background blur.
+The supplied `UI/World Map/Expedition-WorldMap.png` includes Antarctica. Its
+importer preserves non-power-of-two source dimensions. **Stretch Map To Frame**
+is enabled to fill the gold border on both axes with the complete image. This
+slightly adjusts its aspect ratio; no countries are cropped. **Map Inset** sets
+the distance from the outer border. Turn stretching off to fit the native aspect
+ratio instead. Marker icons keep their own proportions.
+
+For this artwork, adjust **Anchors > Position** on ArtDecoExpeditions instead
+of changing the progression catalogue. Coordinates run from (0,0) at bottom
+left to (1,1) at top right. These visual anchors do not change saved destinations,
+region ownership, reward pools or species origins. Crowded markers move slightly
+to remain independently clickable. Displaced markers have a short connector
+and a dot at their exact geographic anchor. Antarctica is marked directly on
+the continent; the old inset has been removed. The destination icon can be
+changed through **Marker Icon**. All 23 region IDs remain on the same screen.
+The original progression **Map Position** remains a fallback for an anchor
+that has not been configured; it is not the coordinate system of this artwork.
 
 `Scripts/Progression/WorldRegionCatalog.cs` contains the authoritative region
 list and fallback defaults. The serialized asset must match it geographically;
@@ -91,7 +113,7 @@ schema marker so a later load does not repeat the old split.
 
 ## Quick Play-mode check
 
-1. Open an expedition centre. Check that all 23 world-map markers are visible
+1. Open **Park Management > Expeditions**. Check that all 23 world-map markers are visible
    together and that hovering them reveals the correct region names.
 2. Select East Asia and confirm both the Japanese creatures and Allghoi Khorkhoi
    are offered at the relevant mission difficulties.

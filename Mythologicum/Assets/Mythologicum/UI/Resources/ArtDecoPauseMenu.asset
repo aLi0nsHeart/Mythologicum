@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30b98eaf5e9d48d197d62b69f26ce706, type: 3}
+  m_Name: ArtDecoPauseMenu
+  m_EditorClassIdentifier: 
+  appearance: {fileID: 11400000, guid: 7272f7c48f754d678d9617f0864ef63a, type: 2}
+  actions:
+  - action: 0
+    localizationId: ui.pause.resume
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 279
+      width: 340
+      height: 84
+    fontSize: 52
+  - action: 1
+    localizationId: ui.pause.save_game
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 387
+      width: 340
+      height: 56
+    fontSize: 40
+  - action: 2
+    localizationId: ui.pause.load_game
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 451
+      width: 340
+      height: 56
+    fontSize: 40
+  - action: 3
+    localizationId: ui.menu.options
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 515
+      width: 340
+      height: 56
+    fontSize: 40
+  - action: 4
+    localizationId: ui.pause.developer_mode
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 578
+      width: 340
+      height: 56
+    fontSize: 30
+  - action: 5
+    localizationId: ui.pause.quit_to_menu
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 651
+      width: 340
+      height: 58
+    fontSize: 34
+  - action: 6
+    localizationId: ui.pause.quit_game
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 725
+      width: 340
+      height: 64
+    fontSize: 40
+  messageRect:
+    serializedVersion: 2
+    x: 765
+    y: 799
+    width: 390
+    height: 30
+  messageFontSize: 20
+  blurRadiusPixels: 6
+  darken: 0.2
+  maxCaptureHeight: 900

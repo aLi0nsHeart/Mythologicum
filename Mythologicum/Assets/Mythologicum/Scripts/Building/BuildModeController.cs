@@ -43,10 +43,13 @@ namespace Mythologicum
         private CreatureInspection creatureInspection;
         private VisitorWorld visitorWorld;
         private VisitorPresentation visitorPresentation;
+        private StaffInspection staffInspection;
         private ParkEconomy economy;
         private StaffWorld staffWorld;
         private BuildingInspection buildingInspection;
         private CreatureAgent movingCreature;
+        private ParkBuildingRecord deliveryHome;
+        public CreatureDeliveryWorld Deliveries { get; private set; }
         public StaffWorld Personnel => staffWorld;
         private bool ownsVisitorSettings;
         public VisitorWorld Visitors => visitorWorld;
@@ -70,7 +73,7 @@ namespace Mythologicum
         public EnvironmentGrid Environment { get; private set; }
         public EnclosureMap Enclosures => enclosureMap;
         public FenceLayout Barriers => fences?.Layout;
-        private enum Tool { None, Building, Path, Fence, Gate, Demolish, Creature, Tree, Gravestone, MoveCreature, Terraform, Scarecrow, ViewingWindow, WaterTrough, Cave }
+        private enum Tool { None, Building, Path, Fence, Gate, Demolish, Creature, Tree, Gravestone, MoveCreature, Terraform, Scarecrow, ViewingWindow, WaterTrough, Cave, DeliverCreature, Decoration }
         private Tool tool;
         private bool dragging;
         private readonly ConstructionRouteSelection<Vector2Int> pathSelection = new ConstructionRouteSelection<Vector2Int>();
@@ -171,6 +174,8 @@ namespace Mythologicum
             if (visitorSettings == null)
             { visitorSettings = ScriptableObject.CreateInstance<VisitorDefinition>(); ownsVisitorSettings = true; }
             economy = new ParkEconomy(parkSettings.economy);
+            DeveloperMode.Changed += ApplyDeveloperMode;
+            ApplyDeveloperMode(DeveloperMode.Enabled);
             visitorWorld = new VisitorWorld(grid, fences.Layout, buildingConstruction.Network, creatureWorld, visitorSettings, economy,
                 new ParkReputation(parkSettings.reputation));
             creatureWorld.ConfigureLuring(visitorWorld);
@@ -184,6 +189,8 @@ namespace Mythologicum
             staffWorld = new StaffWorld(grid, fences.Layout, buildingConstruction.Network, creatureWorld, economy,
                 visitorSettings.people != null ? visitorSettings.people : Resources.Load<PeopleDefinition>("People/People"), creatureCatalog);
             InitializeProgression();
+            Deliveries = new CreatureDeliveryWorld(grid, fences.Layout, buildingConstruction.Network, creatureWorld, Progression,
+                visitorSettings.people != null ? visitorSettings.people : Resources.Load<PeopleDefinition>("People/People"), creatureCatalog);
             var treeRoot = new GameObject("Enrichment trees"); treeRoot.transform.SetParent(buildings.transform);
             trees = new TreeConstruction(grid, Environment, treeRoot.transform, buildingMaterial, vegetation);
             var graveRoot = new GameObject("Graveyard gravestones"); graveRoot.transform.SetParent(buildings.transform);
@@ -195,6 +202,7 @@ namespace Mythologicum
                 mapOptions?.seed??ParkSaveStore.Pending?.terrain?.seed??grid.Terrain.Seed,cell=>trees.Occupies(cell)||graves.Occupies(cell)||scarecrows.Occupies(cell)||HabitatFeatureAt(cell));
             rocks.Changed+=grid.NotifyPhysicalChange;
             CreateHabitatFeatures();
+            CreateDecorations();
             CreateSpecialEnclosures();
             SceneTransition.ReportPreparation(.55f,"ui.loading.forests");
             yield return null;
@@ -213,14 +221,22 @@ namespace Mythologicum
             creatureInspection.ConfigureStaffActions(actor => { staffWorld.RequestRetire(actor); },
                 actor => { staffWorld.RequestSedate(actor); }, BeginCreatureMove);
             creatureInspection.ConfigureResearch(staffWorld.Research.Description);
+            creatureInspection.ConfigureStaffAvailability(() => HasInspectionStaff(StaffRole.Mercenary),
+                () => HasInspectionStaff(StaffRole.Zookeeper));
+            creatureInspection.ConfigureEncyclopedia(OpenCreatureEncyclopedia, species => encyclopedia?.HasSpecies(species) == true);
             buildingInspection = new BuildingInspection(SceneTransition.GameplayCanvas,status.font,staffWorld,staffWorld.Research,creatureCatalog);
             buildingInspection.ConfigureAttractions(visitorWorld.AttractionOccupancy, visitorWorld.AttractionAvailabilityReason);
+            buildingInspection.ConfigureCreatureHolding(Progression, Deliveries, BeginCreatureDelivery);
             visitorPresentation = new VisitorPresentation(SceneTransition.GameplayCanvas, status.font, visitorWorld, economy);
+            staffInspection = new StaffInspection(SceneTransition.GameplayCanvas, status.font);
+            staffInspection.ConfigureWorkplace(OpenStaffWorkplace, record => buildingConstruction.Network.Contains(record));
             enclosureMap = new EnclosureMap(grid, fences.Layout, Environment);
             visitorWorld.ConfigureAttractions(staffWorld.Research, Progression, PettingEntrance);
             staffWorld.AuthorizedPettingCreature = IsSafePettingCreature;
             enclosurePresentation = new EnclosurePresentation(enclosureMap, grid, SceneTransition.GameplayCanvas, status.font, groundMaterial);
             enclosurePresentation.ConfigureSpecialEnclosures(specialEnclosureMap, specialEnclosures);
+            enclosurePresentation.ConfigureSpace(cell => rocks.Occupies(cell) || HabitatFeatureAt(cell),
+                () => shelters.Registry.Revision);
             SelectTool(Tool.None);
             foreach (BuildingDefinition definition in buildingCatalog)
                 if (definition.kind == BuildingKind.ParkEntrance) { SelectBuilding(definition); break; }
@@ -236,6 +252,13 @@ namespace Mythologicum
             }
         }
 
+        private void ApplyDeveloperMode(bool enabled)
+        {
+            if (economy != null) economy.UnlimitedFunds = DeveloperMode.Enabled;
+            if (!enabled && tool == Tool.Creature) SelectTool(Tool.None);
+            palette?.Refresh(buildingConstruction.Network.HasEntrance);
+        }
+
         private void CreateUI()
         {
             Canvas canvas = SceneTransition.GameplayCanvas;
@@ -245,9 +268,11 @@ namespace Mythologicum
                 () => SelectTool(Tool.Gate),
                 () => SelectTool(tool == Tool.Demolish ? Tool.None : Tool.Demolish), OpenConstructionMenu,
                 creatureCatalog, SelectCreature, () => SelectTool(Tool.Tree), () => SelectTool(Tool.Gravestone),
-                SelectTerrainBrush,OpenParkManagement,OpenEncyclopedia,OpenPauseMenu,() => SelectTool(Tool.Scarecrow));
+                SelectTerrainBrush,OpenParkManagement,OpenEncyclopedia,OpenPauseMenu,() => SelectTool(Tool.Scarecrow),externalDock:true);
             palette.ConfigureWindowTool(SelectViewingWindow);
             palette.ConfigureHabitatTools(() => SelectTool(Tool.WaterTrough), () => SelectTool(Tool.Cave));
+            palette.ConfigureCreatureHolding(OpenCreatureHolding);
+            palette.ConfigureDecorations(decorations.Settings, SelectDecoration);
             status = palette.Status;
             CreateTerrainEditingUI(canvas);
             foreach (Text label in canvas.GetComponentsInChildren<Text>())
@@ -266,7 +291,7 @@ namespace Mythologicum
 
         private void SelectCreature(CreatureDefinition definition)
         {
-            if (Progression.Stock(definition.name) < 1) return;
+            if (!DeveloperMode.Enabled || definition == null || !definition.manuallyPlaceable) return;
             selectedCreature = definition;
             SelectTool(Tool.Creature);
         }
@@ -282,30 +307,26 @@ namespace Mythologicum
         {
             if (terrainStroke) ResetTerrainStroke();
             if (selected != Tool.MoveCreature) movingCreature = null;
-            if ((selected == Tool.Path || selected == Tool.Fence || selected == Tool.Gate || selected == Tool.ViewingWindow || selected == Tool.Creature || selected == Tool.Tree || selected == Tool.Gravestone || selected == Tool.Scarecrow || selected == Tool.WaterTrough || selected == Tool.Cave)
+            if (selected != Tool.DeliverCreature) deliveryHome = null;
+            if ((selected == Tool.Path || selected == Tool.Fence || selected == Tool.Gate || selected == Tool.ViewingWindow || selected == Tool.Creature || selected == Tool.DeliverCreature || selected == Tool.Tree || selected == Tool.Gravestone || selected == Tool.Scarecrow || selected == Tool.WaterTrough || selected == Tool.Cave || selected == Tool.Decoration)
                 && !buildingConstruction.Network.HasEntrance) return;
             tool = selected;
             GetComponent<IsometricCameraController>()?.StopFollowing();
             if (selected != Tool.None) notifications?.Close();
             if (selected == Tool.None && status != null) status.text = "";
             gatePreviewKind = null;
-            if (modelPreview != null) { modelPreview.SetActive(false); Destroy(modelPreview); modelPreview = null; }
+            ResetPlacementPreview();
             foreach (GameObject item in routePreviews)
                 if (item != null) { item.SetActive(false); Destroy(item); }
             routePreviews.Clear();
             palette?.Close();
-            ResetStroke();
-            pathSelection.Reset();
-            fenceSelection.Reset();
-            HideRoutePreviews();
             if (gridObject != null) gridObject.SetActive(tool != Tool.None && tool != Tool.Creature);
-            if (preview != null) preview.SetActive(false);
-            if (entrancePreview != null) entrancePreview.SetActive(false);
             terrainEditing?.SetActive(tool==Tool.Terraform);
             if(terrainCursor!=null)terrainCursor.gameObject.SetActive(false);
             enclosurePresentation?.SetInspecting(tool == Tool.None);
             creatureInspection?.SetInspecting(tool == Tool.None);
             visitorPresentation?.SetInspecting(tool == Tool.None);
+            staffInspection?.SetInspecting(tool == Tool.None);
             buildingInspection?.SetInspecting(tool == Tool.None);
         }
 
@@ -332,6 +353,7 @@ namespace Mythologicum
             specialEnclosures?.Tick(Time.deltaTime);
             using (CreatureTickProfile.Auto()) creatureWorld.Tick(Time.deltaTime);
             using (StaffTickProfile.Auto()) staffWorld.Tick(Time.deltaTime);
+            Deliveries?.Tick(Time.deltaTime);
             waterTroughs?.Refresh();
             Progression.Tick(Time.deltaTime);
             fences.Refresh(view);
@@ -344,6 +366,7 @@ namespace Mythologicum
                 creatureInspection.Refresh();
                 buildingInspection.Refresh();
                 visitorPresentation.Refresh();
+                staffInspection.Refresh();
                 palette.Refresh(buildingConstruction.Network.HasEntrance);
                 enclosureMap.Refresh(buildingConstruction.Network.IsPathConnected);
                 enclosurePresentation.Refresh();
@@ -352,11 +375,13 @@ namespace Mythologicum
                 management.Refresh();
                 parkManagement.Refresh();
                 notifications.Refresh();
+                parkStatus?.View.SetMailCount(Progression.Inbox.UnreadCount);
                 encyclopedia?.Refresh();
                 UpdateConstructionHistoryUI();
             }
             if (terrainStroke && Mouse.current != null && !Mouse.current.leftButton.isPressed) ResetTerrainStroke();
             if (ManagementOpen || GameInput.BlocksGameplayInput) return;
+            if (HandlePlacementCancelInput(Mouse.current)) return;
             if(terrainCursor!=null)terrainCursor.gameObject.SetActive(false);
             Keyboard keyboard = Keyboard.current;
             InputField focusedInput = EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null
@@ -371,10 +396,13 @@ namespace Mythologicum
                 if (GameInput.Pressed(GameplayAction.Creatures)) palette.Toggle(ConstructionCategory.Creatures);
                 if (GameInput.Pressed(GameplayAction.Enclosures)) palette.Toggle(ConstructionCategory.Enclosures);
                 if (GameInput.Pressed(GameplayAction.Terrain)) palette.Toggle(ConstructionCategory.Terrain);
+                if (GameInput.Pressed(GameplayAction.Attractions)) palette.Toggle(ConstructionCategory.Attractions);
+                if (GameInput.Pressed(GameplayAction.Decorations)) palette.Toggle(ConstructionCategory.Decorations);
                 if (GameInput.Pressed(GameplayAction.Demolish)) SelectTool(tool == Tool.Demolish ? Tool.None : Tool.Demolish);
                 if (GameInput.Pressed(GameplayAction.Gate)) SelectTool(tool == Tool.Gate ? Tool.None : Tool.Gate);
                 if ((tool == Tool.Building || tool == Tool.ViewingWindow) && GameInput.Pressed(GameplayAction.RotateBuilding))
                     buildingRotation = (buildingRotation + (selectedBuilding.kind == BuildingKind.PettingZoo || selectedBuilding.kind == BuildingKind.ViewingWindow ? 2 : 1)) % 4;
+                if (tool == Tool.Decoration && GameInput.Pressed(GameplayAction.RotateBuilding)) buildingRotation = (buildingRotation + 1) % 4;
             }
             if (tool == Tool.None)
             {
@@ -391,6 +419,8 @@ namespace Mythologicum
                 ? Loc.Format("park.build_mode_controller.click_place_building_rotate_90_degrees_cyan_tile_path_entr", GameInput.KeyCaption(GameplayAction.RotateBuilding))
                 : tool == Tool.Creature ? Loc.Text("park.build_mode_controller.click_place_creature_anywhere_on_clear_ground_esc_cancel")
                 : tool == Tool.MoveCreature ? Loc.Text("park.build_mode_controller.choose_a_reachable_drop_off_for_a_zookeeper_staff_gates_pr")
+                : tool == Tool.DeliverCreature ? Loc.Format("delivery.choose_destination", selectedCreature?.DisplayName ?? "")
+                : tool == Tool.Decoration ? DecorationControls()
                 : tool == Tool.Tree ? Loc.Format("park.build_mode_controller.click_plant_tree_tool_remove_trees_esc_finish", GameInput.KeyCaption(GameplayAction.Demolish))
                 : tool == Tool.Gravestone ? Loc.Format("park.build_mode_controller.click_place_gravestone_tool_remove_gravestones_esc_finish", GameInput.KeyCaption(GameplayAction.Demolish))
                 : tool == Tool.Scarecrow ? Loc.Format("enclosure.scarecrow.controls", GameInput.KeyCaption(GameplayAction.Demolish))
@@ -407,8 +437,6 @@ namespace Mythologicum
             Vector2 pointer = mouse.position.ReadValue();
             if (!view.pixelRect.Contains(pointer)) { ResetStroke(); return; }
             if (tool == Tool.Demolish) { ApplyDemolition(mouse, pointer); return; }
-            if (mouse.rightButton.wasPressedThisFrame)
-            { pathSelection.Reset(); fenceSelection.Reset(); return; }
             Ray ray = view.ScreenPointToRay(pointer);
             // Hit only the ground: buildings must not shift the cursor onto their roofs.
             if (!GroundHit(ray, out RaycastHit hit, view.farClipPlane)) { ResetStroke(); return; }
@@ -430,19 +458,22 @@ namespace Mythologicum
             if (tool == Tool.WaterTrough) { ApplyWaterTrough(mouse, cell); return; }
             if (tool == Tool.Cave) { ApplyCave(mouse, cell); return; }
             if (tool == Tool.MoveCreature) { ApplyCreatureMove(mouse,cell); return; }
+            if (tool == Tool.DeliverCreature) { ApplyCreatureDelivery(mouse,cell); return; }
+            if (tool == Tool.Decoration) { ApplyDecoration(mouse, cell); return; }
             ApplyBuilding(mouse, cell);
         }
 
         private void ApplyCreatureMove(Mouse mouse, Vector2Int cell)
         {
-            if (movingCreature == null || !movingCreature.Alive || !movingCreature.IsSedated)
+            if (movingCreature == null || !movingCreature.Alive)
             { SelectTool(Tool.None); return; }
             bool valid = staffWorld.CanMoveTo(movingCreature,cell);
             previewMaterial.color = valid ? ValidPreviewColor : new Color(.95f,.15f,.12f);
             ShowModelPreview(grid.CellCenter(cell) + Vector3.up * movingCreature.Definition.bodyScale.y,Quaternion.identity,
                 parent => creatureWorld.CreateVisual(parent,movingCreature.Definition,movingCreature.Definition.visualPrefab,out _));
-            if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_ground_reachable_through_staff_gates_the_crea");
-            if (valid && mouse.leftButton.wasPressedThisFrame && staffWorld.RequestMove(movingCreature,cell)) SelectTool(Tool.None);
+            if (!valid) status.text = Loc.Text(!movingCreature.IsSedated || movingCreature.CarriedBy != null
+                ? "construction.placement.move_unavailable" : "park.build_mode_controller.choose_clear_ground_reachable_through_staff_gates_the_crea");
+            if (valid && mouse.leftButton.wasPressedThisFrame && staffWorld.RequestMove(movingCreature,cell)) CompletePlacement();
         }
 
         private void ApplyBuilding(Mouse mouse, Vector2Int cell)
@@ -468,12 +499,8 @@ namespace Mythologicum
             if (valid) status.text += Loc.Format("park.build_mode_controller.cost", selectedBuilding.constructionCost);
             if (valid && !affordable) status.text = Loc.Format("park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel", selectedBuilding.constructionCost);
             if (valid && affordable && mouse.leftButton.wasPressedThisFrame)
-            {
-                BeginLocalizedConstructionAction("park.build_mode_controller.place",selectedBuilding.displayName);
-                if (buildingConstruction.TryPlace(footprint))
-                { economy.TrySpend(selectedBuilding.constructionCost,ParkTransactionCategory.Construction); CommitConstructionAction(selectedBuilding.constructionCost); SelectTool(Tool.None); }
-                else CancelConstructionAction();
-            }
+                TryPlaceConstruction(() => buildingConstruction.TryPlace(footprint), "park.build_mode_controller.place",
+                    selectedBuilding.constructionCost, selectedBuilding.displayName);
         }
 
         private void ApplyTree(Mouse mouse, Vector2Int cell)
@@ -483,11 +510,7 @@ namespace Mythologicum
             ShowModelPreview(grid.CellCenter(cell), Quaternion.identity, trees.CreateVisual);
             if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_natural_ground_without_a_tree_path_or_buildin");
             if (valid && mouse.leftButton.wasPressedThisFrame)
-            {
-                BeginConstructionAction("park.build_mode_controller.plant_tree");
-                if (trees.TryPlace(cell)) { CommitConstructionAction(); modelPreview.SetActive(false); Destroy(modelPreview); modelPreview = null; }
-                else CancelConstructionAction();
-            }
+                TryPlaceConstruction(() => trees.TryPlace(cell), "park.build_mode_controller.plant_tree");
         }
 
         private void ApplyGravestone(Mouse mouse, Vector2Int cell)
@@ -497,11 +520,7 @@ namespace Mythologicum
             ShowModelPreview(grid.CellCenter(cell), Quaternion.identity, graves.CreateVisual);
             if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_ground_without_a_tree_gravestone_path_or_buil");
             if (valid && mouse.leftButton.wasPressedThisFrame)
-            {
-                BeginConstructionAction("park.build_mode_controller.place_gravestone");
-                if (graves.TryPlace(cell)) { CommitConstructionAction(); modelPreview.SetActive(false); Destroy(modelPreview); modelPreview = null; }
-                else CancelConstructionAction();
-            }
+                TryPlaceConstruction(() => graves.TryPlace(cell), "park.build_mode_controller.place_gravestone");
         }
 
         private void ApplyScarecrow(Mouse mouse, Vector2Int cell)
@@ -512,33 +531,27 @@ namespace Mythologicum
             if (!valid) status.text = Loc.Text("enclosure.scarecrow.blocked");
             else if (!affordable) status.text = Loc.Format("park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel", scarecrows.Cost);
             else status.text += Loc.Format("park.build_mode_controller.cost", scarecrows.Cost);
-            if (valid && affordable && mouse.leftButton.wasPressedThisFrame && TryPlaceScarecrow(cell))
-            { modelPreview.SetActive(false); Destroy(modelPreview); modelPreview = null; }
+            if (valid && affordable && mouse.leftButton.wasPressedThisFrame) TryPlaceScarecrow(cell);
         }
 
         private bool TryPlaceScarecrow(Vector2Int cell)
         {
             if (!buildingConstruction.Network.HasEntrance || !economy.CanAfford(scarecrows.Cost) || !scarecrows.CanPlace(cell) || HabitatFeatureAt(cell)) return false;
-            BeginConstructionAction("enclosure.scarecrow.place_action");
-            if (!scarecrows.TryPlace(cell)) { CancelConstructionAction(); return false; }
-            economy.TrySpend(scarecrows.Cost, ParkTransactionCategory.Construction);
-            CommitConstructionAction(scarecrows.Cost);
-            return true;
+            return TryPlaceConstruction(() => scarecrows.TryPlace(cell), "enclosure.scarecrow.place_action", scarecrows.Cost);
         }
 
         private void ApplyCreature(Mouse mouse, Vector2Int cell)
         {
-            if (Progression.Stock(selectedCreature.name) < 1) { SelectTool(Tool.None); return; }
-            bool valid = creatureWorld.CanSpawn(selectedCreature,cell);
+            if (!DeveloperMode.Enabled || selectedCreature == null) { SelectTool(Tool.None); return; }
+            bool valid = creatureWorld.CanSpawnForTesting(selectedCreature,cell);
             previewMaterial.color = valid ? ValidPreviewColor : new Color(0.95f, 0.15f, 0.12f);
             var previewPoint = grid.CellCenter(cell);
             if (selectedCreature.Aquatic.IsSwimmable(grid,cell))
-                previewPoint.y = grid.Habitat.WaterLevel(cell) + selectedCreature.Aquatic.swimmingBodyOffset;
+                previewPoint.y = grid.Habitat.HabitatSurfaceHeight(cell) + selectedCreature.Aquatic.swimmingBodyOffset - selectedCreature.Aquatic.swampSubmersion;
             ShowModelPreview(previewPoint + Vector3.up * selectedCreature.bodyScale.y, Quaternion.identity,
                 parent => creatureWorld.CreateVisual(parent, selectedCreature, selectedCreature.visualPrefab, out _));
             if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_walkable_ground_away_from_other_creatures_or");
-            if (valid && mouse.leftButton.wasPressedThisFrame && Progression.TryPlace(selectedCreature.name,
-                () => creatureWorld.TrySpawn(selectedCreature, cell))) SelectTool(Tool.None);
+            if (valid && mouse.leftButton.wasPressedThisFrame && creatureWorld.TrySpawnForTesting(selectedCreature, cell)) CompletePlacement();
         }
 
         private void InspectEnclosure()
@@ -551,12 +564,22 @@ namespace Mythologicum
             if (Physics.Raycast(view.ScreenPointToRay(pointer), out RaycastHit creatureHit, view.farClipPlane,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) && TryInspectObject(creatureHit.collider)) return;
             GetComponent<IsometricCameraController>()?.StopFollowing();
-            buildingInspection.Select(null);
-            creatureInspection.Select(null);
-            visitorPresentation.Select(null);
+            ClearInspections();
             if (GroundHit(view.ScreenPointToRay(pointer), out RaycastHit hit, view.farClipPlane))
                 enclosurePresentation.Select(grid.WorldToCell(hit.point));
             else enclosurePresentation.Select(null);
+        }
+
+        private bool HasInspectionStaff(StaffRole role)
+        {
+            if (staffWorld == null) return false;
+            for (int i = 0; i < staffWorld.Staff.Count; i++)
+            {
+                var worker = staffWorld.Staff[i];
+                if (worker != null && worker.Role == role && worker.Actor != null && worker.Actor.Alive && worker.Actor.Health.Alive
+                    && buildingConstruction.Network.Contains(worker.Home)) return true;
+            }
+            return false;
         }
 
         private bool TryInspectObject(Collider hit)
@@ -565,20 +588,18 @@ namespace Mythologicum
             if (creature != null && creature.Alive)
             {
                 StaffAgent employee = creature.GetComponent<StaffAgent>();
-                buildingInspection.Select(employee != null ? employee.Home : null);
                 VisitorAgent visitor = creature.GetComponent<VisitorAgent>();
-                visitorPresentation.Select(visitor);
+                ClearInspections();
+                staffInspection.Select(employee);
+                visitorPresentation.Select(employee == null ? visitor : null);
                 creatureInspection.Select(visitor == null && employee == null ? creature : null);
-                enclosurePresentation.Select(null);
                 FollowInspectedObject(creature.transform, hit);
                 return true;
             }
             BuildingSelection selected = hit.GetComponentInParent<BuildingSelection>();
             if (selected != null)
             {
-                buildingInspection.Select(selected.Record); creatureInspection.Select(null);
-                visitorPresentation.Select(null); enclosurePresentation.Select(null);
-                if (selected.Record.Footprint.Definition.kind == BuildingKind.ExpeditionCentre) OpenExpeditions(selected.Record);
+                ClearInspections(); buildingInspection.Select(selected.Record);
                 FollowInspectedObject(selected.transform, hit);
                 return true;
             }
@@ -586,19 +607,19 @@ namespace Mythologicum
             var trough = hit.GetComponentInParent<WaterTroughSelection>();
             if (trough != null)
             {
-                creatureInspection.Select(null); visitorPresentation.Select(null); enclosurePresentation.Select(null);
+                ClearInspections();
                 buildingInspection.SelectTrough(trough.Record, waterTroughs); FollowInspectedObject(trough.transform, hit); return true;
             }
             var pettingEntrance = segment != null ? FenceAttachedBuildingAt(segment.Edge) : null;
             if (pettingEntrance != null)
             {
-                creatureInspection.Select(null); visitorPresentation.Select(null); enclosurePresentation.Select(null);
+                ClearInspections();
                 buildingInspection.Select(pettingEntrance);
                 FollowInspectedObject(buildingConstruction.TransformFor(pettingEntrance), hit); return true;
             }
             if (segment != null && fences.Layout.WindowAt(segment.Edge) is FenceWindowRecord window)
             {
-                creatureInspection.Select(null); visitorPresentation.Select(null); enclosurePresentation.Select(null);
+                ClearInspections();
                 buildingInspection.SelectWindow(window, fences.Layout); FollowInspectedObject(segment.transform, hit); return true;
             }
             return false;
@@ -606,17 +627,39 @@ namespace Mythologicum
 
         private void FollowInspectedObject(Transform target, Collider hit)
         {
+            if (target == null) target = hit != null ? hit.transform : null;
+            if (target == null) return;
             // Selection may happen between physics ticks, including immediately after spawning.
             Physics.SyncTransforms();
             Collider body = target.GetComponent<Collider>();
             RectTransform info = target.GetComponent<VisitorAgent>() != null ? visitorPresentation.PanelRect
-                : target.GetComponent<BuildingSelection>() != null || target.GetComponent<StaffAgent>() != null || target.GetComponent<FenceSegment>() != null || target.GetComponent<WaterTroughSelection>() != null
+                : target.GetComponent<StaffAgent>() != null ? staffInspection.PanelRect
+                : target.GetComponent<BuildingSelection>() != null || target.GetComponent<FenceSegment>() != null || target.GetComponent<WaterTroughSelection>() != null
                     ? buildingInspection.PanelRect : creatureInspection.PanelRect;
-            info.GetComponent<UIFramedPanel>().Refresh();
+            if (info == null) return;
+            var illustratedFrame = info.GetComponent<UIFramedPanel>();
+            var buildingFrame = info.GetComponent<BuildingPopupPresentation>();
+            var creatureFrame = info.GetComponent<CreaturePopupPresentation>();
+            if (illustratedFrame != null) illustratedFrame.Refresh();
+            if (buildingFrame != null) buildingFrame.RefreshLayout();
+            if (creatureFrame != null) creatureFrame.RefreshLayout();
+            Canvas.ForceUpdateCanvases();
+            var inspectionCanvas = info.GetComponentInParent<Canvas>();
+            var uiCamera = inspectionCanvas != null && inspectionCanvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? inspectionCanvas.rootCanvas.worldCamera : null;
             var corners=new Vector3[4];info.GetWorldCorners(corners);
-            float left=RectTransformUtility.WorldToScreenPoint(null,corners[0]).x;
+            float left=RectTransformUtility.WorldToScreenPoint(uiCamera,corners[0]).x;
             float viewportX = (left - 24f * status.canvas.scaleFactor) / (2f * view.pixelWidth);
-            GetComponent<IsometricCameraController>()?.Follow(target, body != null ? body.bounds : hit.bounds, viewportX);
+            float viewportY = .5f;
+            bool vertical = illustratedFrame != null ? illustratedFrame.Vertical : info.rect.height > info.rect.width;
+            if (!vertical)
+            {
+                float top=RectTransformUtility.WorldToScreenPoint(uiCamera,corners[1]).y/view.pixelHeight;
+                viewportX=.5f;viewportY=Mathf.Clamp((top+1f)*.5f,.5f,.9f);
+            }
+            var bounds = body != null ? body.bounds : hit != null ? hit.bounds : new Bounds(target.position, Vector3.one);
+            GetComponent<IsometricCameraController>()?.Follow(target, bounds, viewportX, viewportY,
+                fitBounds: info != buildingInspection.PanelRect);
         }
 
         private void ApplyGate(Mouse mouse, Vector3 point)
@@ -639,11 +682,7 @@ namespace Mythologicum
             ShowFencePreview(edge);
             if (!valid) status.text = Loc.Text("attraction.gate.conflict");
             if (valid && mouse.leftButton.wasPressedThisFrame)
-            {
-                BeginConstructionAction("park.build_mode_controller.place_staff_gate");
-                if (fences.TryPlaceGate(edge)) { CommitConstructionAction(); SelectTool(Tool.None); }
-                else CancelConstructionAction();
-            }
+                TryPlaceConstruction(() => fences.TryPlaceGate(edge), "park.build_mode_controller.place_staff_gate");
         }
 
         private bool CanPlace(Vector2Int cell)
@@ -715,7 +754,7 @@ namespace Mythologicum
                 if (!place(step))
                 { CommitConstructionAction(); selection.Invalidate(); Debug.LogError("A validated construction route could not be placed.", this); return; }
             CommitConstructionAction();
-            SelectTool(Tool.None);
+            CompletePlacement();
         }
 
         private void HideRoutePreviews()
@@ -833,13 +872,16 @@ namespace Mythologicum
 
         private void OnDisable()
         {
-            if (gridObject != null && !SceneTransition.IsLoading) SelectTool(Tool.None);
+            // Scene/application teardown can destroy the canvas before this controller.
+            if (gridObject != null && palette?.Root != null && !SceneTransition.IsLoading) SelectTool(Tool.None);
         }
 
         private void OnDestroy()
         {
+            DeveloperMode.Changed -= ApplyDeveloperMode;
             specialEnclosures?.Dispose();DisposeTerrain();fences?.Dispose();
             terrainEditing?.Dispose();rocks?.Dispose();
+            decorations?.Dispose();
             waterTroughs?.Dispose(); shelters?.Dispose(); habitatSurface?.Dispose();
             if(terrainCursor!=null)Destroy(terrainCursor.gameObject);
             if(terrainCursorMaterial!=null)Destroy(terrainCursorMaterial);
@@ -850,8 +892,10 @@ namespace Mythologicum
             notifications?.Dispose();
             overlays?.Dispose();
             buildingInspection?.Dispose();
+            Deliveries?.Dispose();
             staffWorld?.Dispose();
             visitorPresentation?.Dispose();
+            staffInspection?.Dispose();
             visitorWorld?.Dispose();
             creatureInspection?.Dispose();
             groundVegetation?.Dispose();

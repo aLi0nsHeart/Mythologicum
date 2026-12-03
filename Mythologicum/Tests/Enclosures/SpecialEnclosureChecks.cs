@@ -94,13 +94,13 @@ public static class SpecialEnclosureChecks
         var edits = poolCells.Select(cell => new WaterSurfaceEdit(cell, true, 7.08f)).ToList();
         int notifications = 0; poolGrid.Habitat.Changed += () => notifications++;
         Check(poolGrid.Habitat.TryApplyWaterSurfaces(edits, out _) && notifications == 1, "A complete pool fills with one water-render/navigation notification.");
-        Check(poolCells.All(poolGrid.Habitat.IsWater) && !poolGrid.Habitat.IsWater(C(2, 3)), "Water stays in the closed footprint and has real swim depth.");
-        Check(poolCells.All(cell => poolGrid.Habitat.WaterDepth(cell) >= .35f), "Even boundary pool cells meet the amphibious swimming depth.");
+        Check(poolCells.All(poolGrid.Habitat.IsSwamp) && !poolGrid.Habitat.IsSwamp(C(2, 3)), "Water stays in the closed footprint and has real swim depth.");
+        Check(poolCells.All(cell => new CreatureAquaticSettings{canSwim=true}.IsSwimmable(poolGrid,cell)), "All completed habitat cells support aquatic submersion without a depth requirement.");
         poolFences.TryRemove(glass[0]); poolMap.Refresh();
-        Check(!poolMap.IsAquarium(C(4, 4)) && poolCells.All(poolGrid.Habitat.IsWater), "A breach loses containment while water and the basin persist.");
+        Check(!poolMap.IsAquarium(C(4, 4)) && poolCells.All(poolGrid.Habitat.IsSwamp), "A breach loses containment while water and the basin persist.");
         Check(!poolTerrain.TryApplyExcavation(plan), "An already applied/stale plan cannot blindly overwrite subsequent terrain revisions.");
         var invalidEdits = new[] { new WaterSurfaceEdit(C(4, 4), false), new WaterSurfaceEdit(C(-1, 0), true, 7) };
-        Check(!poolGrid.Habitat.TryApplyWaterSurfaces(invalidEdits, out _) && poolGrid.Habitat.IsWater(C(4, 4)), "Invalid batched water changes leave earlier cells untouched.");
+        Check(!poolGrid.Habitat.TryApplyWaterSurfaces(invalidEdits, out _) && poolGrid.Habitat.IsSwamp(C(4, 4)), "Invalid batched water changes leave earlier cells untouched.");
         var removal = new[] { new WaterSurfaceEdit(C(4, 4), false), new WaterSurfaceEdit(C(5, 4), false) };
         notifications = 0;
         Check(poolGrid.Habitat.TryApplyWaterSurfaces(removal, out _) && notifications == 1

@@ -27,7 +27,7 @@ namespace Mythologicum
             waterTroughs = new WaterTroughConstruction(grid, Environment, troughRoot.transform, buildingMaterial,
                 buildings: buildingConstruction.Network, blockedCell: cell => rocks.Occupies(cell) || shelters.Occupies(cell));
             creatureWorld.ConfigureShelters(shelters);
-            creatureWorld.ConfigureDrinking(waterTroughs, grid.Habitat.IsWater);
+            creatureWorld.ConfigureDrinking(waterTroughs, grid.Habitat.IsSwamp);
             staffWorld.ConfigureWaterTroughs(waterTroughs);
             habitatSurface = new HabitatTerrainSurface(grid, terrainArt, buildings.transform);
         }
@@ -65,10 +65,7 @@ namespace Mythologicum
             if (!valid) status.text = Loc.Text("habitat.feature.blocked");
             else if (!affordable) status.text = Loc.Format("park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel", waterTroughs.Cost);
             if (!valid || !affordable || !mouse.leftButton.wasPressedThisFrame) return;
-            BeginConstructionAction("habitat.trough.place");
-            if (waterTroughs.TryPlace(cell))
-            { economy.TrySpend(waterTroughs.Cost, ParkTransactionCategory.Construction); CommitConstructionAction(waterTroughs.Cost); SelectTool(Tool.None); }
-            else CancelConstructionAction();
+            TryPlaceConstruction(() => waterTroughs.TryPlace(cell), "habitat.trough.place", waterTroughs.Cost);
         }
         private void ApplyCave(Mouse mouse, Vector2Int cell)
         {
@@ -79,10 +76,7 @@ namespace Mythologicum
             if (!valid) status.text = Loc.Text("habitat.feature.blocked");
             else if (!affordable) status.text = Loc.Format("park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel", shelters.CaveCost);
             if (!valid || !affordable || !mouse.leftButton.wasPressedThisFrame) return;
-            BeginConstructionAction("habitat.cave.place");
-            if (shelters.TryPlaceCave(cell))
-            { economy.TrySpend(shelters.CaveCost, ParkTransactionCategory.Construction); CommitConstructionAction(shelters.CaveCost); SelectTool(Tool.None); }
-            else CancelConstructionAction();
+            TryPlaceConstruction(() => shelters.TryPlaceCave(cell), "habitat.cave.place", shelters.CaveCost);
         }
     }
 }

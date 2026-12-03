@@ -77,6 +77,7 @@ namespace Mythologicum
             if(gridMesh!=null)Destroy(gridMesh);gridMesh=BuildGridVisual.CreateMesh(grid);gridObject.GetComponent<MeshFilter>().sharedMesh=gridMesh;
             paths.RefreshTerrain();fences.RefreshTerrain();trees.RefreshTerrain();graves.RefreshTerrain();scarecrows?.RefreshTerrain();rocks?.RefreshTerrain();creatureWorld.RefreshGroundPositions();
             waterTroughs?.RefreshTerrain();shelters?.RefreshTerrain();
+            decorations?.RefreshTerrain();
             pathSelection.Invalidate();fenceSelection.Invalidate();
         }
         private void DisposeTerrain()

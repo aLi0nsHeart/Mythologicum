@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d721c084e95453589962f9a4d456ba8, type: 3}
+  m_Name: ArtDecoDatabase
+  m_EditorClassIdentifier:
+  font: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  frame: {fileID: 21300000, guid: 4dda2b24ed9b3824698e95cd97b06d04, type: 3}
+  header: {fileID: 21300000, guid: 664bb882ab733544e891f40a6e552a53, type: 3}
+  goldBar: {fileID: 21300000, guid: b26ae5e8771520a4b8ad6c1b8423e1b8, type: 3}
+  leftBird: {fileID: 21300000, guid: 6e2b0799565c6754b9cf68adc396723d, type: 3}
+  rightBird: {fileID: 21300000, guid: 617e6646c77cee840aba7b522b81d399, type: 3}
+  bluePattern: {fileID: 21300000, guid: 108cf3c6636764947a2110d8a5067787, type: 3}
+  progressPattern: {fileID: 21300000, guid: bea0c70d95f08a74c88b01a1a08d5388, type: 3}
+  previous: {fileID: 21300000, guid: ff02b263f9622459db9eed3fef0d35ab, type: 3}
+  next: {fileID: 21300000, guid: cea94cc78f9074b2e93678b0e70ac880, type: 3}
+  banner: {fileID: 2800000, guid: a348d30c70da38743899ba81a3a1873b, type: 3}
+  referenceSize: {x: 1000, y: 1020}
+  navigationRect:
+    serializedVersion: 2
+    x: 28
+    y: 124
+    width: 254
+    height: 836
+  contentRect:
+    serializedVersion: 2
+    x: 330
+    y: 124
+    width: 630
+    height: 836
+  screenFraction: 0.97
+  titleOffset: {x: 0, y: 10}
+  ornamentWidth: 300
+  ornamentOverlap: 52
+  footerHeight: 50
+  footerOverlap: 40
+  maximumScale: 1.1
+  titleSize: 52
+  headingSize: 34
+  bodySize: 25
+  navigationSize: 25
+  smallSize: 21
+  background: {r: 0.075, g: 0.025, b: 0.025, a: 1}
+  gold: {r: 0.88, g: 0.73, b: 0.40, a: 1}
+  text: {r: 1, g: 0.95, b: 0.86, a: 1}
+  selected: {r: 0.55, g: 0.08, b: 0.05, a: 1}
+  disabled: {r: 0.45, g: 0.41, b: 0.33, a: 1}
+  blurRadius: 6
+  backdropDarkening: 0.2
+  backdropRefreshSeconds: 0.2

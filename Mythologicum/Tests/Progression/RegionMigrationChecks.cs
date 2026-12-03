@@ -56,7 +56,8 @@ public static class RegionMigrationChecks
         legacy.projects.Add(new SavedTechnology {building=2,technology="food-service",work=12.5f});
         legacy.notices.Add(new ParkNotice {id=7,count=2,key="existing-letter",title="Original title",body="Original body",
             titleId="old.title",bodyId="old.body",titleArguments=new[]{"unchanged"},bodyArguments=new[]{"3"},
-            time=3,kind=ParkNoticeKind.FenceOpened,severity=ParkNoticeSeverity.Warning,read=true,hasLocation=true,location=new Vector2Int(4,7)});
+            time=3,kind=ParkNoticeKind.FenceOpened,severity=ParkNoticeSeverity.Warning,read=false,hasLocation=true,location=new Vector2Int(4,7)});
+        legacy.notices.Add(new ParkNotice {id=8,key="old-read-letter",title="Already read",body="Consumed",read=true});
         var originalRegions=legacy.regions.ToArray();var originalMissions=legacy.missions.Select(m=>m.Copy()).ToArray();
         var park=Park();float balance=economy.Balance,expenses=centre.Expenses;
         park.Validate(legacy,buildings.Records);
@@ -74,10 +75,10 @@ public static class RegionMigrationChecks
         Check(park.Completed("staff-training")&&park.Projects.Count==1&&park.Projects[0].Home==research&&park.Projects[0].Definition.id=="food-service"&&park.Projects[0].Work==12.5f,
             "Knowledge, active research and accumulated research work survive unchanged.");
         var notice=park.Inbox.Entries.Single();
-        Check(park.Inbox.Time==17&&notice.id==7&&notice.key=="existing-letter"&&notice.count==2&&notice.read&&notice.title=="Original title"&&notice.body=="Original body"
+        Check(park.Inbox.Time==17&&notice.id==7&&notice.key=="existing-letter"&&notice.count==2&&!notice.read&&notice.title=="Original title"&&notice.body=="Original body"
             &&notice.titleId=="old.title"&&notice.bodyId=="old.body"&&notice.titleArguments.SequenceEqual(new[]{"unchanged"})&&notice.bodyArguments.SequenceEqual(new[]{"3"})
             &&notice.hasLocation&&notice.location==new Vector2Int(4,7)&&notice.time==3&&notice.severity==ParkNoticeSeverity.Warning,
-            "Unrelated inbox entries keep their contents, read state, arguments, time and location.");
+            "Unread inbox contents, arguments, time and location survive; legacy read letters remain deleted.");
         var canonical=park.Capture(buildings.Records);
         Check(canonical.regionVersion==1,"Every new capture writes the canonical region schema marker.");
         Check(canonical.regions.SequenceEqual(new[]{"central-africa","east-asia","south-america","west-africa","west-asia","western-europe"}),

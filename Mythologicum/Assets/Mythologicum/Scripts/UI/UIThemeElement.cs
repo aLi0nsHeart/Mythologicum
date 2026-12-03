@@ -33,6 +33,7 @@ namespace Mythologicum
         private readonly List<Outline> outlines = new List<Outline>();
         private bool hovered, pressed, focused;
         private Image hintBacking;
+        private LoadingScreenRoundedGraphic hintOutline;
         internal bool HasVisibleGraphic => graphic != null && graphic.isActiveAndEnabled;
         public bool FitToCanvas { get; set; }
         public UIThemeRole Role { get => role; set { role = value; applied = false; } }
@@ -194,7 +195,7 @@ namespace Mythologicum
         }
         private void ApplyHintBacking(Text text, UITheme theme)
         {
-            if (text.name != "Construction status" && !text.name.StartsWith("WASD /")) return;
+            if (text.name != "Construction status" && text.name != "Autosave status" && !text.name.StartsWith("WASD /")) return;
             if (hintBacking == null)
             {
                 var backing = new GameObject("Hint backing", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -206,12 +207,35 @@ namespace Mythologicum
             hintBacking.gameObject.SetActive(text.isActiveAndEnabled && !string.IsNullOrWhiteSpace(text.text));
             hintBacking.sprite = theme.windowFrame; hintBacking.type = Image.Type.Sliced;
             hintBacking.pixelsPerUnitMultiplier = theme.buttonArtworkScale; hintBacking.color = theme.hintTint;
+            var utility = UtilityPanelDefinition.Current;
+            if (utility != null) { hintBacking.sprite = utility.ButtonSprite; hintBacking.color = Color.white; hintBacking.pixelsPerUnitMultiplier = 1; }
+            var hud = GameHudDefinition.Current;
+            bool placement = text.name == "Construction status";
+            if (placement)
+            {
+                // Keep the text over an opaque, quiet surface. Gold is only a perimeter line.
+                hintBacking.sprite = null; hintBacking.type = Image.Type.Simple;
+                var tint = hud != null ? hud.background : new Color(.07f, .025f, .025f, 1);
+                tint.a = 1; hintBacking.color = tint;
+                if (hintOutline == null)
+                {
+                    var border = new GameObject("Placement hint gold trim", typeof(RectTransform), typeof(CanvasRenderer));
+                    border.transform.SetParent(hintBacking.transform, false);
+                    var rect = (RectTransform)border.transform;
+                    rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
+                    hintOutline = border.AddComponent<LoadingScreenRoundedGraphic>();
+                    hintOutline.outline = 1; hintOutline.radius = 0; hintOutline.raycastTarget = false;
+                    Mark(border, UIThemeRole.Ignore);
+                }
+                hintOutline.color = hud != null ? hud.gold : new Color(.89f, .73f, .39f, 1);
+            }
             var source = text.rectTransform; var target = hintBacking.rectTransform;
             target.anchorMin = source.anchorMin; target.anchorMax = source.anchorMax;
             target.pivot = source.pivot; target.anchoredPosition = source.anchoredPosition;
             target.localScale = source.localScale; target.localRotation = source.localRotation;
-            var size = new Vector2(Mathf.Min(source.rect.width, text.preferredWidth) + 26f,
-                Mathf.Min(source.rect.height, text.preferredHeight) + 14f);
+            var padding = placement && hud != null ? hud.placementHintPadding : new Vector2(13, 7);
+            var size = new Vector2(Mathf.Min(source.rect.width, text.preferredWidth) + padding.x * 2,
+                Mathf.Min(source.rect.height, text.preferredHeight) + padding.y * 2);
             target.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, size.x);
             target.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size.y);
         }
@@ -225,6 +249,18 @@ namespace Mythologicum
             switch (role)
             {
                 case UIThemeRole.Button:
+                    var utilityStyle = UtilityPanelDefinition.Current;
+                    var nativeButton = image.GetComponent<Button>();
+                    if (utilityStyle != null && nativeButton != null)
+                    {
+                        nativeButton.transition = Selectable.Transition.ColorTint; nativeButton.spriteState = default;
+                        image.overrideSprite = null; image.sprite = utilityStyle.ButtonSprite; image.type = Image.Type.Sliced;
+                        image.preserveAspect = false; image.pixelsPerUnitMultiplier = 1; image.color = Color.white;
+                        var colors = nativeButton.colors; colors.normalColor = Color.white; colors.highlightedColor = new Color(1, .95f, .8f);
+                        colors.selectedColor = colors.highlightedColor; colors.pressedColor = utilityStyle.gold;
+                        colors.disabledColor = new Color(.42f, .42f, .4f, .8f); colors.colorMultiplier = 1; nativeButton.colors = colors;
+                        return;
+                    }
                     tint = theme.buttonTint;
                     var button = image.GetComponent<Button>();
                     bool selected = sourceColor.r > sourceColor.g * 1.1f && sourceColor.g > sourceColor.b * 1.35f;
@@ -295,7 +331,11 @@ namespace Mythologicum
         { if (data.button == PointerEventData.InputButton.Left) { pressed = false; Apply(UITheme.Current); } }
         public void OnSelect(BaseEventData data) { focused = true; Apply(UITheme.Current); }
         public void OnDeselect(BaseEventData data) { focused = false; Apply(UITheme.Current); }
-        private void OnDisable() { hovered = pressed = focused = false; }
+        private void OnDisable()
+        {
+            hovered = pressed = focused = false;
+            if (hintBacking != null) hintBacking.gameObject.SetActive(false);
+        }
         private static UIThemeRole Guess(Graphic graphic)
         {
             if (graphic is Text text)

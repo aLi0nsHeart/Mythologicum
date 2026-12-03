@@ -1,0 +1,263 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2187ffd9e8f4b2e9026f61e0429ad3e, type: 3}
+  m_Name: ArtDecoMapGeneration
+  m_EditorClassIdentifier: 
+  controls: {fileID: 11400000, guid: 6f40dd6e76a84643b11c3a8d1d4cf799, type: 2}
+  backgroundTexture: {fileID: 2800000, guid: bea0c70d95f08a74c88b01a1a08d5388, type: 3}
+  panelPattern: {fileID: 21300000, guid: bea0c70d95f08a74c88b01a1a08d5388, type: 3}
+  buttonPattern: {fileID: 21300000, guid: 108cf3c6636764947a2110d8a5067787, type: 3}
+  selectedButtonPattern: {fileID: 21300000, guid: b26ae5e8771520a4b8ad6c1b8423e1b8, type: 3}
+  crest: {fileID: 21300000, guid: 4dd644350f20324419904581dbe757cc, type: 3}
+  leftStatue: {fileID: 21300000, guid: 7ce3037ed3871fe45abdc6c546ad29fd, type: 3}
+  rightStatue: {fileID: 21300000, guid: 0b7a205fb6822db478729b96d6eab7fc, type: 3}
+  font: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  buttonCrop:
+    serializedVersion: 2
+    x: .01953125
+    y: 0
+    width: .9628906
+    height: .78125
+  crestCrop:
+    serializedVersion: 2
+    x: .015625
+    y: 0
+    width: .96875
+    height: .8359375
+  statueCrop:
+    serializedVersion: 2
+    x: 0
+    y: .4111328
+    width: 1
+    height: .5888672
+  frameRect:
+    serializedVersion: 2
+    x: 95
+    y: 105
+    width: 1730
+    height: 900
+  crestRect:
+    serializedVersion: 2
+    x: 810
+    y: 13
+    width: 300
+    height: 129
+  titleRect:
+    serializedVersion: 2
+    x: 560
+    y: 83
+    width: 800
+    height: 112
+  leftStatueRect:
+    serializedVersion: 2
+    x: 48
+    y: 302
+    width: 155
+    height: 380
+  rightStatueRect:
+    serializedVersion: 2
+    x: 1717
+    y: 302
+    width: 155
+    height: 380
+  settingsRect:
+    serializedVersion: 2
+    x: 205
+    y: 225
+    width: 815
+    height: 650
+  previewPaneRect:
+    serializedVersion: 2
+    x: 1045
+    y: 225
+    width: 660
+    height: 650
+  previewHeadingRect:
+    serializedVersion: 2
+    x: 1180
+    y: 239
+    width: 390
+    height: 60
+  previewRect:
+    serializedVersion: 2
+    x: 1135
+    y: 322
+    width: 480
+    height: 480
+  previewSummaryRect:
+    serializedVersion: 2
+    x: 1099
+    y: 817
+    width: 552
+    height: 48
+  closeRect:
+    serializedVersion: 2
+    x: 1540
+    y: 150
+    width: 160
+    height: 50
+  cancelRect:
+    serializedVersion: 2
+    x: 220
+    y: 920
+    width: 300
+    height: 64
+  createRect:
+    serializedVersion: 2
+    x: 1380
+    y: 920
+    width: 320
+    height: 64
+  entranceHintRect:
+    serializedVersion: 2
+    x: 584
+    y: 926
+    width: 700
+    height: 54
+  errorRect:
+    serializedVersion: 2
+    x: 255
+    y: 883
+    width: 1400
+    height: 32
+  sizeHeadingRect:
+    serializedVersion: 2
+    x: 50
+    y: 22
+    width: 700
+    height: 40
+  seedHeadingRect:
+    serializedVersion: 2
+    x: 50
+    y: 154
+    width: 700
+    height: 40
+  seedInputRect:
+    serializedVersion: 2
+    x: 50
+    y: 202
+    width: 460
+    height: 54
+  randomSeedRect:
+    serializedVersion: 2
+    x: 534
+    y: 202
+    width: 230
+    height: 54
+  styleHeadingRect:
+    serializedVersion: 2
+    x: 50
+    y: 274
+    width: 700
+    height: 40
+  advancedRect:
+    serializedVersion: 2
+    x: 24
+    y: 410
+    width: 767
+    height: 218
+  advancedHeadingRect:
+    serializedVersion: 2
+    x: 50
+    y: 388
+    width: 310
+    height: 44
+  reliefLabelRect:
+    serializedVersion: 2
+    x: 50
+    y: 450
+    width: 240
+    height: 40
+  widthLabelRect:
+    serializedVersion: 2
+    x: 50
+    y: 504
+    width: 240
+    height: 40
+  forestLabelRect:
+    serializedVersion: 2
+    x: 50
+    y: 558
+    width: 240
+    height: 40
+  reliefSliderRect:
+    serializedVersion: 2
+    x: 300
+    y: 448
+    width: 450
+    height: 44
+  widthSliderRect:
+    serializedVersion: 2
+    x: 300
+    y: 502
+    width: 450
+    height: 44
+  forestSliderRect:
+    serializedVersion: 2
+    x: 300
+    y: 556
+    width: 450
+    height: 44
+  referenceSize: {x: 1920, y: 1080}
+  sizeButtonOrigin: {x: 50, y: 70}
+  sizeButtonSize: {x: 230, y: 70}
+  styleButtonOrigin: {x: 50, y: 322}
+  styleButtonSize: {x: 230, y: 60}
+  reliefRange: {x: 0, y: 20}
+  featureRange: {x: 12, y: 64}
+  scale: 1
+  buttonGap: 12
+  titleFontSize: 56
+  headingFontSize: 36
+  buttonFontSize: 30
+  sizeButtonFontSize: 24
+  bodyFontSize: 28
+  previewFontSize: 20
+  feedbackFontSize: 24
+  frameRadius: 70
+  paneRadius: 28
+  trimThickness: 3
+  frameTrimThickness: 8
+  buttonRadius: 25
+  colourFadeSeconds: .12
+  previewPixels: 192
+  previewDebounceSeconds: .08
+  backgroundColor: {r: .035, g: .11, b: .115, a: 1}
+  backgroundTint: {r: .4, g: .62, b: .62, a: 1}
+  frameTint: {r: .42, g: .64, b: .64, a: 1}
+  buttonTint: {r: .43, g: .59, b: .63, a: 1}
+  goldColor: {r: .89, g: .73, b: .39, a: 1}
+  goldHighlight: {r: 1, g: .9, b: .63, a: 1}
+  recessColor: {r: .13, g: .045, b: .045, a: 1}
+  textColor: {r: 1, g: .94, b: .79, a: 1}
+  selectedTextColor: {r: .14, g: .075, b: .025, a: 1}
+  disabledColor: {r: .44, g: .42, b: .34, a: 1}
+  errorColor: {r: 1, g: .6, b: .36, a: 1}
+  lowGroundColor: {r: .31, g: .47, b: .24, a: 1}
+  highGroundColor: {r: .75, g: .7, b: .47, a: 1}
+  soilColor: {r: .46, g: .37, b: .24, a: 1}
+  forestColor: {r: .09, g: .24, b: .1, a: 1}
+  rockColor: {r: .47, g: .48, b: .46, a: 1}
+  position: {x: 0, y: 0}
+  terrainPresets:
+  - name: Flat
+    titleId: ui.new_game_setup.flat
+    relief: 0
+    featureSize: 28
+  - name: Rolling hills
+    titleId: ui.new_game_setup.rolling_hills
+    relief: 7
+    featureSize: 28
+  - name: Rugged
+    titleId: ui.new_game_setup.rugged
+    relief: 14
+    featureSize: 18

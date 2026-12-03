@@ -26,9 +26,11 @@ namespace Mythologicum
         private Vector3 followOffset;
         private Vector3 followExtents;
         private float selectionViewportX = .5f;
+        private float selectionViewportY = .5f;
         private float targetZoom;
         private bool hasFollowTarget;
         private bool framingSelection;
+        private bool fitSelectionBounds = true;
 
         public Transform FollowingTarget => followingTarget;
         public bool IsFollowing => followingTarget != null && followingTarget.gameObject.activeInHierarchy
@@ -82,9 +84,10 @@ namespace Mythologicum
                     targetZoom = SelectionZoom();
                     zoomLevel = Mathf.Lerp(zoomLevel, targetZoom, blend);
                 }
-                // Centre the subject in the park area left clear by the information panel.
+                // Centre the subject in the park area left clear by its inspector.
                 Vector3 screenOffset = Quaternion.Euler(0f, yaw, 0f) * Vector3.right
-                    * (zoomLevel * view.aspect * (1f - 2f * selectionViewportX));
+                    * (zoomLevel * view.aspect * (1f - 2f * selectionViewportX))
+                    + Quaternion.Euler(tilt, yaw, 0f) * Vector3.up * (zoomLevel * (1f - 2f * selectionViewportY));
                 focusPoint = Vector3.Lerp(focusPoint, followingTarget.TransformPoint(followOffset) + screenOffset, blend);
             }
             else
@@ -98,22 +101,27 @@ namespace Mythologicum
         public Vector3 SavedFocus => focusPoint;
         public void FocusOn(Vector3 point) { StopFollowing(); focusPoint = point; ApplyPose(); }
 
-        /// <summary>Frame the selected object's real bounds, then track its movement.</summary>
-        public void Follow(Transform target, Bounds worldBounds, float viewportX = .5f)
+        /// <summary>Track the subject's centre; optionally fit its bounds instead of using the normal close inspection zoom.</summary>
+        public void Follow(Transform target, Bounds worldBounds, float viewportX = .5f, float viewportY = .5f, bool fitBounds = true)
         {
-            if (target == null || (IsFollowing && followingTarget == target)) return;
+            if (target == null) return;
             followingTarget = target;
             followingActor = target.GetComponent<CreatureAgent>();
             hasFollowTarget = true;
             followOffset = target.InverseTransformPoint(worldBounds.center);
             followExtents = worldBounds.extents;
             selectionViewportX = Mathf.Clamp(viewportX, .25f, .5f);
+            selectionViewportY = Mathf.Clamp(viewportY, .25f, .9f);
             framingSelection = true;
+            fitSelectionBounds = fitBounds;
             targetZoom = SelectionZoom();
         }
 
         private float SelectionZoom()
         {
+            // People normally reach minimumZoom. Buildings use that same close view rather
+            // than zooming out until their whole model fits above the horizontal inspector.
+            if (!fitSelectionBounds) return minimumZoom;
             Quaternion inverseView = Quaternion.Inverse(Quaternion.Euler(tilt, yaw, 0f));
             Vector3 extent = Vector3.zero;
             for (int x = -1; x <= 1; x += 2)
@@ -125,7 +133,8 @@ namespace Mythologicum
                     }
             float tangent = Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad);
             // Reserve space for the inspector and a small margin around the model.
-            return Mathf.Clamp(Mathf.Max(extent.y + 1f, (extent.x + 1f) / Mathf.Max(.4f, view.aspect * selectionViewportX * 1.7f))
+            float verticalSpace = Mathf.Max(.1f, 1f - Mathf.Abs(2f * selectionViewportY - 1f));
+            return Mathf.Clamp(Mathf.Max((extent.y + 1f) / verticalSpace, (extent.x + 1f) / Mathf.Max(.4f, view.aspect * selectionViewportX * 1.7f))
                 + extent.z * tangent, minimumZoom, maximumZoom);
         }
 

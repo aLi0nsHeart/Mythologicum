@@ -16,7 +16,12 @@ namespace Mythologicum
         public List<SavedTreeVisual> treeVisuals;
         public MapGenerationOptions generation;
         public List<Vector2Int> rocks;
+        // Optional in older parks. Stable catalogue IDs preserve decoration choices and orientation.
+        public List<SavedDecoration> decorations;
         public ProgressionSave progression;
+        // Optional in older parks. Reserved stock is represented by exactly one queued/outbound delivery.
+        public List<SavedCreatureDelivery> creatureDeliveries;
+        public int nextCreatureDeliveryId;
         public SavedSpecialEnclosures specialEnclosures;
         public FinanceSnapshot finance;
         public ParkReputationSnapshot reputation;
@@ -45,11 +50,17 @@ namespace Mythologicum
         public bool hasRide;
         public float height, price, revenue, expenses;
         public string research;
+        public AmenityChoiceSelection[] choices;
+        // Explicit presence also supports Unity JSON's nullable nested-object behaviour.
+        public bool hasFinance;
+        public FinanceSnapshot finance;
     }
     [Serializable] public sealed class SavedFence
     {
         public Vector2Int cell; public bool alongX, gate, window; public FenceKind kind; public float health;
         public float windowPrice, windowRevenue, windowExpenses;
+        public bool hasWindowFinance;
+        public FinanceSnapshot windowFinance;
     }
     [Serializable] public sealed class SavedResearch { public string species; public float progress; }
     [Serializable] public sealed class SavedActor
@@ -82,6 +93,7 @@ namespace Mythologicum
         public static string SavePath => Path.Combine(Application.persistentDataPath, "park-save.json");
         public static bool Exists => Repository.HasSaves;
         public static IReadOnlyList<SaveSlotInfo> ListSlots() => Repository.ListSlots();
+        public static void DeleteSlot(string id) => Repository.Delete(id);
         public static string NewManualSlotId() => "manual-" + Guid.NewGuid().ToString("N");
         public static void BeginNewPark() => ActiveParkName = Loc.Text("ui.save.untitled_park");
         public static void WriteSlot(ParkSaveData data, string id, string name)
@@ -156,6 +168,8 @@ namespace Mythologicum
         public float Funds { get; internal set; }
         public int Width { get; internal set; }
         public int Depth { get; internal set; }
+        public int CreatureCount { get; internal set; }
+        public int VisitorCount { get; internal set; }
     }
 
     /// <summary>Opaque slot IDs are separate from player-facing names; names never become paths.</summary>
@@ -235,6 +249,7 @@ namespace Mythologicum
                 ParkSaveData data = ParkSaveStore.ReadFile(path);
                 result.Name = ParkSaveStore.CleanName(data.parkName);
                 result.Width = data.width; result.Depth = data.depth; result.Funds = data.balance;
+                result.CreatureCount = data.creatures.Count; result.VisitorCount = data.visitors.Count;
                 result.IsValid = true;
                 if (DateTime.TryParse(data.savedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime saved))
                     result.SavedUtc = saved.ToUniversalTime();
@@ -243,13 +258,32 @@ namespace Mythologicum
             { result.Error = Loc.Format("ui.save.cannot_read", error.Message); }
             if (result.HasBackup)
             {
-                try { ParkSaveStore.ReadFile(path + ".bak"); result.BackupIsValid = true; }
+                try
+                {
+                    var backup = ParkSaveStore.ReadFile(path + ".bak"); result.BackupIsValid = true;
+                    if (!result.IsValid)
+                    {
+                        result.Name = ParkSaveStore.CleanName(backup.parkName);
+                        result.Width = backup.width; result.Depth = backup.depth; result.Funds = backup.balance;
+                        result.CreatureCount = backup.creatures.Count; result.VisitorCount = backup.visitors.Count;
+                        if (DateTime.TryParse(backup.savedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime backupDate))
+                            result.SavedUtc = backupDate.ToUniversalTime();
+                    }
+                }
                 catch (Exception error) when (error is IOException || error is ArgumentException || error is UnauthorizedAccessException) { }
             }
             return result;
         }
         public ParkSaveData Read(string id, bool backup = false)
             => ParkSaveStore.ReadFile(SaveSlotPaths.Resolve(directory, id) + (backup ? ".bak" : ""));
+        public void Delete(string id)
+        {
+            // Resolve validates the opaque ID before touching any file. Delete exactly this
+            // slot and its recovery/preview companions, never a directory or a wildcard.
+            string path = SaveSlotPaths.Resolve(directory, id);
+            foreach (string suffix in new[] { "", ".bak", ".tmp", ".preview.png", ".preview.png.bak", ".preview.png.tmp" })
+                if (File.Exists(path + suffix)) File.Delete(path + suffix);
+        }
         public void WriteManual(ParkSaveData data, string id)
         {
             if (id != SaveSlotPaths.Legacy && !SaveSlotPaths.IsManual(id)) throw new ArgumentException(Loc.Text("ui.save.choose_manual_slot"));

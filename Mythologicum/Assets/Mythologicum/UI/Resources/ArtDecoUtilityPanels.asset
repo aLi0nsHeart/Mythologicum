@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97f2dd756f324cbab988dce9a2a1f989, type: 3}
+  m_Name: ArtDecoUtilityPanels
+  m_EditorClassIdentifier:
+  font: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  pattern: {fileID: 21300000, guid: bea0c70d95f08a74c88b01a1a08d5388, type: 3}
+  headerPattern: {fileID: 21300000, guid: 108cf3c6636764947a2110d8a5067787, type: 3}
+  crest: {fileID: 21300000, guid: 4dd644350f20324419904581dbe757cc, type: 3}

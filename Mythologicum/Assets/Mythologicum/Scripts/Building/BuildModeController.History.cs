@@ -20,6 +20,7 @@ namespace Mythologicum
             public SavedSpecialEnclosures specialEnclosures;
             public readonly HashSet<Vector2Int> caves = new HashSet<Vector2Int>();
             public readonly Dictionary<Vector2Int, WaterTroughSave> troughs = new Dictionary<Vector2Int, WaterTroughSave>();
+            public readonly Dictionary<Vector2Int, DecorationRecord> decorations = new Dictionary<Vector2Int, DecorationRecord>();
         }
         private sealed class ConstructionUndo
         {
@@ -32,11 +33,12 @@ namespace Mythologicum
             public List<Vector2Int> caves, troughs;
             public List<FenceEdge> fences;
             public List<ParkBuildingRecord> buildings;
+            public List<DecorationRecord> decorations;
             public float cost;
             public bool charged;
             public double purchasedAt;
             public FinanceWindowBucket receipt;
-            public bool Changed => terrain.Count > 0 || habitat.Count > 0 || paths.Count + trees.Count + graves.Count + rocks.Count + scarecrows.Count + fences.Count + buildings.Count + caves.Count + troughs.Count > 0;
+            public bool Changed => terrain.Count > 0 || habitat.Count > 0 || paths.Count + trees.Count + graves.Count + rocks.Count + scarecrows.Count + fences.Count + buildings.Count + caves.Count + troughs.Count + decorations.Count > 0;
         }
         private readonly List<ConstructionUndo> constructionHistory = new List<ConstructionUndo>();
         private ConstructionSnapshot pendingConstruction;
@@ -80,6 +82,7 @@ namespace Mythologicum
                 || before.trees.Any(cell => !after.trees.Contains(cell)) || before.graves.Any(cell => !after.graves.Contains(cell))
                 || before.rocks.Any(cell => !after.rocks.Contains(cell)) || before.scarecrows.Any(cell => !after.scarecrows.Contains(cell))
                 || before.caves.Any(cell => !after.caves.Contains(cell)) || before.troughs.Keys.Any(cell => !after.troughs.ContainsKey(cell))
+                || before.decorations.Any(pair => !after.decorations.TryGetValue(pair.Key, out var current) || current != pair.Value)
                 || before.fences.Keys.Any(edge => !after.fences.ContainsKey(edge)))
             { ResetConstructionHistory("park.build_mode_controller__history.destructive_changes_clear_construction_undo_history"); return; }
             var action = new ConstructionUndo
@@ -92,6 +95,7 @@ namespace Mythologicum
                 scarecrows = after.scarecrows.Except(before.scarecrows).ToList(),
                 caves = after.caves.Except(before.caves).ToList(), troughs = after.troughs.Keys.Except(before.troughs.Keys).ToList(),
                 buildings = after.buildings.Except(before.buildings).ToList(),
+                decorations = after.decorations.Where(pair => !before.decorations.ContainsKey(pair.Key)).Select(pair => pair.Value).ToList(),
                 // Combat damage during a multi-frame terrain stroke is simulation state, not construction.
                 fences = after.fences.Keys.Where(edge => !before.fences.TryGetValue(edge, out var previous)
                     || previous.kind != after.fences[edge].kind || previous.gate != after.fences[edge].gate
@@ -124,6 +128,7 @@ namespace Mythologicum
             if (rocks != null) result.rocks.UnionWith(rocks.Capture());
             if (shelters != null) foreach (var item in shelters.Capture()) if (item.kind == ConstructedShelterKind.Cave) result.caves.Add(item.cell);
             if (waterTroughs != null) foreach (var item in waterTroughs.Capture()) result.troughs.Add(item.cell, item);
+            if (decorations != null) foreach (var item in decorations.Records) result.decorations.Add(item.Cell, item);
             foreach (var record in buildingConstruction.Network.Records) result.buildings.Add(record);
             foreach (var edge in fences.Layout.Edges) result.fences.Add(edge, CaptureFence(edge));
             return result;
@@ -167,6 +172,8 @@ namespace Mythologicum
             foreach (var cell in action.graves) if (!graves.Occupies(cell)) { reason = "park.build_mode_controller__history.a_gravestone_in_this_action_was_removed"; return false; }
             foreach (var cell in action.scarecrows) if (!scarecrows.Occupies(cell)) { reason = "enclosure.scarecrow.undo_removed"; return false; }
             foreach (var cell in action.rocks) if (!rocks.Occupies(cell)) { reason = "park.build_mode_controller__history.a_rock_in_this_action_was_removed"; return false; }
+            foreach (var record in action.decorations)
+                if (decorations.RecordAt(record.Cell) != record) { reason = "decoration.undo.changed"; return false; }
             foreach (var edge in action.fences)
             {
                 if (visitorWorld.Visitors.Any(guest => guest.Actor != null && guest.Actor.Alive
@@ -188,6 +195,7 @@ namespace Mythologicum
             if (action.cost > economy.Expenses) { reason = "park.build_mode_controller__history.the_original_construction_transaction_is_no_longer_availab"; return false; }
             var protectedCells = new HashSet<Vector2Int>(action.trees.Concat(action.graves).Concat(action.paths).Concat(action.rocks).Concat(action.scarecrows));
             protectedCells.UnionWith(action.caves); protectedCells.UnionWith(action.troughs);
+            foreach (var record in action.decorations) protectedCells.Add(record.Cell);
             foreach (var edge in action.fences) { protectedCells.Add(edge.CellA); protectedCells.Add(edge.CellB); }
             foreach (var building in action.buildings)
             {
@@ -256,6 +264,7 @@ namespace Mythologicum
                 foreach (var cell in action.rocks) rocks.TryRemove(cell);
                 foreach (var cell in action.caves) shelters.TryRemove(cell);
                 foreach (var cell in action.troughs) waterTroughs.TryRemove(cell);
+                foreach (var record in action.decorations) decorations.TryRemove(record.Cell);
                 var windowExpenses = new Dictionary<FenceEdge, float>();
                 foreach (var edge in action.fences) windowExpenses[edge] = fences.Layout.WindowAt(edge)?.Expenses ?? 0;
                 foreach (var edge in action.fences) fences.Layout.TryRemove(edge);

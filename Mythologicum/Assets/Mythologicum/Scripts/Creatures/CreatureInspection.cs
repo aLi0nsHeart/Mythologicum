@@ -1,226 +1,156 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-
 namespace Mythologicum
 {
-    public sealed class CreatureInspection
+    /// <summary>Creature identity and actions, with paginated Editor diagnostics.</summary>
+    public sealed partial class CreatureInspection : IDisposable
     {
-        private readonly GameObject panel;
-        private readonly Text text, title, retireLabel, sedateLabel, moveLabel;
-        private readonly RectTransform viewport;
-        private readonly RectTransform body;
-        private readonly UIFramedPanel frame;
-        private readonly ScrollRect detailsScroll;
-        private readonly Button retireButton, sedateButton, moveButton;
+        private readonly GameObject panel, normalRoot, developerDetailsRoot;
+        private readonly Text title, info, text, pageLabel, retireLabel, sedateLabel, moveLabel;
+        private readonly CreaturePopupPresentation frame;
+        private readonly Button retireButton, sedateButton, moveButton, encyclopediaButton;
+        private readonly List<string> detailsPages = new List<string>();
         private Action<CreatureAgent> retire, sedate, move;
+        private Action<CreatureDefinition> encyclopedia;
+        private Func<CreatureDefinition, bool> encyclopediaAvailable;
+        private Func<bool> mercenariesAvailable, zookeepersAvailable;
         private Func<CreatureDefinition, string> researchNotes;
         private CreatureAgent selected;
-        private bool inspecting = true;
+        private bool inspecting = true, developerView;
+        private string detailsSignature;
         public RectTransform PanelRect => (RectTransform)panel.transform;
-
+        public GameObject InfoRoot => normalRoot;
+        public Text InfoText => info;
+        public GameObject DeveloperDetailsRoot => developerDetailsRoot;
+        public Text DeveloperDetailsText => text;
+        public Button RetireButton => retireButton;
+        public Button SedateButton => sedateButton;
+        public Button MoveButton => moveButton;
+        public Button EncyclopediaButton => encyclopediaButton;
+        public Button DeveloperTabButton { get; }
+        public Button PreviousDetailsButton { get; }
+        public Button NextDetailsButton { get; }
+        public int DetailsPage { get; private set; }
+        public int DetailsPageCount => detailsPages.Count;
+        public bool DeveloperView => developerView;
         public CreatureInspection(Canvas canvas, Font font)
         {
-            panel = new GameObject("Creature needs", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            panel = new GameObject("Creature needs", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(canvas.transform, false);
             var rect = (RectTransform)panel.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
-            rect.anchoredPosition = new Vector2(-24f, -24f);
-            panel.GetComponent<Image>().color = new Color(.04f, .07f, .09f, .96f);
-            frame=UIFramedPanel.Attach(panel,true,500f);body=frame.Content;
-            var heading=new GameObject("Creature name",typeof(RectTransform),typeof(CanvasRenderer),typeof(Text));
-            heading.transform.SetParent(body,false);title=heading.GetComponent<Text>();
-            title.font=UITheme.BodyFont;title.fontSize=22;title.alignment=TextAnchor.UpperLeft;title.raycastTarget=false;
-            title.rectTransform.anchorMin=new Vector2(0,1);title.rectTransform.anchorMax=Vector2.one;
-            title.rectTransform.pivot=new Vector2(.5f,1);title.rectTransform.sizeDelta=new Vector2(0,38);
-
-            var scrollObject = new GameObject("Creature details", typeof(RectTransform), typeof(ScrollRect));
-            scrollObject.transform.SetParent(body, false);
-            var scrollRect = (RectTransform)scrollObject.transform;
-            scrollRect.anchorMin = Vector2.zero; scrollRect.anchorMax = Vector2.one;
-            scrollRect.offsetMin = Vector2.zero; scrollRect.offsetMax = new Vector2(0f, -94f);
-            var view = new GameObject("Viewport", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(RectMask2D));
-            view.transform.SetParent(scrollObject.transform, false); viewport = (RectTransform)view.transform;
-            viewport.anchorMin = Vector2.zero; viewport.anchorMax = Vector2.one;
-            viewport.offsetMin = Vector2.zero; viewport.offsetMax = Vector2.zero;
-            view.GetComponent<Image>().color = new Color(0f, 0f, 0f, .001f);
-
-            var label = new GameObject("Needs", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            label.transform.SetParent(view.transform, false);
-            text = label.GetComponent<Text>(); text.font = UITheme.BodyFont; text.fontSize = 18;
-            text.alignment = TextAnchor.UpperLeft; text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.color = new Color(.94f, .86f, .66f);
-            text.rectTransform.anchorMin = new Vector2(0f, 1f); text.rectTransform.anchorMax = Vector2.one;
-            text.rectTransform.pivot = new Vector2(.5f, 1f); text.rectTransform.anchoredPosition = Vector2.zero;
-            text.rectTransform.sizeDelta = Vector2.zero;
-            ScrollRect scroll = detailsScroll=scrollObject.GetComponent<ScrollRect>();
-            scroll.viewport = viewport; scroll.content = text.rectTransform;
-            scroll.horizontal = false; scroll.vertical = true; scroll.scrollSensitivity = 24f;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            UIOverflowScroll.Attach(scroll);
-
-            retireButton = MakeButton(font, "creature.action.retire", 0, out retireLabel, () => { if (selected != null) retire?.Invoke(selected); Refresh(); });
-            sedateButton = MakeButton(font, "creature.action.sedate", 1, out sedateLabel, () => { if (selected != null) sedate?.Invoke(selected); Refresh(); });
-            moveButton = MakeButton(font, "creature.action.move", 2, out moveLabel, () => { if (selected != null) move?.Invoke(selected); Refresh(); });
-            panel.SetActive(false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+            rect.anchoredPosition = new Vector2(-24, -24);
+            frame = CreaturePopupPresentation.Attach(panel);
+            var content = frame.Content;
+            title = Label(frame.Header, "Creature name", Vector2.zero, Vector2.one, frame.Definition.titleFontSize);
+            title.rectTransform.anchorMin = Vector2.zero; title.rectTransform.anchorMax = Vector2.one;
+            title.rectTransform.offsetMin = new Vector2(8, 4); title.rectTransform.offsetMax = new Vector2(-8, -4);
+            title.alignment = TextAnchor.MiddleCenter;
+            title.resizeTextForBestFit = true; title.resizeTextMaxSize = title.fontSize; title.resizeTextMinSize = 18;
+            normalRoot = ManagementWidgets.Rect(content, "Creature information and actions", Vector2.zero, new Vector2(350, 466)).gameObject;
+            var infoHeading = Label(normalRoot.transform, "Creature info heading", Vector2.zero, new Vector2(350, 32), frame.Definition.headingFontSize);
+            Loc.Set(infoHeading, "creature.inspection.info_heading"); infoHeading.alignment = TextAnchor.MiddleCenter;
+            var actionsHeading = Label(normalRoot.transform, "Creature actions heading", new Vector2(0, 188), new Vector2(350, 32), frame.Definition.headingFontSize);
+            Loc.Set(actionsHeading, "creature.inspection.actions_heading"); actionsHeading.alignment = TextAnchor.MiddleCenter;
+            info = Label(normalRoot.transform, "Creature basic information", new Vector2(10, 42), new Vector2(330, 140), frame.Definition.bodyFontSize);
+            encyclopediaButton = ActionButton(normalRoot.transform, "Creature encyclopedia", 229, () => encyclopedia?.Invoke(selected.Definition));
+            retireButton = ActionButton(normalRoot.transform, "Retire", 285, () => retire?.Invoke(selected));
+            sedateButton = ActionButton(normalRoot.transform, "Sedate", 341, () => sedate?.Invoke(selected));
+            moveButton = ActionButton(normalRoot.transform, "Move", 397, () => move?.Invoke(selected));
+            retireLabel = retireButton.GetComponentInChildren<Text>(); sedateLabel = sedateButton.GetComponentInChildren<Text>(); moveLabel = moveButton.GetComponentInChildren<Text>();
+            developerDetailsRoot = ManagementWidgets.Rect(content, "Creature developer report", Vector2.zero, new Vector2(350, 520)).gameObject;
+            text = Label(developerDetailsRoot.transform, "Creature diagnostic information", Vector2.zero, new Vector2(350, 466), 18);
+            PreviousDetailsButton = ManagementWidgets.Button(developerDetailsRoot.transform, "Previous creature report", new Vector2(0, 488), new Vector2(36, 30), () => ChangeDetails(-1), 18);
+            PreviousDetailsButton.GetComponentInChildren<Text>().text = "<";
+            NextDetailsButton = ManagementWidgets.Button(developerDetailsRoot.transform, "Next creature report", new Vector2(160, 488), new Vector2(36, 30), () => ChangeDetails(1), 18);
+            NextDetailsButton.GetComponentInChildren<Text>().text = ">";
+            pageLabel = Label(developerDetailsRoot.transform, "Creature report page", new Vector2(44, 488), new Vector2(108, 30), 17); pageLabel.alignment = TextAnchor.MiddleCenter;
+            DeveloperTabButton = ManagementWidgets.Button(content, "Creature developer details", new Vector2(214, 488), new Vector2(136, 30), () => ShowDeveloperDetails(!developerView), 16);
+            frame.StyleButton(PreviousDetailsButton); frame.StyleButton(NextDetailsButton); frame.StyleButton(DeveloperTabButton);
+            DeveloperMode.Changed += DeveloperChanged; panel.SetActive(false);
         }
-
-        private Button MakeButton(Font font, string title, int column, out Text label, Action clicked)
+        private Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
         {
-            var go = new GameObject(Loc.InternalName(title), typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-            go.transform.SetParent(body, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2((column + .5f) / 3f, 1f); rect.anchoredPosition = new Vector2(0f, -30f);
-            rect.sizeDelta = new Vector2(126f, 38f);
-            go.GetComponent<Image>().color = new Color(.2f, .29f, .32f);
-            Button button = go.GetComponent<Button>(); button.targetGraphic = go.GetComponent<Image>();
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-            button.onClick.AddListener(() => clicked());
-            var labelObject = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            labelObject.transform.SetParent(go.transform, false);
-            label = labelObject.GetComponent<Text>(); label.font = UITheme.BodyFont; label.fontSize = 17;
-            label.color = Color.white; label.alignment = TextAnchor.MiddleCenter; label.raycastTarget = false; Loc.Set(label, title);
-            label.rectTransform.anchorMin = Vector2.zero; label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+            var label = ManagementWidgets.Label(parent, name, position, size, fontSize);
+            frame.StyleLabel(label, fontSize); label.alignment = TextAnchor.UpperLeft; return label;
+        }
+        private Button ActionButton(Transform parent, string name, float y, Action clicked)
+        {
+            Button button = null;
+            button = ManagementWidgets.Button(parent, name, new Vector2(0, y), new Vector2(350, 44), () =>
+            {
+                Refresh(); if (!button.interactable || selected == null || !selected.Alive) return;
+                clicked(); Refresh();
+            }, frame.Definition.actionFontSize);
+            frame.StyleButton(button);
             return button;
         }
-
         public void ConfigureStaffActions(Action<CreatureAgent> retire, Action<CreatureAgent> sedate, Action<CreatureAgent> move)
         { this.retire = retire; this.sedate = sedate; this.move = move; Refresh(); }
-        public void ConfigureResearch(Func<CreatureDefinition, string> notes) { researchNotes = notes; Refresh(); }
+        public void ConfigureStaffAvailability(Func<bool> mercenaries, Func<bool> zookeepers)
+        { mercenariesAvailable = mercenaries; zookeepersAvailable = zookeepers; Refresh(); }
+        public void ConfigureEncyclopedia(Action<CreatureDefinition> open, Func<CreatureDefinition, bool> available = null)
+        { encyclopedia = open; encyclopediaAvailable = available; Refresh(); }
+        public void ConfigureResearch(Func<CreatureDefinition, string> notes) { researchNotes = notes; detailsSignature = null; Refresh(); }
         public void Select(CreatureAgent agent)
         {
-            if(selected!=agent){detailsScroll.StopMovement();detailsScroll.verticalNormalizedPosition=1f;}
+            if (selected != agent) { developerView = false; DetailsPage = 0; detailsSignature = null; }
             selected = agent; Refresh();
         }
         public void SetInspecting(bool value) { inspecting = value; if (panel != null) Refresh(); }
+        public void ShowDeveloperDetails(bool show) { developerView = show && DeveloperMode.Enabled; Refresh(); }
+        private void DeveloperChanged(bool enabled) { if (!enabled) developerView = false; Refresh(); }
         public void Refresh()
         {
             if (panel == null) return;
-            bool show = inspecting && selected != null && selected.Alive;
-            panel.SetActive(show);
-            if (!show) return;
-            frame.Refresh();
-            CreatureDefinition definition = selected.Definition;
-            CreatureNeedScores needs = selected.Wellbeing.Scores;
-            string herd = definition.maximumCompanions < 0
-                ? Loc.Format("creature.group.unbounded", definition.minimumCompanions + 1)
-                : Loc.Format("creature.group.range", definition.minimumCompanions + 1, definition.maximumCompanions + 1);
-            string reasons = Loc.Text("creature.reason.curiosity");
-            if (selected.Vitals.Hunger > definition.Behaviour.escapeHungerStart) reasons += Loc.Text("creature.reason.hunger");
-            if (selected.Wellbeing.Agitation > 0f) reasons += Loc.Text("creature.reason.agitation");
-            if (selected.Crowding > 0f) reasons += Loc.Text("creature.reason.space");
-            title.text=definition.DisplayName;
-            text.text = Loc.Format("creature.info.vitals", Loc.Enum(selected.Activity), definition.Origin, definition.rating,
-                selected.Health.Current, selected.Health.Maximum, definition.damage, definition.threat,
-                selected.Wellbeing.Happiness, selected.Wellbeing.Agitation > 0f ? Loc.Text("creature.info.agitated") : "",
-                selected.Vitals.Hunger, selected.Vitals.Fear, selected.Energy.Energy, selected.Energy.Exhaustion)
-                + Loc.Format("creature.info.wellbeing", needs.Happiness, selected.Wellbeing.Agitation * 100f, UnmetNeedsInformation(needs.UnmetNeeds))
-                + (!definition.needsFood ? Loc.Text("creature.info.no_food_needed") : "")
-                + (definition.Thirst.needsWater ? Loc.Format("habitat.creature.thirst", selected.Vitals.Thirst, 100f - selected.Vitals.Thirst)
-                    : Loc.Text("habitat.creature.no_water"))
-                + ShelterInformation(definition)
-                + AquaticInformation(definition)
-                + Loc.Format("creature.info.environment", needs.Environment, selected.NearbyTrees, definition.requiredTrees)
-                + BiomeInformation(definition)
-                + (definition.minimumOpenGroundFraction > 0f
-                    ? Loc.Format("creature.info.meadow", selected.NearbyOpenGroundFraction * 100f, definition.minimumOpenGroundFraction * 100f) : "")
-                + (definition.requiredGravestones > 0 || definition.requiresGravestoneForSleep
-                    ? Loc.Format("creature.info.gravestones", selected.NearbyGravestones, definition.requiredGravestones) : "")
-                + Loc.Format("creature.info.space_herd_escape", needs.Space, selected.AccessibleArea, definition.minimumSpace,
-                    needs.Herd, selected.Companions + 1, herd, selected.Crowding * 100f,
-                    selected.EscapeChancePerMinute * 100f, reasons, selected.EscapeStatus);
-            if (selected.IsSedated) text.text += Loc.Format("creature.info.sedation", selected.SedationRemaining);
-            if (selected.ScarecrowTarget.HasValue && (selected.Activity == CreatureActivity.Hunting || selected.Activity == CreatureActivity.Scaring))
-                text.text += Loc.Text("creature.scare.practice");
-            if (!string.IsNullOrEmpty(selected.StaffStatus)) text.text += Loc.Format("creature.info.staff", selected.StaffStatus);
-            if (researchNotes != null) text.text += Loc.Format("creature.info.research_notes", researchNotes(definition));
-            text.rectTransform.sizeDelta = new Vector2(0f, Mathf.Ceil(text.preferredHeight));
+            bool show = inspecting && selected != null && selected.Alive; panel.SetActive(show); if (!show) return;
+            frame.RefreshLayout(); if (!DeveloperMode.Enabled) developerView = false;
+            title.text = selected.Definition.DisplayName;
+            info.text = Loc.Text("creature.inspection.origin") + ": " + selected.Definition.Origin
+                + "\n\n" + Loc.Text("creature.inspection.species") + ": " + selected.Definition.DisplayName
+                + "\n\n" + Loc.Text("creature.inspection.activity") + ": " + Loc.Enum(selected.Activity);
+            DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
+            DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");
+            normalRoot.SetActive(!developerView); developerDetailsRoot.SetActive(developerView);
+            frame.ShowDeveloperDetails(developerView);
+            RefreshActions(); if (developerView) RefreshDetails(); frame.RefreshFonts();
+        }
+        private void RefreshActions()
+        {
             bool controllable = !selected.ExternallyControlled && selected.CarriedBy == null && !selected.RetirementRequested;
-            retireButton.interactable = controllable && retire != null;
-            sedateButton.interactable = controllable && !selected.IsSedated && !selected.SedationRequested && sedate != null;
-            moveButton.gameObject.SetActive(selected.IsSedated && !selected.ExternallyControlled);
-            moveButton.interactable = controllable && !selected.MoveRequestedDestination.HasValue && move != null;
+            bool mercenaries = mercenariesAvailable?.Invoke() ?? false, keepers = zookeepersAvailable?.Invoke() ?? false;
+            encyclopediaButton.interactable = encyclopedia != null && (encyclopediaAvailable?.Invoke(selected.Definition) ?? true);
+            retireButton.interactable = controllable && retire != null && mercenaries;
+            sedateButton.interactable = controllable && !selected.IsSedated && !selected.SedationRequested && sedate != null && keepers;
+            moveButton.interactable = controllable && selected.IsSedated && move != null;
+            Loc.Set(encyclopediaButton.GetComponentInChildren<Text>(), "creature.inspection.encyclopedia");
             Loc.Set(retireLabel, selected.RetirementRequested ? "creature.action.retire_queued" : "creature.action.retire");
             Loc.Set(sedateLabel, selected.IsSedated ? "creature.action.sedated" : selected.SedationRequested ? "creature.action.sedate_queued" : "creature.action.sedate");
             Loc.Set(moveLabel, selected.CarriedBy != null ? "creature.action.being_moved" : selected.MoveRequestedDestination.HasValue ? "creature.action.move_queued" : "creature.action.move");
-            int columns=moveButton.gameObject.activeSelf?3:2;
-            float buttonWidth=(body.rect.width-12f*(columns-1))/columns;
-            int column=0;
-            foreach(Button action in new[]{retireButton,sedateButton,moveButton})
-            {
-                if(!action.gameObject.activeSelf)continue;
-                var actionRect=(RectTransform)action.transform;
-                actionRect.anchorMin=actionRect.anchorMax=actionRect.pivot=new Vector2(0,1);
-                actionRect.anchoredPosition=new Vector2(column++*(buttonWidth+12f),-46f);
-                actionRect.sizeDelta=new Vector2(buttonWidth,38);
-            }
-            UIOverflowScroll.Attach(detailsScroll).Refresh();
+            UIHoverTooltip.Attach(encyclopediaButton, Loc.Text(encyclopediaButton.interactable
+                ? "creature.inspection.encyclopedia" : "creature.inspection.unavailable"));
+            UIHoverTooltip.Attach(retireButton, !mercenaries ? Loc.Text("creature.inspection.no_mercenaries") : !retireButton.interactable ? Loc.Text("creature.inspection.unavailable") : Loc.Text("creature.action.retire"));
+            UIHoverTooltip.Attach(sedateButton, !keepers ? Loc.Text("creature.inspection.no_zookeepers") : !sedateButton.interactable ? Loc.Text("creature.inspection.unavailable") : Loc.Text("creature.action.sedate"));
+            UIHoverTooltip.Attach(moveButton, !selected.IsSedated ? Loc.Text("creature.inspection.must_sedate") : !moveButton.interactable ? Loc.Text("creature.inspection.unavailable") : Loc.Text("creature.action.move"));
         }
-
-        private static string UnmetNeedsInformation(CreatureUnmetNeeds needs)
+        private void RefreshDetails()
         {
-            if (needs == CreatureUnmetNeeds.None) return Loc.Text("creature.needs.none");
-            string result = "";
-            void Add(CreatureUnmetNeeds need, string id)
-            {
-                if ((needs & need) == 0) return;
-                result = result.Length == 0 ? Loc.Text(id) : Loc.Format("creature.needs.list", result, Loc.Text(id));
-            }
-            Add(CreatureUnmetNeeds.Hunger, "creature.needs.hunger");
-            Add(CreatureUnmetNeeds.Thirst, "creature.needs.thirst");
-            Add(CreatureUnmetNeeds.Exhaustion, "creature.needs.exhaustion");
-            Add(CreatureUnmetNeeds.Fear, "creature.needs.fear");
-            Add(CreatureUnmetNeeds.Trees, "creature.needs.trees");
-            Add(CreatureUnmetNeeds.Gravestones, "creature.needs.gravestones");
-            Add(CreatureUnmetNeeds.Ground, "creature.needs.ground");
-            Add(CreatureUnmetNeeds.Shelter, "creature.needs.shelter");
-            Add(CreatureUnmetNeeds.Space, "creature.needs.space");
-            Add(CreatureUnmetNeeds.Herd, "creature.needs.herd");
-            Add(CreatureUnmetNeeds.OpenGround, "creature.needs.open_ground");
-            return result;
+            string report = DetailedReport(), signature = UIReportPages.Signature(text, report);
+            if (signature != detailsSignature)
+            { detailsSignature = signature; UIReportPages.Split(text, report, detailsPages); DetailsPage = Mathf.Clamp(DetailsPage, 0, Math.Max(0, detailsPages.Count - 1)); }
+            ShowDetailsPage();
         }
-
-        private string ShelterInformation(CreatureDefinition definition)
+        private void ChangeDetails(int direction)
+        { DetailsPage = Mathf.Clamp(DetailsPage + direction, 0, Math.Max(0, detailsPages.Count - 1)); ShowDetailsPage(); }
+        private void ShowDetailsPage()
         {
-            var shelter = definition.Shelter;
-            string description = shelter.mode == CreatureShelterMode.TreeCanopy ? "habitat.creature.sleep.canopy"
-                : shelter.mode == CreatureShelterMode.TreeShade ? shelter.requiredForSleep ? "habitat.creature.sleep.shade_required" : "habitat.creature.sleep.shade"
-                : shelter.mode == CreatureShelterMode.Gravestone ? "habitat.creature.sleep.grave"
-                : shelter.mode == CreatureShelterMode.Burrow ? "habitat.creature.sleep.burrow"
-                : shelter.mode == CreatureShelterMode.Cave ? "habitat.creature.sleep.cave"
-                : shelter.mode == CreatureShelterMode.Water ? "aquatic.creature.sleep.water" : "habitat.creature.sleep.ground";
-            return Loc.Text(description) + Loc.Format("habitat.creature.shelter", Loc.Enum(shelter.mode),
-                Loc.Text(shelter.requiredForSleep ? "habitat.creature.required" : "habitat.creature.preferred"),
-                Loc.Text(selected.HasShelter ? "habitat.creature.available" : "habitat.creature.missing"), selected.ShelterSatisfaction)
-                + (selected.ShelterRetreat ? Loc.Text("habitat.creature.retreating") : "");
+            if (detailsPages.Count == 0) return; text.text = detailsPages[DetailsPage]; bool paging = detailsPages.Count > 1;
+            PreviousDetailsButton.gameObject.SetActive(paging); NextDetailsButton.gameObject.SetActive(paging); pageLabel.gameObject.SetActive(paging);
+            PreviousDetailsButton.interactable = DetailsPage > 0; NextDetailsButton.interactable = DetailsPage + 1 < detailsPages.Count;
+            pageLabel.text = Loc.Format("amenity.ui.page", DetailsPage + 1, detailsPages.Count);
         }
-
-        private string AquaticInformation(CreatureDefinition definition)
-        {
-            var water = definition.Aquatic;
-            if (!water.canSwim) return "";
-            return Loc.Format("aquatic.creature.water_habitat", selected.ReachableWaterArea,
-                water.preferredWaterArea, selected.WaterSatisfaction, water.minimumSwimDepth)
-                + (water.dragPreyToWater ? Loc.Text("aquatic.creature.water_hunting") : "");
-        }
-
-        private string BiomeInformation(CreatureDefinition definition)
-        {
-            var fractions = selected.NearbyBiomeFractions;
-            string result = Loc.Format("habitat.creature.biomes", selected.BiomeSatisfaction,
-                fractions[0] * 100, fractions[1] * 100, fractions[2] * 100, fractions[3] * 100, fractions[4] * 100);
-            foreach (var preference in definition.Habitat.preferences ?? Array.Empty<CreatureBiomePreference>())
-            {
-                if (preference == null || preference.weight <= 0) continue;
-                if (preference.minimumFraction > 0)
-                    result += Loc.Format("habitat.creature.biome_minimum", Loc.Enum(preference.biome), preference.minimumFraction * 100);
-                if (preference.maximumFraction < 1)
-                    result += Loc.Format("habitat.creature.biome_maximum", Loc.Enum(preference.biome), preference.maximumFraction * 100);
-            }
-            return result;
-        }
-        public void Dispose() { if (panel != null) UnityEngine.Object.Destroy(panel); }
+        public void Dispose() { DeveloperMode.Changed -= DeveloperChanged; if (panel != null) UnityEngine.Object.Destroy(panel); }
     }
 }

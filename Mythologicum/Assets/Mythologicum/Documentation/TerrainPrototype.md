@@ -4,6 +4,27 @@ The imported **3D Square Tile Terrain Generator** supplies a useful four-corner 
 
 ## Try it in Unity
 
+**New Game > Free Play** opens the Art Deco map-generation screen. Map size, seed and
+terrain controls are on the left; a square live preview is on the right. The
+three sizes describe 64, 100 and 144 metre maps, using the existing 32, 50 and 72
+cell grids. The preview uses the same height field, soil rules and tree/rock plan
+as park creation. It is a top-down diagram rather than a screenshot of the park.
+Only valid whole-number seeds can be submitted. Random seed does not consume
+Unity's gameplay random state. Cancel, Close and Escape return to mode selection.
+
+Select `Assets/Mythologicum/UI/Resources/ArtDecoMapGeneration.asset` or open
+**Mythologicum > Gameplay > Balancing Tools > Map generation screen** to adjust
+the screen's artwork, colours, frame dimensions, control positions, font sizes,
+preview resolution and terrain-style presets. New text uses BebasNeue. Reference
+rectangles use top-left coordinates; controls are relative to the settings panel.
+Reopen the screen after changing the asset. Terrain presets and slider ranges
+must remain within `MapGenerationOptions` validation limits.
+
+The preview waits briefly after changes to avoid regenerating on every slider
+drag event. Its pixel buffer is reused and idle frames do not rebuild terrain.
+Opening the screen creates an immediate preview. This settling delay never
+changes the generation options submitted by Create Park.
+
 1. Stop Play mode, allow scripts to compile, and start a **new game**. Saves from before terrain was introduced retain their original flat ground.
 2. Move and zoom the camera across the rolling hills. The camera follows terrain height and keeps clearance above the surface.
 3. Place a park entrance or another building on a gentle hill. Its preview shows the planned foundation elevation; placement levels the entire footprint and its dedicated access tile.

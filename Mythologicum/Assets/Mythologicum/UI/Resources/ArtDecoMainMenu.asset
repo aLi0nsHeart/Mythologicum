@@ -1,0 +1,163 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a2cac01b5d04c328eb4343bb78f83dc, type: 3}
+  m_Name: ArtDecoMainMenu
+  m_EditorClassIdentifier: 
+  referenceSize: {x: 1920, y: 1080}
+  position: {x: 0, y: 0}
+  scale: 1
+  titleId: ui.menu.title
+  titleRect:
+    serializedVersion: 2
+    x: 440
+    y: 31
+    width: 1040
+    height: 225
+  titleFont: {fileID: 12800000, guid: 8ff2be35269da9a42b4fb21ee8cf2469, type: 3}
+  titleFontSize: 800
+  panelOffset: {x: 0, y: -64}
+  panelScale: 0.9
+  artwork: {fileID: 21300000, guid: 332999d99f0373b409882e2b6b6ea63a, type: 3}
+  artworkRect:
+    serializedVersion: 2
+    x: 286
+    y: 56
+    width: 1024
+    height: 1024
+  artworkTint: {r: 1, g: 1, b: 1, a: 1}
+  font: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  textColor: {r: 0.89, g: 0.77, b: 0.49, a: 1}
+  highlightedColor: {r: 1, g: 0.95, b: 0.79, a: 1}
+  pressedColor: {r: 0.76, g: 0.59, b: 0.29, a: 1}
+  disabledColor: {r: 0.43, g: 0.4, b: 0.31, a: 1}
+  colourFadeSeconds: 0.12
+  actions:
+  - action: 0
+    localizationId: ui.menu.continue
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 276
+      width: 340
+      height: 92
+    fontSize: 52
+  - action: 1
+    localizationId: ui.menu.load_game
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 401
+      width: 340
+      height: 74
+    fontSize: 44
+  - action: 2
+    localizationId: ui.menu.new_game
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 481
+      width: 340
+      height: 74
+    fontSize: 44
+  - action: 3
+    localizationId: ui.menu.options
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 599
+      width: 340
+      height: 74
+    fontSize: 44
+  - action: 4
+    localizationId: ui.menu.exit
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 725
+      width: 340
+      height: 74
+    fontSize: 44
+  modeHeadingRect:
+    serializedVersion: 2
+    x: 790
+    y: 276
+    width: 340
+    height: 92
+  modeHeadingFontSize: 48
+  modeActions:
+  - action: 5
+    localizationId: ui.menu.mode.grand_exhibition
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 396
+      width: 340
+      height: 92
+    fontSize: 34
+  - action: 6
+    localizationId: ui.menu.mode.free_play
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 510
+      width: 340
+      height: 74
+    fontSize: 44
+  - action: 7
+    localizationId: ui.menu.mode.tutorial
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 600
+      width: 340
+      height: 92
+    fontSize: 34
+  - action: 8
+    localizationId: ui.settings.back
+    rectangle:
+      serializedVersion: 2
+      x: 790
+      y: 725
+      width: 340
+      height: 74
+    fontSize: 44
+  separator: {fileID: 0}
+  separatorTint: {r: 0.7, g: 0.59, b: 0.37, a: 1}
+  separators:
+  - serializedVersion: 2
+    x: 791
+    y: 370
+    width: 340
+    height: 3
+  - serializedVersion: 2
+    x: 791
+    y: 715
+    width: 340
+    height: 3
+  messageRect:
+    serializedVersion: 2
+    x: 765
+    y: 850
+    width: 390
+    height: 52
+  messageFontSize: 20
+  background:
+    holdSeconds: 12
+    crossfadeSeconds: 2
+    blurRadiusPixels: 3
+    panFraction: 0.012
+    minimumZoom: 1.04
+    maximumZoom: 1.07
+    motionCycleSeconds: 96
+    darken: 0.12
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    fallback: {fileID: 2800000, guid: bea0c70d95f08a74c88b01a1a08d5388, type: 3}

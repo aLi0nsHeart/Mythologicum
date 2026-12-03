@@ -10,21 +10,31 @@ namespace Mythologicum
     /// <summary>A paid viewing point attached to a physical fence segment.</summary>
     public sealed class FenceWindowRecord
     {
+        private readonly ParkEconomy operatingFinance = new ParkEconomy(0f) { UnlimitedFunds = true };
         public FenceEdge Edge { get; }
         public float Price { get; private set; }
         public float Revenue { get; private set; }
         public float Expenses { get; private set; }
         public float Profit => Revenue - Expenses;
+        public float ProfitPerMinute => operatingFinance.ProfitPerMinute;
         public FenceWindowRecord(FenceEdge edge, float price) { Edge = edge; SetPrice(price); }
         public bool SetPrice(float value)
         {
             if (!Valid(value)) return false;
             Price = value; return true;
         }
-        public void RecordRevenue(float value) { if (Valid(value)) Revenue = Bounded((double)Revenue + value); }
-        public void RecordExpense(float value) { if (Valid(value)) Expenses = Bounded((double)Expenses + value); }
+        public void RecordRevenue(float value)
+        { if (Valid(value)) { Revenue = Bounded((double)Revenue + value); operatingFinance.Earn(value); } }
+        public void RecordExpense(float value)
+        { if (Valid(value)) { Expenses = Bounded((double)Expenses + value); operatingFinance.Tick(1f, value, ParkTransactionCategory.BuildingUpkeep); } }
+        public void AdvanceFinance(float dt) => operatingFinance.Advance(dt);
+        public FinanceSnapshot CaptureFinance() => operatingFinance.CaptureFinance();
+        public void RestoreFinance(FinanceSnapshot snapshot) => operatingFinance.RestoreFinance(snapshot);
         public void RestoreAccounts(float price, float revenue, float expenses)
-        { SetPrice(price); Revenue = Valid(revenue) ? revenue : 0; Expenses = Valid(expenses) ? expenses : 0; }
+        {
+            SetPrice(price); Revenue = Valid(revenue) ? revenue : 0; Expenses = Valid(expenses) ? expenses : 0;
+            operatingFinance.Restore(0f, 0f, 0f, true);
+        }
         private static bool Valid(float value) => value >= 0 && !float.IsNaN(value) && !float.IsInfinity(value);
         private static float Bounded(double value) => (float)Math.Min(float.MaxValue, value);
     }

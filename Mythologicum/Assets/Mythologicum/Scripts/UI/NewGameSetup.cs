@@ -1,12 +1,14 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Mythologicum
 {
-    /// <summary>New-park settings and a top-down preview generated from the actual terrain rules.</summary>
+    /// <summary>Art Deco park setup. Preview and creation share the actual generation options.</summary>
     public sealed class NewGameSetup : MonoBehaviour
     {
         private static NewGameSetup active;
@@ -14,168 +16,334 @@ namespace Mythologicum
         public static MapGenerationOptions Pending;
         public static bool IsOpen => active != null && active.gameObject.activeSelf;
         public MapGenerationOptions CurrentOptions => options.Clone();
-
-        private MapGenerationOptions options;
+        public MapGenerationMenuDefinition Definition { get; private set; }
+        public RectTransform LayoutRoot { get; private set; }
+        public InputField SeedField => seedInput;
+        public Slider ReliefSlider => hills;
+        public Slider FeatureSlider => hillWidth;
+        public Slider ForestSlider => forest;
+        public Button CreateButton => create;
+        public Button CancelButton { get; private set; }
+        public Button CloseButton { get; private set; }
+        public Button RandomSeedButton { get; private set; }
+        public IReadOnlyList<Button> SizeButtons => sizeButtons;
+        public IReadOnlyList<Button> StyleButtons => styleButtons;
+        public RawImage PreviewImage => preview;
+        public GridHeightField PreviewField => previewField;
+        public int PreviewGenerationCount { get; private set; }
+        private MapGenerationOptions options, previewOptions;
         private Action<MapGenerationOptions> start;
+        private ArtDecoSettingsControls art;
+        private RectTransform canvasRect;
+        private RawImage background;
         private InputField seedInput;
         private Slider hills, hillWidth, forest;
         private Text hillsLabel, widthLabel, forestLabel, previewSummary, errorLabel;
         private RawImage preview;
         private Texture2D previewTexture;
         private GridHeightField previewField;
+        private Color[] previewColors;
         private Button create;
         private readonly Button[] sizeButtons = new Button[3];
-        private readonly Button[] styleButtons = new Button[3];
-        private bool refreshing;
+        private readonly List<Button> styleButtons = new List<Button>();
+        private readonly Dictionary<Button, RawImage> buttonPatterns = new Dictionary<Button, RawImage>();
+        private readonly Dictionary<string, Sprite> cropped = new Dictionary<string, Sprite>();
+        private readonly List<GameObject> underlyingMenus = new List<GameObject>();
+        private bool refreshing, previewDirty, submitted;
+        private float previewAt;
         private static readonly int[] Sizes = { 32, 50, 72 };
         private static readonly string[] SizeNames = { "ui.new_park.size.small", "ui.new_park.size.standard", "ui.new_park.size.large" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetSession()
-        {
-            active = null; Pending = null; lastUsed = null;
-        }
+        private static void ResetSession() { active = null; Pending = null; lastUsed = null; }
 
-        public static void Open(Canvas canvas, Action<MapGenerationOptions> start)
+        public static NewGameSetup Open(Canvas canvas, Action<MapGenerationOptions> start)
         {
             if (canvas == null) throw new ArgumentNullException(nameof(canvas));
             if (start == null) throw new ArgumentNullException(nameof(start));
-            if (IsOpen) { active.transform.SetAsLastSibling(); return; }
+            if (IsOpen) { active.transform.SetAsLastSibling(); return active; }
             Canvas.ForceUpdateCanvases();
             var root = ManagementWidgets.Modal(canvas, "New park setup");
+            UIThemeElement.Mark(root, UIThemeRole.Ignore);
             active = root.AddComponent<NewGameSetup>();
-            active.options = lastUsed?.Clone() ?? new MapGenerationOptions();
-            active.start = start;
-            active.Build(canvas);
-            root.SetActive(true); root.transform.SetAsLastSibling();
-            active.Refresh();
-            UIThemeApplicator.ApplyAll(canvas);
+            active.options = lastUsed?.Clone() ?? new MapGenerationOptions(); active.start = start;
+            active.Build(canvas); root.SetActive(true); root.transform.SetAsLastSibling();
+            active.Refresh(); active.FlushPreview(); UIThemeApplicator.ApplyAll(canvas);
+            Canvas.ForceUpdateCanvases(); active.RefreshLayout();
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(active.CancelButton.gameObject);
+            return active;
         }
 
         private void Build(Canvas canvas)
         {
-            var card = ManagementWidgets.Card(gameObject, canvas);
-            ManagementWidgets.Label(card, "ui.new_game_setup.create_a_new_park", new Vector2(24, 12), new Vector2(850, 42), 28);
-            ManagementWidgets.Button(card, "ui.new_game_setup.close", new Vector2(1040, 10), new Vector2(100, 38), Close);
-            ManagementWidgets.Label(card, "ui.new_game_setup.map_size", new Vector2(24, 4), new Vector2(470, 30), 21);
+            Definition = MapGenerationMenuDefinition.Current;
+            art = new ArtDecoSettingsControls(Definition.controls != null ? Definition.controls : OptionsMenuDefinition.Current);
+            canvasRect = (RectTransform)canvas.transform;
+            GetComponent<Image>().color = Definition.backgroundColor;
+            foreach (var menu in canvas.GetComponentsInChildren<MainMenuPresentation>()) HideMenu(menu.LayoutRoot);
+            var bg = ManagementWidgets.Rect(transform, "Map setup patterned background", Vector2.zero, Vector2.zero);
+            Stretch(bg); background = bg.gameObject.AddComponent<RawImage>(); background.raycastTarget = false;
+            background.texture = Definition.backgroundTexture; background.color = Definition.backgroundTint;
+            UIThemeElement.Mark(bg.gameObject, UIThemeRole.Ignore);
+            LayoutRoot = ManagementWidgets.Rect(transform, "Art Deco map setup layout", Vector2.zero, Definition.referenceSize);
+            LayoutRoot.anchorMin = LayoutRoot.anchorMax = LayoutRoot.pivot = new Vector2(.5f, .5f);
+            Panel(LayoutRoot, "Map setup exhibition frame", Definition.frameRect, Definition.frameRadius, Definition.frameTrimThickness,
+                Definition.panelPattern, new Rect(0, 0, 1, 1), Definition.frameTint);
+            Picture("Map setup crest", Definition.crestRect, Definition.crest, Definition.crestCrop);
+            Panel(LayoutRoot, "Title plaque", Definition.titleRect, Definition.paneRadius, Definition.trimThickness,
+                Definition.buttonPattern, Definition.buttonCrop, Definition.buttonTint);
+            Label(LayoutRoot, "New park title", Inset(Definition.titleRect, 20), Definition.titleFontSize,
+                "ui.new_game_setup.create_a_new_park", TextAnchor.MiddleCenter);
+            Picture("Left exhibition statue", Definition.leftStatueRect, Definition.leftStatue, Definition.statueCrop);
+            Picture("Right exhibition statue", Definition.rightStatueRect, Definition.rightStatue, Definition.statueCrop);
+            var settings = Panel(LayoutRoot, "Generation settings panel", Definition.settingsRect, Definition.paneRadius, Definition.trimThickness);
+            Panel(LayoutRoot, "Map preview panel", Definition.previewPaneRect, Definition.paneRadius, Definition.trimThickness);
+            Heading(settings, "Map size", Definition.sizeHeadingRect, "ui.new_game_setup.map_size");
             for (int i = 0; i < Sizes.Length; i++)
             {
                 int size = Sizes[i];
-                sizeButtons[i] = ManagementWidgets.Button(card, string.Format(CultureInfo.InvariantCulture, Loc.InternalName("ui.new_park.size_option"), Loc.InternalName(SizeNames[i]), size * 2),
-                    new Vector2(24 + i * 157, 38), new Vector2(147, 44), () => { options.width = options.depth = size; Refresh(); }, 18);
-                Loc.Set(sizeButtons[i].GetComponentInChildren<Text>(), "ui.new_park.size_option", Loc.Text(SizeNames[i]), size * 2);
+                var pos = Definition.sizeButtonOrigin + Vector2.right * i * (Definition.sizeButtonSize.x + Definition.buttonGap);
+                sizeButtons[i] = Button(settings, "Map size " + size, "", new Rect(pos, Definition.sizeButtonSize),
+                    () => { options.width = options.depth = size; Refresh(); });
+                var caption = sizeButtons[i].GetComponentInChildren<Text>();
+                caption.fontSize = caption.resizeTextMaxSize = Definition.sizeButtonFontSize;
+                caption.resizeTextMinSize = Mathf.Max(12, Definition.sizeButtonFontSize - 6);
             }
-            ManagementWidgets.Label(card, "ui.new_game_setup.map_seed", new Vector2(24, 94), new Vector2(470, 30), 21);
-            seedInput = SeedInput(card, new Vector2(24, 128), new Vector2(292, 38));
+            Heading(settings, "Map seed", Definition.seedHeadingRect, "ui.new_game_setup.map_seed");
+            var input = Panel(settings, "Map seed input", Definition.seedInputRect, Definition.buttonRadius, Definition.trimThickness);
+            var hit = input.gameObject.AddComponent<Image>(); hit.color = Color.clear; UIThemeElement.Mark(input.gameObject, UIThemeRole.Ignore);
+            seedInput = input.gameObject.AddComponent<InputField>(); seedInput.targetGraphic = hit;
+            var entered = Label(input, "Entered seed", new Rect(18, 3, Definition.seedInputRect.width - 36, Definition.seedInputRect.height - 6), Definition.bodyFontSize);
+            seedInput.textComponent = entered; seedInput.characterValidation = InputField.CharacterValidation.Integer;
+            seedInput.characterLimit = 11; seedInput.lineType = InputField.LineType.SingleLine;
             seedInput.SetTextWithoutNotify(options.seed.ToString(CultureInfo.InvariantCulture));
-            seedInput.onEndEdit.AddListener(value => { if (ReadSeed()) Refresh(); });
             seedInput.onValueChanged.AddListener(value =>
             {
                 if (refreshing) return;
-                bool valid = int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
-                errorLabel.text = valid ? "" : Loc.Text("ui.new_park.seed_example");
-                create.interactable = valid;
+                if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed)) options.seed = seed;
+                Refresh();
             });
-            ManagementWidgets.Button(card, "ui.new_game_setup.random_seed", new Vector2(326, 128), new Vector2(159, 38), () =>
+            RandomSeedButton = Button(settings, "Random seed", "ui.new_game_setup.random_seed", Definition.randomSeedRect, () =>
             {
-                options.seed = Guid.NewGuid().GetHashCode();
-                seedInput.SetTextWithoutNotify(options.seed.ToString(CultureInfo.InvariantCulture)); Refresh();
-            }, 18);
-
-            ManagementWidgets.Label(card, "ui.new_game_setup.terrain_style", new Vector2(24, 178), new Vector2(470, 30), 21);
-            styleButtons[0] = ManagementWidgets.Button(card, "ui.new_game_setup.flat", new Vector2(24, 212), new Vector2(147, 38), () => SetStyle(0, 28));
-            styleButtons[1] = ManagementWidgets.Button(card, "ui.new_game_setup.rolling_hills", new Vector2(181, 212), new Vector2(147, 38), () => SetStyle(7, 28));
-            styleButtons[2] = ManagementWidgets.Button(card, "ui.new_game_setup.rugged", new Vector2(338, 212), new Vector2(147, 38), () => SetStyle(14, 18));
-            hillsLabel = ManagementWidgets.Label(card, "ui.new_game_setup.hill_height", new Vector2(24, 262), new Vector2(470, 26));
-            hills = SliderControl(card, "Hill height", new Vector2(24, 290), 0, 20,
-                value => { options.relief = value; Refresh(); });
-            widthLabel = ManagementWidgets.Label(card, "ui.new_game_setup.hill_width", new Vector2(24, 322), new Vector2(470, 26));
-            hillWidth = SliderControl(card, "Hill width", new Vector2(24, 350), 12, 64,
-                value => { options.featureSize = value; Refresh(); });
-            forestLabel = ManagementWidgets.Label(card, "ui.new_game_setup.forest_density", new Vector2(24, 382), new Vector2(470, 26));
-            forest = SliderControl(card, "Forest density", new Vector2(24, 410), 0, 1,
-                value => { options.forestDensity = value; Refresh(); });
-            errorLabel = ManagementWidgets.Label(card, "", new Vector2(24, 444), new Vector2(710, 30), 17);
-            errorLabel.color = new Color(1f, .45f, .25f);
-
-            ManagementWidgets.Label(card, "ui.new_game_setup.map_preview", new Vector2(620, 4), new Vector2(510, 32), 22);
-            var box = ManagementWidgets.Box(card, "Map preview frame", new Vector2(620, 42), new Vector2(382, 382), new Color(.08f,.14f,.12f));
-            var imageRect = ManagementWidgets.Rect(box.transform, "Generated map preview", new Vector2(7, 7), new Vector2(368, 368));
-            preview = imageRect.gameObject.AddComponent<RawImage>(); preview.raycastTarget = false;
-            previewSummary = ManagementWidgets.Label(card, "", new Vector2(596, 430), new Vector2(530, 34), 14);
-            previewSummary.resizeTextForBestFit = true;
-            previewSummary.resizeTextMinSize = 11; previewSummary.resizeTextMaxSize = 14;
-            ManagementWidgets.Button(card, "ui.new_game_setup.cancel", new Vector2(24, 462), new Vector2(170, 38), Close);
-            create = ManagementWidgets.Button(card, "ui.new_game_setup.create_park", new Vector2(884, 462), new Vector2(235, 38), CreatePark, 21);
-            ManagementWidgets.Label(card, "ui.new_game_setup.place_the_park_entrance_anywhere_you_choose", new Vector2(214, 468), new Vector2(650, 28), 18);
+                options.seed = Guid.NewGuid().GetHashCode(); seedInput.SetTextWithoutNotify(options.seed.ToString(CultureInfo.InvariantCulture)); Refresh();
+            });
+            Heading(settings, "Terrain style", Definition.styleHeadingRect, "ui.new_game_setup.terrain_style");
+            var presets = Definition.terrainPresets ?? Array.Empty<MapTerrainPreset>();
+            for (int i = 0; i < presets.Length; i++)
+            {
+                var preset = presets[i]; if (preset == null) continue;
+                var pos = Definition.styleButtonOrigin + Vector2.right * i * (Definition.styleButtonSize.x + Definition.buttonGap);
+                styleButtons.Add(Button(settings, preset.name, preset.titleId, new Rect(pos, Definition.styleButtonSize), () =>
+                { options.relief = preset.relief; options.featureSize = preset.featureSize; Refresh(); }));
+            }
+            Panel(settings, "Advanced terrain panel", Definition.advancedRect, Definition.paneRadius, Definition.trimThickness * .65f);
+            var headingBacking = ManagementWidgets.Rect(settings, "Advanced terrain heading backing", Definition.advancedHeadingRect.position, Definition.advancedHeadingRect.size);
+            var backing = headingBacking.gameObject.AddComponent<Image>(); backing.raycastTarget = false; backing.color = Definition.recessColor;
+            UIThemeElement.Mark(backing.gameObject, UIThemeRole.Ignore);
+            Label(settings, "Advanced terrain heading", Definition.advancedHeadingRect, Definition.headingFontSize, "ui.new_game_setup.advanced_terrain");
+            hillsLabel = Label(settings, "Hill height", Definition.reliefLabelRect, Definition.bodyFontSize);
+            widthLabel = Label(settings, "Hill width", Definition.widthLabelRect, Definition.bodyFontSize);
+            forestLabel = Label(settings, "Forest density", Definition.forestLabelRect, Definition.bodyFontSize);
+            hills = Slider(settings, "Hill height slider", Definition.reliefSliderRect, Definition.reliefRange.x, Definition.reliefRange.y, value => { options.relief = value; Refresh(); });
+            hillWidth = Slider(settings, "Hill width slider", Definition.widthSliderRect, Definition.featureRange.x, Definition.featureRange.y, value => { options.featureSize = value; Refresh(); });
+            forest = Slider(settings, "Forest density slider", Definition.forestSliderRect, 0, 1, value => { options.forestDensity = value; Refresh(); });
+            Panel(LayoutRoot, "Map preview title plaque", Definition.previewHeadingRect, Definition.paneRadius, Definition.trimThickness,
+                Definition.buttonPattern, Definition.buttonCrop, Definition.buttonTint);
+            Label(LayoutRoot, "Map preview heading", Inset(Definition.previewHeadingRect, 6), Definition.headingFontSize, "ui.new_game_setup.map_preview", TextAnchor.MiddleCenter);
+            var frame = Panel(LayoutRoot, "Map preview frame", Definition.previewRect, 0, Definition.trimThickness);
+            var picture = ManagementWidgets.Rect(frame, "Generated map preview", Vector2.one * Definition.trimThickness,
+                Definition.previewRect.size - Vector2.one * Definition.trimThickness * 2);
+            preview = picture.gameObject.AddComponent<RawImage>(); preview.raycastTarget = false;
+            UIThemeElement.Mark(picture.gameObject, UIThemeRole.Ignore);
+            previewSummary = Label(LayoutRoot, "Map preview summary", Definition.previewSummaryRect, Definition.previewFontSize, null, TextAnchor.MiddleCenter);
+            errorLabel = Label(LayoutRoot, "Map setup error", Definition.errorRect, Definition.feedbackFontSize, null, TextAnchor.MiddleCenter);
+            errorLabel.color = Definition.errorColor;
+            CloseButton = Button(LayoutRoot, "Close", "ui.new_game_setup.close", Definition.closeRect, Close);
+            CancelButton = Button(LayoutRoot, "Cancel", "ui.new_game_setup.cancel", Definition.cancelRect, Close);
+            create = Button(LayoutRoot, "Create park", "ui.new_game_setup.create_park", Definition.createRect, CreatePark);
+            SetSelected(create, true);
+            Label(LayoutRoot, "Entrance placement hint", Definition.entranceHintRect, Definition.bodyFontSize,
+                "ui.new_game_setup.place_the_park_entrance_anywhere_you_choose", TextAnchor.MiddleCenter);
+            RefreshLayout();
         }
-
-        private void SetStyle(float relief, float feature)
+        private void Heading(Transform parent, string name, Rect rectangle, string key)
         {
-            options.relief = relief; options.featureSize = feature; Refresh();
+            var label = Label(parent, name + " heading", rectangle, Definition.headingFontSize, key);
+            float start = Mathf.Min(rectangle.width - 8, label.preferredWidth + 18);
+            Shape(parent, name + " divider", new Rect(rectangle.x + start, rectangle.y + rectangle.height * .5f,
+                Mathf.Max(0, rectangle.width - start), 1), Definition.goldColor, 0);
         }
-        private bool ReadSeed()
+        private Text Label(Transform parent, string name, Rect rectangle, int size, string key = null, TextAnchor alignment = TextAnchor.MiddleLeft)
         {
-            if (int.TryParse(seedInput.text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
-            { options.seed = value; return true; }
-            Loc.Set(errorLabel, "ui.new_park.seed_range");
-            create.interactable = false; return false;
+            var text = art.Label(parent, name, rectangle, size); text.text = "";
+            text.font = Definition.font != null ? Definition.font : (Definition.controls ?? OptionsMenuDefinition.Current).bodyFont;
+            text.color = Definition.textColor; text.alignment = alignment; text.supportRichText = false;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true; text.resizeTextMinSize = Mathf.Max(12, size - 6); text.resizeTextMaxSize = size;
+            if (!string.IsNullOrEmpty(key)) Loc.Set(text, key);
+            return text;
         }
+        private Button Button(Transform parent, string name, string key, Rect rectangle, Action clicked)
+        {
+            var panel = Panel(parent, name, rectangle, Definition.buttonRadius, Definition.trimThickness,
+                Definition.buttonPattern, Definition.buttonCrop, Definition.buttonTint);
+            var hit = panel.gameObject.AddComponent<Image>(); hit.color = Color.clear; UIThemeElement.Mark(panel.gameObject, UIThemeRole.Ignore);
+            var result = panel.gameObject.AddComponent<Button>();
+            var text = Label(panel, name + " caption", new Rect(8, 3, rectangle.width - 16, rectangle.height - 6), Definition.buttonFontSize, key, TextAnchor.MiddleCenter);
+            result.targetGraphic = text; result.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+            UIIcon.Attach(result, UIIconKind.None);
+            result.onClick.AddListener(() => { if (result.interactable && !submitted) clicked?.Invoke(); });
+            buttonPatterns.Add(result, panel.Find("Pattern mask/Pattern")?.GetComponent<RawImage>());
+            SetSelected(result, false); return result;
+        }
+        private void SetSelected(Button button, bool selected)
+        {
+            var image = buttonPatterns[button]; var sprite = selected ? Definition.selectedButtonPattern : Definition.buttonPattern;
+            if (image != null)
+            {
+                image.texture = sprite != null ? sprite.texture : null; image.color = selected ? Color.white : Definition.buttonTint;
+                Cover(image, sprite != null ? sprite.rect : Rect.zero, Definition.buttonCrop);
+            }
+            var colors = button.colors;
+            colors.normalColor = selected ? Definition.selectedTextColor : Definition.textColor;
+            colors.highlightedColor = colors.selectedColor = selected ? Definition.selectedTextColor : Color.white;
+            colors.pressedColor = selected ? Definition.selectedTextColor : Definition.goldHighlight;
+            colors.disabledColor = Definition.disabledColor; colors.fadeDuration = Definition.colourFadeSeconds; colors.colorMultiplier = 1;
+            button.colors = colors;
+        }
+        private Slider Slider(Transform parent, string name, Rect rect, float minimum, float maximum, Action<float> changed)
+        {
+            var result = art.Slider(parent, name, rect, minimum, maximum, value => { if (!refreshing) changed(value); });
+            var fill = result.fillRect.GetComponent<Image>(); fill.sprite = null; fill.color = Definition.goldColor;
+            return result;
+        }
+        private RectTransform Panel(Transform parent, string name, Rect rectangle, float radius, float stroke,
+            Sprite pattern = null, Rect crop = default, Color? tint = null)
+        {
+            var rect = ManagementWidgets.Rect(parent, name, rectangle.position, rectangle.size);
+            Shape(rect, "Panel backing", new Rect(Vector2.zero, rectangle.size), Definition.recessColor, radius);
+            if (pattern != null)
+            {
+                float inset = Mathf.Max(1, stroke);
+                var mask = Shape(rect, "Pattern mask", new Rect(Vector2.one * inset, rectangle.size - Vector2.one * inset * 2), Color.white, Mathf.Max(0, radius - inset));
+                mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                var imageRect = ManagementWidgets.Rect(mask.transform, "Pattern", Vector2.zero, rectangle.size - Vector2.one * inset * 2);
+                var image = imageRect.gameObject.AddComponent<RawImage>(); image.texture = pattern.texture; image.color = tint ?? Color.white; image.raycastTarget = false;
+                UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore); Cover(image, pattern.rect, crop);
+            }
+            if (stroke > 0)
+            {
+                Shape(rect, "Gold trim", new Rect(Vector2.zero, rectangle.size), Definition.goldColor, radius, stroke);
+                Shape(rect, "Gold trim highlight", new Rect(Vector2.one * stroke * .35f, rectangle.size - Vector2.one * stroke * .7f),
+                    Definition.goldHighlight, Mathf.Max(0, radius - stroke * .35f), Mathf.Min(1, stroke));
+            }
+            return rect;
+        }
+        private LoadingScreenRoundedGraphic Shape(Transform parent, string name, Rect rect, Color tint, float radius, float outline = 0)
+        {
+            var graphic = ManagementWidgets.Rect(parent, name, rect.position, rect.size).gameObject.AddComponent<LoadingScreenRoundedGraphic>();
+            graphic.color = tint; graphic.radius = radius; graphic.outline = outline; graphic.raycastTarget = false;
+            UIThemeElement.Mark(graphic.gameObject, UIThemeRole.Ignore); return graphic;
+        }
+        private void Picture(string name, Rect rect, Sprite source, Rect normalized)
+        {
+            if (source == null) return;
+            string key = source.GetInstanceID() + "|" + normalized;
+            if (!cropped.TryGetValue(key, out var sprite))
+            {
+                var original = source.rect;
+                var area = new Rect(original.x + original.width * normalized.x, original.y + original.height * normalized.y,
+                    original.width * normalized.width, original.height * normalized.height);
+                sprite = Sprite.Create(source.texture, area, new Vector2(.5f, .5f), source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                sprite.name = source.name + " map setup crop"; sprite.hideFlags = HideFlags.HideAndDontSave; cropped.Add(key, sprite);
+            }
+            var image = ManagementWidgets.Rect(LayoutRoot, name, rect.position, rect.size).gameObject.AddComponent<Image>();
+            image.sprite = sprite; image.preserveAspect = true; image.raycastTarget = false;
+            UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore);
+        }
+        private static Rect Inset(Rect rect, float inset)
+            => new Rect(rect.position + Vector2.one * inset, rect.size - Vector2.one * inset * 2);
+        private static void Cover(RawImage image, Rect sprite, Rect normalized)
+        {
+            if (image.texture == null) return;
+            if (sprite.width <= 0) sprite = new Rect(0, 0, image.texture.width, image.texture.height);
+            if (normalized.width <= 0 || normalized.height <= 0) normalized = new Rect(0, 0, 1, 1);
+            var area = new Rect((sprite.x + sprite.width * normalized.x) / image.texture.width,
+                (sprite.y + sprite.height * normalized.y) / image.texture.height,
+                sprite.width * normalized.width / image.texture.width, sprite.height * normalized.height / image.texture.height);
+            float targetAspect = image.rectTransform.rect.width / Mathf.Max(1, image.rectTransform.rect.height);
+            float sourceAspect = image.texture.width * area.width / (image.texture.height * area.height);
+            float width = area.width * Mathf.Min(1, targetAspect / sourceAspect), height = area.height * Mathf.Min(1, sourceAspect / targetAspect);
+            image.uvRect = new Rect(area.x + (area.width - width) * .5f, area.y + (area.height - height) * .5f, width, height);
+        }
+        private static void Stretch(RectTransform target)
+        { target.anchorMin = Vector2.zero; target.anchorMax = Vector2.one; target.offsetMin = target.offsetMax = Vector2.zero; }
+        private void HideMenu(RectTransform menu)
+        { if (menu != null && menu.gameObject.activeSelf) { underlyingMenus.Add(menu.gameObject); menu.gameObject.SetActive(false); } }
+        private void RestoreMenus()
+        { foreach (var menu in underlyingMenus) if (menu != null) menu.SetActive(true); underlyingMenus.Clear(); }
+
         private void CreatePark()
         {
-            if (!ReadSeed() || !options.Validate(out string error))
-            { if (errorLabel.text.Length == 0) Loc.Set(errorLabel, "ui.new_park.check_settings"); return; }
-            var selected = options.Clone(); lastUsed = selected.Clone();
+            if (submitted || !gameObject.activeInHierarchy) return;
+            if (!int.TryParse(seedInput.text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed))
+            { Loc.Set(errorLabel, "ui.new_park.seed_range"); create.interactable = false; return; }
+            options.seed = seed;
+            if (!options.Validate(out string error)) { errorLabel.text = error; create.interactable = false; return; }
+            var selected = options.Clone(); lastUsed = selected.Clone(); submitted = true;
             var callback = start; Close(); callback(selected);
         }
         public void Close()
-        {
-            gameObject.SetActive(false);
-            if (active == this) active = null;
-            Destroy(gameObject);
-        }
+        { gameObject.SetActive(false); if (active == this) active = null; Destroy(gameObject); }
         private void OnEnable() => Loc.Changed += Refresh;
-        private void OnDisable() => Loc.Changed -= Refresh;
-        private void Update()
-        {
-            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) Close();
-        }
+        private void OnDisable() { Loc.Changed -= Refresh; RestoreMenus(); }
+        private void Update() { if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) Close(); }
         private void Refresh()
         {
-            if (refreshing) return;
+            if (refreshing || hills == null) return;
             refreshing = true;
-            hills.SetValueWithoutNotify(options.relief);
-            hillWidth.SetValueWithoutNotify(options.featureSize);
-            forest.SetValueWithoutNotify(options.forestDensity);
-            Loc.Set(hillsLabel, "ui.new_park.hill_height_value", options.relief);
-            Loc.Set(widthLabel, "ui.new_park.hill_width_value", options.featureSize);
-            Loc.Set(forestLabel, "ui.new_park.forest_density_value", options.forestDensity * 100);
-            for (int i = 0; i < sizeButtons.Length; i++)
+            try
             {
-                Tint(sizeButtons[i], options.width == Sizes[i]);
-                Loc.Set(sizeButtons[i].GetComponentInChildren<Text>(), "ui.new_park.size_option", Loc.Text(SizeNames[i]), Sizes[i] * 2);
+                hills.SetValueWithoutNotify(options.relief); hillWidth.SetValueWithoutNotify(options.featureSize); forest.SetValueWithoutNotify(options.forestDensity);
+                Loc.Set(hillsLabel, "ui.new_park.hill_height_value", options.relief);
+                Loc.Set(widthLabel, "ui.new_park.hill_width_value", options.featureSize);
+                Loc.Set(forestLabel, "ui.new_park.forest_density_value", options.forestDensity * 100);
+                for (int i = 0; i < sizeButtons.Length; i++)
+                {
+                    SetSelected(sizeButtons[i], options.width == Sizes[i]);
+                    Loc.Set(sizeButtons[i].GetComponentInChildren<Text>(), "ui.new_park.size_option", Loc.Text(SizeNames[i]), Sizes[i] * MapGenerationOptions.PreviewCellSize);
+                }
+                int button = 0;
+                foreach (var preset in Definition.terrainPresets ?? Array.Empty<MapTerrainPreset>())
+                {
+                    if (preset == null) continue;
+                    SetSelected(styleButtons[button++], Mathf.Abs(options.relief - preset.relief) < .01f && Mathf.Abs(options.featureSize - preset.featureSize) < .01f);
+                }
+                bool validSeed = int.TryParse(seedInput.text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
+                bool validOptions = options.Validate(out string error);
+                create.interactable = validSeed && validOptions;
+                if (!validSeed) Loc.Set(errorLabel, "ui.new_park.seed_example"); else errorLabel.text = validOptions ? "" : error;
+                if (validSeed && validOptions && !SameOptions(options, previewOptions))
+                { previewDirty = true; previewAt = Time.unscaledTime + Mathf.Max(0, Definition.previewDebounceSeconds); }
             }
-            Tint(styleButtons[0], options.relief < .01f);
-            Tint(styleButtons[1], Mathf.Abs(options.relief - 7) < .1f && Mathf.Abs(options.featureSize - 28) < .1f);
-            Tint(styleButtons[2], Mathf.Abs(options.relief - 14) < .1f && Mathf.Abs(options.featureSize - 18) < .1f);
-            bool valid = int.TryParse(seedInput.text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
-            create.interactable = valid;
-            errorLabel.text = valid ? "" : Loc.Text("ui.new_park.seed_example");
-            RegeneratePreview(); refreshing = false;
+            finally { refreshing = false; }
         }
-        private static void Tint(Button button, bool selected)
-        { button.GetComponent<Image>().color = selected ? new Color(.43f,.37f,.18f) : new Color(.18f,.28f,.31f); }
-
+        private static bool SameOptions(MapGenerationOptions a, MapGenerationOptions b)
+            => a != null && b != null && a.seed == b.seed && a.width == b.width && a.depth == b.depth
+                && a.relief == b.relief && a.featureSize == b.featureSize && a.forestDensity == b.forestDensity;
+        public void FlushPreview()
+        { if (previewDirty && create != null && create.interactable) RegeneratePreview(); }
         private void RegeneratePreview()
         {
             previewField = options.CreateHeightField();
-            const int pixels = 144;
-            if (previewTexture == null)
+            int pixels = Mathf.Clamp(Definition.previewPixels, 64, 512);
+            if (previewTexture == null || previewTexture.width != pixels)
             {
-                previewTexture = new Texture2D(pixels, pixels, TextureFormat.RGBA32, false) { name = "New park terrain preview", filterMode = FilterMode.Point };
-                preview.texture = previewTexture;
+                if (previewTexture != null) Destroy(previewTexture);
+                previewTexture = new Texture2D(pixels, pixels, TextureFormat.RGBA32, false)
+                { name = "New park terrain preview", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                preview.texture = previewTexture; previewColors = new Color[pixels * pixels];
             }
-            var colors = new Color[pixels * pixels];
             for (int z = 0; z < pixels; z++) for (int x = 0; x < pixels; x++)
             {
                 float u = (x + .5f) / pixels * options.width, v = (z + .5f) / pixels * options.depth;
@@ -183,50 +351,43 @@ namespace Mythologicum
                 float dx = previewField.Sample(u + .2f, v) - previewField.Sample(u - .2f, v);
                 float dz = previewField.Sample(u, v + .2f) - previewField.Sample(u, v - .2f);
                 float shade = Mathf.Clamp(.9f + (dz - dx) * .45f, .62f, 1.16f);
-                var color = Color.Lerp(new Color(.31f,.47f,.24f), new Color(.75f,.7f,.47f), Mathf.Clamp01(h / 20f));
-                if (NatureGeneration.GroundIsSoil(Mathf.Floor(u)+.5f, Mathf.Floor(v)+.5f, options.seed)) color = Color.Lerp(color, new Color(.46f,.37f,.24f), .55f);
-                colors[z * pixels + x] = color * shade;
-                colors[z * pixels + x].a = 1;
+                var color = Color.Lerp(Definition.lowGroundColor, Definition.highGroundColor, Mathf.Clamp01(h / 20f));
+                if (NatureGeneration.GroundIsSoil(Mathf.Floor(u) + .5f, Mathf.Floor(v) + .5f, options.seed)) color = Color.Lerp(color, Definition.soilColor, .55f);
+                previewColors[z * pixels + x] = color * shade; previewColors[z * pixels + x].a = 1;
             }
-            var art = Resources.Load<TerrainArtDefinition>("Terrain/TerrainArt");
-            int band = art?.forest?.enabled==true ? art.forest.widthInCells : 0, forestSeed = art?.forest?.seed ?? 819;
+            var terrainArt = Resources.Load<TerrainArtDefinition>("Terrain/TerrainArt");
+            int band = terrainArt?.forest?.enabled == true ? terrainArt.forest.widthInCells : 0, forestSeed = terrainArt?.forest?.seed ?? 819;
             var nature = NatureGeneration.Plan(options.width, options.depth, band, options.forestDensity, options.seed ^ forestSeed);
-            foreach (var cell in nature.Trees) Dot(cell, new Color(.09f,.24f,.1f), 1);
-            foreach (var cell in nature.Rocks) Dot(cell, new Color(.47f,.48f,.46f), 0);
+            foreach (var cell in nature.Trees) Dot(cell, Definition.forestColor, 1);
+            foreach (var cell in nature.Rocks) Dot(cell, Definition.rockColor, 0);
             void Dot(Vector2Int cell, Color color, int radius)
             {
                 int cx = (int)((cell.x + .5f) / options.width * pixels), cz = (int)((cell.y + .5f) / options.depth * pixels);
                 for (int z = Mathf.Max(0, cz - radius); z <= Mathf.Min(pixels - 1, cz + radius); z++)
-                    for (int x = Mathf.Max(0, cx - radius); x <= Mathf.Min(pixels - 1, cx + radius); x++) colors[z * pixels + x] = color;
+                    for (int x = Mathf.Max(0, cx - radius); x <= Mathf.Min(pixels - 1, cx + radius); x++) previewColors[z * pixels + x] = color;
             }
-            previewTexture.SetPixels(colors); previewTexture.Apply(false, false);
-            Loc.Set(previewSummary, "ui.new_park.preview_summary", options.width * 2, options.depth * 2, options.seed);
+            previewTexture.SetPixels(previewColors); previewTexture.Apply(false, false);
+            Loc.Set(previewSummary, "ui.new_park.preview_summary", options.width * MapGenerationOptions.PreviewCellSize,
+                options.depth * MapGenerationOptions.PreviewCellSize, options.seed);
+            previewOptions = options.Clone(); previewDirty = false; PreviewGenerationCount++;
         }
-        private static InputField SeedInput(Transform parent, Vector2 position, Vector2 size)
+        public void RefreshLayout()
         {
-            var go = ManagementWidgets.Box(parent, "Map seed", position, size, new Color(.14f,.2f,.22f));
-            var text = ManagementWidgets.Label(go.transform, "ui.new_game_setup.entered_seed", new Vector2(8, 6), size - new Vector2(16, 12), 20);
-            text.supportRichText = false;
-            var field = go.AddComponent<InputField>();field.targetGraphic = go.GetComponent<Image>(); field.textComponent = text;
-            field.characterValidation = InputField.CharacterValidation.Integer; field.characterLimit = 11;
-            field.lineType = InputField.LineType.SingleLine; return field;
+            if (LayoutRoot == null || canvasRect == null) return;
+            var size = Vector2.Max(Vector2.one, Definition.referenceSize);
+            LayoutRoot.sizeDelta = size; LayoutRoot.anchoredPosition = Definition.position;
+            LayoutRoot.localScale = Vector3.one * Mathf.Max(.01f, Mathf.Min(canvasRect.rect.width / size.x, canvasRect.rect.height / size.y) * Definition.scale);
+            Cover(background, Rect.zero, new Rect(0, 0, 1, 1));
         }
-        private static Slider SliderControl(Transform parent, string name, Vector2 position, float minimum, float maximum, Action<float> changed)
+        private void LateUpdate()
         {
-            var rect = ManagementWidgets.Rect(parent, name, position, new Vector2(461, 22));
-            var slider = rect.gameObject.AddComponent<Slider>(); slider.minValue = minimum; slider.maxValue = maximum;
-            var background = ManagementWidgets.Box(rect, "Track", new Vector2(0, 7), new Vector2(461, 8), new Color(.11f,.18f,.19f));
-            var fillArea = ManagementWidgets.Rect(rect, "Fill area", new Vector2(10, 7), new Vector2(441, 8));
-            var fill = ManagementWidgets.Box(fillArea, "Fill", Vector2.zero, new Vector2(441,8), new Color(.53f,.57f,.31f));
-            var fillRect = (RectTransform)fill.transform; fillRect.anchorMin = Vector2.zero;fillRect.anchorMax = Vector2.one;fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
-            var handleArea = ManagementWidgets.Rect(rect,"Handle area",Vector2.zero,new Vector2(461,22));
-            var handle = ManagementWidgets.Box(handleArea, "Handle",Vector2.zero,new Vector2(18,22),new Color(.88f,.84f,.64f));
-            var handleRect = (RectTransform)handle.transform;handleRect.pivot = new Vector2(.5f,.5f);handleRect.anchoredPosition = Vector2.zero;handleRect.sizeDelta=new Vector2(18,0);
-            slider.fillRect = fillRect;slider.handleRect = handleRect;slider.targetGraphic = handle.GetComponent<Image>();slider.direction = Slider.Direction.LeftToRight;
-            slider.navigation = new Navigation { mode = Navigation.Mode.None };
-            slider.onValueChanged.AddListener(value => changed(value)); return slider;
+            RefreshLayout(); if (previewDirty && Time.unscaledTime >= previewAt) FlushPreview();
         }
         private void OnDestroy()
-        { if (previewTexture != null) Destroy(previewTexture); if (active == this) active = null; }
+        {
+            RestoreMenus(); art?.Dispose(); if (previewTexture != null) Destroy(previewTexture);
+            foreach (var sprite in cropped.Values) if (sprite != null) Destroy(sprite);
+            cropped.Clear(); if (active == this) active = null;
+        }
     }
 }

@@ -74,7 +74,7 @@ namespace Mythologicum
             notice.titleArguments=titleArguments==null?null:(string[])titleArguments.Clone();
             notice.bodyArguments=bodyArguments==null?null:(string[])bodyArguments.Clone();
         }
-        public void MarkAllRead() { foreach(var n in entries) n.read=true; Revision++; }
+        public void MarkAllRead() { if (entries.Count == 0) return; entries.Clear(); Revision++; }
         public static ParkNoticeSeverity SeverityFor(ParkNoticeKind kind)
             => kind == ParkNoticeKind.VisitorDied ? ParkNoticeSeverity.Critical
                 : kind == ParkNoticeKind.FenceOpened || kind == ParkNoticeKind.ExpeditionFailure
@@ -82,11 +82,21 @@ namespace Mythologicum
                     || kind == ParkNoticeKind.CreatureExposed || kind == ParkNoticeKind.VisitorInjured
                     || kind == ParkNoticeKind.FeederEmpty || kind == ParkNoticeKind.StaffBlocked
                     ? ParkNoticeSeverity.Warning : ParkNoticeSeverity.Information;
-        public void MarkRead(int id) { foreach(var n in entries) if(n.id==id && !n.read) {n.read=true;Revision++;break;} }
+        public void MarkRead(int id)
+        {
+            for (int i = 0; i < entries.Count; i++) if (entries[i].id == id)
+            { entries.RemoveAt(i); Revision++; return; }
+        }
         public void Restore(float time, IEnumerable<ParkNotice> saved)
         {
             entries.Clear(); nextId=0; Time=time;
-            foreach(var n in saved) {entries.Add(n.Copy());nextId=Math.Max(nextId,n.id);}
+            if (saved != null) foreach(var n in saved)
+            {
+                if (n == null) continue;
+                nextId=Math.Max(nextId,n.id);
+                // Legacy saves retained read mail. It must not reappear in the new unread-only inbox.
+                if (!n.read) entries.Add(n.Copy());
+            }
             Revision++;
         }
     }

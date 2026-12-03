@@ -10,9 +10,10 @@ namespace Mythologicum
             if (network == null || economy == null || dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt)) return;
             foreach (ParkBuildingRecord building in network.Records)
             {
+                building.AdvanceFinance(dt);
                 float rate = building.UpkeepPerSecond;
                 float cost = (float)Math.Min(float.MaxValue, (double)rate * dt);
-                building.RecordExpense(cost);
+                building.RecordOperatingExpense(cost);
                 float baseRate = Amount(building.Footprint.Definition.operatingCostPerSecond);
                 float salaries = (float)Math.Min(float.MaxValue,
                     building.HiredCount * (double)Amount(building.Footprint.Definition.staffSalaryPerSecond));

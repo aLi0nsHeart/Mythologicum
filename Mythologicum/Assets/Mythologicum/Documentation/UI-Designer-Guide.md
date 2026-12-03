@@ -15,9 +15,15 @@ selected UI control. No C# changes are needed for these adjustments.
 | The appearance of one particular label | **Designer Tools**, or **Theme > Overrides** |
 | Panel widths, screen positions, anchors, margins and frame safe areas | **Select Layout Settings > Panels** |
 | Bottom dock positions/sizes, money/stars, construction flyout rows and gaps | **Layout > HUD & menus** |
+| Current Art Deco HUD, attached action sidebar, top-bar decorations and Pause tab | **UI/Resources/ArtDecoGameHud.asset** |
+| Construction category, terrain, enclosure, decoration and basic-building icons | **UI/Resources/ConstructionIcons.asset** |
 | Scroll speed, scrollbar width, hover delay and tooltip dimensions | **Layout > Scroll & hover** |
 | The position or size of one particular control | **Designer Tools**, or **Layout > Individual controls** |
 | Which theme the game uses | **Layout > Active Theme** |
+| Amenity menu/programme options, their costs/effects/icons and price-arrow increments | **UI/Resources/AmenityCustomization.asset** |
+| Main-menu artwork, font, action positions, colours and background animation | **UI/Resources/ArtDecoMainMenu.asset** |
+| Pause action positions, font sizes, game blur and darkening | **UI/Resources/ArtDecoPauseMenu.asset** |
+| Options frame/header, scrolling list, footer actions, fonts, colours and gold controls | **UI/Resources/ArtDecoOptions.asset** |
 
 The default assets are:
 
@@ -27,6 +33,83 @@ The default assets are:
 **Select Active Theme** follows the Active Theme reference, so it also works if
 you have switched to a duplicate theme. The existing theme's saved fonts, colours
 and artwork are preserved.
+
+## Main-menu background images
+
+Add images to `Assets/Mythologicum/UI/MainMenuBackgrounds` in the Project window.
+Unity automatically updates the background catalogue after importing, moving or
+deleting images, including images in subfolders. The same catalogue is refreshed
+before a player build, so new backgrounds also appear in the released game.
+No scene references or manual list entries are needed. Keep this folder's name
+and location; edit its images rather than the generated
+`UI/Resources/MainMenuBackgroundCatalog.asset` list.
+
+Open `Assets/Mythologicum/UI/Resources/ArtDecoMainMenu.asset` to adjust the main
+menu independently of the in-game theme. **Frame** selects the gold artwork;
+**Text** controls its font and normal, highlighted, pressed and disabled colours.
+**Actions** controls each caption's localization ID, position, size and font size.
+Coordinates use the top left of the **1920 x 1080 reference layout**. The layout
+scales uniformly to fit other resolutions; the source artwork stays in proportion.
+Continue loads the newest usable save, while Load Game opens the save browser.
+**Game title** controls the localized name, its rectangle, font override and size.
+**Menu placement beneath the title** moves and scales the artwork and all its
+controls together; the game title stays in place. Negative panel-offset Y moves
+the panel down. **New-game modes** defines the mode heading and option positions.
+New Game shows The Grand Exhibition, Free Play and Tutorial in the same frame.
+Only Free Play is currently available and opens map setup. Story and Tutorial
+are greyed out. Back or Escape returns to the main actions; cancelling
+map setup returns to mode selection.
+
+Under **Background slideshow**, adjust how long images remain visible, crossfade
+time, blur, drift speed, pan, zoom and darkening. Motion runs independently of
+simulation speed. Added images appear the next time the menu is created; restart
+Play mode to preview a changed folder. Existing images are never resized or
+rewritten by this system. Save the settings asset to keep your adjustments.
+Blur uses a cached, two-pass Gaussian convolution at display resolution, with
+bilinear filtering. It is regenerated on an image, resolution or blur-strength
+change; panning does not run the convolution every frame. Game modal backgrounds
+share the same Gaussian filter and re-blur only when their capture changes.
+
+## Pause menu
+
+`Assets/Mythologicum/UI/Resources/ArtDecoPauseMenu.asset` shares the main menu's
+gold frame, font and colours through **Appearance**. Change its **Actions** to
+adjust pause-specific positions, sizes and captions. The Developer Mode action
+is created only in the Unity Editor; player builds have the six ordinary actions.
+
+**Blur Radius Pixels**, **Darken** and **Max Capture Height** control the paused
+park background. Opening Pause captures the world once on the GPU, without the
+HUD. It stays frozen while using Settings, Save/Load or a confirmation. Resume
+releases the image and restores the previous simulation speed, including a park
+that was already held at zero speed. Opening Pause again captures the new view.
+Save asset edits and reopen Pause to preview changed blur settings.
+
+## Options menu
+
+`Assets/Mythologicum/UI/Resources/ArtDecoOptions.asset` controls the blue frame,
+green header, gold sliders and dropdowns, fonts, colours and bottom action buttons.
+Its geometry uses the same top-left 1920 x 1080 reference coordinates as the main
+menu. Viewport and scrollbar positions are relative to the body rectangle;
+individual controls use the row rectangles in the stacked-list settings.
+Section headings are centred; **Section Heading Font Size** adjusts them
+independently of setting labels. **Row Height** and **Section Gap** control the
+compact spacing. Sliders use `slider_round_2` with its matching track and fill;
+their source crops and track area align the moving handle with the frame.
+Source-image crops remove transparent PNG padding while retaining the original
+art files. Reopen Options after editing its control geometry or typography.
+
+All preferences and key bindings appear beneath one another, with section
+headings and a gold scrollbar on the right. The mouse wheel, draggable thumb,
+arrow buttons and keyboard navigation move through the list. This Options screen
+intentionally permits scrolling following the updated design.
+
+**Cancel** discards every pending edit. **Reset defaults** selects default values
+and bindings in the draft; it does not change the live game or saved preferences.
+**Apply** validates and saves the complete draft, then closes Options. Language,
+audio, graphics, interface scale and keyboard bindings take effect together when
+applied. Escape cancels a pending key capture or closes an open selector first,
+then cancels Options. Opening or closing Options never changes simulation speed.
+The main menu's animated backdrop or Pause's frozen game image stays visible.
 
 ## Change fonts, sizes and colours
 
@@ -44,7 +127,11 @@ and artwork are preserved.
 An empty font in a category inherits the default font. Category settings can also
 control line spacing, font style, alignment and text fitting. **Fixed Size** turns
 off automatic shrinking; **Shrink To Fit** allows captions to shrink within their
-controls. A larger font may need a larger control or may cause a report to scroll.
+controls. A larger font may need a larger control. Building developer reports and research descriptions use pages rather than scrolling text.
+
+Building panels now use the horizontal frame, with selection arrows and selected-item icons, plus one profit-per-minute footer. **Building information** in the layout asset controls their width and placement (default: 800 UI units, bottom centred). Price/option values and the profit footer use Body Text; arrow captions use Button Text.
+
+**Creature needs**, **Visitor needs** and **Staff information** share the portrait artwork and 450-by-900 reference layout in `UI/Resources/ArtDecoCreaturePopup.asset`. Creature identity sits above its actions; visitor and staff panels keep their ordinary summaries separate from Developer pages. Longer reports use measured pages that adapt to font and layout changes, without scrolling. The camera frames creatures, visitors and employees to the left of their portrait panel, and centres buildings above their horizontal panel using the same close zoom as a visitor. Large buildings can extend beyond that space; selection no longer zooms out to fit every corner. The staff workplace action switches to the selected building's frame and camera target with that same zoom.
 
 With **Preserve Status Colors** enabled, warning, positive and disabled states use
 the shared danger/accent/muted colours. Disable it when your custom text colours
@@ -164,3 +251,30 @@ Open **Mythologicum > Gameplay > Balancing Tools** to edit gameplay values. The
 [gameplay balancing guide](Gameplay-Balancing-Guide.md) lists park/economy,
 building, fence, creature, visitor, staff, research, expedition and terrain assets,
 including units and when changes take effect.
+
+## Construction icon tiles
+
+The permanent construction categories use square icon buttons with their names
+and current shortcuts in hover tooltips. The opened catalogue uses square tiles
+with an icon above a compact name; prices, footprints and lock requirements are
+in the tooltip. Pagination keeps large catalogues within the panel.
+
+Edit `UI/Resources/ConstructionIcons.asset` or open **Mythologicum > Gameplay >
+Balancing Tools > Construction icons** for items without research. Entries use
+stable IDs such as `category.Terrain`, `terrain.Raise`, `building.ParkEntrance`
+and `decoration.streetlamp`. Research-linked buildings and fences automatically
+use the icon of the technology that unlocks them; change that sprite in
+`UI/Resources/ResearchPresentation.asset` to update both menus together.
+
+Category columns, square size, padding, spacing, caption height and font size
+are in `UI/Resources/ArtDecoGameHud.asset`. **Category Side** is shared by the
+category buttons and item tiles. Items stay in a single compact bottom ribbon;
+**Choices Height** controls its backing. Icons use a centred pivot so preserved
+aspect ratios do not push narrower artwork towards the left edge.
+
+Placement instructions sit at the bottom between the navigation dock and the
+controls sidebar. **Placement Hint Size**, **Bottom**, **Dock Gap** and **Padding**
+in `ArtDecoGameHud.asset` control their available area. The backing is opaque
+and dark, with gold only on its outer trim. The text keeps its theme typography,
+designer overrides and localization fallbacks, and can fit over two lines.
+Empty instructions hide the backing as well as the text.

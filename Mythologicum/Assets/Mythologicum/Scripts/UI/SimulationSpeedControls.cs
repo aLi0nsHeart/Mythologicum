@@ -38,15 +38,17 @@ namespace Mythologicum
         private Vector3 shownSpeeds;
         private bool shownBlocked;
         private int localizationRevision = -1;
-        public static SimulationSpeedControls Attach(Canvas canvas)
+        public static SimulationSpeedControls Attach(Canvas canvas, bool showButtons = true)
         {
             var rect = new GameObject("Simulation speed controls", typeof(RectTransform));
             rect.transform.SetParent(canvas.transform, false);
-            var component = rect.AddComponent<SimulationSpeedControls>(); component.Build(canvas); return component;
+            var component = rect.AddComponent<SimulationSpeedControls>(); component.Build(canvas, showButtons); return component;
         }
-        private void Build(Canvas canvas)
+        private void Build(Canvas canvas, bool showButtons)
         {
             SimulationSpeed.StartPark();
+            // A custom HUD owns the visuals; this component still handles the keyboard bindings.
+            if (!showButtons) return;
             var settings = PlayControlsDefinition.Current;
             var rect = (RectTransform)transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = settings.speedAnchor;

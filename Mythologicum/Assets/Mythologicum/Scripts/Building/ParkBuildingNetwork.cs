@@ -8,6 +8,8 @@ namespace Mythologicum
     {
         private static int nextId;
         private int hiredCount;
+        private readonly ParkEconomy operatingFinance = new ParkEconomy(0f) { UnlimitedFunds = true };
+        private readonly Dictionary<string, string> choices = new Dictionary<string, string>(StringComparer.Ordinal);
         public BuildingFootprint Footprint { get; }
         public bool IsOpen { get; internal set; }
         public int RuntimeId { get; }
@@ -15,6 +17,8 @@ namespace Mythologicum
         public float Revenue { get; private set; }
         public float Expenses { get; private set; }
         public float Profit => Revenue - Expenses;
+        /// <summary>Actual operating income minus operating costs during the last 60 simulation seconds.</summary>
+        public float ProfitPerMinute => operatingFinance.ProfitPerMinute;
         public const int EmployeeCapacity = 5;
         public int Capacity => Math.Max(0, Footprint.Definition.staffCapacity);
         public int HiredCount
@@ -30,7 +34,11 @@ namespace Mythologicum
             + HiredCount * (double)Amount(Footprint.Definition.staffSalaryPerSecond));
         public int FeedStock { get; private set; }
         public void RestoreAccounts(float price, float revenue, float expenses, int stock)
-        { SetPrice(price); Revenue = Amount(revenue); Expenses = Amount(expenses); FeedStock = Math.Max(0, Math.Min(Footprint.Definition.feederCapacity, stock)); }
+        {
+            SetPrice(price); Revenue = Amount(revenue); Expenses = Amount(expenses);
+            FeedStock = Math.Max(0, Math.Min(Footprint.Definition.feederCapacity, stock));
+            operatingFinance.Restore(0f, 0f, 0f, true);
+        }
         public ParkBuildingRecord(BuildingFootprint footprint)
         {
             Footprint = footprint;
@@ -46,8 +54,57 @@ namespace Mythologicum
             if (!Footprint.Definition.CanSetPrice || !Valid(value)) return false;
             Price = value; return true;
         }
-        public void RecordRevenue(float amount) { if (Valid(amount)) Revenue = Bounded((double)Revenue + amount); }
+        public void RecordRevenue(float amount)
+        {
+            if (!Valid(amount)) return;
+            Revenue = Bounded((double)Revenue + amount); operatingFinance.Earn(amount);
+        }
+        // Hiring, construction and research remain in lifetime accounts, without
+        // masquerading as the building's current operating margin.
         public void RecordExpense(float amount) { if (Valid(amount)) Expenses = Bounded((double)Expenses + amount); }
+        public void RecordOperatingExpense(float amount)
+        {
+            if (!Valid(amount)) return;
+            RecordExpense(amount); operatingFinance.Tick(1f, amount, ParkTransactionCategory.Supplies);
+        }
+        public void AdvanceFinance(float dt) => operatingFinance.Advance(dt);
+        public FinanceSnapshot CaptureFinance() => operatingFinance.CaptureFinance();
+        public void RestoreFinance(FinanceSnapshot snapshot) => operatingFinance.RestoreFinance(snapshot);
+        public AmenityOption Choice(string groupId)
+            => AmenityCustomizationDefinition.Current.Option(Footprint.Definition.kind, groupId,
+                groupId != null && choices.TryGetValue(groupId, out string selected) ? selected : null);
+        public string ChoiceId(string groupId) => Choice(groupId)?.id;
+        public bool SetChoice(string groupId, string optionId)
+        {
+            var groups = AmenityCustomizationDefinition.Current.Profile(Footprint.Definition.kind).groups;
+            if (groups == null || string.IsNullOrEmpty(groupId) || string.IsNullOrEmpty(optionId)) return false;
+            foreach (var group in groups)
+            {
+                if (group == null || group.id != groupId || group.options == null) continue;
+                foreach (var option in group.options)
+                    if (option != null && option.id == optionId) { choices[groupId] = optionId; return true; }
+            }
+            return false;
+        }
+        public AmenityChoiceSelection[] CaptureChoices()
+        {
+            var result = new List<AmenityChoiceSelection>();
+            var groups = AmenityCustomizationDefinition.Current.Profile(Footprint.Definition.kind).groups;
+            if (groups != null) foreach (var group in groups)
+            {
+                if (group == null || string.IsNullOrEmpty(group.id)) continue;
+                var selected = Choice(group.id);
+                if (selected != null) result.Add(new AmenityChoiceSelection { groupId = group.id, optionId = selected.id });
+            }
+            return result.ToArray();
+        }
+        public void RestoreChoices(IEnumerable<AmenityChoiceSelection> saved)
+        {
+            choices.Clear();
+            if (saved != null) foreach (var choice in saved)
+                if (choice != null) SetChoice(choice.groupId, choice.optionId);
+            // Missing or removed definitions resolve to the current first/default option.
+        }
         public bool ConsumeFeed()
         {
             if (Footprint.Definition.kind != BuildingKind.GoatDispenser || FeedStock <= 0) return false;

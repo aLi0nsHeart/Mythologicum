@@ -7,9 +7,10 @@ simulation and saved park data. No scene editing is required.
 
 Open **Mail** using the letter icon in the bottom toolbar. Its alert artwork stays
 visible while unread letters remain. Opening the inbox leaves letters unread;
-click an individual letter to mark it read, or choose **Mark all read**. The
-**All letters / Unread only** button changes the list filter. Letters with a
-location move the camera there when clicked.
+click an individual letter to read and delete it from the fixed **Unread** list,
+or choose **Mark all read** to clear the list. The selected letter stays visible
+until you close the inbox or select another. **View location** moves the camera
+when a letter has a location. Old saved read letters are discarded on load.
 
 Safety letters show **WARNING** or **CRITICAL** before their title. Alongside the
 existing fence, expedition and research notices, the park now monitors:
@@ -53,8 +54,9 @@ ground, refresh interval and construction-history capacity. These settings live 
 ## Named saves and autosaves
 
 **Save game** in Pause opens the save browser. Enter a park name and choose
-**Create new save** to add a manual slot. Choose **Overwrite** beside an existing
-manual save to replace it after confirmation. Each replacement keeps the previous
+**Create new save** to add a manual slot. Select an existing manual save in the
+left list and choose **Overwrite** at the bottom to replace it after confirmation.
+Choose **New save** to clear that selection. Each replacement keeps the previous
 version as that slot's backup.
 
 **Load game** in Pause and **Load Game** in the main menu open the same browser.
@@ -63,6 +65,26 @@ park asks for confirmation because it replaces the current running park. When a
 readable backup exists, **Load backup** loads that previous version. A damaged slot
 does not hide the other saved parks. The earlier single `park-save.json` remains
 available as a legacy save.
+
+The selected park's details appear on the right, with its preview, save type,
+funds, dimensions and population. New manual saves capture a small picture from
+the unblurred paused park. Older saves and autosaves without a picture show a
+labelled placeholder; pictures are optional and never required to load a park.
+Only the selected preview is decoded. Autosaves do not add a camera capture or
+image readback to the simulation.
+
+**Delete** asks for confirmation before removing the selected slot, its recovery
+backup and its preview files. Cancel or Escape dismisses the confirmation and
+leaves the save intact. **Back** returns to the main menu or retained pause menu.
+Only the save list scrolls; the selected details and actions remain fixed.
+
+Select `Assets/Mythologicum/UI/Resources/ArtDecoSaveBrowser.asset`, or open
+**Balancing Tools > Save browser**, to adjust the window. It shares the options
+menu's control artwork and scrollbar, while its frame crops, positions, panel
+sizes, rows, preview size, fonts, text colours and selection tint are independent.
+Rectangles use X/Y measured from the reference layout's top-left corner. Source
+crops use normalized bottom-left coordinates. Crops and nine-slice borders keep
+the original purchased PNGs intact. Reopen the browser after editing its layout.
 
 Autosaving is enabled by default. It rotates through **three separate autosave
 slots every five minutes of active real play time**. Pausing and paused menus do
@@ -190,3 +212,171 @@ visual performance.
 
 Stop Play mode before running the data validator or benchmark for your next
 balancing comparison.
+
+## Building inspection appearance
+
+Building popups share the Art Deco frame, burgundy control rows, central building
+emblem and operating-profit footer. Personnel and study selectors, amenity choices,
+price arrows, expedition holding and developer report pages retain their existing
+behaviour. Close dismisses the selection and releases camera following. Reports
+remain restricted to Editor Developer Mode; no scrolling text fields are added.
+
+Select `Assets/Mythologicum/UI/Resources/ArtDecoBuildingPopup.asset`, or open
+**Balancing Tools > Building popups**, to adjust artwork, colours, reference size,
+header/content/profit positions, opaque pattern crop, status badge, BebasNeue font, title/profit sizes
+and text scale. Rectangles use top-left coordinates in the popup's logical layout.
+The popup scales uniformly to fit the screen. Restart Play mode after changing
+its constructed layout or artwork.
+
+Building emblems retain the existing golden UI theme icons. The badge beneath
+the emblem shows the actual Open/Closed path-connection state; water troughs
+show Ready/Empty. Burgundy artwork uses an opaque source crop and a concentric
+mask overlapping the gold trim. Value surfaces remain transparent so they do
+not paint over the shared row border.
+
+## Creature, visitor and staff inspection appearance
+
+Creature inspection uses a tall Art Deco frame, blue species title plaque, paired
+golden birds, burgundy Info box and four stacked actions. Normal play shows only
+origin, species and current activity. Staff availability and sedation still
+determine which actions are enabled. Developer Mode exposes the optional
+Developer button; its detailed reports use explicit pages without scrolling.
+
+Visitors and staff use that same frame, title plaque, bird niche, typography and
+button styling. Visitors have one larger Info card for their type, interests,
+activity, satisfaction and current intent. Staff have an Info card for their
+role, actual task/status and workplace, plus an Actions card with **Go to
+workplace**. Diagnostics remain behind Editor-only Developer Mode. The shared
+asset's **People inspection sections** rectangles size these cards separately;
+changing their layout does not change the creature's four-action layout.
+
+Select `Assets/Mythologicum/UI/Resources/ArtDecoCreaturePopup.asset`, or open
+**Balancing Tools > Creature popups**, to adjust artwork, source crops, colours,
+font, font sizes, section rectangles, frame width, screen margins and maximum
+scale. BebasNeue is the default, with the existing localization font fallbacks.
+Rectangles use top-left coordinates in a 450 by 900 reference layout; the
+content rectangle scales the existing 350 by 520 controls as a group. Restart
+Play mode after changing artwork or constructed layout. The panel fits the
+screen uniformly and the selection camera keeps the creature visible beside it.
+
+## Game HUD appearance
+
+The Art Deco HUD shows stars, funds, the four visitor types, zookeepers,
+mercenaries and living animals in its top bar. Visitor and staff actors are
+excluded from the animal counter. Dead actors are excluded from all counts;
+feeding goats count as animals. Hover the visitor counter for the total, including
+legacy guests from older saves. Population counts are sampled together every
+quarter second in real time; money and stars follow the existing simulation.
+
+The pause-bars icon at the upper right opens the pause menu. Visitor counters
+form a compact group with larger gaps to money and staff. The left box permanently
+holds the eight construction categories. Its four side tabs open management,
+encyclopedia, research and expeditions; mail sits above the box and retains its
+unread icon and red badge. Developer creature placement has a separate button
+above the categories, visible only in Developer Mode.
+
+A category opens its item catalogue in the bottom centre. Clicking the same
+category, its X button, Escape, or choosing an item closes that catalogue.
+Placement then stays active until right-click as before. Large catalogues use
+explicit pages; construction unlocks and placement rules are unchanged.
+
+The right sidebar stays accessible while its larger panel is tucked off-screen.
+Click Speed or Map Overlays to slide it in, and click the selected tab or press
+Escape to slide it out. Animations use real time and work while simulation is
+paused. Closing the panel preserves an active overlay; Off switches it off.
+The extra Hide popup is removed. Undo remains an immediate sidebar action.
+Opening construction or management closes the right panel. Keyboard speed and
+undo controls remain available. Inspection and management panels appear above
+the HUD.
+
+Select `Assets/Mythologicum/UI/Resources/ArtDecoGameHud.asset`, or open
+**Balancing Tools > Game HUD**, to change PictoIcon assignments, frame artwork,
+BebasNeue font, type sizes, colours, offsets, maximum scale and count refresh
+interval, visitor-group spacing, construction cell size, slide duration and
+tooltip typography. Hover text uses a burgundy fill and gold outline with
+BebasNeue and localization font fallbacks. Changes to constructed artwork and geometry require restarting Play
+mode. Existing corner art is cropped to its alpha bounds and retains its aspect
+ratio. Header metrics and both docks fit smaller screens independently.
+
+## Shared database windows
+
+Park Management, Encyclopedia, Research and Letters share
+`Assets/Mythologicum/UI/Resources/ArtDecoDatabase.asset` (also available from
+**Balancing Tools > Database screens**). It controls the native gold frame,
+burgundy quilted header, bird bookends, banner image, navigation/content
+rectangles, colours, BebasNeue typography and proportional screen fitting.
+Frame halves use sliced artwork so the corners and gold trim retain their
+shape. Restart Play mode after editing constructed layout or artwork.
+
+The left catalogue can scroll and its groups expand/collapse. Articles, reports,
+research descriptions and letter bodies scroll vertically when they exceed their
+viewport. Both columns use the same Options scrollbar artwork, draggable thumb
+and arrow controls, and hide their scrollbars when their content fits.
+**Frame alignment** in the shared asset exposes the title's optical offset,
+ornament width/overlap and footer height/overlap. The ornaments keep their native
+aspect and meet the footer directly. Live
+updates preserve the reading position; selecting a different entry starts at the
+top. The inverted gold footer has one centered Exit action using the same artwork
+as Reset defaults in Options. Exit closes the current window.
+Management keeps Statistics, Finances, Prices & Budget and Star Rating. Its
+redundant map overlay, expedition and research shortcuts have been removed;
+those actions stay on the HUD. Long lists of editable building prices use
+one scrolling list, preserving finite-price validation and the actual building
+price setter.
+
+The Encyclopedia uses the existing research-gated species descriptions. Opening
+an entry does not grant knowledge. Research keeps the actual centre selection,
+staffing/path requirements, costs, prerequisites, progress and unlocks. Its
+expanded category lists show an individual icon beside each technology. Assign
+future technology icons in `Assets/Mythologicum/UI/Resources/ResearchPresentation.asset`;
+every existing technology has a distinct PictoIcon sprite there. Technology IDs
+and progression save identities are unchanged.
+
+Letters have one fixed Unread category. Selecting a letter removes it from
+the saved inbox and keeps a copy visible in the reader. Mark all read clears
+the remaining entries. Viewing a message leaves the camera in place; its
+location action performs that explicitly when available.
+Letters block construction shortcuts while open, like the other database
+windows. Long message bodies retain all text in the scrolling reader.
+
+Database windows and building information panels blur the entire background,
+including the HUD. They leave simulation speed unchanged. The blur refreshes
+on an unscaled-time interval and reuses its GPU texture. Closing the panel
+releases the capture. Adjust Blur Radius, Backdrop Darkening and Backdrop
+Refresh Seconds on ArtDecoDatabase.asset or ArtDecoBuildingPopup.asset; reopen
+the game after changing constructed UI settings.
+
+## Expedition world map appearance
+
+`Assets/Mythologicum/UI/Resources/ArtDecoExpeditions.asset` controls the new
+expedition window. Its full world-map image, 23 flag-icon pins, selected-region
+plaque, team strip, permit purchases, difficulty and assigned-team selectors,
+mission briefing, Send action and progress rail are presented together without
+scrolling. Busy teams are greyed out. The same location can have only one new
+mission; selecting another marker shows that region's independent progress.
+The park and HUD blur behind the panel while simulation speed remains unchanged.
+BebasNeue is the default, with the existing localization fallback system.
+See World-Regions-Guide.md for artwork anchors, flush image fitting and Antarctica.
+
+## Small panels and confirmations
+
+Visitor, staff, enclosure and terrain panels now use the shared Art Deco utility
+frame. Their information, actions, terrain brush settings and developer pages
+are unchanged. Construction hints and autosave feedback use matching native
+button artwork, and remaining theme defaults use BebasNeue. Explicit text-style,
+per-label font overrides and localization fallbacks remain available.
+
+Quit, return-to-menu, overwrite, load and delete confirmations share one compact
+Art Deco layout. Cancel has initial keyboard focus; confirming executes the
+pending action once. Escape keeps its existing cancel-first behavior. Save
+browser confirmations still disable and restore the underlying actions.
+
+Adjust `Assets/Mythologicum/UI/Resources/ArtDecoUtilityPanels.asset` through
+**Mythologicum > Gameplay > Balancing Tools > Utility panels & confirmations**.
+It contains artwork, colours, frame proportions, safe content insets and the
+standard confirmation size. Reopen Play mode after changing constructed panels.
+
+The persistent unsecured-enclosure message above the park has been removed.
+Fence opening still creates its unread letter, and a selected enclosure still
+shows its actual containment status. Autosave messages appear at the bottom
+centre, clear of the HUD's corner docks.

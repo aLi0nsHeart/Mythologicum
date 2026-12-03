@@ -16,6 +16,8 @@ namespace Mythologicum
         // Standalone scroll views retain their own update if no active canvas manages them.
         internal UIThemeApplicator Maintainer { get; set; }
         public bool HasOverflow { get; private set; }
+        /// <summary>A dedicated screen owns this scroll view's authored geometry and scrollbar.</summary>
+        public bool ExternallyManaged { get; set; }
 
         public static UIOverflowScroll Attach(ScrollRect target)
         {
@@ -27,6 +29,7 @@ namespace Mythologicum
 
         private void EnsureScrollbar()
         {
+            if (ExternallyManaged) return;
             if (scroll.verticalScrollbar != null || scroll.viewport == null) return;
             var track = new GameObject("Content scrollbar", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Scrollbar));
             track.transform.SetParent(scroll.transform, false);
@@ -56,6 +59,11 @@ namespace Mythologicum
         {
             if (scroll == null) scroll = GetComponent<ScrollRect>();
             if (scroll == null || scroll.content == null || scroll.viewport == null) return;
+            if (ExternallyManaged)
+            {
+                HasOverflow = scroll.content.rect.height > scroll.viewport.rect.height;
+                return;
+            }
             EnsureScrollbar();
             ApplyLayout();
             float height = MeasureHeight(scroll.content);

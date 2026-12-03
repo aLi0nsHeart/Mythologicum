@@ -153,9 +153,9 @@ public static class HabitatIntegrationValidation
             "Water painting cannot flood a living creature's occupied cell");
         var temporaryPond = new Vector2(29.5f, 29.5f);
         Call(park, "BeginConstructionAction", "park.build_mode_controller__terrain_editing.edit_terrain");
-        Check(grid.Habitat.AddWater(temporaryPond, 2, grid.Origin.y, 1, waterEditable, out _), "A water stroke carves a bounded basin");
+        Check(grid.Habitat.AddWater(temporaryPond, 2, grid.Origin.y, 1, waterEditable, out _), "Legacy water brush paints swamp without earthworks");
         Call(park, "CommitConstructionAction", 0f);
-        Check(park.UndoLastConstruction() && !grid.Habitat.HasWaterSurface(new Vector2Int(29, 29))
+        Check(park.UndoLastConstruction() && !grid.Habitat.IsSwamp(new Vector2Int(29, 29))
             && Mathf.Abs(grid.GroundHeight(grid.CellCenter(new Vector2Int(29, 29))) - grid.Origin.y) < .001f,
             "Undo removes both the pond surface and its excavation");
         foreach (HabitatBiome biome in Enum.GetValues(typeof(HabitatBiome)))
@@ -172,9 +172,9 @@ public static class HabitatIntegrationValidation
         Check(goat.NearbyOpenGroundFraction < .001f, "Painted stone cannot satisfy the existing open-meadow need");
         grid.Habitat.Restore(originalGround); world.Tick(.6f); goatProfile.minimumOpenGroundFraction = 0;
         Check(goat.NearbyOpenGroundFraction > .9f, "Restoring grass restores the accessible meadow habitat");
-        Check(grid.Habitat.AddWater(new Vector2(21.5f, 17.5f), 2, grid.Origin.y, 1, waterEditable, out _), "The production park contains a carved natural pond");
-        Check(grid.Habitat.WaterCells.Any() && grid.Habitat.WaterCells.All(cell => !grid.GroundWalkable(cell)),
-            "Pond water has separate surface levels and excludes ordinary land travel");
+        Check(grid.Habitat.AddWater(new Vector2(21.5f, 17.5f), 2, grid.Origin.y, 1, waterEditable, out _), "The production park contains natural swamp habitat");
+        Check(grid.Habitat.SwampCells.Any() && grid.Habitat.SwampCells.All(cell => grid.GroundWalkable(cell)),
+            "Swamp remains ordinary traversable ground");
 
         var wolpertingerProfile = Profile("Wolpertinger", true); var oniProfile = Profile("Oni", true);
         Check(world.TrySpawn(wolpertingerProfile, new Vector2Int(16, 9)), "A Wolpertinger can seek its own persistent shelter"); var wolpertinger = world.Agents.Last();

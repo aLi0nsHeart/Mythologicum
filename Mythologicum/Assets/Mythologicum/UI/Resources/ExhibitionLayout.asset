@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   activeTheme: {fileID: 11400000, guid: fff3111b34bcacd42894f535252411c5, type: 2}
   canvasMargin: 24
+  matchFrameBackingToArtwork: 1
+  frameBackingOverlapPixels: 2
   verticalBodyInsets:
     left: 0.13
     bottom: 0.12
@@ -46,13 +48,13 @@ MonoBehaviour:
     top: 0.08
   panels:
   - key: Building information
-    preferredWidth: 500
+    preferredWidth: 800
     widthScale: 1
     overridePosition: 0
-    position: {x: -24, y: -24}
+    position: {x: 0, y: 24}
     overrideAnchor: 0
-    anchor: {x: 1, y: 1}
-    pivot: {x: 1, y: 1}
+    anchor: {x: 0.5, y: 0}
+    pivot: {x: 0.5, y: 0}
   - key: Creature needs
     preferredWidth: 500
     widthScale: 1
@@ -69,14 +71,22 @@ MonoBehaviour:
     overrideAnchor: 0
     anchor: {x: 1, y: 1}
     pivot: {x: 1, y: 1}
-  - key: Enclosure information
-    preferredWidth: 640
+  - key: Staff information
+    preferredWidth: 500
     widthScale: 1
     overridePosition: 0
-    position: {x: 24, y: -180}
+    position: {x: -24, y: -24}
     overrideAnchor: 0
-    anchor: {x: 0, y: 1}
-    pivot: {x: 0, y: 1}
+    anchor: {x: 1, y: 1}
+    pivot: {x: 1, y: 1}
+  - key: Enclosure information
+    preferredWidth: 800
+    widthScale: 1
+    overridePosition: 0
+    position: {x: 0, y: 24}
+    overrideAnchor: 0
+    anchor: {x: 0.5, y: 0}
+    pivot: {x: 0.5, y: 0}
   - key: Notification inbox
     preferredWidth: 720
     widthScale: 1

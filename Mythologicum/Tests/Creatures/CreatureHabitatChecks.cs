@@ -60,11 +60,11 @@ public static class CreatureHabitatChecks
         var waterPatch = new HabitatUndoPatch(dry, grid.Habitat.Capture());
         Check(!grazing.HasFood(new Vector2Int(3, 3), 0), "Underwater terrain cannot be grazed by land creatures");
         var navigation = new CreatureNavigation(grid, new FenceLayout(grid));
-        Check(!navigation.IsWalkable(new Vector2Int(3, 3)) && navigation.HasLineOfSight(new Vector2Int(1, 3), new Vector2Int(5, 3)),
-            "Water blocks land movement while remaining transparent to sight");
+        Check(navigation.IsWalkable(new Vector2Int(3, 3)) && navigation.HasLineOfSight(new Vector2Int(1, 3), new Vector2Int(5, 3)),
+            "Swamp remains walkable and transparent to sight");
         Check(waterPatch.TryRevert(grid.Habitat.Capture(), out reverted), "Water surface edits can be reversed");
         grid.Habitat.Restore(reverted);
-        Check(!grid.Habitat.HasWaterSurface(new Vector2Int(3, 3)) && navigation.IsWalkable(new Vector2Int(3, 3)),
+        Check(!grid.Habitat.IsSwamp(new Vector2Int(3, 3)) && navigation.IsWalkable(new Vector2Int(3, 3)),
             "Undo removes the surface and restores land navigation");
         Console.WriteLine("PASS: " + checks + " habitat preferences, hydration happiness, grazing, sight and safe habitat Undo checks.");
     }

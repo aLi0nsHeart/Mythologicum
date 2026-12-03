@@ -11,11 +11,13 @@ and available capacity. Hunger, tiredness and real danger still take priority.
 2. Open technology research and complete **Visitor Attractions**.
 3. Research each attraction you want to use. **Hot Air Balloon Ride** also
    requires **Viewing Tower**.
-4. Open **Building > Buildings > Attractions**, choose an unlocked attraction
+4. Open **Building > Attractions**, choose an unlocked attraction
    and place it with its entrance connected to the park entrance by paths.
    **Viewing Window** is also available under **Building > Fences**.
+   Keep clicking to place more of the selected attraction, then right click
+   or press Escape to finish. The selected rotation is retained between copies.
 
-Click a placed attraction to see its occupancy, capacity, duration and accounts,
+After leaving placement, click an attraction to see its occupancy, capacity, duration and accounts,
 or change its ticket price. A viewing window has its own price and accounts when
 selected. Income appears under **Attraction tickets** in Park Management.
 Upkeep continues while a venue is unused or disconnected.

@@ -1,27 +1,51 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Mythologicum
 {
-    /// <summary>Live audio/display/camera preferences. Opening this window never changes simulation time.</summary>
+    // Retained as a navigation helper for editor tools; the screen has no category tabs.
+    public enum SettingsCategory { Audio, Graphics, Controls, Interface }
+
+    /// <summary>A unified Art Deco settings list. Only Apply commits pending preferences.</summary>
     public sealed class SettingsPresentation : MonoBehaviour
     {
         private static SettingsPresentation active;
         public static bool IsOpen => active != null && active.gameObject.activeSelf;
+        private ArtDecoSettingsControls art;
+        private RectTransform canvasRect, body;
+        private Image bodyFill;
+        private readonly List<Image> border = new List<Image>();
+        private readonly List<GameObject> underlyingMenus = new List<GameObject>();
+        private readonly Dictionary<string, RectTransform> locations = new Dictionary<string, RectTransform>();
+        private readonly Dictionary<GameplayAction, Button> bindingButtons = new Dictionary<GameplayAction, Button>();
+        private readonly Vector3[] corners = new Vector3[4];
         private Slider volume, movement, rotation, zoom, interfaceScale;
         private Dropdown display, quality, language;
-        private Text volumeLabel, movementLabel, rotationLabel, zoomLabel, scaleLabel, notice, movementKeys;
-        private GameObject shortcutsWindow;
-        private Text bindingMessage;
-        private readonly Dictionary<GameplayAction, Button> bindingButtons = new Dictionary<GameplayAction, Button>();
-        private bool refreshing;
-        private float saveAt;
-        private void OnEnable() => Loc.Changed += LanguageChanged;
-        private void OnDisable() => Loc.Changed -= LanguageChanged;
-        private void LanguageChanged() { Refresh(); RefreshBindingButtons(); }
+        private Text title, volumeLabel, movementLabel, rotationLabel, zoomLabel, scaleLabel, notice, movementKeys;
+        private bool refreshing, dropdownWasOpen;
+        private GameObject lastSelection;
+        private float nextRow;
+        public OptionsMenuDefinition Definition { get; private set; }
+        public SettingsDraft Draft { get; private set; }
+        public RectTransform LayoutRoot { get; private set; }
+        public Image FrameImage { get; private set; }
+        public Image HeaderImage { get; private set; }
+        public ScrollRect SettingsScroll { get; private set; }
+        public RectTransform SettingsContent { get; private set; }
+        public Button CancelButton { get; private set; }
+        public Button ResetButton { get; private set; }
+        public Button ApplyButton { get; private set; }
 
+        private void OnEnable() => Loc.Changed += LanguageChanged;
+        private void OnDisable()
+        {
+            Loc.Changed -= LanguageChanged;
+            GameInput.CancelCapture(); RestoreUnderlyingMenus();
+        }
+        private void LanguageChanged() => Refresh();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession() => active = null;
 
@@ -31,198 +55,289 @@ namespace Mythologicum
             if (IsOpen) { active.transform.SetAsLastSibling(); return active; }
             Canvas.ForceUpdateCanvases();
             var root = ManagementWidgets.Modal(canvas, "Settings window");
-            UIThemeElement.Mark(root, UIThemeRole.Overlay);
+            UIThemeElement.Mark(root, UIThemeRole.Ignore);
             active = root.AddComponent<SettingsPresentation>(); active.Build(canvas);
-            root.SetActive(true); root.transform.SetAsLastSibling(); active.Refresh(); UIThemeApplicator.ApplyAll(canvas); return active;
+            root.SetActive(true); root.transform.SetAsLastSibling();
+            active.Refresh();
+            Canvas.ForceUpdateCanvases(); active.SettingsScroll.verticalNormalizedPosition = 1;
+            active.FocusInitial(); UIThemeApplicator.ApplyAll(canvas);
+            return active;
         }
         public static void CloseActive()
         {
             if (active == null) return;
-            if (active.shortcutsWindow != null) active.CloseShortcuts(); else active.Close();
+            if (GameInput.IsCapturing) { GameInput.CancelCapture(); return; }
+            if (active.dropdownWasOpen || active.AnyDropdownOpen()) { active.HideDropdowns(); return; }
+            active.Cancel();
         }
-        public void Close()
+        public void Close() => Cancel();
+        public void Cancel() => Finish();
+        public void Apply()
         {
-            CloseShortcuts();
-            GameSettings.Save(); gameObject.SetActive(false);
+            GameInput.CancelCapture(); HideDropdowns();
+            if (!Draft.Apply(out string error)) { notice.text = error; return; }
+            Finish();
+        }
+        public void ResetDefaults()
+        {
+            GameInput.CancelCapture(); HideDropdowns();
+            Draft.ResetDefaults(); Refresh();
+            Loc.Set(notice, "ui.options.pending_defaults");
+        }
+        private void Finish()
+        {
+            GameInput.CancelCapture(); HideDropdowns();
+            gameObject.SetActive(false);
             if (active == this) active = null;
             Destroy(gameObject);
         }
+
         private void Build(Canvas canvas)
         {
-            var card = ManagementWidgets.Card(gameObject, canvas);
-            UIThemeElement.Mark(card.gameObject, UIThemeRole.Window);
-            ManagementWidgets.Label(card, "ui.settings.title", new Vector2(30, 18), new Vector2(1000, 48), 30);
-            ManagementWidgets.Label(card, "ui.settings.sound_display", new Vector2(40, 12), new Vector2(470, 36), 23);
-            ManagementWidgets.Label(card, "ui.settings.camera_controls", new Vector2(640, 12), new Vector2(470, 36), 23);
-            volumeLabel = ManagementWidgets.Label(card, "ui.settings.master_volume", new Vector2(40, 52), new Vector2(470, 30), 20);
-            volume = SliderControl(card, "Master volume", new Vector2(40, 85), 0, 1, GameSettings.SetMasterVolume);
-            ManagementWidgets.Label(card, "ui.settings.window_mode", new Vector2(40, 122), new Vector2(470, 30), 20);
-            display = DropdownControl(card, "Window mode", new Vector2(40, 155), WindowModeNames(), GameSettings.SetWindowMode);
-            ManagementWidgets.Label(card, "ui.settings.graphics_quality", new Vector2(40, 192), new Vector2(470, 30), 20);
-            quality = DropdownControl(card, "Quality", new Vector2(40, 225), QualityNames(), GameSettings.SetQuality);
-            scaleLabel = ManagementWidgets.Label(card, "ui.settings.interface_scale", new Vector2(40, 278), new Vector2(470, 28), 20);
-            interfaceScale = SliderControl(card, "Interface scale", new Vector2(40, 311),
-                PlayControlsDefinition.Current.minimumUIScale, PlayControlsDefinition.Current.maximumUIScale, GameSettings.SetUIScale);
-            movementLabel = ManagementWidgets.Label(card, "ui.settings.camera_movement", new Vector2(640, 52), new Vector2(470, 30), 20);
-            movement = SliderControl(card, "Camera movement", new Vector2(640, 85), .25f, 3, GameSettings.SetMoveSensitivity);
-            rotationLabel = ManagementWidgets.Label(card, "ui.settings.camera_rotation", new Vector2(640, 122), new Vector2(470, 30), 20);
-            rotation = SliderControl(card, "Camera rotation", new Vector2(640, 155), .25f, 3, GameSettings.SetRotationSensitivity);
-            zoomLabel = ManagementWidgets.Label(card, "ui.settings.camera_zoom", new Vector2(640, 192), new Vector2(470, 30), 20);
-            zoom = SliderControl(card, "Camera zoom", new Vector2(640, 225), .25f, 3, GameSettings.SetZoomSensitivity);
-            ManagementWidgets.Label(card, "ui.settings.movement_controls", new Vector2(640, 278), new Vector2(470, 28), 20);
-            movementKeys = ManagementWidgets.Label(card, "Movement keys", new Vector2(640, 312), new Vector2(470, 70), 16);
-            ManagementWidgets.Label(card, "ui.settings.language", new Vector2(40, 356), new Vector2(160, 30), 20);
-            language = DropdownControl(card, "Language", new Vector2(212, 350), LanguageNames(), value => GameSettings.SetLanguage((GameLanguage)value), 298);
-            Loc.Set(ManagementWidgets.Label(card, "Vegetation credits", new Vector2(40, 394), new Vector2(470, 20), 15), "ui.settings.vegetation_credits");
-            ManagementWidgets.Button(card, "ui.settings.keyboard_shortcuts", new Vector2(850, 390), new Vector2(260, 36), () => OpenShortcuts(canvas), 17);
-            notice = ManagementWidgets.Label(card, "ui.settings.notice", new Vector2(40, 416), new Vector2(780, 20), 15);
-            ManagementWidgets.Button(card, "ui.settings.reset", new Vector2(40, 441), new Vector2(280, 44), () => { GameSettings.ResetDefaults(); Refresh(); });
-            ManagementWidgets.Button(card, "ui.settings.back", new Vector2(850, 441), new Vector2(260, 44), Close);
+            Definition = OptionsMenuDefinition.Current; Draft = SettingsDraft.Capture();
+            art = new ArtDecoSettingsControls(Definition); canvasRect = (RectTransform)canvas.transform;
+            GetComponent<Image>().color = new Color(.09f, .055f, .045f, Definition.darkening);
+            foreach (var menu in canvas.GetComponentsInChildren<MainMenuPresentation>()) HideMenu(menu.LayoutRoot);
+            foreach (var menu in canvas.GetComponentsInChildren<PauseMenuPresentation>()) HideMenu(menu.LayoutRoot);
+            LayoutRoot = ManagementWidgets.Rect(transform, "Art Deco options layout", Vector2.zero, Definition.referenceSize);
+            LayoutRoot.anchorMin = LayoutRoot.anchorMax = LayoutRoot.pivot = new Vector2(.5f, .5f);
+            bodyFill = MakeImage("Options interior", Definition.bodyRect, null, Definition.backgroundColor, false);
+            HeaderImage = MakeImage("Options patterned header", Definition.headerRect, Definition.header, Color.white);
+            FrameImage = MakeImage("Options blue frame and crest", Definition.frameRect, Definition.frame, Color.white);
+            for (int i = 0; i < 4; i++) border.Add(MakeImage("Options gold border " + i, Rect.zero, null, Definition.goldColor, false));
+            title = art.Label(LayoutRoot, "Options title", Definition.titleRect, Definition.titleFontSize);
+            title.font = Definition.titleFont != null ? Definition.titleFont : Definition.bodyFont;
+            title.alignment = TextAnchor.MiddleCenter; Loc.Set(title, "ui.settings.title");
+            body = ManagementWidgets.Rect(LayoutRoot, "Options body", Definition.bodyRect.position, Definition.bodyRect.size);
+            SettingsScroll = art.Scroll(body, "All options", Definition.viewportRect, Definition.scrollbarRect, Definition.contentWidth, out var content);
+            SettingsContent = content;
+            BuildPreferences(); BuildBindings();
+            SettingsContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, nextRow + Definition.sectionGap);
+            SettingsScroll.verticalNormalizedPosition = 1;
+            CancelButton = art.Button(LayoutRoot, "Cancel", "ui.options.cancel", Definition.actionRects[0], Cancel, Definition.tabLeft);
+            ResetButton = art.Button(LayoutRoot, "Reset defaults", "ui.settings.reset", Definition.actionRects[1], ResetDefaults, Definition.tabMiddle);
+            ApplyButton = art.Button(LayoutRoot, "Apply", "ui.options.apply", Definition.actionRects[2], Apply, Definition.tabRight);
+            notice = art.Label(LayoutRoot, "Settings notice", Definition.feedbackRect, Definition.feedbackFontSize);
+            Loc.Set(notice, "ui.options.pending_changes");
+            RefreshLayout();
+        }
+
+        private void BuildPreferences()
+        {
+            Section("Audio", "ui.options.audio");
+            volumeLabel = RowLabel("Master volume label", out var row);
+            volume = art.Slider(row, "Master volume", Definition.sliderRectInRow, 0, 1, value => Changed(() => Draft.MasterVolume = value));
+            Register(volume);
+            Section("Graphics", "ui.options.graphics");
+            RowLabel("Window mode label", "ui.settings.window_mode", out row);
+            display = art.Dropdown(row, "Window mode", Definition.dropdownRectInRow, WindowModeNames(), value => Changed(() => Draft.WindowMode = value));
+            Register(display);
+            RowLabel("Graphics quality label", "ui.settings.graphics_quality", out row);
+            quality = art.Dropdown(row, "Quality", Definition.dropdownRectInRow, QualityNames(), value => Changed(() => Draft.Quality = value));
+            Register(quality);
+            Section("Interface", "ui.options.interface");
+            scaleLabel = RowLabel("Interface scale label", out row);
+            interfaceScale = art.Slider(row, "Interface scale", Definition.sliderRectInRow,
+                PlayControlsDefinition.Current.minimumUIScale, PlayControlsDefinition.Current.maximumUIScale, value => Changed(() => Draft.UIScale = value));
+            Register(interfaceScale);
+            RowLabel("Language label", "ui.settings.language", out row);
+            language = art.Dropdown(row, "Language", Definition.dropdownRectInRow, LanguageNames(), value => Changed(() => Draft.Language = (GameLanguage)value));
+            Register(language);
+            Section("Controls", "ui.options.controls");
+            movementLabel = RowLabel("Camera movement label", out row);
+            movement = art.Slider(row, "Camera movement", Definition.sliderRectInRow, .25f, 3, value => Changed(() => Draft.MoveSensitivity = value));
+            Register(movement);
+            rotationLabel = RowLabel("Camera rotation label", out row);
+            rotation = art.Slider(row, "Camera rotation", Definition.sliderRectInRow, .25f, 3, value => Changed(() => Draft.RotationSensitivity = value));
+            Register(rotation);
+            zoomLabel = RowLabel("Camera zoom label", out row);
+            zoom = art.Slider(row, "Camera zoom", Definition.sliderRectInRow, .25f, 3, value => Changed(() => Draft.ZoomSensitivity = value));
+            Register(zoom);
+            movementKeys = art.Label(SettingsContent, "Movement keys", new Rect(30, nextRow, Definition.contentWidth - 60, 94), 20);
+            Register(movementKeys); nextRow += 110;
+        }
+        private void BuildBindings()
+        {
+            Section("Keyboard shortcuts", "ui.settings.keyboard_shortcuts");
+            foreach (GameplayAction action in Enum.GetValues(typeof(GameplayAction)))
+            {
+                RowLabel("Shortcut " + action, GameInput.NameId(action), out var row);
+                var current = action;
+                var button = art.Button(row, "Rebind " + action, "", Definition.sliderRectInRow, () => BeginBinding(current));
+                bindingButtons.Add(action, button); Register(button);
+            }
+        }
+        private void BeginBinding(GameplayAction action)
+        {
+            // Do not turn a captured Enter/Space into a second Submit in the same frame.
+            if (GameInput.BlocksGameplayInput) return;
+            Loc.Set(notice, "ui.settings.press_shortcut", GameInput.Name(action));
+            GameInput.BeginCapture(action, (success, message) =>
+            {
+                if (this == null || notice == null) return;
+                Refresh(); notice.text = message;
+            }, Draft.TrySetKey);
+        }
+        private void Section(string name, string key)
+        {
+            if (nextRow > 0) nextRow += Definition.sectionGap;
+            var heading = art.Label(SettingsContent, name + " section", new Rect(30, nextRow, Definition.contentWidth - 60, Definition.sectionHeadingHeight), Definition.sectionHeadingFontSize);
+            heading.alignment = TextAnchor.MiddleCenter;
+            heading.color = Definition.goldColor; Loc.Set(heading, key); Register(heading);
+            nextRow += Definition.sectionHeadingHeight;
+        }
+        private Text RowLabel(string name, out RectTransform row)
+        {
+            row = ManagementWidgets.Rect(SettingsContent, name + " row", new Vector2(0, nextRow), new Vector2(Definition.contentWidth, Definition.rowHeight));
+            nextRow += Definition.rowHeight;
+            return art.Label(row, name, Definition.labelRectInRow);
+        }
+        private void RowLabel(string name, string key, out RectTransform row)
+        { var label = RowLabel(name, out row); Loc.Set(label, key); }
+        private void Register(Component component) => locations[component.name] = (RectTransform)component.transform;
+        private void HideMenu(RectTransform menu)
+        {
+            if (menu == null || !menu.gameObject.activeSelf) return;
+            underlyingMenus.Add(menu.gameObject); menu.gameObject.SetActive(false);
+        }
+        private void RestoreUnderlyingMenus()
+        {
+            foreach (var menu in underlyingMenus) if (menu != null) menu.SetActive(true);
+            underlyingMenus.Clear();
+        }
+        private Image MakeImage(string name, Rect rectangle, Sprite sprite, Color tint, bool preserveAspect = true)
+        {
+            var image = ManagementWidgets.Rect(LayoutRoot, name, rectangle.position, rectangle.size).gameObject.AddComponent<Image>();
+            image.sprite = sprite; image.color = tint; image.raycastTarget = false; image.preserveAspect = sprite != null && preserveAspect;
+            UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore); return image;
+        }
+
+        /// <summary>Editor tools can navigate to a section without introducing category controls.</summary>
+        public void SelectCategory(SettingsCategory category) => ScrollTo(category + " section");
+        public void ScrollTo(string stableControlName)
+        {
+            if (!locations.TryGetValue(stableControlName, out var target)) return;
+            HideDropdowns(); Canvas.ForceUpdateCanvases();
+            target.GetWorldCorners(corners);
+            float top = -SettingsContent.InverseTransformPoint(corners[1]).y;
+            float bottom = -SettingsContent.InverseTransformPoint(corners[0]).y;
+            float overflow = Mathf.Max(0, SettingsContent.rect.height - SettingsScroll.viewport.rect.height);
+            SetScroll(Mathf.Clamp((top + bottom - SettingsScroll.viewport.rect.height) * .5f, 0, overflow));
+        }
+        private void SetScroll(float y)
+        {
+            SettingsScroll.StopMovement();
+            SettingsContent.anchoredPosition = new Vector2(0, y);
+            Canvas.ForceUpdateCanvases();
+        }
+        private void KeepSelectedVisible(GameObject selected)
+        {
+            if (selected == null || AnyDropdownOpen()) return;
+            var target = selected.transform as RectTransform;
+            if (target == null || !target.IsChildOf(SettingsContent)) return;
+            target.GetWorldCorners(corners);
+            float top = -SettingsContent.InverseTransformPoint(corners[1]).y;
+            float bottom = -SettingsContent.InverseTransformPoint(corners[0]).y;
+            float current = SettingsContent.anchoredPosition.y, height = SettingsScroll.viewport.rect.height;
+            if (top < current) SetScroll(Mathf.Max(0, top - 8));
+            else if (bottom > current + height) SetScroll(Mathf.Min(SettingsContent.rect.height - height, bottom - height + 8));
+        }
+        private void FocusInitial()
+        {
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(CancelButton.gameObject);
         }
         private void Changed(Action action)
         {
             if (refreshing) return;
-            action(); saveAt = Time.unscaledTime + .3f; Refresh();
+            action(); Refresh(); Loc.Set(notice, "ui.options.pending_changes");
         }
-        private void Update()
-        {
-            GameInput.UpdateCapture();
-            // Escape is handled once by GameSaveMenu, preventing a close from also toggling Pause.
-            if (GameSettings.HasUnsavedChanges && Time.unscaledTime >= saveAt) GameSettings.Save();
-        }
+        private void Update() => GameInput.UpdateCapture();
         private void Refresh()
         {
+            if (volume == null || Draft == null) return;
             refreshing = true;
-            volume.SetValueWithoutNotify(GameSettings.MasterVolume);
-            movement.SetValueWithoutNotify(GameSettings.MoveSensitivity);
-            rotation.SetValueWithoutNotify(GameSettings.RotationSensitivity);
-            zoom.SetValueWithoutNotify(GameSettings.ZoomSensitivity);
-            interfaceScale.SetValueWithoutNotify(GameSettings.UIScale);
+            volume.SetValueWithoutNotify(Draft.MasterVolume); movement.SetValueWithoutNotify(Draft.MoveSensitivity);
+            rotation.SetValueWithoutNotify(Draft.RotationSensitivity); zoom.SetValueWithoutNotify(Draft.ZoomSensitivity);
+            interfaceScale.SetValueWithoutNotify(Draft.UIScale);
             SetOptions(display, WindowModeNames()); SetOptions(quality, QualityNames()); SetOptions(language, LanguageNames());
-            language.SetValueWithoutNotify((int)Loc.Language);
-            display.SetValueWithoutNotify(GameSettings.WindowMode); quality.SetValueWithoutNotify(GameSettings.Quality);
-            Loc.Set(volumeLabel, "ui.settings.volume_value", GameSettings.MasterVolume);
-            Loc.Set(movementLabel, "ui.settings.movement_value", GameSettings.MoveSensitivity);
-            Loc.Set(rotationLabel, "ui.settings.rotation_value", GameSettings.RotationSensitivity);
-            Loc.Set(zoomLabel, "ui.settings.zoom_value", GameSettings.ZoomSensitivity);
-            Loc.Set(scaleLabel, "ui.settings.scale_value", GameSettings.UIScale);
-            bool defaults = GameInput.GetKey(GameplayAction.MoveForward) == GameInput.DefaultKey(GameplayAction.MoveForward)
-                && GameInput.GetKey(GameplayAction.MoveBack) == GameInput.DefaultKey(GameplayAction.MoveBack)
-                && GameInput.GetKey(GameplayAction.MoveLeft) == GameInput.DefaultKey(GameplayAction.MoveLeft)
-                && GameInput.GetKey(GameplayAction.MoveRight) == GameInput.DefaultKey(GameplayAction.MoveRight);
-            string movementCaption = defaults ? Loc.Text("ui.settings.default_movement") : string.Join("/", GameInput.KeyCaption(GameplayAction.MoveForward),
-                GameInput.KeyCaption(GameplayAction.MoveLeft), GameInput.KeyCaption(GameplayAction.MoveBack), GameInput.KeyCaption(GameplayAction.MoveRight)) + " / " + Loc.Text("ui.settings.arrows");
-            Loc.Set(movementKeys, "ui.settings.movement_instructions", movementCaption, GameInput.KeyCaption(GameplayAction.RotateLeft), GameInput.KeyCaption(GameplayAction.RotateRight));
-            if (notice != null) Loc.Set(notice, Application.isEditor ? "ui.settings.notice_editor" : "ui.settings.notice");
+            language.SetValueWithoutNotify((int)Draft.Language); display.SetValueWithoutNotify(Draft.WindowMode); quality.SetValueWithoutNotify(Draft.Quality);
+            Loc.Set(volumeLabel, "ui.settings.volume_value", Draft.MasterVolume);
+            Loc.Set(movementLabel, "ui.settings.movement_value", Draft.MoveSensitivity);
+            Loc.Set(rotationLabel, "ui.settings.rotation_value", Draft.RotationSensitivity);
+            Loc.Set(zoomLabel, "ui.settings.zoom_value", Draft.ZoomSensitivity);
+            Loc.Set(scaleLabel, "ui.settings.scale_value", Draft.UIScale);
+            bool defaults = Draft.GetKey(GameplayAction.MoveForward) == GameInput.DefaultKey(GameplayAction.MoveForward)
+                && Draft.GetKey(GameplayAction.MoveBack) == GameInput.DefaultKey(GameplayAction.MoveBack)
+                && Draft.GetKey(GameplayAction.MoveLeft) == GameInput.DefaultKey(GameplayAction.MoveLeft)
+                && Draft.GetKey(GameplayAction.MoveRight) == GameInput.DefaultKey(GameplayAction.MoveRight);
+            string caption = defaults ? Loc.Text("ui.settings.default_movement") : string.Join("/", Draft.KeyCaption(GameplayAction.MoveForward),
+                Draft.KeyCaption(GameplayAction.MoveLeft), Draft.KeyCaption(GameplayAction.MoveBack), Draft.KeyCaption(GameplayAction.MoveRight)) + " / " + Loc.Text("ui.settings.arrows");
+            Loc.Set(movementKeys, "ui.settings.movement_instructions", caption, Draft.KeyCaption(GameplayAction.RotateLeft), Draft.KeyCaption(GameplayAction.RotateRight));
+            foreach (var pair in bindingButtons) pair.Value.GetComponentInChildren<Text>().text = Draft.KeyCaption(pair.Key);
             refreshing = false;
         }
-
-        private void OpenShortcuts(Canvas canvas)
-        {
-            if (shortcutsWindow != null) return;
-            shortcutsWindow = ManagementWidgets.Modal(canvas, "Keyboard shortcuts window");
-            var card = ManagementWidgets.Card(shortcutsWindow, canvas);
-            ManagementWidgets.Label(card, "ui.settings.keyboard_shortcuts", new Vector2(20, 12), new Vector2(900, 38), 27);
-            Loc.Set(ManagementWidgets.Button(card, "ui.settings.close_shortcuts", new Vector2(1030, 8), new Vector2(110, 36), CloseShortcuts, 16)
-                .GetComponentInChildren<Text>(), "ui.common.close");
-            bindingMessage = ManagementWidgets.Label(card, "ui.settings.select_shortcut",
-                new Vector2(20, 48), new Vector2(1100, 42), 17);
-            var actions = (GameplayAction[])Enum.GetValues(typeof(GameplayAction));
-            int rows = (actions.Length + 1) / 2;
-            var content = ManagementWidgets.Scroll(card, "Shortcut list", new Vector2(20, 100), new Vector2(1100, 330), rows * 50);
-            bindingButtons.Clear();
-            for (int i = 0; i < actions.Length; i++)
-            {
-                GameplayAction action = actions[i];
-                float x = (i / rows) * 550, y = (i % rows) * 50;
-                ManagementWidgets.Label(content, GameInput.NameId(action), new Vector2(x + 8, y + 6), new Vector2(320, 36), 18);
-                var button = ManagementWidgets.Button(content, "Rebind " + action, new Vector2(x + 330, y), new Vector2(190, 36), () =>
-                {
-                    Loc.Set(bindingMessage, "ui.settings.press_shortcut", GameInput.Name(action));
-                    GameInput.BeginCapture(action, (success, message) =>
-                    {
-                        if (this == null || bindingMessage == null) return;
-                        bindingMessage.text = message; RefreshBindingButtons(); Refresh();
-                    });
-                    RefreshBindingButtons();
-                }, 17);
-                bindingButtons.Add(action, button);
-            }
-            ManagementWidgets.Button(card, "ui.settings.reset_shortcuts", new Vector2(20, 448), new Vector2(320, 38), () =>
-            {
-                GameInput.ResetDefaults(); RefreshBindingButtons(); Refresh();
-                Loc.Set(bindingMessage, "ui.settings.shortcuts_restored");
-            }, 17);
-            shortcutsWindow.SetActive(true); shortcutsWindow.transform.SetAsLastSibling();
-            RefreshBindingButtons(); UIThemeApplicator.ApplyAll(canvas);
-        }
-        private void RefreshBindingButtons()
-        {
-            foreach (var pair in bindingButtons)
-                if (pair.Value != null) pair.Value.GetComponentInChildren<Text>().text = GameInput.KeyCaption(pair.Key);
-        }
-        private void CloseShortcuts()
-        {
-            GameInput.CancelCapture();
-            if (shortcutsWindow == null) return;
-            shortcutsWindow.SetActive(false); Destroy(shortcutsWindow); shortcutsWindow = null; bindingButtons.Clear();
-        }
-
-        private Slider SliderControl(Transform parent, string name, Vector2 position, float min, float max, Action<float> changed)
-        {
-            var rect = ManagementWidgets.Rect(parent, name, position, new Vector2(470, 30));
-            var slider = rect.gameObject.AddComponent<Slider>(); slider.minValue = min; slider.maxValue = max;
-            ManagementWidgets.Box(rect, "Track", new Vector2(0, 10), new Vector2(470, 10), new Color(.13f, .11f, .075f));
-            var fillArea = ManagementWidgets.Rect(rect, "Fill area", new Vector2(12, 10), new Vector2(446, 10));
-            var fill = ManagementWidgets.Box(fillArea, "Fill", Vector2.zero, new Vector2(446, 10), new Color(.68f, .48f, .19f));
-            var fillRect = (RectTransform)fill.transform; fillRect.anchorMin = Vector2.zero; fillRect.anchorMax = Vector2.one; fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
-            var handleArea = ManagementWidgets.Rect(rect, "Handle area", Vector2.zero, new Vector2(470, 30));
-            var handle = ManagementWidgets.Box(handleArea, "Handle", Vector2.zero, new Vector2(24, 30), new Color(.9f, .75f, .4f));
-            var handleRect = (RectTransform)handle.transform; handleRect.pivot = new Vector2(.5f, .5f); handleRect.anchoredPosition = Vector2.zero; handleRect.sizeDelta = new Vector2(24, 0);
-            slider.fillRect = fillRect; slider.handleRect = handleRect; slider.targetGraphic = handle.GetComponent<Image>(); slider.direction = Slider.Direction.LeftToRight;
-            slider.navigation = new Navigation { mode = Navigation.Mode.None };
-            slider.onValueChanged.AddListener(value => Changed(() => changed(value))); return slider;
-        }
-
         private static string[] WindowModeNames() => new[] { Loc.Text("ui.settings.windowed"), Loc.Text("ui.settings.borderless"), Loc.Text("ui.settings.exclusive") };
         private static string[] QualityNames()
         {
             var names = QualitySettings.names;
-            if (names.Length == 0) return new[] { Loc.Text("ui.settings.default_quality") };
-            return Array.ConvertAll(names, name => Loc.Resolve("quality." + name));
+            return names.Length == 0 ? new[] { Loc.Text("ui.settings.default_quality") } : Array.ConvertAll(names, name => Loc.Resolve("quality." + name));
         }
         private static string[] LanguageNames() => Array.ConvertAll((GameLanguage[])Enum.GetValues(typeof(GameLanguage)), value => Loc.Text("language." + value));
         private static void SetOptions(Dropdown target, string[] values)
         {
             if (target == null) return;
-            if (target.options.Count != values.Length)
-            { target.ClearOptions(); target.AddOptions(new List<string>(values)); }
+            if (target.options.Count != values.Length) { target.ClearOptions(); target.AddOptions(new List<string>(values)); }
             else for (int i = 0; i < values.Length; i++) target.options[i].text = values[i];
             target.RefreshShownValue();
         }
-        private Dropdown DropdownControl(Transform parent, string name, Vector2 position, string[] options, Action<int> changed, float width = 470)
+        private bool AnyDropdownOpen()
+            => (display != null && display.transform.Find("Dropdown List") != null)
+                || (quality != null && quality.transform.Find("Dropdown List") != null)
+                || (language != null && language.transform.Find("Dropdown List") != null);
+        private void HideDropdowns()
         {
-            var box = ManagementWidgets.Box(parent, name, position, new Vector2(width, 40), new Color(.13f, .11f, .075f));
-            var dropdown = box.AddComponent<Dropdown>(); dropdown.targetGraphic = box.GetComponent<Image>(); dropdown.navigation = new Navigation { mode = Navigation.Mode.None };
-            var caption = ManagementWidgets.Label(box.transform, "Selected option", new Vector2(14, 5), new Vector2(width-60, 30), 19); caption.alignment = TextAnchor.MiddleLeft;
-            dropdown.captionText = caption;
-            var arrow = ManagementWidgets.Label(box.transform, "Dropdown arrow", new Vector2(width-40, 5), new Vector2(28, 30), 22); Loc.Set(arrow,"ui.symbol.dropdown"); arrow.alignment = TextAnchor.MiddleCenter;
-            var template = ManagementWidgets.Box(box.transform, "Template", new Vector2(0, 42), new Vector2(width, Math.Min(240, options.Length * 42 + 8)), new Color(.075f, .06f, .04f));
-            var scroll = template.AddComponent<ScrollRect>(); scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped;
-            var viewport = ManagementWidgets.Rect(template.transform, "Viewport", Vector2.zero, ((RectTransform)template.transform).sizeDelta);
-            viewport.anchorMin = Vector2.zero; viewport.anchorMax = Vector2.one; viewport.offsetMin = viewport.offsetMax = Vector2.zero; viewport.gameObject.AddComponent<RectMask2D>();
-            var content = ManagementWidgets.Rect(viewport, "Content", new Vector2(0, 4), new Vector2(width, 42));
-            content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.sizeDelta = new Vector2(0, 42);
-            var item = ManagementWidgets.Box(content, "Item", Vector2.zero, new Vector2(width, 42), new Color(.18f, .14f, .08f));
-            var toggle = item.AddComponent<Toggle>(); toggle.targetGraphic = item.GetComponent<Image>(); toggle.navigation = new Navigation { mode = Navigation.Mode.None };
-            var check = ManagementWidgets.Box(item.transform, "Item checkmark", new Vector2(10, 12), new Vector2(18, 18), new Color(.83f, .65f, .26f)); toggle.graphic = check.GetComponent<Image>();
-            var text = ManagementWidgets.Label(item.transform, "Item label", new Vector2(40, 5), new Vector2(width-52, 32), 19); text.alignment = TextAnchor.MiddleLeft;
-            dropdown.template = (RectTransform)template.transform; dropdown.itemText = text;
-            dropdown.options = new List<Dropdown.OptionData>(); foreach (string option in options) dropdown.options.Add(new Dropdown.OptionData(option));
-            dropdown.RefreshShownValue();
-            scroll.viewport = viewport; scroll.content = content; scroll.scrollSensitivity = 24;
-            template.SetActive(false); dropdown.onValueChanged.AddListener(value => Changed(() => changed(value))); return dropdown;
+            // Dropdown.Hide selects its control even when no popup is open. Leave closed
+            // selectors alone so scrolling/navigation cannot steal focus to an offscreen row.
+            HideDropdown(display); HideDropdown(quality); HideDropdown(language); dropdownWasOpen = false;
         }
-        private void OnDestroy() { CloseShortcuts(); GameSettings.Save(); if (active == this) active = null; }
+        private static void HideDropdown(Dropdown dropdown)
+        { if (dropdown != null && dropdown.transform.Find("Dropdown List") != null) dropdown.Hide(); }
+        private static void Place(RectTransform target, Rect rect)
+        { target.anchoredPosition = new Vector2(rect.x, -rect.y); target.sizeDelta = rect.size; }
+        public void RefreshLayout()
+        {
+            if (Definition == null || canvasRect == null || LayoutRoot == null) return;
+            Vector2 size = Vector2.Max(Vector2.one, Definition.referenceSize);
+            LayoutRoot.sizeDelta = size; LayoutRoot.anchoredPosition = Definition.position;
+            LayoutRoot.localScale = Vector3.one * Mathf.Max(.01f, Mathf.Min(canvasRect.rect.width / size.x, canvasRect.rect.height / size.y) * Mathf.Clamp(Definition.scale, .5f, 1.5f));
+            Place(FrameImage.rectTransform, Definition.frameRect); Place(HeaderImage.rectTransform, Definition.headerRect);
+            Place(bodyFill.rectTransform, Definition.bodyRect); Place(body, Definition.bodyRect); Place(title.rectTransform, Definition.titleRect);
+            FrameImage.sprite = Definition.frame; HeaderImage.sprite = Definition.header; bodyFill.color = Definition.backgroundColor;
+            title.font = Definition.titleFont != null ? Definition.titleFont : Definition.bodyFont; title.fontSize = Definition.titleFontSize;
+            var rect = Definition.bodyRect;
+            Place(border[0].rectTransform, new Rect(rect.x, rect.y, rect.width, 2));
+            Place(border[1].rectTransform, new Rect(rect.x, rect.yMax - 2, rect.width, 2));
+            Place(border[2].rectTransform, new Rect(rect.x, rect.y, 2, rect.height));
+            Place(border[3].rectTransform, new Rect(rect.xMax - 2, rect.y, 2, rect.height));
+            foreach (var line in border) line.color = Definition.goldColor;
+            Place(SettingsScroll.viewport, Definition.viewportRect);
+            Place((RectTransform)SettingsScroll.verticalScrollbar.transform, Definition.scrollbarRect);
+            SettingsScroll.scrollSensitivity = Definition.scrollSensitivity;
+            Place((RectTransform)CancelButton.transform, Definition.actionRects[0]);
+            Place((RectTransform)ResetButton.transform, Definition.actionRects[1]);
+            Place((RectTransform)ApplyButton.transform, Definition.actionRects[2]);
+            Place(notice.rectTransform, Definition.feedbackRect);
+        }
+        private void LateUpdate()
+        {
+            RefreshLayout(); dropdownWasOpen = AnyDropdownOpen();
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (selected != lastSelection) { lastSelection = selected; KeepSelectedVisible(selected); }
+        }
+        private void OnDestroy()
+        {
+            GameInput.CancelCapture(); RestoreUnderlyingMenus(); art?.Dispose();
+            if (active == this) active = null;
+        }
     }
 }

@@ -8,22 +8,28 @@ namespace Mythologicum
     {
         MoveForward, MoveBack, MoveLeft, MoveRight, RotateLeft, RotateRight,
         Buildings, Paths, Fences, Creatures, Enclosures, Terrain, Demolish, Gate, RotateBuilding,
-        Pause, ToggleSimulationPause, NormalSpeed, DoubleSpeed, TripleSpeed
+        Pause, ToggleSimulationPause, NormalSpeed, DoubleSpeed, TripleSpeed,
+        Attractions, Decorations
     }
 
     /// <summary>Keyboard preferences shared by camera, construction and play controls.</summary>
     public static class GameInput
     {
+        public delegate bool KeyCaptureHandler(GameplayAction action, Key key, out string error);
+
         private const string Prefix = "Mythologicum.Controls.";
         private static readonly Key[] defaults = { Key.W, Key.S, Key.A, Key.D, Key.Q, Key.E,
             Key.B, Key.P, Key.F, Key.C, Key.H, Key.T, Key.X, Key.G, Key.R,
-            Key.Escape, Key.Space, Key.Digit1, Key.Digit2, Key.Digit3 };
+            Key.Escape, Key.Space, Key.Digit1, Key.Digit2, Key.Digit3, Key.I, Key.O };
         private static readonly string[] names = { "ui.input.action.MoveForward", "ui.input.action.MoveBack", "ui.input.action.MoveLeft", "ui.input.action.MoveRight", "ui.input.action.RotateLeft", "ui.input.action.RotateRight",
             "ui.input.action.Buildings", "ui.input.action.Paths", "ui.input.action.Fences", "ui.input.action.Creatures", "ui.input.action.Enclosures", "ui.input.action.Terrain", "ui.input.action.Demolish", "ui.input.action.Gate", "ui.input.action.RotateBuilding",
-            "ui.input.action.Pause", "ui.input.action.ToggleSimulationPause", "ui.input.action.NormalSpeed", "ui.input.action.DoubleSpeed", "ui.input.action.TripleSpeed" };
+            "ui.input.action.Pause", "ui.input.action.ToggleSimulationPause", "ui.input.action.NormalSpeed", "ui.input.action.DoubleSpeed", "ui.input.action.TripleSpeed",
+            "ui.input.action.Attractions", "ui.input.action.Decorations" };
         private static Key[] bindings;
         private static GameplayAction capturing;
         private static Action<bool, string> completion;
+        private static KeyCaptureHandler captureHandler;
+        private static int captureRevision;
         private static int suppressedFrame = -1;
         public static bool IsCapturing => completion != null;
         public static bool BlocksGameplayInput => SceneTransition.IsLoading || IsCapturing || suppressedFrame == Time.frameCount;
@@ -56,13 +62,39 @@ namespace Mythologicum
         public static bool TrySetKey(GameplayAction action, Key key, out string error)
         {
             EnsureLoaded();
-            if (!AllowedKey(key, action)) { error = Loc.Text("ui.input.invalid_key"); return false; }
+            if (!Enum.IsDefined(typeof(GameplayAction), action) || !AllowedKey(key, action)) { error = Loc.Text("ui.input.invalid_key"); return false; }
             for (int i = 0; i < bindings.Length; i++)
                 if (i != (int)action && bindings[i] == key)
                 { error = Loc.Format("ui.input.key_conflict", Caption(key), Name((GameplayAction)i)); return false; }
             bindings[(int)action] = key;
             PlayerPrefs.SetInt(Prefix + action, (int)key); PlayerPrefs.Save(); Revision++;
             error = ""; return true;
+        }
+
+        /// <summary>Validate the complete map before any preference is written; swaps are valid.</summary>
+        public static bool ValidateBindings(Key[] values, out string error)
+        {
+            if (values == null || values.Length != defaults.Length)
+            { error = Loc.Text("ui.input.invalid_bindings"); return false; }
+            for (int i = 0; i < values.Length; i++)
+            {
+                if (!AllowedKey(values[i], (GameplayAction)i))
+                { error = Loc.Text("ui.input.invalid_key"); return false; }
+                for (int previous = 0; previous < i; previous++)
+                    if (values[previous] == values[i])
+                    { error = Loc.Format("ui.input.key_conflict", Caption(values[i]), Name((GameplayAction)previous)); return false; }
+            }
+            error = ""; return true;
+        }
+
+        /// <summary>Commit one complete binding map with one preference save and one revision.</summary>
+        public static bool TrySetBindings(Key[] values, out string error)
+        {
+            if (!ValidateBindings(values, out error)) return false;
+            var next = (Key[])values.Clone();
+            for (int i = 0; i < next.Length; i++) PlayerPrefs.SetInt(Prefix + (GameplayAction)i, (int)next[i]);
+            PlayerPrefs.Save(); bindings = next; Revision++;
+            return true;
         }
 
         public static bool AllowedKey(Key key, GameplayAction action)
@@ -76,13 +108,18 @@ namespace Mythologicum
         }
 
         public static void BeginCapture(GameplayAction action, Action<bool, string> completed)
+            => BeginCapture(action, completed, TrySetKey);
+
+        public static void BeginCapture(GameplayAction action, Action<bool, string> completed, KeyCaptureHandler handler)
         {
-            CancelCapture(); capturing = action; completion = completed; suppressedFrame = Time.frameCount;
+            CancelCapture(); capturing = action; completion = completed; captureHandler = handler ?? TrySetKey;
+            captureRevision++; suppressedFrame = Time.frameCount;
         }
         public static void CancelCapture()
         {
-            if (completion == null) return;
-            var callback = completion; completion = null; suppressedFrame = Time.frameCount;
+            var callback = completion; completion = null; captureHandler = null; captureRevision++;
+            if (callback == null) return;
+            suppressedFrame = Time.frameCount;
             callback(false, Loc.Text("ui.input.capture_cancelled"));
         }
         public static void UpdateCapture()
@@ -94,10 +131,14 @@ namespace Mythologicum
             {
                 if (!key.wasPressedThisFrame) continue;
                 suppressedFrame = Time.frameCount;
-                if (!TrySetKey(capturing, key.keyCode, out string error))
-                { completion(false, Loc.Format("ui.input.retry_capture", error)); return; }
-                var callback = completion; completion = null;
-                callback(true, Loc.Format("ui.input.capture_success", Name(capturing), KeyCaption(capturing))); return;
+                var action = capturing; var callback = completion; int revision = captureRevision;
+                var handler = captureHandler ?? TrySetKey;
+                bool accepted = handler(action, key.keyCode, out string error);
+                // Custom handlers may replace/cancel the capture. Never finish their newer request.
+                if (revision != captureRevision) return;
+                if (!accepted) { callback(false, Loc.Format("ui.input.retry_capture", error)); return; }
+                completion = null; captureHandler = null; captureRevision++;
+                callback(true, Loc.Format("ui.input.capture_success", Name(action), Caption(key.keyCode))); return;
             }
         }
 
@@ -116,8 +157,26 @@ namespace Mythologicum
                 var key = (Key)PlayerPrefs.GetInt(Prefix + (GameplayAction)i, (int)defaults[i]);
                 if (AllowedKey(key, (GameplayAction)i)) bindings[i] = key;
             }
+            // Existing players may already use I or O for a customized shortcut.
+            // Give newly added, unconfigured actions an unused key instead of
+            // making one key trigger two construction menus.
+            for (int i = (int)GameplayAction.Attractions; i < bindings.Length; i++)
+            {
+                if (PlayerPrefs.HasKey(Prefix + (GameplayAction)i)) continue;
+                bool used = false;
+                for (int j = 0; j < bindings.Length; j++) if (i != j && bindings[j] == bindings[i]) { used = true; break; }
+                if (!used) continue;
+                foreach (Key candidate in Enum.GetValues(typeof(Key)))
+                {
+                    if (candidate < Key.A || candidate > Key.Z) continue;
+                    if (!AllowedKey(candidate, (GameplayAction)i)) continue;
+                    bool available = true;
+                    for (int j = 0; j < bindings.Length; j++) if (i != j && bindings[j] == candidate) { available = false; break; }
+                    if (available) { bindings[i] = candidate; break; }
+                }
+            }
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetSession() { bindings = null; completion = null; suppressedFrame = -1; Revision = 0; }
+        private static void ResetSession() { bindings = null; completion = null; captureHandler = null; captureRevision = 0; suppressedFrame = -1; Revision = 0; }
     }
 }

@@ -22,9 +22,8 @@ namespace Mythologicum
     }
 
     /// <summary>
-    /// Generates complete cages and one-time pool earthworks. Water and excavated ground
-    /// become ordinary habitat and persist after a breach; sparse receipts prevent repair
-    /// or scene loading from excavating again or overwriting later player edits.
+    /// Generates complete cages and one-time swamp habitats. Legacy earthwork receipts are
+    /// retained for save compatibility. Breaches and repairs never repaint player edits.
     /// </summary>
     public sealed class SpecialEnclosureConstruction : IDisposable
     {
@@ -85,44 +84,15 @@ namespace Mythologicum
         private bool TryCreatePool(SpecialEnclosureRecord record, out string reason)
         {
             reason = "";
-            bool existingWater = false;
-            foreach (var cell in record.Cells) if (grid.Habitat.HasWaterSurface(cell)) { existingWater = true; break; }
-            if (existingWater)
-            {
-                // An already landscaped pond is a valid aquatic habitat. Never flatten,
-                // fill over, or unify its authored shorelines and water levels.
-                MarkCompleted(record); return true;
-            }
-            if (record.Cells.Count < rules.minimumPoolCells || grid.Terrain == null)
+            if (record.Cells.Count < rules.minimumPoolCells)
             { reason = Loc.Text("special.enclosure.pool.too_small"); return false; }
+            // Validate the entire boundary before painting any tile. No excavation/flooding.
             foreach (var cell in record.Cells)
                 if (grid.ContentAt(cell) != BuildCellContent.Empty || !(canExcavate?.Invoke(cell) ?? true))
                 { reason = Loc.Text("special.enclosure.pool.blocked"); return false; }
-            float surface = record.HighestBoundaryGround + rules.aquariumWaterLift;
-            if (!Finite(surface) || Math.Abs(surface - grid.Origin.y) > 10000)
-            { reason = Loc.Text("habitat.terrain.invalid_water"); return false; }
-            if (!grid.Terrain.TryPlanEnclosedBasin(grid, record.Cells, surface - grid.Origin.y,
-                rules.aquariumDepth, canExcavate, out var plan, out reason)) return false;
             var edits = new List<WaterSurfaceEdit>();
-            foreach (var cell in record.Cells)
-            {
-                float depth = surface - grid.Origin.y - plan.CenterHeight(cell);
-                if (depth >= rules.minimumPoolDepth) edits.Add(new WaterSurfaceEdit(cell, true, surface));
-            }
-            if (edits.Count < rules.minimumPoolCells)
-            { reason = Loc.Text("special.enclosure.pool.too_small"); return false; }
-            if (!grid.Terrain.TryApplyExcavation(plan))
-            { reason = Loc.Text("special.enclosure.pool.blocked"); return false; }
-            foreach (var change in plan.Changes)
-            {
-                if (earthworks.TryGetValue(change.node, out var previous)) previous.applied = change.applied;
-                else earthworks.Add(change.node, new TerrainVertexChange { node = change.node, original = change.original, applied = change.applied });
-            }
+            foreach (var cell in record.Cells) edits.Add(new WaterSurfaceEdit(cell, true, grid.CellCenter(cell).y));
             if (!grid.Habitat.TryApplyWaterSurfaces(edits, out reason)) return false;
-            foreach (var edit in edits)
-                if (!waterReceipts.ContainsKey(edit.Cell)) waterReceipts.Add(edit.Cell, new SavedPoolWaterReceipt {
-                    cell = edit.Cell, originallyHadSurface = false, originalLevel = 0, appliedLevel = surface - grid.Origin.y
-                });
             MarkCompleted(record); return true;
         }
 

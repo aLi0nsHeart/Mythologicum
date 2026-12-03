@@ -55,9 +55,9 @@ public static class LocalizationNativeChecks
             var newGame = menu.MenuButtons.Single(button => button.name == Loc.InternalName("ui.menu.new_game"));
             var newGameCaption = newGame.GetComponentInChildren<Text>(true);
             string internalButtonName = newGame.name;
-            Check(newGameCaption.GetComponent<LocalizedText>()?.ID == "ui.menu.new_game",
-                "The main-menu caption stores a localization ID");
-            Check(newGameCaption.text == Loc.English("ui.menu.new_game"), "English menu text comes from the CSV");
+            Check(menu.Definition.actions.Single(item => item.action == MainMenuActionKind.NewGame).localizationId == "ui.menu.new_game",
+                "The Art Deco menu action retains its editable localization ID");
+            Check(newGameCaption.text == Loc.English("ui.menu.new_game").ToUpperInvariant(), "English menu lettering comes from the CSV");
 
             SetCell("ui.settings.title", GameLanguage.GERMAN, "Einstellungen");
             SetCell("ui.menu.new_game", GameLanguage.GERMAN, "Neues Spiel");
@@ -76,6 +76,7 @@ public static class LocalizationNativeChecks
                 && restoredNotice.titleArguments.Single() == "creature.name.chupacabra", "Saved letters preserve message and argument identities");
 
             settings = SettingsPresentation.Open(canvas);
+            settings.ScrollTo("Language");
             var dropdown = settings.GetComponentsInChildren<Dropdown>(true).Single(item => item.name == "Language");
             var heading = settings.GetComponentsInChildren<LocalizedText>(true).Single(item => item.ID == "ui.settings.title");
             var headingText = heading.GetComponent<Text>();
@@ -93,11 +94,14 @@ public static class LocalizationNativeChecks
             Check(input.textComponent.text == playerName, "The real save-name field displays player-entered text");
 
             dropdown.value = (int)GameLanguage.GERMAN;
+            Check(settings.Draft.Language == GameLanguage.GERMAN && Loc.Language == GameLanguage.ENGLISH,
+                "Selecting a language stages the choice without changing the live interface");
+            Loc.SetLanguage(GameLanguage.GERMAN);
             Check(Loc.Language == GameLanguage.GERMAN && GameSettings.Language == GameLanguage.GERMAN,
-                "Changing the real dropdown changes the shared player language");
+                "Applying an external language change updates the shared interface while Options remains open");
             Check(PlayerPrefs.GetString(preference) == "GERMAN", "The chosen language is persisted in player preferences");
             Check(headingText.text == "Einstellungen", "The already-open Settings title changes language immediately");
-            Check(newGameCaption.text == "Neues Spiel", "An existing main-menu caption changes without rebuilding its scene");
+            Check(newGameCaption.text == "Neues Spiel".ToUpperInvariant(), "Existing Art Deco lettering changes language without rebuilding its scene");
             Check(restoredNotice.LocalizedTitle == "Chupa-Test ist entkommen", "A saved and restored letter resolves its current language and species name");
             Check(new ParkNotice { title = "Earlier letter", body = "Original wording" }.LocalizedBody == "Original wording",
                 "Legacy letters without IDs retain their saved wording");
@@ -111,14 +115,16 @@ public static class LocalizationNativeChecks
                 "Reactivating the save browser preserves its player-entered name");
             input.text = "ui.menu.new_game";
             dropdown.value = (int)GameLanguage.JAPANESE;
+            Check(settings.Draft.Language == GameLanguage.JAPANESE && Loc.Language == GameLanguage.GERMAN,
+                "An untranslated language can be staged without modifying the applied choice");
+            Loc.SetLanguage(GameLanguage.JAPANESE);
             Check(Loc.Language == GameLanguage.JAPANESE && dropdown.value == (int)GameLanguage.JAPANESE,
-                "An untranslated language remains selectable");
-            Check(newGameCaption.text == Loc.English("ui.menu.new_game") && headingText.text == Loc.English("ui.settings.title"),
+                "An external language change preserves the matching pending language choice");
+            Check(newGameCaption.text == Loc.English("ui.menu.new_game").ToUpperInvariant() && headingText.text == Loc.English("ui.settings.title"),
                 "Blank Japanese cells fall back to the English source in open windows");
             Check(input.text == "ui.menu.new_game" && input.textComponent.text == "ui.menu.new_game",
                 "A player name that resembles an ID is kept as literal text");
-            browser.GetComponentsInChildren<Button>(true).Single(button => button.name == Loc.InternalName("ui.save_browser.create_new_save"))
-                .onClick.Invoke();
+            browser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
             Check(submittedName == "ui.menu.new_game", "The save action receives the original player-entered name");
             Check(source.text.Contains("m\u00b2") && Loc.English("creature.info.space_herd_escape").Contains("m\u00b2"),
                 "UTF-8 source characters survive both Unity import and CSV lookup");
@@ -126,7 +132,9 @@ public static class LocalizationNativeChecks
                 "Language settings do not replace the scene or alter simulation time");
 
             SaveBrowserPresentation.CloseActive();
-            settings.Close();
+            settings.Cancel();
+            Check(Loc.Language == GameLanguage.JAPANESE,
+                "Cancelling an options draft does not roll back an independently applied language change");
             SetCell("ui.settings.title", GameLanguage.ENGLISH, "Options title fixture");
             Loc.SetLanguage(GameLanguage.ENGLISH);
             settings = SettingsPresentation.Open(canvas);

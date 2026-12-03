@@ -10,6 +10,7 @@ namespace Mythologicum
         private RectTransform rect, content, header, lining;
         private Image artwork;
         private UIFrameFillGraphic background;
+        private UtilityPanelArt utility;
         private bool vertical;
         private float preferredWidth;
         [SerializeField, Tooltip("Layout preset key. Generated panels choose their stable screen name automatically.")]
@@ -24,7 +25,7 @@ namespace Mythologicum
         public RectTransform Content => content;
         public RectTransform Header => header;
         public bool Vertical => vertical;
-        public Sprite Artwork => artwork != null ? artwork.sprite : null;
+        public Sprite Artwork => utility != null ? utility.Definition.headerPattern : artwork != null ? artwork.sprite : null;
         public string LayoutKey => layoutKey;
 
         public static UIFramedPanel Attach(GameObject panel, bool vertical, float preferredWidth)
@@ -46,6 +47,7 @@ namespace Mythologicum
             hitArea.sprite = null;
             hitArea.color = Color.clear;
             hitArea.raycastTarget = true;
+            hitArea.canvasRenderer.cullTransparentMesh = false;
             UIThemeElement.Mark(gameObject, UIThemeRole.Ignore);
             if (content != null) return;
             lining = Child("Panel lining");
@@ -59,6 +61,11 @@ namespace Mythologicum
             UIThemeElement.Mark(art.gameObject, UIThemeRole.Ignore);
             content = Child("Panel content");
             header = Child("Panel heading");
+            if (UtilityPanelDefinition.Current != null)
+            {
+                utility = UtilityPanelArt.Attach(gameObject);
+                artwork.enabled = false; background.enabled = false;
+            }
         }
 
         private RectTransform Child(string name)
@@ -85,27 +92,42 @@ namespace Mythologicum
             ApplyPreset(preset);
             UITheme theme = UITheme.Current;
             Sprite sprite = theme != null ? (vertical ? theme.verticalInfoFrame : theme.horizontalInfoFrame) : null;
-            float aspect = sprite != null ? sprite.rect.width / sprite.rect.height : vertical ? 438f / 627f : 885f / 500f;
+            float aspect = utility != null ? (vertical ? utility.Definition.portraitAspect : utility.Definition.landscapeAspect)
+                : sprite != null ? sprite.rect.width / sprite.rect.height : vertical ? 438f / 627f : 885f / 500f;
             float width = preset != null && preset.preferredWidth > 0f ? preset.preferredWidth : preferredWidth;
             width = Mathf.Max(100f, width * (preset != null ? Mathf.Clamp(preset.widthScale, .1f, 3f) : 1f));
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, width / aspect);
             var canvas = GetComponentInParent<Canvas>();
             if (canvas != null) FitWithinCanvas(canvas);
-            ApplyArtwork(artwork, sprite);
-            background.Configure(sprite, layout.matchFrameBackingToArtwork, layout.frameBackingOverlapPixels);
-            if (theme != null)
+            if (utility != null)
             {
-                artwork.color = theme.frameTint;
-                background.color = theme.panelLiningColor;
+                utility.Refresh(rect.rect.size);
+                var safe = utility.Definition.bodyInsets;
+                content.anchorMin = Vector2.zero; content.anchorMax = Vector2.one;
+                content.offsetMin = new Vector2(safe.x, safe.y); content.offsetMax = new Vector2(-safe.z, -safe.w);
+                var heading = utility.Definition.headerRect;
+                header.anchorMin = header.anchorMax = header.pivot = new Vector2(0, 1);
+                header.anchoredPosition = new Vector2(heading.x + 8, -heading.y - 4);
+                header.sizeDelta = new Vector2(rect.rect.width + heading.width - 16, heading.height - 8);
             }
-            Inset((RectTransform)artwork.transform, 0, 0, 0, 0);
-            // Source-space safe rectangles keep text clear of the crest and curved corners.
-            Inset(content, vertical ? layout.verticalBodyInsets : layout.horizontalBodyInsets);
-            // The backing follows the illustration's inner contour at the same native proportions.
-            if (background.HasMatchedInterior) Inset(lining, 0, 0, 0, 0);
-            else Inset(lining, vertical ? layout.verticalLiningInsets : layout.horizontalLiningInsets);
-            Inset(header, vertical ? layout.verticalHeadingInsets : layout.horizontalHeadingInsets);
+            else
+            {
+                ApplyArtwork(artwork, sprite);
+                background.Configure(sprite, layout.matchFrameBackingToArtwork, layout.frameBackingOverlapPixels);
+                if (theme != null)
+                {
+                    artwork.color = theme.frameTint;
+                    background.color = theme.panelLiningColor;
+                }
+                Inset((RectTransform)artwork.transform, 0, 0, 0, 0);
+                // Source-space safe rectangles keep text clear of the crest and curved corners.
+                Inset(content, vertical ? layout.verticalBodyInsets : layout.horizontalBodyInsets);
+                // The backing follows the illustration's inner contour at the same native proportions.
+                if (background.HasMatchedInterior) Inset(lining, 0, 0, 0, 0);
+                else Inset(lining, vertical ? layout.verticalLiningInsets : layout.horizontalLiningInsets);
+                Inset(header, vertical ? layout.verticalHeadingInsets : layout.horizontalHeadingInsets);
+            }
             if (logicalContent != null)
             {
                 logicalContent.anchorMin = logicalContent.anchorMax = logicalContent.pivot = new Vector2(.5f, .5f);
@@ -167,6 +189,13 @@ namespace Mythologicum
                 Mathf.Abs(transform.parent.InverseTransformVector(canvasRect.TransformVector(Vector3.up * edgeMargin)).y));
             margin = Vector2.Min(margin, (maximum - minimum) * .25f);
             minimum += margin; maximum -= margin;
+            if (utility != null && canvas.gameObject.scene.name == "GameScene")
+            {
+                float clearance = (GameHudDefinition.Current != null ? GameHudDefinition.Current.topBarHeight : 0)
+                    + Mathf.Max(0, -utility.Definition.crestTop) + 8;
+                float reserved = Mathf.Abs(transform.parent.InverseTransformVector(canvasRect.TransformVector(Vector3.up * clearance)).y);
+                maximum.y -= Mathf.Max(0, reserved - margin.y);
+            }
             // Preserve authored positions when resizing, while still allowing callers to move a panel.
             if (!hasPosition || rect.anchoredPosition != appliedPosition)
             {
@@ -174,6 +203,11 @@ namespace Mythologicum
             }
             rect.anchoredPosition = preferredPosition;
             Vector2 pivotPoint = rect.localPosition;
+            if (utility != null)
+            {
+                var inside = new Vector2(Mathf.Clamp(pivotPoint.x, minimum.x, maximum.x), Mathf.Clamp(pivotPoint.y, minimum.y, maximum.y));
+                rect.anchoredPosition += inside - pivotPoint; pivotPoint = inside;
+            }
             float width = Capacity(pivotPoint.x, minimum.x, maximum.x, rect.pivot.x);
             float height = Capacity(pivotPoint.y, minimum.y, maximum.y, rect.pivot.y);
             // Very small windows can put an authored popup origin outside the canvas entirely.

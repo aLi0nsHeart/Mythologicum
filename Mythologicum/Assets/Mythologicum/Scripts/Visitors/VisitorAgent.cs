@@ -36,6 +36,8 @@ namespace Mythologicum
         internal Vector3 LastDanger;
         internal ParkBuildingRecord Service;
         internal float QuotedPrice;
+        internal AmenityServiceQuote ServiceQuote;
+        internal bool HasServiceQuote;
         internal float NextFoodPriceComplaint, NextRestPriceComplaint;
         private string priceComplaint;
         public string PriceComplaint { get => Loc.Resolve(priceComplaint); internal set => priceComplaint = value; }

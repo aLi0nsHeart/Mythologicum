@@ -13,10 +13,13 @@ namespace Mythologicum
         public static void TogglePause() { if(!SceneTransition.IsLoading)instance?.Toggle(); }
         private BuildModeController park;
         private GameObject overlay;
+        private PauseMenuPresentation pausePresentation;
         private GameObject confirmation;
         private Text message;
-        private Font font;
         private float previousScale = 1f;
+#if UNITY_EDITOR
+        private Button developerModeButton;
+#endif
         public static void Attach(BuildModeController controller)
         {
             if (instance != null) return;
@@ -36,16 +39,14 @@ namespace Mythologicum
             if(!SceneTransition.IsLoading)Time.timeScale = 1f;
             var canvas = SceneTransition.GameplayCanvas; if (canvas == null) return;
             var component = canvas.gameObject.AddComponent<GameSaveMenu>(); instance = component;
-            component.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var navigation = FindFirstObjectByType<SceneNavigation>();
             if(navigation==null)navigation=canvas.gameObject.AddComponent<SceneNavigation>();
-            var menu=MainMenuPresentation.Create(canvas,navigation,component.Load);
+            var menu=MainMenuPresentation.Create(canvas,navigation,component.Load,component.ContinueLatest);
             component.message = menu.Message;
             component.message.text = ParkSaveStore.LoadError ?? ""; ParkSaveStore.LoadError = null;
         }
         private void CreatePause()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var canvas = SceneTransition.GameplayCanvas;
             // The bottom toolbar now owns Pause; hide the older authored navigation button.
             foreach (var button in canvas.GetComponentsInChildren<Button>(true))
@@ -55,26 +56,41 @@ namespace Mythologicum
                         button.gameObject.SetActive(false);
                         break;
                     }
-            overlay = new GameObject("Pause menu", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            overlay.transform.SetParent(canvas.transform, false);
-            var rect = (RectTransform)overlay.transform; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            overlay.GetComponent<Image>().color = new Color(.025f,.04f,.06f,.97f);
-            var window=ManagementWidgets.Rect(overlay.transform,"Pause window",Vector2.zero,Vector2.one);
-            window.anchorMin=window.anchorMax=window.pivot=new Vector2(.5f,.5f);
-            var body=UIFramedPanel.Attach(window.gameObject,true,500).Content;
-            float top=body.rect.height*.5f;
-            Label(body, "ui.pause.paused", new Vector2(0,top-20), new Vector2(340,38));
-            Button(body, "ui.pause.resume", new Vector2(0,top-75), Toggle);
-            Button(body, "ui.pause.save_game", new Vector2(0,top-135), Save);
-            Button(body, "ui.pause.load_game", new Vector2(0,top-195), Load);
-            Button(body, "ui.pause.settings", new Vector2(0,top-255), () => SettingsPresentation.Open(canvas));
-            Button(body, "ui.pause.quit_to_menu", new Vector2(0,top-315), () => Confirm("ui.pause.return_confirmation", () => Navigate("MainMenuScene")));
-            Button(body, "ui.pause.quit_game", new Vector2(0,top-375), () => Confirm("ui.pause.quit_confirmation", () => { Time.timeScale = 1f; FindFirstObjectByType<SceneNavigation>().QuitGame(); }));
-            message = Label(body, "", new Vector2(0,-top+35), new Vector2(330,60));
-            overlay.SetActive(false);
+            pausePresentation = PauseMenuPresentation.Create(canvas, ExecutePauseAction,
+                () => SceneTransition.IsLoading || SettingsPresentation.IsOpen || SaveBrowserPresentation.IsOpen || confirmation != null);
+            overlay = pausePresentation.OverlayRoot;
+            message = pausePresentation.Message;
+#if UNITY_EDITOR
+            developerModeButton = pausePresentation.ButtonFor(PauseMenuActionKind.DeveloperMode);
+            DeveloperMode.Changed += RefreshDeveloperMode;
+            RefreshDeveloperMode(DeveloperMode.Enabled);
+#endif
             UIThemeApplicator.ApplyAll(canvas);
         }
+
+        private void ExecutePauseAction(PauseMenuActionKind action)
+        {
+            switch (action)
+            {
+                case PauseMenuActionKind.Resume: Toggle(); break;
+                case PauseMenuActionKind.SaveGame: Save(); break;
+                case PauseMenuActionKind.LoadGame: Load(); break;
+                case PauseMenuActionKind.Settings: SettingsPresentation.Open(SceneTransition.GameplayCanvas); break;
+#if UNITY_EDITOR
+                case PauseMenuActionKind.DeveloperMode: DeveloperMode.Toggle(); break;
+#endif
+                case PauseMenuActionKind.QuitToMainMenu:
+                    Confirm("ui.pause.return_confirmation", () => Navigate("MainMenuScene")); break;
+                case PauseMenuActionKind.QuitGame:
+                    Confirm("ui.pause.quit_confirmation", () => { Time.timeScale = 1f; FindFirstObjectByType<SceneNavigation>().QuitGame(); }); break;
+            }
+        }
+#if UNITY_EDITOR
+        private void RefreshDeveloperMode(bool enabled)
+        {
+            pausePresentation?.RefreshCaptions();
+        }
+#endif
         private void Update()
         {
             if (SceneTransition.IsLoading || GameInput.BlocksGameplayInput) return;
@@ -92,10 +108,16 @@ namespace Mythologicum
         private void Toggle()
         {
             if(SettingsPresentation.IsOpen){SettingsPresentation.CloseActive();return;}
+            if (confirmation != null) { CloseConfirmation(); return; }
             if (SaveBrowserPresentation.IsOpen) { SaveBrowserPresentation.CloseActive(); return; }
             if (overlay == null) return;
-            if (IsOpen) { overlay.SetActive(false); Time.timeScale = previousScale; }
-            else { previousScale = SceneTransition.IsLoading&&Time.timeScale<=0?SimulationSpeed.SelectedSpeed:Time.timeScale; Time.timeScale = 0f; overlay.SetActive(true); overlay.transform.SetAsLastSibling(); message.text = ""; }
+            if (IsOpen) { pausePresentation.Close(); Time.timeScale = previousScale; }
+            else
+            {
+                previousScale = SceneTransition.IsLoading && Time.timeScale <= 0 ? SimulationSpeed.SelectedSpeed : Time.timeScale;
+                Time.timeScale = 0f;
+                pausePresentation.Open(Camera.main);
+            }
         }
         private void Save()
         {
@@ -113,6 +135,21 @@ namespace Mythologicum
             if (!ParkSaveStore.Exists) { Loc.Set(message, "ui.save.no_saved_game"); return; }
             OpenBrowser(false);
         }
+        private void ContinueLatest()
+        {
+            if (SettingsPresentation.IsOpen || SceneTransition.IsLoading) return;
+            try
+            {
+                foreach (var slot in ParkSaveStore.ListSlots())
+                    if (slot.IsValid) { LoadSlot(slot, false); return; }
+                Loc.Set(message, "ui.save.no_saved_game");
+            }
+            catch (Exception error)
+            {
+                Loc.Set(message, "ui.save.folder_unavailable");
+                Debug.LogWarning("Cannot continue saved park: " + error.Message);
+            }
+        }
         private void OpenBrowser(bool saving)
         {
             var canvas = SceneTransition.GameplayCanvas;
@@ -127,8 +164,11 @@ namespace Mythologicum
                 {
                     ParkSaveData data = park.CapturePark(); park.ValidateSave(data);
                     ParkSaveStore.WriteSlot(data, id, name);
+                    SaveSlotPreview.Write(Application.persistentDataPath, id, pausePresentation?.Backdrop?.CapturedTexture,
+                        SaveBrowserDefinition.Current.previewWidth);
                     park.GetComponent<ParkAutosave>()?.ResetSchedule();
                     SaveBrowserPresentation.ShowFeedback("ui.save.saved_named", ParkSaveStore.CleanName(name));
+                    SaveBrowserPresentation.SelectActiveSlot(id);
                     Loc.Set(message, "ui.save.saved");
                 }
                 catch (Exception error)
@@ -164,7 +204,8 @@ namespace Mythologicum
                 }
                 catch (Exception error)
                 {
-                    SaveBrowserPresentation.ShowFeedback("ui.save.load_failed_recovery");
+                    if (SaveBrowserPresentation.IsOpen) SaveBrowserPresentation.ShowFeedback("ui.save.load_failed_recovery");
+                    else if (message != null) Loc.Set(message, "ui.save.load_failed_recovery");
                     Debug.LogWarning("Load failed: " + error.Message);
                 }
             };
@@ -186,23 +227,19 @@ namespace Mythologicum
         private void Confirm(string question, UnityEngine.Events.UnityAction action, params object[] arguments)
         {
             CloseConfirmation();
+            if (SaveBrowserPresentation.ConfirmActive(question, action, arguments)) return;
             var host = SaveBrowserPresentation.ActiveRoot ?? (overlay != null ? overlay.transform : transform);
-            var dialog = new GameObject("Confirm action", typeof(RectTransform), typeof(Image)); dialog.transform.SetParent(host,false);
-            confirmation = dialog;
-            var r = (RectTransform)dialog.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
-            dialog.GetComponent<Image>().color = new Color(.03f,.05f,.07f,.99f);
-            var window=ManagementWidgets.Rect(dialog.transform,"Confirmation window",Vector2.zero,Vector2.one);
-            window.anchorMin=window.anchorMax=window.pivot=new Vector2(.5f,.5f);
-            var body=UIFramedPanel.Attach(window.gameObject,false,900).Content;
-            Label(body, question, new Vector2(0,70),new Vector2(600,100), arguments);
-            Button(body,"ui.pause.confirm",new Vector2(0,-10),() => { CloseConfirmation(); action(); });
-            Button(body,"ui.pause.cancel",new Vector2(0,-70),CloseConfirmation);
-            UIThemeApplicator.ApplyAll(dialog.GetComponentInParent<Canvas>());
+            confirmation = ConfirmationDialog.Create(host, "Confirm action", question,
+                () => { CloseConfirmation(); action?.Invoke(); }, CloseConfirmation, arguments: arguments).gameObject;
         }
+
         private void CloseConfirmation()
         {
             if (confirmation == null) return;
+            var previous = confirmation.GetComponent<ConfirmationDialog>()?.PreviousSelection;
             confirmation.SetActive(false); Destroy(confirmation); confirmation = null;
+            if (previous != null && previous.activeInHierarchy && UnityEngine.EventSystems.EventSystem.current != null)
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(previous);
         }
         public static void ShowMessage(string value)
         {
@@ -210,22 +247,12 @@ namespace Mythologicum
             if (!IsOpen && instance.park != null) instance.Toggle();
             if (instance.message != null) instance.message.text = Loc.Resolve(value);
         }
-        private Button Button(Transform parent, string title, Vector2 position, UnityEngine.Events.UnityAction action)
+        private void OnDestroy()
         {
-            var go = new GameObject(Loc.InternalName(title),typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(Button)); go.transform.SetParent(parent,false);
-            var rect = (RectTransform)go.transform; rect.anchorMin = rect.anchorMax = new Vector2(.5f,.5f); rect.sizeDelta = new Vector2(280,48); rect.anchoredPosition = position;
-            var image = go.GetComponent<Image>(); image.color = new Color(.19f,.28f,.31f);
-            var button = go.GetComponent<Button>(); button.targetGraphic = image; button.onClick.AddListener(action);
-            var label = Label(go.transform,title,Vector2.zero,new Vector2(270,46)); label.fontSize = 22;
-            return button;
+#if UNITY_EDITOR
+            DeveloperMode.Changed -= RefreshDeveloperMode;
+#endif
+            if (instance == this) { instance = null; if(!SceneTransition.IsLoading)Time.timeScale = 1f; }
         }
-        private Text Label(Transform parent, string title, Vector2 position, Vector2 size, params object[] arguments)
-        {
-            var go = new GameObject("Label",typeof(RectTransform),typeof(CanvasRenderer),typeof(Text)); go.transform.SetParent(parent,false);
-            var label = go.GetComponent<Text>(); label.font = font; if (title.StartsWith("ui.", StringComparison.Ordinal)) Loc.Set(label, title, arguments); else label.text = title; label.fontSize = 24; label.color = Color.white; label.alignment = TextAnchor.MiddleCenter; label.raycastTarget = false;
-            label.supportRichText = false;
-            var rect = label.rectTransform; rect.anchorMin = rect.anchorMax = new Vector2(.5f,.5f); rect.sizeDelta = size; rect.anchoredPosition = position; return label;
-        }
-        private void OnDestroy() { if (instance == this) { instance = null; if(!SceneTransition.IsLoading)Time.timeScale = 1f; } }
     }
 }

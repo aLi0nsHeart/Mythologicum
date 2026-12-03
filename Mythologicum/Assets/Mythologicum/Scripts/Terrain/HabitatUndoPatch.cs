@@ -60,7 +60,7 @@ namespace Mythologicum
             if (data?.water != null) foreach (var item in data.water)
             {
                 values.TryGetValue(item.cell, out var old);
-                values[item.cell] = new CellState(old.Painted, old.Biome, true, item.level);
+                values[item.cell] = new CellState(true, HabitatBiome.Swamp, false, 0);
             }
             return values;
         }
