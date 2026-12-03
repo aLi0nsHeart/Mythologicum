@@ -43,8 +43,8 @@ public static class LocalizationChecks
         Check(unicode.Get("test.unicode", GameLanguage.GERMAN).Contains("日本語 中文 한국어"), "Unicode data is preserved.");
         var actual = LocalizationTable.Parse(File.ReadAllText(Environment.GetEnvironmentVariable("MYTHOLOGICUM_LOCALIZATION_CSV")));
         Check(actual.Count > 500, "The shipped catalogue contains the migrated game text.");
-        Check(actual.Get("ui.settings.title", GameLanguage.ENGLISH) == "Settings", "Shipped English source remains readable.");
-        Check(actual.Get("ui.settings.title", GameLanguage.CHINESE_SIMPLE) == "Settings", "Shipped blank translation cells use English.");
+        Check(actual.Get("ui.settings.title", GameLanguage.ENGLISH) == "Options", "Shipped English source remains readable.");
+        Check(actual.Get("ui.settings.title", GameLanguage.CHINESE_SIMPLE) == "Options", "Shipped blank translation cells use English.");
         Console.WriteLine("PASS: " + checks + " CSV, translation fallback, formatting and shipped-catalogue checks.");
     }
 }

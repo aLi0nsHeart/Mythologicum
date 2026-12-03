@@ -51,9 +51,11 @@ namespace Mythologicum
             PreviousHoldingButton = ManagementWidgets.Button(holdingRoot.transform, "Previous held creatures", new Vector2(0, 242),
                 new Vector2(44, 24), () => { HoldingPage--; RefreshHolding(); }, 16);
             PreviousHoldingButton.GetComponentInChildren<Text>().text = "<";
+            frame.StyleButton(PreviousHoldingButton);
             NextHoldingButton = ManagementWidgets.Button(holdingRoot.transform, "Next held creatures", new Vector2(636, 242),
                 new Vector2(44, 24), () => { HoldingPage++; RefreshHolding(); }, 16);
             NextHoldingButton.GetComponentInChildren<Text>().text = ">";
+            frame.StyleButton(NextHoldingButton);
             holdingPageText = Label(holdingRoot.transform, "Creature holding page", new Vector2(50, 242), new Vector2(580, 24), 16);
             holdingPageText.alignment = TextAnchor.MiddleCenter;
             holdingRoot.SetActive(false);
@@ -87,10 +89,13 @@ namespace Mythologicum
                     var box = ManagementWidgets.Box(holdingRoot.transform, "Held creature " + definition.name,
                         new Vector2(slot % 3 * 228, 54 + slot / 3 * 96), new Vector2(224, 88));
                     var row = new CreatureHoldingRow { Root = box, Species = definition };
+                    box.GetComponent<Image>().color = frame.Definition.recess;
+                    UIThemeElement.Mark(box, UIThemeRole.Ignore);
                     row.NameText = Label(box.transform, "Held creature name", new Vector2(6, 2), new Vector2(212, 28), 18);
                     row.CountText = Label(box.transform, "Held creature stock", new Vector2(6, 32), new Vector2(212, 22), 15);
                     row.ClaimButton = ManagementWidgets.Button(box.transform, "Claim " + definition.name, new Vector2(6, 58),
                         new Vector2(212, 26), () => { if (selected != null) beginClaim?.Invoke(selected, definition); }, 16);
+                    frame.StyleButton(row.ClaimButton);
                     holdingRows.Add(row);
                 }
                 UIThemeApplicator.ApplyAll(panel.GetComponentInParent<Canvas>());

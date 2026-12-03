@@ -268,7 +268,7 @@ namespace Mythologicum
                 () => SelectTool(Tool.Gate),
                 () => SelectTool(tool == Tool.Demolish ? Tool.None : Tool.Demolish), OpenConstructionMenu,
                 creatureCatalog, SelectCreature, () => SelectTool(Tool.Tree), () => SelectTool(Tool.Gravestone),
-                SelectTerrainBrush,OpenParkManagement,OpenEncyclopedia,OpenPauseMenu,() => SelectTool(Tool.Scarecrow));
+                SelectTerrainBrush,OpenParkManagement,OpenEncyclopedia,OpenPauseMenu,() => SelectTool(Tool.Scarecrow),externalDock:true);
             palette.ConfigureWindowTool(SelectViewingWindow);
             palette.ConfigureHabitatTools(() => SelectTool(Tool.WaterTrough), () => SelectTool(Tool.Cave));
             palette.ConfigureCreatureHolding(OpenCreatureHolding);
@@ -375,6 +375,7 @@ namespace Mythologicum
                 management.Refresh();
                 parkManagement.Refresh();
                 notifications.Refresh();
+                parkStatus?.View.SetMailCount(Progression.Inbox.UnreadCount);
                 encyclopedia?.Refresh();
                 UpdateConstructionHistoryUI();
             }
@@ -626,6 +627,8 @@ namespace Mythologicum
 
         private void FollowInspectedObject(Transform target, Collider hit)
         {
+            if (target == null) target = hit != null ? hit.transform : null;
+            if (target == null) return;
             // Selection may happen between physics ticks, including immediately after spawning.
             Physics.SyncTransforms();
             Collider body = target.GetComponent<Collider>();
@@ -633,17 +636,29 @@ namespace Mythologicum
                 : target.GetComponent<StaffAgent>() != null ? staffInspection.PanelRect
                 : target.GetComponent<BuildingSelection>() != null || target.GetComponent<FenceSegment>() != null || target.GetComponent<WaterTroughSelection>() != null
                     ? buildingInspection.PanelRect : creatureInspection.PanelRect;
-            info.GetComponent<UIFramedPanel>().Refresh();
+            if (info == null) return;
+            var illustratedFrame = info.GetComponent<UIFramedPanel>();
+            var buildingFrame = info.GetComponent<BuildingPopupPresentation>();
+            var creatureFrame = info.GetComponent<CreaturePopupPresentation>();
+            if (illustratedFrame != null) illustratedFrame.Refresh();
+            if (buildingFrame != null) buildingFrame.RefreshLayout();
+            if (creatureFrame != null) creatureFrame.RefreshLayout();
+            Canvas.ForceUpdateCanvases();
+            var inspectionCanvas = info.GetComponentInParent<Canvas>();
+            var uiCamera = inspectionCanvas != null && inspectionCanvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? inspectionCanvas.rootCanvas.worldCamera : null;
             var corners=new Vector3[4];info.GetWorldCorners(corners);
-            float left=RectTransformUtility.WorldToScreenPoint(null,corners[0]).x;
+            float left=RectTransformUtility.WorldToScreenPoint(uiCamera,corners[0]).x;
             float viewportX = (left - 24f * status.canvas.scaleFactor) / (2f * view.pixelWidth);
             float viewportY = .5f;
-            if (!info.GetComponent<UIFramedPanel>().Vertical)
+            bool vertical = illustratedFrame != null ? illustratedFrame.Vertical : info.rect.height > info.rect.width;
+            if (!vertical)
             {
-                float top=RectTransformUtility.WorldToScreenPoint(null,corners[1]).y/view.pixelHeight;
+                float top=RectTransformUtility.WorldToScreenPoint(uiCamera,corners[1]).y/view.pixelHeight;
                 viewportX=.5f;viewportY=Mathf.Clamp((top+1f)*.5f,.5f,.9f);
             }
-            GetComponent<IsometricCameraController>()?.Follow(target, body != null ? body.bounds : hit.bounds, viewportX, viewportY);
+            var bounds = body != null ? body.bounds : hit != null ? hit.bounds : new Bounds(target.position, Vector3.one);
+            GetComponent<IsometricCameraController>()?.Follow(target, bounds, viewportX, viewportY);
         }
 
         private void ApplyGate(Mouse mouse, Vector3 point)

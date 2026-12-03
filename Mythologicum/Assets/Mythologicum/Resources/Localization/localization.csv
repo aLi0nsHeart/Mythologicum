@@ -2012,3 +2012,59 @@ Unlimited | Rating {1}/5","","","","","","","","","","",""
 "ui.options.pending_changes","Changes are saved only when you choose Apply.","","","","","","","","","","",""
 "ui.options.invalid_settings","Some settings are invalid. Adjust them or reset defaults before applying.","","","","","","","","","","",""
 "ui.input.invalid_bindings","Every control needs one valid, unique key.","","","","","","","","","","",""
+"ui.loading.tip.habitat","Matching ground, space and shelter to a creature's needs helps keep it content.","","","","","","","","","","",""
+"ui.loading.tip.water","Keep water troughs filled. Thirsty creatures will also seek out natural water.","","","","","","","","","","",""
+"ui.loading.tip.fences","Choose fences to suit each creature: climbing, burrowing and phasing need different barriers.","","","","","","","","","","",""
+"ui.loading.tip.research","Research reveals more about your creatures and how to care for them.","","","","","","","","","","",""
+"ui.loading.tip.paths","Connect visitor buildings to the park entrance with paths to open them.","","","","","","","","","","",""
+"ui.loading.tip.staff","Zookeepers can heal creatures, repair damaged fences and refill enclosure supplies.","","","","","","","","","","",""
+"ui.save_browser.new_save","New save","","","","","","","","","","",""
+"ui.save_browser.delete","Delete","","","","","","","","","","",""
+"ui.save_browser.back","Back","","","","","","","","","","",""
+"ui.save_browser.no_preview","No park preview available","","","","","","","","","","",""
+"ui.save_browser.no_selection","No park selected","","","","","","","","","","",""
+"ui.save_browser.select_park","Select a saved park","","","","","","","","","","",""
+"ui.save_browser.funds_value","${0:0,0}","","","","","","","","","","",""
+"ui.save_browser.size_value","{0} x {1} tiles","","","","","","","","","","",""
+"ui.save_browser.date_value","{0:d}
+{0:t}","","","","","","","","","","",""
+"ui.save_browser.damaged_short","Damaged save","","","","","","","","","","",""
+"ui.save_browser.backup_available_short","Recovery backup available","","","","","","","","","","",""
+"ui.save_browser.selected_stats","Park size: {0} x {1} tiles
+
+Funds: ${2:0,0}
+
+Creatures: {3} | Visitors: {4}
+
+Saved: {5:g}","","","","","","","","","","",""
+"ui.save_browser.delete_confirmation","Delete ""{0}""?
+
+This removes the save and its recovery backup. This cannot be undone.","","","","","","","","","","",""
+"ui.save_browser.deleted","Deleted ""{0}"".","","","","","","","","","","",""
+"ui.save_browser.delete_failed","The save could not be deleted. Check access to the save folder.","","","","","","","","","","",""
+"ui.new_game_setup.advanced_terrain","Advanced terrain","","","","","","","","","","",""
+"amenity.ui.closed","Closed","","","","","","","","","","",""
+"ui.hud.star_rating","Park star rating","","","","","","","","","","",""
+"ui.hud.zookeepers","Zookeepers","","","","","","","","","","",""
+"ui.hud.mercenaries","Mercenaries","","","","","","","","","","",""
+"ui.hud.creatures","Living creatures","","","","","","","","","","",""
+"ui.hud.pause_menu","Pause menu","","","","","","","","","","",""
+"ui.hud.research","Research","","","","","","","","","","",""
+"ui.hud.expeditions","Expeditions","","","","","","","","","","",""
+"ui.hud.speed","Game speed","","","","","","","","","","",""
+"ui.hud.overlays","Map overlays","","","","","","","","","","",""
+"ui.hud.speed_value","{0:0.#}x","","","","","","","","","","",""
+"ui.hud.visitor_total","Visitors in the park: {0:N0}","","","","","","","","","","",""
+"ui.database.exit","Exit","","","","","","","","","","",""
+"ui.database.view_location","View location","","","","","","","","","","",""
+"ui.letters.unread","Unread","","","","","","","","","","",""
+"ui.letters.select","Select a letter","","","","","","","","","","",""
+"expedition.map.antarctica_inset","Antarctica (inset)","","","","","","","","","","",""
+"expedition.map.region_details","{0}
+Possible creatures: {1}","","","","","","","","","","",""
+"expedition.map.preview","Success: {0:0}%   Time: {1:0}s
+Cost: ${2:0}   Rating: {3}-{4}/5
+On success: {5} specimens
+{6}","","","","","","","","","","",""
+"ui.confirmation.title","Please confirm","","","","","","","","","","",""
+"ui.utility.terrain","Terrain","","","","","","","","","","",""

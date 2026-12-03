@@ -59,9 +59,9 @@ public static class ParkAlertChecks
         inbox.MarkRead(inbox.Entries[0].id);
         Check(inbox.UnreadCount == 0, "Only reading a letter or marking read consumes its unread state");
         inbox.Post("death", ParkNoticeKind.VisitorDied, "Died", "Body");
-        Check(inbox.Entries[1].severity == ParkNoticeSeverity.Critical, "Visitor deaths are critical notifications");
-        var copy = inbox.Entries[1].Copy();
-        Check(copy.severity == ParkNoticeSeverity.Critical && !ReferenceEquals(copy, inbox.Entries[1]),
+        Check(inbox.Entries[0].severity == ParkNoticeSeverity.Critical, "Visitor deaths are critical notifications");
+        var copy = inbox.Entries[0].Copy();
+        Check(copy.severity == ParkNoticeSeverity.Critical && !ReferenceEquals(copy, inbox.Entries[0]),
             "Severity is retained by independent notification snapshots");
         Check((int)ParkNoticeKind.ResearchInterrupted == 4 && (int)ParkNoticeKind.CreatureEscaped == 5,
             "New event kinds append to the enum without changing saved historical event numbers");

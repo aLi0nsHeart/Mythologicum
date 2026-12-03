@@ -12,7 +12,7 @@ namespace Mythologicum
             + (text.font != null ? text.font.GetInstanceID() : 0) + "|" + text.fontSize + "|" + text.fontStyle + "|"
             + text.lineSpacing + "|" + text.rectTransform.rect.size + "|" + text.pixelsPerUnit;
 
-        public static void Split(Text text, string report, List<string> pages)
+        public static void Split(Text text, string report, List<string> pages, bool includeLineSpacing = false)
         {
             pages.Clear(); string remaining = report ?? "";
             while (remaining.Length > 0)
@@ -21,7 +21,8 @@ namespace Mythologicum
                 while (low <= high)
                 {
                     int middle = (low + high) / 2;
-                    if (Fits(text, remaining.Substring(0, middle))) { count = middle; low = middle + 1; }
+                    string candidate = remaining.Substring(0, middle);
+                    if (Fits(text, candidate) && (!includeLineSpacing || FitsLayout(text, candidate))) { count = middle; low = middle + 1; }
                     else high = middle - 1;
                 }
                 if (count < remaining.Length)
@@ -45,6 +46,12 @@ namespace Mythologicum
             float top = 0, bottom = 0;
             foreach (var vertex in generator.verts) { top = Mathf.Max(top, vertex.position.y); bottom = Mathf.Min(bottom, vertex.position.y); }
             return (top - bottom + 1) / Mathf.Max(.01f, text.pixelsPerUnit) <= text.rectTransform.rect.height;
+        }
+        private static bool FitsLayout(Text text, string value)
+        {
+            var settings = text.GetGenerationSettings(new Vector2(text.rectTransform.rect.width, 0));
+            settings.verticalOverflow = VerticalWrapMode.Overflow;
+            return text.cachedTextGeneratorForLayout.GetPreferredHeight(value, settings) / Mathf.Max(.01f, text.pixelsPerUnit) <= text.rectTransform.rect.height;
         }
     }
 }

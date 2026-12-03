@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 155e6896948a42a3adb3e45fad23a503, type: 3}
+  m_Name: ArtDecoCreaturePopup
+  m_EditorClassIdentifier:
+  font: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  pattern: {fileID: 21300000, guid: bea0c70d95f08a74c88b01a1a08d5388, type: 3}
+  bluePattern: {fileID: 21300000, guid: 108cf3c6636764947a2110d8a5067787, type: 3}
+  burgundyPattern: {fileID: 21300000, guid: 664bb882ab733544e891f40a6e552a53, type: 3}
+  crest: {fileID: 21300000, guid: 4dd644350f20324419904581dbe757cc, type: 3}
+  leftBird: {fileID: 21300000, guid: 6e2b0799565c6754b9cf68adc396723d, type: 3}
+  rightBird: {fileID: 21300000, guid: 617e6646c77cee840aba7b522b81d399, type: 3}
+  plaqueCrop:
+    serializedVersion: 2
+    x: 0.08
+    y: 0.02
+    width: 0.84
+    height: 0.60
+  leftBirdCrop:
+    serializedVersion: 2
+    x: 0.30078125
+    y: 0
+    width: 0.697265625
+    height: 0.674804688
+  rightBirdCrop:
+    serializedVersion: 2
+    x: 0.001953125
+    y: 0
+    width: 0.697265625
+    height: 0.674804688
+  referenceSize: {x: 450, y: 900}
+  headerRect:
+    serializedVersion: 2
+    x: 50
+    y: 20
+    width: 350
+    height: 52
+  crestRect:
+    serializedVersion: 2
+    x: 145
+    y: -45
+    width: 160
+    height: 80
+  artworkRect:
+    serializedVersion: 2
+    x: 90
+    y: 84
+    width: 270
+    height: 240
+  infoRect:
+    serializedVersion: 2
+    x: 30
+    y: 350
+    width: 390
+    height: 184
+  actionsRect:
+    serializedVersion: 2
+    x: 30
+    y: 538
+    width: 390
+    height: 284
+  contentRect:
+    serializedVersion: 2
+    x: 50
+    y: 350
+    width: 350
+    height: 520
+  screenMargin: {x: 24, y: 24}
+  screenHeightFraction: 0.94
+  maximumScale: 1.15
+  fontScale: 1
+  titleFontSize: 32
+  bodyFontSize: 21
+  headingFontSize: 24
+  actionFontSize: 25
+  teal: {r: 0.4, g: 0.62, b: 0.62, a: 1}
+  recess: {r: 0.12, g: 0.035, b: 0.035, a: 1}
+  gold: {r: 0.88, g: 0.70, b: 0.34, a: 1}
+  highlight: {r: 1, g: 0.9, b: 0.58, a: 1}
+  text: {r: 1, g: 0.94, b: 0.79, a: 1}
+  disabledText: {r: 0.43, g: 0.40, b: 0.34, a: 1}
+  cornerRadius: 28
+  frameWidth: 6
+  trim: 2

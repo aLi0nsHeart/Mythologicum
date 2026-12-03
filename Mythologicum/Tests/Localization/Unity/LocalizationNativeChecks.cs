@@ -124,8 +124,7 @@ public static class LocalizationNativeChecks
                 "Blank Japanese cells fall back to the English source in open windows");
             Check(input.text == "ui.menu.new_game" && input.textComponent.text == "ui.menu.new_game",
                 "A player name that resembles an ID is kept as literal text");
-            browser.GetComponentsInChildren<Button>(true).Single(button => button.name == Loc.InternalName("ui.save_browser.create_new_save"))
-                .onClick.Invoke();
+            browser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
             Check(submittedName == "ui.menu.new_game", "The save action receives the original player-entered name");
             Check(source.text.Contains("m\u00b2") && Loc.English("creature.info.space_herd_escape").Contains("m\u00b2"),
                 "UTF-8 source characters survive both Unity import and CSV lookup");

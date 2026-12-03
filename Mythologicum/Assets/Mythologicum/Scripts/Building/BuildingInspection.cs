@@ -23,7 +23,8 @@ namespace Mythologicum
     public sealed partial class BuildingInspection : IDisposable
     {
         private readonly GameObject panel, controls, previews, developerDetailsRoot;
-        private readonly UIFramedPanel frame;
+        private readonly BuildingPopupPresentation frame;
+        public BuildingPopupPresentation Presentation => frame;
         private readonly Text title, accounts, detailsPageText, optionsPageText, buildingIconCaption;
         private readonly Image buildingIcon;
         private readonly StaffWorld staff;
@@ -66,6 +67,7 @@ namespace Mythologicum
         public Button PreviousSpeciesButton => studyRow.PreviousButton;
         public Button NextSpeciesButton => studyRow.NextButton;
         public Text StudyNameText => studyRow.ValueText;
+        public Text StatusText => buildingIconCaption;
 
         public BuildingInspection(Canvas canvas, Font font, StaffWorld staff, SpeciesResearch research, CreatureDefinition[] species)
         {
@@ -75,32 +77,34 @@ namespace Mythologicum
             var rect = (RectTransform)panel.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, 0);
             rect.anchoredPosition = new Vector2(0, 24);
-            frame = UIFramedPanel.Attach(panel, false, 800);
+            frame = BuildingPopupPresentation.Attach(panel, () => { Select(null); Camera.main?.GetComponent<IsometricCameraController>()?.StopFollowing(); });
             var content = ManagementWidgets.Rect(frame.Content, "Building controls", Vector2.zero, new Vector2(680, 310));
-            frame.SetLogicalContent(content, new Vector2(680, 310));
             title = Label(frame.Header, "Building name", Vector2.zero, Vector2.one, 24);
             title.rectTransform.anchorMin = Vector2.zero; title.rectTransform.anchorMax = Vector2.one;
             title.rectTransform.offsetMin = new Vector2(8, 4); title.rectTransform.offsetMax = new Vector2(-8, -4);
-            title.alignment = TextAnchor.MiddleCenter; UIThemeElement.Mark(title.gameObject, UIThemeRole.Heading);
+            title.alignment = TextAnchor.MiddleCenter;
             controls = ManagementWidgets.Rect(content, "Amenity options", Vector2.zero, new Vector2(680, 174)).gameObject;
             previews = ManagementWidgets.Rect(content, "Amenity previews", new Vector2(0, 174), new Vector2(680, 100)).gameObject;
+            frame.AddEmblem(previews.transform);
             priceRow = Row(controls.transform, "Charge", () => ChangePrice(-1), () => ChangePrice(1));
             personnelRow = Row(controls.transform, "Personnel", Fire, Hire);
             studyRow = Row(controls.transform, "Study species", () => ChangeSpecies(-1), () => ChangeSpecies(1));
             priceRow.PreviousButton.name = "Decrease price"; priceRow.NextButton.name = "Increase price";
             personnelRow.PreviousButton.name = "Dismiss employee"; personnelRow.NextButton.name = "Hire employee";
             studyRow.PreviousButton.name = "Previous study species"; studyRow.NextButton.name = "Next study species";
-            buildingIcon = MakeImage(previews.transform, "Amenity icon", new Vector2(308, 0), new Vector2(64, 64));
-            buildingIconCaption = Label(previews.transform, "Amenity icon caption", new Vector2(160, 68), new Vector2(360, 26), 18);
+            buildingIcon = MakeImage(previews.transform, "Amenity icon", new Vector2(308, -8), new Vector2(64, 64));
+            buildingIconCaption = Label(frame.StatusBadge, "Building operational status", Vector2.zero, frame.StatusBadge.sizeDelta, 18);
             buildingIconCaption.alignment = TextAnchor.MiddleCenter;
             PreviousOptionsButton = Arrow(content, "Previous building options", Vector2.zero, () => { optionsPage--; Refresh(); }, "<");
             NextOptionsButton = Arrow(content, "Next building options", new Vector2(34, 0), () => { optionsPage++; Refresh(); }, ">");
             optionsPageText = Label(content, "Building options page", new Vector2(76, 0), new Vector2(120, 28), 17);
             DeveloperTabButton = ManagementWidgets.Button(content, "Building developer details", new Vector2(544, 0),
                 new Vector2(136, 28), () => ShowDeveloperDetails(!developerView), 16);
+            frame.StyleButton(DeveloperTabButton);
             developerDetailsRoot = ManagementWidgets.Rect(content, "Building developer report", Vector2.zero, new Vector2(680, 274)).gameObject;
             accounts = Label(developerDetailsRoot.transform, "Operating accounts", new Vector2(0, 38), new Vector2(680, 202), 18);
             accounts.supportRichText = false;
+            accounts.alignment = TextAnchor.UpperLeft;
             PreviousDetailsButton = Arrow(developerDetailsRoot.transform, "Previous building report", new Vector2(0, 246), () => ChangeDetails(-1), "<");
             NextDetailsButton = Arrow(developerDetailsRoot.transform, "Next building report", new Vector2(648, 246), () => ChangeDetails(1), ">");
             detailsPageText = Label(developerDetailsRoot.transform, "Building report page", new Vector2(40, 246), new Vector2(600, 28), 17);
@@ -113,10 +117,10 @@ namespace Mythologicum
             panel.SetActive(false);
         }
 
-        private static Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
+        private Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
         {
             var text = ManagementWidgets.Label(parent, name, position, size, fontSize);
-            text.verticalOverflow = VerticalWrapMode.Overflow; return text;
+            frame.StyleLabel(text, fontSize); return text;
         }
         private static Image MakeImage(Transform parent, string name, Vector2 position, Vector2 size)
         {
@@ -124,23 +128,27 @@ namespace Mythologicum
             image.preserveAspect = true; image.raycastTarget = false;
             UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore); return image;
         }
-        private static Button Arrow(Transform parent, string name, Vector2 position, Action click, string caption, float width = 32)
+        private Button Arrow(Transform parent, string name, Vector2 position, Action click, string caption, float width = 32)
         {
             var button = ManagementWidgets.Button(parent, name, position, new Vector2(width, 32), click, 20);
+            frame.StyleButton(button);
             button.GetComponentInChildren<Text>().text = caption;
             button.GetComponentInChildren<Text>().verticalOverflow = VerticalWrapMode.Overflow;
             return button;
         }
-        private static AmenityInspectionRow Row(Transform parent, string name, Action previous, Action next)
+        private AmenityInspectionRow Row(Transform parent, string name, Action previous, Action next)
         {
             var root = ManagementWidgets.Rect(parent, name + " controls", Vector2.zero, new Vector2(680, 36));
             var row = new AmenityInspectionRow { Root = root.gameObject };
-            row.CaptionText = Label(root, name + " caption", Vector2.zero, new Vector2(150, 36), 22);
-            row.PreviousButton = Arrow(root, name + " previous", new Vector2(160, 4), previous, "<", 44);
+            frame.StyleRow(root);
+            row.CaptionText = Label(root, name + " caption", new Vector2(12, 0), new Vector2(138, 36), 22);
+            row.PreviousButton = Arrow(root, name + " previous", new Vector2(160, 2), previous, "<", 44);
             var backing = ManagementWidgets.Box(root, name + " value surface", new Vector2(208, 0), new Vector2(276, 36));
+            backing.GetComponent<Image>().color = Color.clear;
+            UIThemeElement.Mark(backing, UIThemeRole.Ignore);
             row.ValueText = Label(backing.transform, name + " value", new Vector2(6, 0), new Vector2(264, 36), 22);
             row.ValueText.alignment = TextAnchor.MiddleCenter;
-            row.NextButton = Arrow(root, name + " next", new Vector2(488, 4), next, ">", 44);
+            row.NextButton = Arrow(root, name + " next", new Vector2(488, 2), next, ">", 44);
             row.CostText = Label(root, name + " cost", new Vector2(542, 0), new Vector2(138, 36), 17);
             row.CostText.alignment = TextAnchor.MiddleRight; return row;
         }
@@ -173,7 +181,7 @@ namespace Mythologicum
         {
             if (panel == null) return;
             bool show = inspecting && ValidSelection; panel.SetActive(show); if (!show) return;
-            frame.Refresh();
+            frame.RefreshLayout();
             if (!DeveloperMode.Enabled) developerView = false;
             title.text = selectedTrough != null ? Loc.Text("habitat.trough.name") : selectedWindow != null
                 ? Loc.Text("attraction.viewing_window.name") : selected.Footprint.Definition.DisplayName;
@@ -256,10 +264,18 @@ namespace Mythologicum
             for (int i = 0; i < visiblePreviews.Count; i++)
                 ((RectTransform)visiblePreviews[i].Preview.transform).anchoredPosition = new Vector2(340 - visiblePreviews.Count * 100 + i * 200 + 10, 0);
             buildingIcon.gameObject.SetActive(visiblePreviews.Count == 0); buildingIconCaption.gameObject.SetActive(visiblePreviews.Count == 0);
+            frame.ShowEmblem(visiblePreviews.Count == 0);
             buildingIcon.sprite = UITheme.Current.Icon(Kind == BuildingKind.Kiosk || Kind == BuildingKind.GoatDispenser ? UIIconKind.Food
                 : selectedTrough != null || Kind == BuildingKind.RestArea ? UIIconKind.Rest
                 : selected != null && selected.Footprint.Definition.IsEmployeeBuilding ? UIIconKind.Visitors : UIIconKind.Building)?.normal;
-            buildingIconCaption.text = title.text;
+            bool open = selected != null ? selected.IsOpen : selectedWindow != null
+                ? staff.Buildings.IsPathConnected(selectedWindow.Edge.CellA) || staff.Buildings.IsPathConnected(selectedWindow.Edge.CellB)
+                : selectedTrough != null && selectedTrough.Stock > 0;
+            buildingIconCaption.text = Loc.Text(selectedTrough != null ? (open ? "park.building_inspection.ready" : "enum.BuildCellContent.Empty")
+                : open ? "park.building_inspection.open" : "amenity.ui.closed");
+            buildingIconCaption.color = open ? frame.Definition.openStatusColor : frame.Definition.closedStatusColor;
+            personnelRow.PreviousButton.GetComponentInChildren<Text>().text = "-";
+            personnelRow.NextButton.GetComponentInChildren<Text>().text = "+";
             priceRow.CaptionText.text = Loc.Text("amenity.ui.charge"); PriceText.text = Loc.Format("amenity.ui.money", CurrentPrice);
             priceRow.CostText.text = "";
             PriceDecreaseButton.interactable = HasPrice && AdjustedPrice(-1, profile) < CurrentPrice;

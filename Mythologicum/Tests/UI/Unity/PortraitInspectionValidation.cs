@@ -59,9 +59,14 @@ public static class PortraitInspectionValidation
         .Where(text => text.isActiveAndEnabled).Select(text => text.text));
     private static void Portrait(RectTransform panel, string name)
     {
-        Check(panel.gameObject.activeInHierarchy && panel.GetComponent<UIFramedPanel>().Vertical,
+        var creatureFrame = panel.GetComponent<CreaturePopupPresentation>();
+        var legacyFrame = panel.GetComponent<UIFramedPanel>();
+        Check(panel.gameObject.activeInHierarchy && (creatureFrame != null ? panel.rect.height > panel.rect.width : legacyFrame.Vertical),
             name + " uses the requested portrait information frame");
-        Check(panel.GetComponent<UIFramedPanel>().Artwork.name == "Steampunk_UI_Frames_1_2", name + " keeps the original vertical artwork");
+        Check(creatureFrame != null ? creatureFrame.Definition.leftBird != null && creatureFrame.Definition.rightBird != null
+            && creatureFrame.Definition.font.name == "BebasNeue" : legacyFrame.GetComponent<UtilityPanelArt>() != null
+                && legacyFrame.GetComponent<UtilityPanelArt>().Definition.font.name == "BebasNeue",
+            name + " loads its portrait artwork and font");
         Check(panel.GetComponentsInChildren<ScrollRect>(true).Length == 0, name + " contains no ordinary or hidden scrolling fields");
     }
     private static void OnlyPanel(RectTransform expected)

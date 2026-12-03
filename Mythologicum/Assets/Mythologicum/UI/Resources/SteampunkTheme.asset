@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f45169b3a07b402b8864997d97c2d832, type: 3}
   m_Name: SteampunkTheme
   m_EditorClassIdentifier: 
-  bodyFont: {fileID: 12800000, guid: 8ff2be35269da9a42b4fb21ee8cf2469, type: 3}
-  headingFont: {fileID: 12800000, guid: 8ff2be35269da9a42b4fb21ee8cf2469, type: 3}
-  titleFont: {fileID: 12800000, guid: 8ff2be35269da9a42b4fb21ee8cf2469, type: 3}
+  bodyFont: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  headingFont: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  titleFont: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
   globalTextScale: 1
   bodyText:
     font: {fileID: 0}

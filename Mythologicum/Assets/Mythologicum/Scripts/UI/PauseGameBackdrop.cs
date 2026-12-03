@@ -13,6 +13,14 @@ namespace Mythologicum
     {
         private static readonly int BlurStep = Shader.PropertyToID("_BlurStep");
         private readonly List<Canvas> hiddenCanvases = new List<Canvas>();
+        private readonly List<CanvasState> canvasStates = new List<CanvasState>();
+        private struct CanvasState
+        {
+            public Canvas canvas;
+            public Camera camera;
+            public RenderMode mode;
+            public float distance;
+        }
         private RectTransform area;
         private Canvas canvas;
         private RawImage image;
@@ -50,10 +58,11 @@ namespace Mythologicum
             target.offsetMin = target.offsetMax = Vector2.zero;
         }
 
-        /// <summary>Call once before showing the overlay. Camera requests omit the screen-space HUD.</summary>
-        public bool Capture(Camera gameplayCamera, float blurRadiusPixels, float darken, int maxCaptureHeight)
+        /// <summary>Pause captures omit the HUD. Other modals can request a reusable capture including the interface.</summary>
+        public bool Capture(Camera gameplayCamera, float blurRadiusPixels, float darken, int maxCaptureHeight,
+            bool includeInterface = false)
         {
-            Clear();
+            if (!includeInterface) Clear();
             radius = Mathf.Max(0, blurRadiusPixels);
             if (shade != null) shade.color = new Color(0, 0, 0, Mathf.Clamp01(darken));
             if (gameplayCamera == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return false;
@@ -70,22 +79,33 @@ namespace Mythologicum
             var previousActive = RenderTexture.active;
             try
             {
-                captured = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
+                if (captured != null && (captured.width != width || captured.height != height)) Clear();
+                if (captured == null) captured = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
                 {
                     name = "Frozen paused park", hideFlags = HideFlags.HideAndDontSave,
                     useMipMap = false, autoGenerateMips = false, antiAliasing = 1,
                     filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
                 };
-                if (!captured.Create()) { Clear(); return false; }
+                if (!captured.IsCreated() && !captured.Create()) { Clear(); return false; }
                 // Camera-space and world-space UI can render into camera requests. Suppress
                 // those canvases only for this synchronous request and restore every one.
                 foreach (var target in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-                    if (target.enabled && target.isRootCanvas && target.renderMode != RenderMode.ScreenSpaceOverlay)
-                    { hiddenCanvases.Add(target); target.enabled = false; }
+                    if (target.enabled && target.isRootCanvas)
+                    {
+                        if (includeInterface && target.renderMode == RenderMode.ScreenSpaceOverlay)
+                        {
+                            canvasStates.Add(new CanvasState { canvas = target, camera = target.worldCamera, mode = target.renderMode, distance = target.planeDistance });
+                            target.renderMode = RenderMode.ScreenSpaceCamera; target.worldCamera = gameplayCamera;
+                            target.planeDistance = gameplayCamera.nearClipPlane + .1f;
+                        }
+                        else if (!includeInterface && target.renderMode != RenderMode.ScreenSpaceOverlay)
+                        { hiddenCanvases.Add(target); target.enabled = false; }
+                    }
+                if (includeInterface) Canvas.ForceUpdateCanvases();
                 request.destination = captured;
                 RenderPipeline.SubmitRenderRequest(gameplayCamera, request);
                 var shader = Resources.Load<Shader>("UI/MainMenuBackdropBlur");
-                if (shader != null && shader.isSupported)
+                if (material == null && shader != null && shader.isSupported)
                     material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
                 image.material = material; image.texture = captured; image.color = Color.white; image.enabled = true;
                 CaptureCount++; Refresh();
@@ -103,6 +123,12 @@ namespace Mythologicum
                 RenderTexture.active = previousActive;
                 foreach (var target in hiddenCanvases) if (target != null) target.enabled = true;
                 hiddenCanvases.Clear();
+                foreach (var state in canvasStates) if (state.canvas != null)
+                {
+                    state.canvas.renderMode = state.mode; state.canvas.worldCamera = state.camera; state.canvas.planeDistance = state.distance;
+                }
+                if (canvasStates.Count > 0) Canvas.ForceUpdateCanvases();
+                canvasStates.Clear();
             }
         }
 

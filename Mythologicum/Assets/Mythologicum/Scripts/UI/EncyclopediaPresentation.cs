@@ -2,174 +2,117 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-
 namespace Mythologicum
 {
-    /// <summary>The park handbook and the same species knowledge earned by researchers.</summary>
+    /// <summary>Expandable handbook catalogue and research-gated articles with overflow scrolling.</summary>
     public sealed class EncyclopediaPresentation : IDisposable
     {
         private sealed class Entry
         {
             internal readonly string Title, Summary, Article;
             internal readonly CreatureDefinition Species;
-            internal Entry(string title, string summary, string article)
-            { Title = title; Summary = summary; Article = article; }
-            internal Entry(CreatureDefinition species)
-            { Title = species.displayName; Species = species; }
+            internal Entry(string title, string summary, string article) { Title = title; Summary = summary; Article = article; }
+            internal Entry(CreatureDefinition species) { Title = species.displayName; Species = species; }
         }
-
-        private readonly Canvas canvas;
         private readonly GameObject root;
+        private readonly DatabaseScreen view;
         private readonly SpeciesResearch research;
         private readonly List<Entry>[] sections = { new List<Entry>(), new List<Entry>(), new List<Entry>() };
-        private readonly Button[] tabs = new Button[3];
         private readonly List<KeyValuePair<Entry, Button>> entryButtons = new List<KeyValuePair<Entry, Button>>();
-        private readonly RectTransform entries, articleContent;
-        private readonly ScrollRect entriesScroll, articleScroll;
-        private readonly Text listTitle, articleTitle, articleSummary, article;
-        private int lastKnowledge = -1, lastLocalizationRevision = -1;
+        private readonly Text articleTitle, articleSummary, article;
+        private int section, lastKnowledge = -1, lastLocalizationRevision = -1;
         private Entry selected;
         public bool IsOpen => root != null && root.activeSelf;
         public CreatureDefinition SelectedSpecies => selected?.Species;
-
+        public DatabaseScreen View => view;
         public EncyclopediaPresentation(Canvas canvas, CreatureDefinition[] species, SpeciesResearch research)
         {
-            this.canvas = canvas ?? throw new ArgumentNullException(nameof(canvas));
-            this.research = research ?? throw new ArgumentNullException(nameof(research));
-            AddGuides();
+            this.research = research ?? throw new ArgumentNullException(nameof(research)); AddGuides();
             var included = new HashSet<CreatureDefinition>();
-            if (species != null)
-                foreach (var creature in species)
-                    if (creature != null && included.Add(creature)) sections[1].Add(new Entry(creature));
-
-            root = ManagementWidgets.Modal(canvas, "Encyclopedia window");
-            UIThemeElement.Mark(root, UIThemeRole.Overlay);
-            var card = ManagementWidgets.Card(root, canvas);
-            ManagementWidgets.Label(card, "ui.encyclopedia.encyclopedia", new Vector2(24, 14), new Vector2(960, 44), 28);
-            var closeButton = ManagementWidgets.Button(card, "ui.encyclopedia.close_encyclopedia", new Vector2(1032, 12), new Vector2(104, 38), Close, 17);
-            Loc.Set(closeButton.GetComponentInChildren<Text>(), "ui.common.close");
-            string[] names = { "ui.encyclopedia.section.park", "ui.encyclopedia.section.creatures", "ui.encyclopedia.section.management" };
-            for (int i = 0; i < names.Length; i++)
-            {
-                int index = i;
-                tabs[i] = ManagementWidgets.Button(card, names[i], new Vector2(24 + i * 372, 8),
-                    new Vector2(366, 44), () => SelectSection(index), 20);
-            }
-            listTitle = ManagementWidgets.Label(card, "ui.encyclopedia.encyclopedia_list_heading", new Vector2(24, 64), new Vector2(286, 30), 20);
-            entries = ManagementWidgets.Scroll(card, "Encyclopedia entries", new Vector2(24, 104), new Vector2(286, 382), 0);
-            entriesScroll = entries.GetComponentInParent<ScrollRect>(true);
-            articleTitle = ManagementWidgets.Label(card, "ui.encyclopedia.encyclopedia_article_title", new Vector2(334, 64), new Vector2(798, 32), 24);
-            articleSummary = ManagementWidgets.Label(card, "ui.encyclopedia.encyclopedia_article_summary", new Vector2(334, 104), new Vector2(798, 48), 17);
-            articleContent = ManagementWidgets.Scroll(card, "Encyclopedia article scroll", new Vector2(334, 160), new Vector2(798, 326), 0);
-            articleScroll = articleContent.GetComponentInParent<ScrollRect>(true);
-            article = ManagementWidgets.Label(articleContent, "ui.encyclopedia.encyclopedia_article", new Vector2(14, 10), new Vector2(752, 0), 19);
-            article.horizontalOverflow = HorizontalWrapMode.Wrap;
-            article.verticalOverflow = VerticalWrapMode.Overflow;
-            SelectSection(0);
-            Loc.Changed += Refresh;
+            if (species != null) foreach (var creature in species) if (creature != null && included.Add(creature)) sections[1].Add(new Entry(creature));
+            view = DatabaseScreen.Create(canvas, "Encyclopedia window", "ui.encyclopedia.encyclopedia", Close); root = view.gameObject;
+            articleTitle = view.Label(view.Content, "Encyclopedia article title", new Rect(0, 16, 630, 54), view.Definition.headingSize);
+            articleTitle.alignment = TextAnchor.MiddleCenter;
+            view.Banner(view.Content, new Rect(0, 90, 630, 96));
+            articleSummary = view.Label(view.Content, "Encyclopedia article summary", new Rect(12, 208, 606, 62), view.Definition.smallSize);
+            article = view.Label(view.Content, "Encyclopedia article", new Rect(12, 290, 606, 520));
+            selected = sections[0].Count > 0 ? sections[0][0] : null; RebuildNavigation(); RefreshArticle(true);
+            Loc.Changed += LanguageChanged;
         }
-
-        public void Open()
-        {
-            root.SetActive(true); root.transform.SetAsLastSibling();
-            RefreshArticle(false); UIThemeApplicator.ApplyAll(canvas);
-        }
+        public void Open() { view.Open(); RefreshArticle(false); }
         public bool HasSpecies(CreatureDefinition definition)
-        {
-            if (definition == null) return false;
-            foreach (var item in sections[1])
-                if (item.Species != null && (item.Species == definition || item.Species.name == definition.name)) return true;
-            return false;
-        }
+        { return definition != null && sections[1].Exists(e => e.Species != null && (e.Species == definition || e.Species.name == definition.name)); }
         public bool OpenSpecies(CreatureDefinition definition)
         {
             if (definition == null) return false;
-            var entry = sections[1].Find(item => item.Species != null && (item.Species == definition || item.Species.name == definition.name));
+            var entry = sections[1].Find(e => e.Species != null && (e.Species == definition || e.Species.name == definition.name));
             if (entry == null) return false;
-            Open();
-            SelectSection(1);
-            SelectEntry(entry);
-            // Keep the selected catalogue row visible as well as opening its article.
+            section = 1; selected = entry; view.Open(); RebuildNavigation(); RefreshArticle(true);
             int index = sections[1].IndexOf(entry);
-            float overflow = entries.rect.height - entriesScroll.viewport.rect.height;
-            if (overflow > 0) entriesScroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(index * 66f / overflow);
+            Canvas.ForceUpdateCanvases();
+            float overflow = view.Navigation.rect.height - view.NavigationScroll.viewport.rect.height;
+            if (overflow > 0) view.NavigationScroll.verticalNormalizedPosition = 1 - Mathf.Clamp01((52 + index * 46) / overflow);
             return true;
         }
-        public void Close() => root.SetActive(false);
-        public void Dispose() { Loc.Changed -= Refresh; if (root != null) UnityEngine.Object.Destroy(root); }
-
+        public void Close() { if (view != null) view.Close(); }
+        public void Dispose() { Loc.Changed -= LanguageChanged; if (root != null) UnityEngine.Object.Destroy(root); }
+        private void LanguageChanged() { RebuildNavigation(); RefreshArticle(false); }
         public void Refresh()
         {
             if (!IsOpen) return;
-            if (lastLocalizationRevision != Loc.Revision
-                || Mathf.Abs(article.rectTransform.rect.height - article.preferredHeight) > .5f) RefreshArticle(false);
-            if (selected?.Species == null) return;
-            int knowledge = Mathf.FloorToInt(research.Progress(selected.Species));
-            if (knowledge != lastKnowledge) RefreshArticle(false);
+            int knowledge = selected?.Species != null ? Mathf.FloorToInt(research.Progress(selected.Species)) : -1;
+            if (lastLocalizationRevision != Loc.Revision || knowledge != lastKnowledge) RefreshArticle(false);
         }
-
-        private void SelectSection(int index)
+        private void RebuildNavigation()
         {
-            string[] headings = { "ui.encyclopedia.heading.park", "ui.encyclopedia.heading.species", "ui.encyclopedia.heading.management" };
-            Loc.Set(listTitle, headings[index]);
-            for (int i = 0; i < tabs.Length; i++)
-                tabs[i].GetComponent<Image>().color = i == index ? new Color(.42f, .34f, .16f) : new Color(.18f, .28f, .31f);
-            ManagementWidgets.Clear(entries); entryButtons.Clear();
-            float y = 8;
-            foreach (var entry in sections[index])
+            ManagementWidgets.Clear(view.Navigation); entryButtons.Clear();
+            string[] headings = { "ui.encyclopedia.section.park", "ui.encyclopedia.section.creatures", "ui.encyclopedia.section.management" };
+            float y = 0;
+            for (int i = 0; i < sections.Length; i++)
             {
-                var item = entry;
-                var button = ManagementWidgets.Button(entries, item.Title, new Vector2(8, y), new Vector2(252, 58), () => SelectEntry(item), 18);
-                entryButtons.Add(new KeyValuePair<Entry, Button>(item, button)); y += 66;
+                int index = i;
+                var header = view.Button(view.Navigation, "Encyclopedia section " + i, new Rect(0, y, 250, 48), () =>
+                { section = section == index ? -1 : index; selected = section >= 0 && sections[section].Count > 0 ? sections[section][0] : null; RebuildNavigation(); RefreshArticle(true); });
+                header.GetComponentInChildren<Text>(true).text = Loc.Text(headings[i]) + (section == i ? "  -" : "  +"); y += 52;
+                if (section != i) continue;
+                foreach (var entry in sections[i])
+                {
+                    var item = entry;
+                    var button = view.Button(view.Navigation, "Encyclopedia entry " + entry.Title, new Rect(8, y, 242, 44), () => SelectEntry(item));
+                    button.GetComponentInChildren<Text>(true).text = Loc.Resolve(item.Title);
+                    view.SelectRow(button, selected == item); entryButtons.Add(new KeyValuePair<Entry, Button>(item, button)); y += 46;
+                }
             }
-            entries.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(0,y-8));
-            UIOverflowScroll.Attach(entriesScroll).Refresh();
-            entriesScroll.verticalNormalizedPosition = 1;
-            SelectEntry(sections[index].Count > 0 ? sections[index][0] : null);
+            view.NavigationHeight(y + 8);
         }
-
         private void SelectEntry(Entry entry)
         {
-            selected = entry; lastKnowledge = -1;
-            foreach (var item in entryButtons)
-                item.Value.GetComponent<Image>().color = item.Key == entry ? new Color(.42f, .34f, .16f) : new Color(.18f, .28f, .31f);
+            selected = entry;
+            foreach (var row in entryButtons) view.SelectRow(row.Value, row.Key == selected);
             RefreshArticle(true);
-            if (IsOpen) UIThemeApplicator.ApplyAll(canvas);
         }
-
-        private void RefreshArticle(bool resetScroll)
+        private void RefreshArticle(bool reset)
         {
             lastLocalizationRevision = Loc.Revision;
-            Vector2 oldPosition = articleContent.anchoredPosition;
+            string report;
             if (selected == null)
             {
-                Loc.Set(articleTitle, "ui.encyclopedia.no_entries");
-                Loc.Set(articleSummary, "ui.encyclopedia.new_entries_hint");
-                Loc.Set(article, "ui.encyclopedia.select_section_hint");
-                lastKnowledge = -1;
+                Loc.Set(articleTitle, "ui.encyclopedia.no_entries"); Loc.Set(articleSummary, "ui.encyclopedia.new_entries_hint");
+                report = Loc.Text("ui.encyclopedia.select_section_hint"); lastKnowledge = -1;
             }
             else if (selected.Species != null)
             {
-                CreatureDefinition species = selected.Species;
-                lastKnowledge = Mathf.FloorToInt(research.Progress(species));
-                articleTitle.text = species.DisplayName;
+                var species = selected.Species; lastKnowledge = Mathf.FloorToInt(research.Progress(species)); articleTitle.text = species.DisplayName;
                 Loc.Set(articleSummary, "ui.encyclopedia.species_summary", species.Origin, species.rating, lastKnowledge, research.UnlockedStages(species), SpeciesResearch.StageCount);
-                article.text = research.Description(species);
+                report = research.Description(species);
             }
             else
             {
                 Loc.Set(articleTitle, selected.Title); Loc.Set(articleSummary, selected.Summary);
-                Loc.Set(article, selected.Article, research.Rules.foodDiscovery, research.Rules.habitatDiscovery, research.Rules.socialDiscovery, research.Rules.containmentDiscovery);
-                lastKnowledge = -1;
+                report = Loc.Format(selected.Article, research.Rules.foodDiscovery, research.Rules.habitatDiscovery, research.Rules.socialDiscovery, research.Rules.containmentDiscovery); lastKnowledge = -1;
             }
-            float height = article.preferredHeight;
-            article.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
-            articleContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height + 20);
-            if (resetScroll) articleScroll.verticalNormalizedPosition = 1;
-            else articleContent.anchoredPosition = oldPosition;
-            UIOverflowScroll.Attach(articleScroll).Refresh();
+            view.SetReport(article, report, reset);
         }
-
         private void AddGuides()
         {
             sections[0].Add(new Entry("ui.encyclopedia.guide.getting_started.title", "ui.encyclopedia.guide.getting_started.summary", "ui.encyclopedia.guide.getting_started.article"));

@@ -83,10 +83,11 @@ public static class ProgressionChecks
         var bad=park.Capture(buildings.Records);bad.teams=1;Reject(()=>park.Validate(bad,buildings.Records),"Reject overbooked saved teams");
         var invalid=new ProgressionSave();invalid.inventory.Add(new CreatureStock{species="Oni",count=-1});Reject(()=>park.Validate(invalid,buildings.Records),"Reject negative creature stock");
         var inbox=new NotificationInbox();inbox.Post("gap",ParkNoticeKind.FenceOpened,"Gap","Fence opened");inbox.MarkAllRead();Check(inbox.UnreadCount==0,"Opening inbox can mark letters read");
-        inbox.Post("gap",ParkNoticeKind.FenceOpened,"Gap","Fence opened");Check(inbox.Entries.Count==1&&inbox.Entries[0].count==2&&inbox.UnreadCount==1,"Group repeated gaps and restore unread badge");
+        inbox.Post("gap",ParkNoticeKind.FenceOpened,"Gap","Fence opened");Check(inbox.Entries.Count==1&&inbox.Entries[0].count==1&&inbox.UnreadCount==1,"A repeated event after reading creates a fresh letter");
+        inbox.Post("gap",ParkNoticeKind.FenceOpened,"Gap","Fence opened");Check(inbox.Entries.Count==1&&inbox.Entries[0].count==2,"Unread nearby repeated events still merge");
         inbox.Tick(6);inbox.Post("gap",ParkNoticeKind.FenceOpened,"Gap","Fence opened");Check(inbox.Entries.Count==2,"Later independent event gets a new letter");
         for(int i=0;i<110;i++)inbox.Post("new"+i,ParkNoticeKind.FenceOpened,"Gap","Fence opened");Check(inbox.Entries.Count==100,"Inbox history is bounded");
-        inbox.MarkRead(inbox.Entries[0].id);var clone=new NotificationInbox();clone.Restore(inbox.Time,inbox.Entries);Check(clone.Entries.Count==100&&clone.UnreadCount==99,"Saved read state survives reload");
+        inbox.MarkRead(inbox.Entries[0].id);var clone=new NotificationInbox();clone.Restore(inbox.Time,inbox.Entries);Check(clone.Entries.Count==99&&clone.UnreadCount==99,"Read letters remain deleted after reload");
         CheckSingleLocationMissions(buildings,expedition,ratings);
         Console.WriteLine("PASS: "+checks+" progression, expedition, inventory, technology and inbox checks.");
     }

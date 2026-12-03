@@ -86,8 +86,13 @@ public static class CreatureInspectionValidation
             Check(!visible.Contains(diagnostic), "ordinary creature inspection does not disclose " + diagnostic);
         Check(Inspector.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0,
             "neither ordinary nor hidden creature inspection contains a scrolling field");
-        Check(Inspector.PanelRect.GetComponent<UIFramedPanel>().Vertical,
+        Check(Inspector.PanelRect.GetComponent<CreaturePopupPresentation>() != null && Inspector.PanelRect.rect.height > Inspector.PanelRect.rect.width,
             "creature inspection keeps the requested vertical information frame");
+        var skin = Inspector.PanelRect.GetComponent<CreaturePopupPresentation>();
+        Check(skin.Definition.font != null && skin.Definition.font.name == "BebasNeue"
+            && skin.Definition.contentRect.width > 0 && skin.Definition.contentRect.height > 0
+            && skin.Definition.artworkRect.width > 0 && skin.Definition.leftBird != null && skin.Definition.rightBird != null,
+            "Unity imports the portrait layout, BebasNeue and both decorative bird sprites");
     }
     static CreatureInspectionValidation()
     {

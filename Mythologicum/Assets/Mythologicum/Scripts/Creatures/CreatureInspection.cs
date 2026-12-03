@@ -9,7 +9,7 @@ namespace Mythologicum
     {
         private readonly GameObject panel, normalRoot, developerDetailsRoot;
         private readonly Text title, info, text, pageLabel, retireLabel, sedateLabel, moveLabel;
-        private readonly UIFramedPanel frame;
+        private readonly CreaturePopupPresentation frame;
         private readonly Button retireButton, sedateButton, moveButton, encyclopediaButton;
         private readonly List<string> detailsPages = new List<string>();
         private Action<CreatureAgent> retire, sedate, move;
@@ -42,19 +42,19 @@ namespace Mythologicum
             var rect = (RectTransform)panel.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
             rect.anchoredPosition = new Vector2(-24, -24);
-            frame = UIFramedPanel.Attach(panel, true, 500);
-            var content = ManagementWidgets.Rect(frame.Content, "Creature controls", Vector2.zero, new Vector2(350, 520));
-            frame.SetLogicalContent(content, new Vector2(350, 520));
-            title = Label(frame.Header, "Creature name", Vector2.zero, Vector2.one, 24);
+            frame = CreaturePopupPresentation.Attach(panel);
+            var content = frame.Content;
+            title = Label(frame.Header, "Creature name", Vector2.zero, Vector2.one, frame.Definition.titleFontSize);
             title.rectTransform.anchorMin = Vector2.zero; title.rectTransform.anchorMax = Vector2.one;
             title.rectTransform.offsetMin = new Vector2(8, 4); title.rectTransform.offsetMax = new Vector2(-8, -4);
-            title.alignment = TextAnchor.MiddleCenter; UIThemeElement.Mark(title.gameObject, UIThemeRole.Heading);
+            title.alignment = TextAnchor.MiddleCenter;
+            title.resizeTextForBestFit = true; title.resizeTextMaxSize = title.fontSize; title.resizeTextMinSize = 18;
             normalRoot = ManagementWidgets.Rect(content, "Creature information and actions", Vector2.zero, new Vector2(350, 466)).gameObject;
-            var infoHeading = Label(normalRoot.transform, "Creature info heading", Vector2.zero, new Vector2(350, 32), 22);
-            Loc.Set(infoHeading, "creature.inspection.info_heading"); UIThemeElement.Mark(infoHeading.gameObject, UIThemeRole.Heading);
-            var actionsHeading = Label(normalRoot.transform, "Creature actions heading", new Vector2(0, 188), new Vector2(350, 32), 22);
-            Loc.Set(actionsHeading, "creature.inspection.actions_heading"); UIThemeElement.Mark(actionsHeading.gameObject, UIThemeRole.Heading);
-            info = Label(normalRoot.transform, "Creature basic information", new Vector2(0, 42), new Vector2(350, 140), 21);
+            var infoHeading = Label(normalRoot.transform, "Creature info heading", Vector2.zero, new Vector2(350, 32), frame.Definition.headingFontSize);
+            Loc.Set(infoHeading, "creature.inspection.info_heading"); infoHeading.alignment = TextAnchor.MiddleCenter;
+            var actionsHeading = Label(normalRoot.transform, "Creature actions heading", new Vector2(0, 188), new Vector2(350, 32), frame.Definition.headingFontSize);
+            Loc.Set(actionsHeading, "creature.inspection.actions_heading"); actionsHeading.alignment = TextAnchor.MiddleCenter;
+            info = Label(normalRoot.transform, "Creature basic information", new Vector2(10, 42), new Vector2(330, 140), frame.Definition.bodyFontSize);
             encyclopediaButton = ActionButton(normalRoot.transform, "Creature encyclopedia", 229, () => encyclopedia?.Invoke(selected.Definition));
             retireButton = ActionButton(normalRoot.transform, "Retire", 285, () => retire?.Invoke(selected));
             sedateButton = ActionButton(normalRoot.transform, "Sedate", 341, () => sedate?.Invoke(selected));
@@ -68,12 +68,13 @@ namespace Mythologicum
             NextDetailsButton.GetComponentInChildren<Text>().text = ">";
             pageLabel = Label(developerDetailsRoot.transform, "Creature report page", new Vector2(44, 488), new Vector2(108, 30), 17); pageLabel.alignment = TextAnchor.MiddleCenter;
             DeveloperTabButton = ManagementWidgets.Button(content, "Creature developer details", new Vector2(214, 488), new Vector2(136, 30), () => ShowDeveloperDetails(!developerView), 16);
+            frame.StyleButton(PreviousDetailsButton); frame.StyleButton(NextDetailsButton); frame.StyleButton(DeveloperTabButton);
             DeveloperMode.Changed += DeveloperChanged; panel.SetActive(false);
         }
-        private static Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
+        private Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
         {
             var label = ManagementWidgets.Label(parent, name, position, size, fontSize);
-            label.alignment = TextAnchor.UpperLeft; label.supportRichText = false; label.verticalOverflow = VerticalWrapMode.Overflow; return label;
+            frame.StyleLabel(label, fontSize); label.alignment = TextAnchor.UpperLeft; return label;
         }
         private Button ActionButton(Transform parent, string name, float y, Action clicked)
         {
@@ -82,7 +83,8 @@ namespace Mythologicum
             {
                 Refresh(); if (!button.interactable || selected == null || !selected.Alive) return;
                 clicked(); Refresh();
-            }, 21);
+            }, frame.Definition.actionFontSize);
+            frame.StyleButton(button);
             return button;
         }
         public void ConfigureStaffActions(Action<CreatureAgent> retire, Action<CreatureAgent> sedate, Action<CreatureAgent> move)
@@ -104,7 +106,7 @@ namespace Mythologicum
         {
             if (panel == null) return;
             bool show = inspecting && selected != null && selected.Alive; panel.SetActive(show); if (!show) return;
-            frame.Refresh(); if (!DeveloperMode.Enabled) developerView = false;
+            frame.RefreshLayout(); if (!DeveloperMode.Enabled) developerView = false;
             title.text = selected.Definition.DisplayName;
             info.text = Loc.Text("creature.inspection.origin") + ": " + selected.Definition.Origin
                 + "\n\n" + Loc.Text("creature.inspection.species") + ": " + selected.Definition.DisplayName
@@ -112,7 +114,8 @@ namespace Mythologicum
             DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
             DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");
             normalRoot.SetActive(!developerView); developerDetailsRoot.SetActive(developerView);
-            RefreshActions(); if (developerView) RefreshDetails();
+            frame.ShowDeveloperDetails(developerView);
+            RefreshActions(); if (developerView) RefreshDetails(); frame.RefreshFonts();
         }
         private void RefreshActions()
         {

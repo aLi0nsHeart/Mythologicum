@@ -8,11 +8,12 @@ namespace Mythologicum
     public enum ConstructionCategory { Buildings, Paths, Fences, Creatures, Enclosures, Terrain, Attractions, Decorations }
 
     /// <summary>A curved icon dock with compact construction flyouts.</summary>
-    public sealed class ConstructionPalette
+    public sealed partial class ConstructionPalette
     {
         public GameObject Root { get; }
         public Text Status { get; }
-        public bool IsOpen => buildingMenu.activeSelf;
+        public bool IsOpen => hud != null ? expanded.HasValue : buildingMenu.activeSelf;
+        public Func<float> DockHeight { get; set; }
         private readonly GameObject buildingMenu;
         private readonly Dictionary<ConstructionCategory, GameObject> groups = new Dictionary<ConstructionCategory, GameObject>();
         private readonly List<KeyValuePair<BuildingDefinition, Button>> buildingButtons = new List<KeyValuePair<BuildingDefinition, Button>>();
@@ -24,6 +25,7 @@ namespace Mythologicum
         private Action<DecorationItemDefinition> selectDecoration;
         public void ConfigureDecorations(DecorationDefinition catalogue, Action<DecorationItemDefinition> choose)
         {
+            hudButtons.Clear(); hudSignature = 0;
             selectDecoration = choose;
             foreach (var pair in decorationButtons)
             {
@@ -63,7 +65,7 @@ namespace Mythologicum
         public ConstructionPalette(Canvas canvas, Button template, BuildingDefinition[] definitions,
             Action<BuildingDefinition> selectBuilding, Action selectPath, Action<FenceKind> selectFence, Action selectGate, Action demolish, Action categoryOpened,
             CreatureDefinition[] creatures, Action<CreatureDefinition> selectCreature, Action selectTree, Action selectGravestone = null,Action<TerrainBrushMode> selectTerrain=null,Action openParkManagement=null,
-            Action openEncyclopedia=null,Action openPause=null,Action selectScarecrow=null)
+            Action openEncyclopedia=null,Action openPause=null,Action selectScarecrow=null,bool externalDock=false)
         {
             this.categoryOpened = categoryOpened;
             buttonTemplate = template;
@@ -73,6 +75,7 @@ namespace Mythologicum
             rootRect.anchorMin = Vector2.zero;
             rootRect.anchorMax = Vector2.one;
             rootRect.offsetMin = rootRect.offsetMax = Vector2.zero;
+            if (!externalDock) {
             MakeDockButton(template, "park.construction_palette.building", new Vector2(56, 150), UIIconKind.Building, ToggleBuilding);
             MakeDockButton(template, "park.construction_palette.park_management", new Vector2(126, 146), UIIconKind.ParkManagement,
                 () => { Close(); openParkManagement?.Invoke(); });
@@ -81,6 +84,7 @@ namespace Mythologicum
             // Mail occupies the fourth point of the same arc, at (266, 90).
             MakeDockButton(template, "park.construction_palette.pause", new Vector2(336, 44), UIIconKind.Pause,
                 () => { Close(); openPause?.Invoke(); });
+            }
             buildingMenu = new GameObject("Building tools", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             buildingMenu.transform.SetParent(Root.transform, false);
             var menuRect = (RectTransform)buildingMenu.transform;
@@ -200,10 +204,12 @@ namespace Mythologicum
 
         private void LayoutFlyouts()
         {
+            if (hud != null) { LayoutHud(); return; }
             var canvasSize = ((RectTransform)Root.transform.parent).rect.size;
             var layout = UILayoutSettings.Current;
             LayoutGrid(buildingMenu, layout.categoryColumns, layout.categoryCellSize);
-            ((RectTransform)buildingMenu.transform).anchoredPosition = layout.categoryPosition;
+            float dockTop = DockHeight?.Invoke() ?? 0;
+            ((RectTransform)buildingMenu.transform).anchoredPosition = new Vector2(layout.categoryPosition.x, Mathf.Max(layout.categoryPosition.y, dockTop));
             bool besideCategories = canvasSize.y < layout.compactThreshold;
             foreach (var group in groups.Values)
             {
@@ -211,11 +217,12 @@ namespace Mythologicum
                 LayoutGrid(group, columns, layout.choiceCellSize);
                 var rect = (RectTransform)group.transform;
                 rect.anchoredPosition = besideCategories ? layout.compactPosition : layout.choicePosition;
+                if (dockTop > 0) rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, Mathf.Max(rect.anchoredPosition.y, dockTop));
                 if (!besideCategories)
                 {
                     // The Editor's extra creature category can add a third row.
                     // Keep choices above the complete category grid at any row count.
-                    float categoryTop = layout.categoryPosition.y + ((RectTransform)buildingMenu.transform).rect.height;
+                    float categoryTop = ((RectTransform)buildingMenu.transform).anchoredPosition.y + ((RectTransform)buildingMenu.transform).rect.height;
                     var position = rect.anchoredPosition;
                     position.y = Mathf.Max(position.y, categoryTop + layout.flyoutGap);
                     rect.anchoredPosition = position;
@@ -276,10 +283,12 @@ namespace Mythologicum
             CloseChoices();
             buildingMenu.SetActive(true);
             if (!wasOpen) { expanded = category; groups[category].SetActive(true); }
+            if (hud != null) Refresh(hasEntrance);
         }
 
         public void ToggleBuilding()
         {
+            if (hud != null) { Toggle(ConstructionCategory.Buildings); return; }
             bool wasOpen = IsOpen;
             categoryOpened?.Invoke();
             Close();
@@ -289,12 +298,13 @@ namespace Mythologicum
         public void Close()
         {
             CloseChoices();
-            buildingMenu.SetActive(false);
+            buildingMenu.SetActive(hud != null);
         }
 
         private void CloseChoices()
         {
             expanded = null;
+            hudChoicePage = 0; hud?.ShowChoices(null);
             foreach (GameObject group in groups.Values) if (group != null) group.SetActive(false);
         }
 
@@ -302,11 +312,11 @@ namespace Mythologicum
         {
             creaturesCategory.gameObject.SetActive(DeveloperMode.Enabled);
             if (!DeveloperMode.Enabled && expanded == ConstructionCategory.Creatures) CloseChoices();
-            LayoutFlyouts();
             hasEntrance = entranceExists;
             var categoryButtons = buildingMenu.GetComponentsInChildren<Button>(true);
             for (int i = 0; i < categoryButtons.Length && i < categoryActions.Length; i++)
                 categoryButtons[i].GetComponentInChildren<Text>().text = Loc.Format("park.construction_palette.format", Loc.Text(categoryNames[i]), GameInput.KeyCaption(categoryActions[i]));
+            if (hud != null) creaturesCategory.GetComponentInChildren<Text>().text = Loc.Format("park.construction_palette.format", Loc.Text(categoryNames[8]), GameInput.KeyCaption(categoryActions[8]));
             pathsCategory.interactable = fencesCategory.interactable = pathChoice.interactable = fenceChoice.interactable
                 = spikedFenceChoice.interactable = heavyFenceChoice.interactable = sanctifiedFenceChoice.interactable = deepFenceChoice.interactable = aviaryChoice.interactable = aquariumChoice.interactable = gateChoice.interactable = hasEntrance;
             creaturesCategory.interactable = hasEntrance;
@@ -366,6 +376,7 @@ namespace Mythologicum
             }
             foreach (var button in new[] { pathsCategory, fencesCategory, creaturesCategory, enclosuresCategory, attractionsChoice, decorationsCategory, pathChoice, fenceChoice, gateChoice, treeChoice, gravestoneChoice, scarecrowChoice })
                 UIHoverTooltip.Attach(button, !hasEntrance ? Loc.Text("park.construction_palette.place_the_park_entrance_first") : button.GetComponentInChildren<Text>().text);
+            LayoutFlyouts();
         }
         private void SetFenceLabel(Button button,string title,FenceKind kind)
         {

@@ -57,10 +57,10 @@ namespace Mythologicum
                 Canvas canvas = SceneTransition.GameplayCanvas;
                 if (canvas == null) return;
                 status = ManagementWidgets.Label(canvas.transform, "ui.park_autosave.autosave_status", Vector2.zero, new Vector2(370, 30), 16);
-                status.alignment = TextAnchor.MiddleRight;
+                status.alignment = TextAnchor.MiddleCenter;
                 var rect = status.rectTransform;
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1, 0);
-                rect.anchoredPosition = new Vector2(-18, 12);
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, 0);
+                rect.anchoredPosition = new Vector2(0, 20);
                 UIThemeElement.Mark(status.gameObject, UIThemeRole.Text).TextCategory = UITextCategory.Small;
             }
             Loc.Set(status, lastMessageId);

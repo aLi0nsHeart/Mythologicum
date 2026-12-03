@@ -83,8 +83,11 @@ public static class AmenityInspectionValidation
     private static void PlayerPanel(BuildingInspection inspector, string context)
     {
         Refresh(inspector); var panel = Field<GameObject>(inspector, "panel");
-        Check(panel.activeInHierarchy && !panel.GetComponent<UIFramedPanel>().Vertical,
-            context + " uses the horizontal illustrated amenity panel");
+        Check(panel.activeInHierarchy && inspector.Presentation.Definition != null,
+            context + " uses the editable Art Deco building popup");
+        Check(inspector.Presentation.Definition.font == AssetDatabase.LoadAssetAtPath<Font>("Assets/Mythologicum/UI/Fonts/BebasNeue.ttf")
+            && inspector.Presentation.Definition.titleFontSize == 32 && inspector.Presentation.Definition.profitFontSize == 28,
+            context + " imports BebasNeue and the editable title/profit sizes");
         Check(panel.GetComponentsInChildren<ScrollRect>(true).Length == 0 && panel.GetComponentsInChildren<InputField>(true).Length == 0,
             context + " has no scrolling text and no manual price input");
         Check(!inspector.DeveloperDetailsRoot.activeInHierarchy && !inspector.DeveloperTabButton.gameObject.activeInHierarchy,
@@ -92,7 +95,7 @@ public static class AmenityInspectionValidation
         Check(inspector.ProfitText.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(inspector.ProfitText.text),
             context + " exposes the current per-minute profit footer");
         foreach (var text in panel.GetComponentsInChildren<Text>()) TextFits(text, context);
-        var body = panel.GetComponent<UIFramedPanel>().Content;
+        var body = inspector.Presentation.Content;
         foreach (var button in panel.GetComponentsInChildren<Button>())
             if (button.transform.IsChildOf(body)) Check(Fits((RectTransform)button.transform, body), context + " keeps its control inside the frame: " + button.name);
     }
@@ -207,6 +210,17 @@ public static class AmenityInspectionValidation
         }
         for (int x = 1; x <= column; x++) Check(paths.TryPlace(new Vector2Int(x, 2)), "the real public access path places at " + x);
         buildings.Network.Refresh(); Check(records.Values.All(record => record.IsOpen), "the building fixtures are open with real public path connections");
+        foreach (var record in records.Values)
+        {
+            var target = (Transform)Call(buildings, "TransformFor", record);
+            var collider = target.GetComponentInChildren<Collider>();
+            Check(collider != null && (bool)Call(park, "TryInspectObject", collider),
+                "the actual object-click route opens the popup without a legacy frame: " + record.Footprint.Definition.kind);
+            Check(park.GetComponent<IsometricCameraController>().FollowingTarget == target,
+                "object selection still focuses and follows the selected building");
+        }
+        Call(park, "FollowInspectedObject", new object[] { null, null });
+        Check(inspector.PanelRect.gameObject.activeSelf, "a missing focus target does not interrupt the active popup");
         var catalog = Resources.Load<AmenityCustomizationDefinition>("AmenityCustomization");
         Check(catalog != null && ReferenceEquals(catalog, AmenityCustomizationDefinition.Current), "Unity imports the editable amenity customization asset");
         Check(catalog.profiles.Length == 6 && catalog.profiles.Sum(profile => profile.groups.Length) == 7
@@ -253,6 +267,40 @@ public static class AmenityInspectionValidation
             }
         }
         var kiosk = records[BuildingKind.Kiosk]; var kioskProfile = catalog.Profile(BuildingKind.Kiosk);
+        inspector.Select(records[BuildingKind.ParkEntrance]); Refresh(inspector);
+        Check(inspector.StatusText.text == Loc.Text("park.building_inspection.open"),
+            "the badge displays live operating status instead of repeating the building name");
+        var oldGoldenIcon = UITheme.Current.Icon(UIIconKind.Building).normal;
+        Check(inspector.PanelRect.GetComponentsInChildren<Image>().Single(image => image.name == "Amenity icon").sprite == oldGoldenIcon,
+            "the park entrance retains its original golden building icon");
+        var chargeSurface = inspector.PanelRect.GetComponentsInChildren<Image>().Single(image => image.name == "Charge value surface");
+        Check(chargeSurface.color.a == 0, "the admission value surface cannot erase the continuous row trim");
+        yield return null;
+        var blur = inspector.PanelRect.GetComponent<ModalGameBackdrop>();
+        // The batch-mode runner explicitly renders its first frame.
+        var warmup = new RenderTexture(64, 64, 24); warmup.Create(); var cameraTarget = Camera.main.targetTexture;
+        UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(Camera.main, new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = warmup });
+        Camera.main.targetTexture = cameraTarget; warmup.Release(); Object.Destroy(warmup);
+        Call(blur, "LateUpdate");
+        Check(blur.Backdrop != null && blur.Backdrop.HasCapture, "building information has a full-screen GPU backdrop");
+        var simulationSpeed = Time.timeScale; var captured = blur.Backdrop.CapturedTexture;
+        blur.GetType().GetField("nextCapture", Hidden).SetValue(blur, 0f); Call(blur, "LateUpdate");
+        Check(captured == blur.Backdrop.CapturedTexture && Time.timeScale == simulationSpeed,
+            "building blur reuses its GPU texture and leaves simulation speed unchanged");
+        inspector.Select(null); Check(!blur.Backdrop.HasCapture, "deselecting the building releases its capture");
+        inspector.Select(records[BuildingKind.ParkEntrance]); Refresh(inspector); Call(blur, "LateUpdate");
+        Capture("Amenity-Park-Entrance-Fixed", inspector);
+        Capture("Amenity-Park-Entrance-Fixed-1920", inspector, 1920, 1080);
+        var access = records[BuildingKind.ResearchCentre].Footprint.AccessCell;
+        Check(paths.TryRemove(access), "the status fixture removes the workplace's real access path");
+        buildings.Network.Refresh(); inspector.Select(records[BuildingKind.ResearchCentre]); Refresh(inspector);
+        Check(!records[BuildingKind.ResearchCentre].IsOpen && inspector.StatusText.text == Loc.Text("amenity.ui.closed"),
+            "disconnecting a workplace updates the badge to Closed");
+        yield return null;
+        Capture("Amenity-Closed-Status", inspector);
+        Check(paths.TryPlace(access), "the status fixture restores the actual access path");
+        buildings.Network.Refresh(); Refresh(inspector);
+        Check(inspector.StatusText.text == Loc.Text("park.building_inspection.open"), "reconnecting the path restores Open status");
         inspector.Select(kiosk); Refresh(inspector);
         kiosk.SetPrice(kioskProfile.minPrice); Refresh(inspector);
         Check(!inspector.PriceDecreaseButton.interactable, "the lower price bound disables the decrease arrow");
@@ -322,7 +370,9 @@ public static class AmenityInspectionValidation
         Check(expectedKiosk.hasFinance && expectedKiosk.finance != null && expectedKiosk.choices.Length == 2,
             "the real park capture serializes menu IDs and the building's recent accounting window");
         Check(json.fences.Single(item => item.window).hasWindowFinance, "the window's current accounting window is explicitly present in the save");
-        inspector.Select(null); DeveloperMode.SetEnabled(false); ParkSaveStore.Pending = json; SceneTransition.Load("GameScene");
+        Click(inspector.Presentation.CloseButton);
+        Check(!inspector.PanelRect.gameObject.activeSelf, "the close button clears the active building selection");
+        DeveloperMode.SetEnabled(false); ParkSaveStore.Pending = json; SceneTransition.Load("GameScene");
         yield return null;
         while (SceneTransition.IsLoading || Object.FindFirstObjectByType<BuildModeController>()?.IsReady != true) yield return null;
         var loaded = Object.FindFirstObjectByType<BuildModeController>(); loaded.enabled = false;

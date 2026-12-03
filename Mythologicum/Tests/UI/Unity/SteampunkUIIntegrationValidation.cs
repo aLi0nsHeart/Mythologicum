@@ -245,7 +245,7 @@ public static class SteampunkUIIntegrationValidation
         yield return null;
         Check(NewGameSetup.IsOpen && SceneManager.GetActiveScene().name == "MainMenuScene", "New Game opens map setup before entering a park");
         var setup = GameObject.Find("New park setup");
-        Check(setup.GetComponentInChildren<RawImage>(true)?.texture != null, "The themed new-game window retains its generated map preview");
+        Check(setup.GetComponent<NewGameSetup>().PreviewImage.texture != null, "The themed new-game window retains its generated map preview");
         Capture("NewGameSetup", setup, 1280, 720);
         FindButton(setup.transform, "Cancel").onClick.Invoke();
         Check(!NewGameSetup.IsOpen && menu.activeInHierarchy, "Cancelling setup returns to the main menu");
@@ -799,11 +799,12 @@ public static class SteampunkUIIntegrationValidation
         Check(SaveBrowserPresentation.IsOpen && GameSaveMenu.IsOpen && Time.timeScale == 0,
             "Save game opens the named-slot browser while the park stays paused");
         var saveBrowser = GameObject.Find("Save browser");
-        ValidateInfoFrame(saveBrowser, false);
+        Check(saveBrowser.GetComponent<SaveBrowserPresentation>().Definition.frame != null,
+            "The save browser uses its independent Art Deco frame definition");
         Capture("Save-Browser-NewPark", saveBrowser, 1280, 720);
         Capture("Save-Browser-NewPark-1920", saveBrowser, 1920, 1080);
         saveBrowser.GetComponentsInChildren<InputField>().Single(input => input.name == "Save name").text = "UI validation park";
-        FindButton(saveBrowser.transform, "Create new save").onClick.Invoke();
+        saveBrowser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
         yield return null;
         var manualSlot = ParkSaveStore.ListSlots().Single(slot => !slot.IsAutosave && !slot.IsLegacy && slot.Name == "UI validation park");
         Check(manualSlot.IsValid, "Creating a named save writes a readable manual park slot");
@@ -814,34 +815,36 @@ public static class SteampunkUIIntegrationValidation
             && mission.remaining > 0 && mission.remaining < mission.duration),
             "The normal save menu stores the partly completed expedition shown on the selected world-map location");
         Capture("Save-Browser-NamedPark", saveBrowser, 1280, 720);
-        FindButton(saveBrowser.transform, "Overwrite " + manualSlot.Id).onClick.Invoke();
+        saveBrowser.GetComponent<SaveBrowserPresentation>().SelectSlot(manualSlot.Id);
+        saveBrowser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
         yield return null;
-        confirm = GameObject.Find("Confirm action");
+        confirm = GameObject.Find("Save confirmation");
         Check(confirm != null && confirm.GetComponentsInChildren<Text>().Any(text => text.text.Contains("UI validation park")),
             "Overwriting a named park requires a confirmation identifying that park");
         Capture("Save-Browser-OverwriteConfirmation", confirm, 1280, 720);
-        FindButton(confirm.transform, "Confirm").onClick.Invoke();
+        FindButton(confirm.transform, "Confirm save action").onClick.Invoke();
         yield return null;
         Check(ParkSaveStore.ListSlots().Single(slot => slot.Id == manualSlot.Id).BackupIsValid,
             "Confirmed overwriting preserves the previous named save as a readable backup");
         // Keep the original API represented as well: old park-save.json remains selectable in the browser.
         ParkSaveStore.Write(saved);
-        FindButton(saveBrowser.transform, "Close save browser").onClick.Invoke();
+        saveBrowser.GetComponent<SaveBrowserPresentation>().BackButton.onClick.Invoke();
         FindButton(overlay.transform, "Load game").onClick.Invoke();
         yield return null;
         var loadBrowser = GameObject.Find("Save browser");
-        Check(SaveBrowserPresentation.IsOpen && FindButton(loadBrowser.transform, "Load legacy").interactable,
+        Check(SaveBrowserPresentation.IsOpen && loadBrowser.GetComponent<SaveBrowserPresentation>().SelectSlot(SaveSlotPaths.Legacy)
+            && loadBrowser.GetComponent<SaveBrowserPresentation>().PrimaryButton.interactable,
             "Pause Load game lists the existing legacy park save alongside named slots");
         Capture("Load-Browser-Pause", loadBrowser, 1280, 720);
         Capture("Load-Browser-Pause-1920", loadBrowser, 1920, 1080);
-        FindButton(loadBrowser.transform, "Load legacy").onClick.Invoke();
+        loadBrowser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
         yield return null;
-        confirm = GameObject.Find("Confirm action");
+        confirm = GameObject.Find("Save confirmation");
         Check(confirm != null, "Loading a slot during play asks before discarding unsaved changes");
-        FindButton(confirm.transform, "Cancel").onClick.Invoke();
+        FindButton(confirm.transform, "Cancel save action").onClick.Invoke();
         Check(SaveBrowserPresentation.IsOpen && GameSaveMenu.IsOpen && Time.timeScale == 0,
             "Cancelling a slot load preserves the paused park and browser");
-        FindButton(loadBrowser.transform, "Close save browser").onClick.Invoke();
+        loadBrowser.GetComponent<SaveBrowserPresentation>().BackButton.onClick.Invoke();
         saved = ParkSaveStore.Read(); controller.ValidateSave(saved);
         stage = 3; WaitForScene(); UnityEngine.Object.FindFirstObjectByType<SceneNavigation>().MainMenu();
     }
@@ -859,7 +862,8 @@ public static class SteampunkUIIntegrationValidation
         var browser = GameObject.Find("Save browser");
         Capture("Load-Browser-MainMenu", browser, 1280, 720);
         Capture("Load-Browser-MainMenu-1920", browser, 1920, 1080);
-        FindButton(browser.transform, "Load legacy").onClick.Invoke();
+        browser.GetComponent<SaveBrowserPresentation>().SelectSlot(SaveSlotPaths.Legacy);
+        browser.GetComponent<SaveBrowserPresentation>().PrimaryButton.onClick.Invoke();
         stage = 4; WaitForScene(2);
     }
     static void ValidateLoadedGame()
@@ -1193,6 +1197,14 @@ public static class SteampunkUIIntegrationValidation
 
     static void ValidatePanelBacking(UIFramedPanel frame, string page)
     {
+        if (frame.GetComponent<UtilityPanelArt>() is UtilityPanelArt utility)
+        {
+            var backing = utility.GetComponentsInChildren<LoadingScreenRoundedGraphic>().Single(g => g.name == "Opaque utility backing");
+            Check(backing.color.a == 1 && !backing.raycastTarget, page + " has a complete opaque Art Deco backing");
+            Check(!frame.GetComponentsInChildren<Image>().Any(g => g.isActiveAndEnabled && g.sprite != null && g.sprite.name.StartsWith("Steampunk_UI_", StringComparison.Ordinal)),
+                page + " contains no enabled legacy frame artwork");
+            return;
+        }
         var fill = frame.GetComponentInChildren<UIFrameFillGraphic>();
         Check(fill != null && fill.Source == frame.Artwork && !fill.raycastTarget,
             page + " keeps the backing matched to its frame without intercepting clicks: " + frame.name);
@@ -1997,7 +2009,11 @@ public static class SteampunkUIIntegrationValidation
             {
                 if (button.GetComponentInParent<ScrollRect>() == null) CheckOnScreen((RectTransform)button.transform, camera, width, height, name + "/" + button.name);
                 var graphic = button.targetGraphic as Image;
-                if (button.name.StartsWith("Research item ", StringComparison.Ordinal))
+                if (button.GetComponentInParent<GameHudPresentation>() != null || button.GetComponentInParent<DatabaseScreen>() != null || button.GetComponentInParent<ExpeditionMapPresentation>() != null)
+                    Check(button.targetGraphic != null, "The HUD control retains its pointer target: " + button.name);
+                else if (button.GetComponentInParent<UtilityPanelArt>() != null && button.GetComponentInParent<ConfirmationDialog>() == null)
+                    Check(button.GetComponent<Image>().sprite == UtilityPanelDefinition.Current.ButtonSprite, "The utility action uses the shared native Art Deco button: " + button.name);
+                else if (button.name.StartsWith("Research item ", StringComparison.Ordinal))
                 {
                     var itemIcon = button.transform.Find("Item icon")?.GetComponent<Image>();
                     Check(graphic != null && itemIcon != null && itemIcon.sprite != null && itemIcon.preserveAspect
@@ -2005,7 +2021,9 @@ public static class SteampunkUIIntegrationValidation
                         "The square " + name + " research tile uses actual integrated icon artwork: " + button.name);
                 }
                 else if (button.targetGraphic is Text && (button.GetComponentInParent<MainMenuPresentation>() != null
-                    || button.GetComponentInParent<PauseMenuPresentation>() != null || button.GetComponentInParent<SettingsPresentation>() != null))
+                    || button.GetComponentInParent<PauseMenuPresentation>() != null || button.GetComponentInParent<SettingsPresentation>() != null
+                    || button.GetComponentInParent<BuildingPopupPresentation>() != null || button.GetComponentInParent<CreaturePopupPresentation>() != null || button.GetComponentInParent<SaveBrowserPresentation>() != null
+                    || button.GetComponentInParent<NewGameSetup>() != null || button.GetComponentInParent<ConfirmationDialog>() != null))
                     Check(button.targetGraphic is Text && (graphic == null || graphic.sprite == null),
                         "The " + name + " Art Deco action uses plain lettering: " + button.name);
                 else Check(graphic != null && graphic.sprite != null && AssetDatabase.GetAssetPath(graphic.sprite).StartsWith("Assets/Mythologicum/UI/", StringComparison.Ordinal),
@@ -2026,7 +2044,9 @@ public static class SteampunkUIIntegrationValidation
             {
                 if (selectable is Button) continue;
                 var graphic = selectable.targetGraphic as Image;
-                if (selectable.GetComponentInParent<SettingsPresentation>() != null)
+                if (selectable.GetComponentInParent<DatabaseScreen>() != null)
+                    Check(selectable.targetGraphic != null, "The database control retains its pointer target: " + selectable.name);
+                else if (selectable.GetComponentInParent<SettingsPresentation>() != null)
                 {
                     // Option sprites are runtime crops of imported textures. Popup rows use a solid tint.
                     if (selectable is Toggle)
@@ -2080,6 +2100,8 @@ public static class SteampunkUIIntegrationValidation
         // callback. Run the production sizing path before rendering instead of waiting a frame.
         var canvas = CurrentCanvas;
         foreach (var frame in canvas.GetComponentsInChildren<UIFramedPanel>()) frame.Refresh();
+        foreach (var hud in canvas.GetComponentsInChildren<GameHudPresentation>()) hud.RefreshLayout();
+        foreach (var database in canvas.GetComponentsInChildren<DatabaseScreen>()) database.RefreshLayout();
         Canvas.ForceUpdateCanvases();
         var controller = UnityEngine.Object.FindFirstObjectByType<BuildModeController>();
         if (controller != null)

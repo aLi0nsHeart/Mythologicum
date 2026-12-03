@@ -4,105 +4,82 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
-
 namespace Mythologicum
 {
-    /// <summary>Park statistics, recent cash flow, editable prices and the reasons behind its stars.</summary>
+    /// <summary>Park reports and editable prices in the common database frame.</summary>
     public sealed class ParkManagementPresentation : IDisposable
     {
-        private readonly GameObject root;
+        private readonly GameObject root, pricePageRoot, bannerRoot, sourceRoot;
+        private readonly DatabaseScreen view;
         private readonly ParkBuildingNetwork buildings;
         private readonly VisitorWorld visitors;
         private readonly CreatureWorld creatures;
         private readonly ParkEconomy economy;
-        private readonly Text summary, statistics, finances, breakdown, budget, rating, priceMessage;
-        private readonly Text parkStatistics, financeNotes, ratingGuide;
-        private readonly GameObject[] pages = new GameObject[5];
-        private readonly Button[] tabs = new Button[5];
-        private Action<ParkOverlayMode> chooseOverlay;
-        private Action openExpeditions, openResearch;
-        private readonly Button expeditionButton, researchButton;
-        private Func<int> viewingWindowCount;
-        public void ConfigureViewingWindows(Func<int> count) => viewingWindowCount = count;
-        public void ConfigureOverlays(Action<ParkOverlayMode> choose) => chooseOverlay = choose;
-        public void ConfigureProgression(Action expeditions, Action research)
-        {
-            openExpeditions = expeditions; openResearch = research;
-            expeditionButton.interactable = expeditions != null;
-            researchButton.interactable = research != null;
-        }
+        private readonly Text summary, statistics, finances, breakdown, budget, rating, priceMessage, parkStatistics, financeNotes, ratingGuide;
+        private readonly Text report, heading, visibleBudget;
         private readonly RectTransform priceContent;
+        private readonly ScrollRect priceScroll;
         private readonly StarRatingGraphic stars;
+        private readonly Button[] tabs = new Button[4];
+        private readonly string[] names = { "park.park_management_presentation.statistics", "park.park_management_presentation.finances", "park.park_management_presentation.prices_budget", "park.park_management_presentation.star_rating" };
         private readonly List<KeyValuePair<ParkBuildingRecord, InputField>> prices = new List<KeyValuePair<ParkBuildingRecord, InputField>>();
-        private string buildingSignature;
+        private readonly List<ParkBuildingRecord> priceBuildings = new List<ParkBuildingRecord>();
         private readonly int[] visitorTypes = new int[Enum.GetValues(typeof(VisitorType)).Length];
+        private Func<int> viewingWindowCount;
+        private string buildingSignature;
+        private int page;
+        private bool resetReport;
         public bool IsOpen => root != null && root.activeSelf;
-
-        public ParkManagementPresentation(Canvas canvas, ParkBuildingNetwork buildings, VisitorWorld visitors,
-            CreatureWorld creatures, ParkEconomy economy)
+        public DatabaseScreen View => view;
+        public void ConfigureViewingWindows(Func<int> count) => viewingWindowCount = count;
+        // Compatibility for callers from older integrations. These actions now live on the HUD.
+        public void ConfigureOverlays(Action<ParkOverlayMode> choose) { }
+        public void ConfigureProgression(Action expeditions, Action research) { }
+        public ParkManagementPresentation(Canvas canvas, ParkBuildingNetwork buildings, VisitorWorld visitors, CreatureWorld creatures, ParkEconomy economy)
         {
             this.buildings = buildings; this.visitors = visitors; this.creatures = creatures; this.economy = economy;
-            root = ManagementWidgets.Modal(canvas, "Park management window");
-            var card = ManagementWidgets.Card(root, canvas);
-            ManagementWidgets.Label(card, "park.park_management_presentation.park_management", new Vector2(16, 10), new Vector2(900, 38), 27);
-            ManagementWidgets.Button(card, "park.park_management_presentation.close_park_management", new Vector2(1034, 8), new Vector2(110, 38), Close, 16)
-                .GetComponentInChildren<Text>().text = Loc.Text("park.park_management_presentation.close");
-            summary = ManagementWidgets.Label(card, "park.park_management_presentation.park_management_summary", new Vector2(16, 4), new Vector2(996, 32), 20);
-            string[] names = { "park.park_management_presentation.statistics", "park.park_management_presentation.finances", "park.park_management_presentation.prices_budget", "park.park_management_presentation.star_rating", "park.park_management_presentation.map_overlays" };
-            const float navigationGap = 8f;
-            float navigationWidth = (1128f - navigationGap * (pages.Length + 1)) / (pages.Length + 2);
-            for (int i = 0; i < pages.Length; i++)
+            view = DatabaseScreen.Create(canvas, "Park management window", "park.park_management_presentation.park_management", Close); root = view.gameObject;
+            for (int i = 0; i < tabs.Length; i++)
             {
-                int index = i;
-                tabs[i] = ManagementWidgets.Button(card, names[i], new Vector2(16 + i * (navigationWidth + navigationGap), 48), new Vector2(navigationWidth, 42), () => ShowPage(index));
-                pages[i] = ManagementWidgets.Rect(card, Loc.English(names[i]) + " page", new Vector2(16, 104), new Vector2(1128, 396)).gameObject;
+                int index = i; tabs[i] = view.Button(view.Navigation, Loc.English(names[i]), new Rect(0, i * 58, 250, 52), () => ShowPage(index));
+                Loc.Set(tabs[i].GetComponentInChildren<Text>(true), names[i]);
             }
-            expeditionButton = ManagementWidgets.Button(card, "park.management.expeditions",
-                new Vector2(16 + pages.Length * (navigationWidth + navigationGap), 48), new Vector2(navigationWidth, 42), () => openExpeditions?.Invoke());
-            expeditionButton.name = "Expeditions";
-            researchButton = ManagementWidgets.Button(card, "park.management.research",
-                new Vector2(16 + (pages.Length + 1) * (navigationWidth + navigationGap), 48), new Vector2(navigationWidth, 42), () => openResearch?.Invoke());
-            researchButton.name = "Research";
-            expeditionButton.interactable = researchButton.interactable = false;
-            statistics = ManagementWidgets.Label(pages[0].transform, "park.park_management_presentation.park_statistics", Vector2.zero, new Vector2(530, 380), 20);
-            parkStatistics = ManagementWidgets.Label(pages[0].transform, "park.park_management_presentation.exhibition_statistics", new Vector2(560,0), new Vector2(550,380), 20);
-            finances = ManagementWidgets.Label(pages[1].transform, "park.park_management_presentation.recent_finances", Vector2.zero, new Vector2(530, 346), 18);
-            breakdown = ManagementWidgets.Label(pages[1].transform, "park.park_management_presentation.cash_flow_breakdown", new Vector2(555, 0), new Vector2(555, 346), 18);
-            financeNotes = ManagementWidgets.Label(pages[1].transform,"park.park_management_presentation.finance_period",new Vector2(0,354),new Vector2(1110,42),16);
-            budget = ManagementWidgets.Label(pages[2].transform, "park.park_management_presentation.pricing_and_budget", Vector2.zero, new Vector2(1110, 90), 18);
-            priceContent = ManagementWidgets.Scroll(pages[2].transform, "Revenue building prices", new Vector2(0, 100), new Vector2(1110, 248), 0);
-            priceMessage = ManagementWidgets.Label(pages[2].transform, "park.park_management_presentation.prices_apply_to_new_admissions_and_new_service_orders", new Vector2(0, 358), new Vector2(1110, 38), 17);
-            var graphic = ManagementWidgets.Rect(pages[3].transform, "Park stars", Vector2.zero, new Vector2(300, 50));
-            stars = graphic.gameObject.AddComponent<StarRatingGraphic>(); stars.raycastTarget = false;
-            rating = ManagementWidgets.Label(pages[3].transform, "park.park_management_presentation.rating_explanation", new Vector2(0, 65), new Vector2(530, 325), 20);
-            ratingGuide = ManagementWidgets.Label(pages[3].transform,"park.park_management_presentation.rating_guide",new Vector2(560,0),new Vector2(550,390),19);
-            ManagementWidgets.Label(pages[4].transform, "park.park_management_presentation.choose_a_temporary_map_overlay_it_follows_the_terrain_and", Vector2.zero, new Vector2(1100, 60), 20);
-            string[] overlayNames = { "park.park_management_presentation.hide_overlays", "park.park_management_presentation.path_connections", "park.park_management_presentation.enclosure_space", "park.park_management_presentation.staff_access" };
-            string[] explanations = { "park.park_management_presentation.return_to_the_normal_park_view", "park.park_management_presentation.find_paths_disconnected_from_the_main_entrance", "park.park_management_presentation.see_secured_enclosure_areas_and_breached_perimeters", "park.park_management_presentation.see_ground_reachable_through_gates_from_open_workplaces_wi" };
-            for (int i = 0; i < overlayNames.Length; i++)
-            {
-                var mode = (ParkOverlayMode)i;
-                ManagementWidgets.Button(pages[4].transform, overlayNames[i], new Vector2(0, 76 + i * 72), new Vector2(300, 48),
-                    () => { chooseOverlay?.Invoke(mode); Close(); }, 19);
-                ManagementWidgets.Label(pages[4].transform, explanations[i], new Vector2(324, 82 + i * 72), new Vector2(775, 48), 18);
-            }
+            view.NavigationHeight(240);
+            heading = view.Label(view.Content, "Park report heading", new Rect(0, 16, 630, 54), view.Definition.headingSize); heading.alignment = TextAnchor.MiddleCenter;
+            bannerRoot = ManagementWidgets.Rect(view.Content, "Park report banner", Vector2.zero, new Vector2(630, 200)).gameObject;
+            view.Banner(bannerRoot.transform, new Rect(0, 90, 630, 96));
+            summary = view.Label(view.Content, "Park management summary", new Rect(12, 208, 606, 72), view.Definition.smallSize);
+            report = view.Label(view.Content, "Park management report", new Rect(12, 304, 606, 504));
+            sourceRoot = ManagementWidgets.Rect(view.Content, "Report source values", Vector2.zero, Vector2.one).gameObject; sourceRoot.SetActive(false);
+            statistics = Source("Park statistics"); parkStatistics = Source("Exhibition statistics"); finances = Source("Recent finances"); breakdown = Source("Cash flow breakdown");
+            budget = Source("Pricing and budget"); rating = Source("Rating explanation"); financeNotes = Source("Finance period"); ratingGuide = Source("Rating guide");
+            pricePageRoot = ManagementWidgets.Rect(view.Content, "Price management", Vector2.zero, new Vector2(630, 836)).gameObject;
+            visibleBudget = view.Label(pricePageRoot.transform, "Current pricing budget", new Rect(12, 92, 606, 100), view.Definition.smallSize);
+            priceScroll = view.CreateScrollArea(pricePageRoot.transform, "Revenue building prices", new Rect(12, 214, 606, 510));
+            priceContent = priceScroll.content;
+            priceMessage = view.Label(pricePageRoot.transform, "Pricing result", new Rect(12, 756, 606, 70), view.Definition.smallSize);
+            Loc.Set(priceMessage, "park.park_management_presentation.prices_apply_to_new_admissions_and_new_service_orders");
+            stars = ManagementWidgets.Rect(view.Content, "Park stars", new Vector2(160, 240), new Vector2(300, 50)).gameObject.AddComponent<StarRatingGraphic>(); stars.raycastTarget = false;
             ShowPage(0);
         }
-
-        public void Open()
-        {
-            root.SetActive(true); root.transform.SetAsLastSibling(); ShowPage(0); Refresh();
-            UIThemeApplicator.ApplyAll(root.GetComponentInParent<Canvas>());
-        }
-        public void Close() => root.SetActive(false);
+        private Text Source(string name) => view.Label(sourceRoot.transform, name, new Rect(0, 0, 606, 504));
+        public void Open() { view.Open(); ShowPage(0); Refresh(); }
+        public void Close() { if (view != null) view.Close(); }
         private void ShowPage(int index)
         {
-            for (int i = 0; i < pages.Length; i++)
-            {
-                pages[i].SetActive(i == index);
-                tabs[i].GetComponent<Image>().color = i == index ? new Color(.42f, .34f, .16f) : new Color(.18f, .28f, .31f);
-            }
-            Refresh();
+            page = Mathf.Clamp(index, 0, 3); buildingSignature = null; resetReport = true;
+            priceScroll.content.anchoredPosition = Vector2.zero;
+            for (int i = 0; i < tabs.Length; i++) view.SelectRow(tabs[i], i == page);
+            Loc.Set(heading, names[page]); Refresh();
+        }
+        private void RenderPage()
+        {
+            bool pricing = page == 2;
+            pricePageRoot.SetActive(pricing); bannerRoot.SetActive(!pricing); summary.gameObject.SetActive(!pricing); report.gameObject.SetActive(!pricing);
+            stars.gameObject.SetActive(page == 3);
+            if (pricing) { visibleBudget.text = budget.text; return; }
+            string text = page == 0 ? statistics.text + "\n\n" + parkStatistics.text : page == 1 ? finances.text + "\n\n" + breakdown.text + "\n\n" + financeNotes.text : rating.text + "\n\n" + ratingGuide.text;
+            view.SetReport(report, text, resetReport); resetReport = false;
         }
         public void Refresh()
         {
@@ -145,58 +122,44 @@ namespace Mythologicum
             Add(b, "park.park_management_presentation.other_expenses", economy.OtherExpensesPerMinute);
             breakdown.text = b.ToString().TrimEnd('\n');
             budget.text = Loc.Format("park.park_management_presentation.committed_upkeep_and_salaries_minute_fair_entry_price_admi", upkeep, reputation.RecommendedAdmissionPrice, visitors.AdmissionAcceptance, visitors.ExpectedArrivalsPerMinute);
-            RefreshPrices();
+            if (page == 2) RefreshPrices();
             stars.SetRating(reputation.Stars);
             rating.text = Loc.Format("park.park_management_presentation.park_rating_5_stars_exhibition_appeal_100_visitor_reputati", reputation.Stars, reputation.ExhibitionScore, reputation.GuestScore, reputation.SafetyPenalty, reputation.ReviewedVisitors, reputation.Fatalities, reputation.RecommendedAdmissionPrice, reputation.RecommendedFoodPrice, reputation.RecommendedRestPrice);
             ratingGuide.text=Loc.Text("park.park_management_presentation.exhibition_display_different_species_with_accessible_viewi");
+            RenderPage();
         }
         private static void Add(StringBuilder b, string name, float value) => b.Append(Loc.Resolve(name)).Append(": ").Append(value.ToString("0.00", CultureInfo.InvariantCulture)).Append('\n');
-
         private void RefreshPrices()
         {
+            priceBuildings.Clear(); foreach (var building in buildings.Records) if (building.Footprint.Definition.CanSetPrice) priceBuildings.Add(building);
             string signature = Loc.Revision.ToString();
-            foreach (var building in buildings.Records) if (building.Footprint.Definition.CanSetPrice) signature += building.RuntimeId + ":" + building.HiredCount + ";";
+            foreach (var building in priceBuildings) signature += ";" + building.RuntimeId + ":" + building.HiredCount;
             if (signature != buildingSignature)
             {
                 buildingSignature = signature; prices.Clear(); ManagementWidgets.Clear(priceContent);
-                float y = 0;
-                foreach (var building in buildings.Records)
+                for (int i = 0; i < priceBuildings.Count; i++)
                 {
-                    if (!building.Footprint.Definition.CanSetPrice) continue;
-                    var record = building;
-                    var row = ManagementWidgets.Box(priceContent, "Price row " + record.RuntimeId, new Vector2(0, y), new Vector2(1090, 70), new Color(.07f, .12f, .14f));
-                    ManagementWidgets.Label(row.transform, Loc.Format("park.park_management_presentation.format", record.Footprint.Definition.DisplayName, record.Footprint.Anchor.x, record.Footprint.Anchor.y),
-                        new Vector2(10, 7), new Vector2(600, 26), 20);
-                    ManagementWidgets.Label(row.transform, Loc.Format("park.park_management_presentation.upkeep_incl_salaries_minute", record.UpkeepPerSecond * 60f),
-                        new Vector2(10, 37), new Vector2(600, 26), 17);
-                    var input = PriceInput(row.transform, "Price input " + record.RuntimeId, new Vector2(660, 15));
-                    input.text = record.Price.ToString("0.##", Loc.Culture);
-                    prices.Add(new KeyValuePair<ParkBuildingRecord, InputField>(record, input));
-                    ManagementWidgets.Button(row.transform, Loc.Format("park.park_management_presentation.apply_price", record.RuntimeId), new Vector2(860, 15), new Vector2(210, 40), () =>
+                    var record = priceBuildings[i]; float y = i * 84;
+                    view.Label(priceContent, Loc.Format("park.park_management_presentation.format", record.Footprint.Definition.DisplayName, record.Footprint.Anchor.x, record.Footprint.Anchor.y), new Rect(0, y, 576, 30), 23);
+                    var box = ManagementWidgets.Box(priceContent, "Price input " + record.RuntimeId, new Vector2(0, y + 34), new Vector2(160, 40), view.Definition.background);
+                    UIThemeElement.Mark(box, UIThemeRole.Ignore);
+                    var input = box.AddComponent<InputField>(); input.targetGraphic = box.GetComponent<Image>(); input.contentType = InputField.ContentType.Standard; input.characterLimit = 16;
+                    var label = view.Label(box.transform, "Entered price", new Rect(8, 2, 144, 36), 25); input.textComponent = label; label.alignment = TextAnchor.MiddleLeft;
+                    input.text = record.Price.ToString("0.##", Loc.Culture); prices.Add(new KeyValuePair<ParkBuildingRecord, InputField>(record, input));
+                    var apply = view.Button(priceContent, "Apply price " + record.RuntimeId, new Rect(180, y + 34, 390, 40), () =>
                     {
-                        bool valid = float.TryParse(input.text,NumberStyles.Float,Loc.Culture,out float value)
-                            ||float.TryParse(input.text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+                        bool valid = float.TryParse(input.text, NumberStyles.Float, Loc.Culture, out float value)
+                            || float.TryParse(input.text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
                         priceMessage.text = valid && record.SetPrice(value) ? Loc.Format("park.park_management_presentation.price_updated_for_new_customers", record.Footprint.Definition.DisplayName)
-                            : Loc.Text("park.park_management_presentation.enter_a_finite_price_of_zero_or_higher");
-                        Refresh();
-                    }).GetComponentInChildren<Text>().text = Loc.Text("park.park_management_presentation.apply_price_2");
-                    y += 78;
+                            : Loc.Text("park.park_management_presentation.enter_a_finite_price_of_zero_or_higher"); Refresh();
+                    });
+                    Loc.Set(apply.GetComponentInChildren<Text>(true), "park.park_management_presentation.apply_price_2");
                 }
-                if (prices.Count == 0)
-                { ManagementWidgets.Label(priceContent, "park.park_management_presentation.place_the_park_entrance_to_manage_admission_prices", new Vector2(12, 12), new Vector2(1060, 50)); y = 80; }
-                priceContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, y);
+                if (priceBuildings.Count == 0) view.Label(priceContent, "park.park_management_presentation.place_the_park_entrance_to_manage_admission_prices", new Rect(0, 0, 606, 80));
             }
-            foreach (var pair in prices)
-                if (!pair.Value.isFocused) pair.Value.text = pair.Key.Price.ToString("0.##", Loc.Culture);
-        }
-        private static InputField PriceInput(Transform parent, string name, Vector2 position)
-        {
-            var box = ManagementWidgets.Box(parent, name, position, new Vector2(180, 40), new Color(.12f, .19f, .21f));
-            var input = box.AddComponent<InputField>(); input.targetGraphic = box.GetComponent<Image>();
-            input.contentType = InputField.ContentType.Standard; input.characterLimit = 16;
-            var text = ManagementWidgets.Label(box.transform, "park.park_management_presentation.entered_price", new Vector2(8, 3), new Vector2(164, 34), 19);
-            text.alignment = TextAnchor.MiddleLeft; text.supportRichText = false; input.textComponent = text;
-            return input;
+            foreach (var pair in prices) if (!pair.Value.isFocused) pair.Value.text = pair.Key.Price.ToString("0.##", Loc.Culture);
+            priceContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(510, priceBuildings.Count * 84));
+            view.UpdateScroll(priceScroll);
         }
         public void Dispose() => UnityEngine.Object.Destroy(root);
     }

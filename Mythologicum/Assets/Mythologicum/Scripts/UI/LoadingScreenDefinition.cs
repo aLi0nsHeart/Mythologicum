@@ -36,6 +36,31 @@ namespace Mythologicum
         [Tooltip("Optional background instead of the active UI theme's texture.")]
         public Texture2D backgroundTexture;
         [Range(0, 1)] public float backgroundTextureOpacity = .16f;
+        public Color backgroundTextureTint = Color.white;
+
+        [Header("Exhibition artwork")]
+        [Tooltip("Drawn in order, behind the labels. Rectangles use centred reference-layout coordinates. Crops remove transparent PNG padding without editing source art.")]
+        public LoadingScreenArtwork[] artwork = System.Array.Empty<LoadingScreenArtwork>();
+        public bool exhibitionStyle;
+        public Color goldColor = new Color(.89f, .73f, .39f, 1);
+        public Color goldHighlight = new Color(1, .9f, .63f, 1);
+        public Color recessColor = new Color(.12f, .035f, .035f, 1);
+        public Vector2 borderSize = new Vector2(1860, 1016);
+        [Min(0)] public float borderRadius = 56;
+        [Min(1)] public float borderThickness = 3;
+        public Vector2 statuePanelSize = new Vector2(178, 440);
+        public Vector2 leftStatuePanelPosition = new Vector2(-780, 36);
+        public Vector2 rightStatuePanelPosition = new Vector2(780, 36);
+        [Min(0)] public float statuePanelRadius = 86;
+
+        [Header("Gameplay tips")]
+        [Tooltip("Localization IDs. One tip is chosen per transition, without consuming gameplay randomness.")]
+        public string[] tipIds = System.Array.Empty<string>();
+        public Vector2 tipPosition = new Vector2(0, -282);
+        public Vector2 tipSize = new Vector2(1440, 86);
+        public UITextAppearance tipText = CenteredText(32, 22);
+        [Tooltip("Show small loading titles/stages as well as the tip. Errors always show their title and explanation.")]
+        public bool showLoadingLabels = true;
 
         [Header("Responsive layout")]
         public Vector2 referenceResolution = new Vector2(1920, 1080);
@@ -75,6 +100,14 @@ namespace Mythologicum
         public Vector2 progressSize = new Vector2(320, 36);
         [Tooltip("Optional completion percentage of the loading stages. The default shows only the bar and current stage; this is not a prediction of time remaining.")]
         public bool showPercentage;
+        [Header("Exhibition progress bar")]
+        [Tooltip("Pattern inside the live progress fill. The source sprite is cropped by Fill pattern crop, without stretching individual fan motifs.")]
+        public Sprite fillPattern;
+        public Rect fillPatternCrop = new Rect(0, .35f, 1, .10f);
+        [Min(0)] public float barInset = 10;
+        [Min(0)] public float barRimThickness = 3;
+        [Min(0)] public float barWingWidth = 58;
+        [Range(0, 12)] public int barWingLines = 6;
 
         [Header("Activity gear — decorative only")]
         public bool showSpinner = true;
@@ -111,9 +144,29 @@ namespace Mythologicum
             spinnerDegreesPerSecond = Mathf.Max(0, spinnerDegreesPerSecond);
             spinnerSize = Vector2.Max(Vector2.one, spinnerSize);
             returnButtonSize = Vector2.Max(Vector2.one, returnButtonSize);
+            borderSize = Vector2.Max(Vector2.one, borderSize); borderRadius = Mathf.Max(0, borderRadius);
+            borderThickness = Mathf.Max(1, borderThickness); statuePanelSize = Vector2.Max(Vector2.one, statuePanelSize);
+            statuePanelRadius = Mathf.Max(0, statuePanelRadius); barInset = Mathf.Max(0, barInset);
+            barRimThickness = Mathf.Max(0, barRimThickness); barWingWidth = Mathf.Max(0, barWingWidth);
+            barWingLines = Mathf.Clamp(barWingLines, 0, 12);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession() => current = null;
+    }
+
+    [System.Serializable]
+    public sealed class LoadingScreenArtwork
+    {
+        public string name = "Artwork";
+        public Sprite sprite;
+        public Rect rectangle;
+        [Tooltip("Normalized source crop, bottom-left origin.")]
+        public Rect crop = new Rect(0, 0, 1, 1);
+        public Color tint = Color.white;
+        public bool preserveAspect = true;
+        [Tooltip("Optional nine-slice border in source pixels: left, bottom, right, top.")]
+        public Vector4 sliceBorder;
+        public float rotation;
     }
 }

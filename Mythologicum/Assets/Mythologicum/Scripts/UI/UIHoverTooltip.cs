@@ -57,6 +57,12 @@ namespace Mythologicum
         {
             if (popup == null && !CreatePopup()) return;
             caption.text = Caption;
+            var hud = GameHudDefinition.Current;
+            if (hud != null)
+            {
+                caption.font = LocalizationFonts.For(hud.font, caption.text);
+                caption.fontSize = hud.tooltipFontSize; caption.color = hud.text;
+            }
             var layout = UILayoutSettings.Current;
             float paddingX = Mathf.Max(0,layout.tooltipPadding.x), paddingY = Mathf.Max(0,layout.tooltipPadding.y);
             float margin = Mathf.Max(0,layout.tooltipScreenMargin);
@@ -76,7 +82,7 @@ namespace Mythologicum
             popup.anchoredPosition = new Vector2(Mathf.Clamp(topLeft.x+layout.tooltipOffset.x, area.xMin + margin, area.xMax - width - margin),
                 Mathf.Clamp(topLeft.y + layout.tooltipOffset.y, area.yMin + margin, Mathf.Max(area.yMin+margin,area.yMax - height - margin)));
             var theme = UITheme.Current;
-            if(theme!=null)
+            if(theme!=null && hud == null)
             {
                 var background=popup.GetComponent<Image>();
                 background.sprite=theme.tooltipFrame!=null?theme.tooltipFrame:theme.windowFrame;
@@ -95,7 +101,14 @@ namespace Mythologicum
             popup.anchorMin = popup.anchorMax = canvasRect.pivot; popup.pivot = Vector2.zero;
             var image = box.GetComponent<Image>(); image.raycastTarget = false;
             var theme = UITheme.Current;
-            if (theme != null)
+            var hud = GameHudDefinition.Current;
+            if (hud != null)
+            {
+                image.sprite = null; image.color = Color.clear;
+                TooltipShape(popup, "Tooltip burgundy fill", hud.background, hud.tooltipCornerRadius, 0);
+                TooltipShape(popup, "Tooltip gold edge", hud.gold, hud.tooltipCornerRadius, 1);
+            }
+            else if (theme != null)
             {
                 image.sprite = theme.tooltipFrame!=null?theme.tooltipFrame:theme.windowFrame; image.type = Image.Type.Sliced;
                 image.pixelsPerUnitMultiplier = 4; image.color = Color.white;
@@ -104,7 +117,20 @@ namespace Mythologicum
             var group = box.AddComponent<CanvasGroup>(); group.interactable = false; group.blocksRaycasts = false;
             caption = ManagementWidgets.Label(popup, "ui.uihover_tooltip.tooltip_text", new Vector2(13, 9), new Vector2(174, 28), 17);
             caption.horizontalOverflow = HorizontalWrapMode.Wrap; caption.verticalOverflow = VerticalWrapMode.Overflow;
+            if (hud != null)
+            {
+                UIThemeElement.Mark(caption.gameObject, UIThemeRole.Ignore);
+                caption.font = LocalizationFonts.For(hud.font, Caption); caption.fontSize = hud.tooltipFontSize; caption.color = hud.text;
+            }
             return true;
+        }
+        private static void TooltipShape(RectTransform parent, string name, Color color, float radius, float outline)
+        {
+            var rect = ManagementWidgets.Rect(parent, name, Vector2.zero, Vector2.zero);
+            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var shape = rect.gameObject.AddComponent<LoadingScreenRoundedGraphic>();
+            shape.color = color; shape.radius = radius; shape.outline = outline; shape.raycastTarget = false;
+            UIThemeElement.Mark(shape.gameObject, UIThemeRole.Ignore);
         }
 
         public void Hide()

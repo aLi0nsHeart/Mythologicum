@@ -14,7 +14,7 @@ namespace Mythologicum
         private readonly EnclosureMap map;
         private readonly SquareBuildGrid grid;
         private readonly GameObject root, panel, overlay;
-        private readonly Text information, warning, title, pageText;
+        private readonly Text information, title, pageText;
         private readonly UIFramedPanel frame;
         private readonly Material material;
         private Mesh mesh;
@@ -79,29 +79,12 @@ namespace Mythologicum
             NextPageButton.GetComponentInChildren<Text>().text = ">";
             pageText = ManagementWidgets.Label(body, "Enclosure report page", new Vector2(54, 278), new Vector2(572, 28), 18);
             pageText.alignment = TextAnchor.MiddleCenter;
-            warning = Label(root.transform, font, 21);
-            warning.color = new Color(1f, 0.35f, 0.22f);
-            warning.rectTransform.anchorMin = warning.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            warning.rectTransform.anchoredPosition = new Vector2(0f, -135f);
-            warning.rectTransform.sizeDelta = new Vector2(1000f, 42f);
             material = new Material(groundMaterial);
             overlay = new GameObject("Selected enclosure area", typeof(MeshFilter), typeof(MeshRenderer));
             overlay.GetComponent<MeshRenderer>().sharedMaterial = material;
             overlay.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             panel.SetActive(false);
             overlay.SetActive(false);
-        }
-
-        private static Text Label(Transform parent, Font font, int size)
-        {
-            var go = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            go.transform.SetParent(parent, false);
-            Text text = go.GetComponent<Text>();
-            text.font = UITheme.BodyFont; text.fontSize = size;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = new Color(0.94f, 0.86f, 0.66f);
-            text.raycastTarget = false;
-            return text;
         }
 
         public void SetInspecting(bool value)
@@ -119,10 +102,6 @@ namespace Mythologicum
 
         public void Refresh()
         {
-            int unsecured = 0;
-            foreach (EnclosureRecord record in map.Records) if (!record.IsSecured) unsecured++;
-            warning.gameObject.SetActive(unsecured > 0);
-            warning.text = Loc.Format("park.enclosure_presentation.warning_enclosure_s_unsecured_repair_the_fence_gaps", unsecured);
             EnclosureRecord current = selectedCell.HasValue ? map.At(selectedCell.Value) : null;
             if (current != selected || map.Revision != lastRevision || (grid.Terrain?.Revision??0)!=lastTerrainRevision)
             {

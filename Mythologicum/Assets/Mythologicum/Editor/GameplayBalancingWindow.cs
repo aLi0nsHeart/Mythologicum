@@ -39,6 +39,14 @@ namespace Mythologicum.Editor
             Add("Overlays & history", "Management/DefaultOperations", "Overlay colours, update rate and construction Undo capacity.");
             Add("Play controls", "Interface/DefaultPlayControls", "Simulation speeds, interface scale limits and the speed-control dock.");
             Add("Loading screen", "Interface/DefaultLoadingScreen", "Transition timing, background, progress artwork, loading typography and layout.");
+            Add("Save browser", "ArtDecoSaveBrowser", "Art Deco save/load frame, list, selected-park details, preview, typography and fixed actions.");
+            Add("Map generation screen", "ArtDecoMapGeneration", "New-park setup layout, BebasNeue typography, Art Deco colours, terrain presets and preview presentation.");
+            Add("Building popups", "ArtDecoBuildingPopup", "Building inspection frame, colours, BebasNeue typography, emblems and responsive size.");
+            Add("Creature popups", "ArtDecoCreaturePopup", "Portrait creature frame, golden birds, Info and Actions sections, BebasNeue typography and responsive size.");
+            Add("Game HUD", "ArtDecoGameHud", "Art Deco corner docks, PictoIcon assignments, top-bar figures, font, colours, responsive scale and actor-count refresh interval.");
+            Add("Database screens", "ArtDecoDatabase", "Shared gold database frame, burgundy header, birds, navigation, banner, BebasNeue typography and scrolling articles for management, encyclopedia, research and letters.");
+            Add("Utility panels & confirmations", "ArtDecoUtilityPanels", "Shared Art Deco finish for visitor, staff, enclosure and terrain panels, small buttons, hints, autosave messages and confirmation dialogs.");
+            Add("Expedition map", "ArtDecoExpeditions", "World-map artwork, visual region anchors, frame and control rectangles, BebasNeue typography and full-screen blur. These anchors do not change saved regions or expedition rules.");
             Add("Buildings", "Buildings/DefaultBuildings",
                 "Building dimensions, purchase/upkeep costs, default prices, food/rest services, staff capacity and salaries, goat supply stock and dispensing. Buildings use a copy at park start; restart Play mode after editing. Existing saved footprints and player-set prices are preserved.");
             Add("Fences", "Fences/DefaultFences",

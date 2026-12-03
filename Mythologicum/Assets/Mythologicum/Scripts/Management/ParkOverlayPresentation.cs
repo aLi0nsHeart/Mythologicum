@@ -22,8 +22,10 @@ namespace Mythologicum
         private readonly List<Material> materials = new List<Material>();
         private int gridRevision = -1, fenceRevision = -1, enclosureRevision = -1, employeeSignature;
         private float nextRefresh;
+        private bool hudControls;
         public ParkOverlayMode Mode { get; private set; }
         public int VisibleCellCount { get; private set; }
+        public RectTransform LegendRect => (RectTransform)legend.transform;
 
         public ParkOverlayPresentation(Canvas canvas, SquareBuildGrid grid, FenceLayout fences,
             ParkBuildingNetwork buildings, EnclosureMap enclosures, Predicate<Vector2Int> clear)
@@ -41,7 +43,13 @@ namespace Mythologicum
         }
 
         public void SetMode(ParkOverlayMode mode)
-        { Mode = mode; gridRevision = -1; nextRefresh = 0; legend.SetActive(mode != ParkOverlayMode.Off); Refresh(); }
+        { Mode = mode; gridRevision = -1; nextRefresh = 0; legend.SetActive(!hudControls && mode != ParkOverlayMode.Off); Refresh(); }
+        public void UseHudControls() { hudControls = true; legend.SetActive(false); }
+        public void PositionLegendAbove(Func<float> height)
+        {
+            var rect = (RectTransform)legend.transform;
+            UILayoutElement.Attach(rect).RefreshLayout = () => rect.anchoredPosition = new Vector2(-24, height());
+        }
 
         public void Refresh()
         {

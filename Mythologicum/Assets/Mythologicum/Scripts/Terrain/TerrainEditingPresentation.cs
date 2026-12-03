@@ -21,6 +21,11 @@ namespace Mythologicum
             root=ManagementWidgets.Box(canvas.transform,"Terrain editing controls",Vector2.zero,Vector2.one);
             var rect=(RectTransform)root.transform;rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(1,0);rect.anchoredPosition=new Vector2(-24,24);
             var frame=UIFramedPanel.Attach(root,false,850);
+            var title=ManagementWidgets.Label(frame.Header,"Terrain controls heading",Vector2.zero,Vector2.one,24);
+            Loc.Set(title,"ui.utility.terrain");title.alignment=TextAnchor.MiddleCenter;
+            title.rectTransform.anchorMin=Vector2.zero;title.rectTransform.anchorMax=Vector2.one;
+            title.rectTransform.offsetMin=new Vector2(8,4);title.rectTransform.offsetMax=new Vector2(-8,-4);
+            UIThemeElement.Mark(title.gameObject,UIThemeRole.Heading);
             var controls=new GameObject("Terrain tools",typeof(RectTransform));var body=(RectTransform)controls.transform;body.SetParent(frame.Content,false);
             int index=0;foreach(TerrainBrushMode mode in Enum.GetValues(typeof(TerrainBrushMode)))
             {var m=mode;ManagementWidgets.Button(body,"enum.TerrainBrushMode."+mode,new Vector2((index%4)*120,(index/4)*44),new Vector2(112,36),()=>select(m),16);index++;}

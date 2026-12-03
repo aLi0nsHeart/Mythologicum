@@ -38,6 +38,7 @@ namespace Mythologicum
             management?.Refresh();
             parkManagement?.Refresh();
             notifications?.Refresh();
+            parkStatus?.View.SetMailCount(Progression.Inbox.UnreadCount);
             encyclopedia?.Refresh();
         }
     }

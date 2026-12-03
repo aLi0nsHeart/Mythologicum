@@ -35,87 +35,87 @@ MonoBehaviour:
   items:
   - technologyId: food-service
     categoryId: amenities
-    icon: {fileID: -8491186037443411640, guid: b77342e1883ccd94983f6bd49ddd47a5, type: 3}
+    icon: {fileID: 21300000, guid: 8477e019237bf44b987eebcbc408d5dc, type: 3}
     fallbackIcon: 13
   - technologyId: visitor-rest
     categoryId: amenities
-    icon: {fileID: 7229366891782549415, guid: b77342e1883ccd94983f6bd49ddd47a5, type: 3}
+    icon: {fileID: 21300000, guid: 2167c368cd06347edacb75af1ec70de7, type: 3}
     fallbackIcon: 12
   - technologyId: attractions
     categoryId: attractions
-    icon: {fileID: -8895145600599323234, guid: b77342e1883ccd94983f6bd49ddd47a5, type: 3}
+    icon: {fileID: 21300000, guid: 94021246c5410452486b56726b07c377, type: 3}
     fallbackIcon: 11
   - technologyId: petting-zoo
     categoryId: attractions
-    icon: {fileID: -9139439518364728202, guid: b77342e1883ccd94983f6bd49ddd47a5, type: 3}
+    icon: {fileID: 21300000, guid: b6fad4281f0b145ea86c7fe8575b75df, type: 3}
     fallbackIcon: 11
   - technologyId: viewing-tower
     categoryId: attractions
-    icon: {fileID: 7678994820052449188, guid: b77342e1883ccd94983f6bd49ddd47a5, type: 3}
+    icon: {fileID: 21300000, guid: fa3f2bf106acc40c4a76a038a2ebad39, type: 3}
     fallbackIcon: 1
   - technologyId: viewing-window
     categoryId: attractions
-    icon: {fileID: 3698671717037595493, guid: b77342e1883ccd94983f6bd49ddd47a5, type: 3}
+    icon: {fileID: 21300000, guid: 0d55510dcd0a44c4d9ce27d9a2788159, type: 3}
     fallbackIcon: 1
   - technologyId: balloon-ride
     categoryId: attractions
-    icon: {fileID: 4591140052969847277, guid: b77342e1883ccd94983f6bd49ddd47a5, type: 3}
+    icon: {fileID: 21300000, guid: 015fdbbed5be94284b469ab1ee131606, type: 3}
     fallbackIcon: 8
   - technologyId: predator-feeding-gallery
     categoryId: attractions
-    icon: {fileID: 3150122119415527721, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: 79f29c6f64e1d4840b7898229dfa9219, type: 3}
     fallbackIcon: 13
   - technologyId: trickster-theatre
     categoryId: attractions
-    icon: {fileID: 7558459862319271696, guid: a15945b5646387a4c8b90129c87a53dc, type: 3}
+    icon: {fileID: 21300000, guid: 742babe5950264d789cbe140a4671b78, type: 3}
     fallbackIcon: 11
   - technologyId: cabinet-of-curiosities
     categoryId: attractions
-    icon: {fileID: 8027022815208280247, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: 12cee052e52ee4409aa974168d96a99c, type: 3}
     fallbackIcon: 3
   - technologyId: expedition-pavilion
     categoryId: attractions
-    icon: {fileID: -4407744964062876178, guid: 4a82e804aa2303243a2809843ec25157, type: 3}
+    icon: {fileID: 21300000, guid: 206f12cb8194348199f3c1695fca1478, type: 3}
     fallbackIcon: 8
   - technologyId: clockwork-carousel
     categoryId: attractions
-    icon: {fileID: 5129307334249272741, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: 68c1bee445c9e4d50adda195fcf975e3, type: 3}
     fallbackIcon: 1
   - technologyId: spiked-fences
     categoryId: containment
-    icon: {fileID: 6555481737146133282, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: f1b692ce7806341aab639d70af4f5d13, type: 3}
     fallbackIcon: 1
   - technologyId: reinforced-fences
     categoryId: containment
-    icon: {fileID: 1481765990470897609, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: 80c0906c3bea7401b9de30c0ea033237, type: 3}
     fallbackIcon: 1
   - technologyId: sanctified-fences
     categoryId: containment
-    icon: {fileID: 4199241828208230157, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: 86c4c3a80b0354b279bb146ca05f54a7, type: 3}
     fallbackIcon: 1
   - technologyId: deep-fences
     categoryId: containment
-    icon: {fileID: -6979345463012375436, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: edff148efd7394308b5bd6e6b1b8049c, type: 3}
     fallbackIcon: 1
   - technologyId: aviaries
     categoryId: containment
-    icon: {fileID: 1925567205052859930, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: 214f6dd9de1a941a993a9d9aa9083787, type: 3}
     fallbackIcon: 1
   - technologyId: aquariums
     categoryId: containment
-    icon: {fileID: 3367770444138230542, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: 6bfb04b0c099e4206ab5d96ba6cb0d0f, type: 3}
     fallbackIcon: 1
   - technologyId: staff-training
     categoryId: staff
-    icon: {fileID: 152811537136535293, guid: 252d1f9f9eb6dfe46873735361f596d6, type: 3}
+    icon: {fileID: 21300000, guid: 54ba96c0512b845a1b6ca0f6e73a6759, type: 3}
     fallbackIcon: 11
   - technologyId: field-equipment
     categoryId: expeditions
-    icon: {fileID: 378217456759136586, guid: 4a82e804aa2303243a2809843ec25157, type: 3}
+    icon: {fileID: 21300000, guid: 2a91b9ceb8d104fc584cd92a4b586cde, type: 3}
     fallbackIcon: 8
   - technologyId: field-logistics
     categoryId: expeditions
-    icon: {fileID: -7673649046476951384, guid: a1b1758dd2955234783b01afa7fe3f5a, type: 3}
+    icon: {fileID: 21300000, guid: 904d8724a5b76482e9e99789355b76e5, type: 3}
     fallbackIcon: 8
   gridColumns: 3
   gridRows: 4

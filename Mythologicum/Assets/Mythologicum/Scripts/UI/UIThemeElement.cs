@@ -194,7 +194,7 @@ namespace Mythologicum
         }
         private void ApplyHintBacking(Text text, UITheme theme)
         {
-            if (text.name != "Construction status" && !text.name.StartsWith("WASD /")) return;
+            if (text.name != "Construction status" && text.name != "Autosave status" && !text.name.StartsWith("WASD /")) return;
             if (hintBacking == null)
             {
                 var backing = new GameObject("Hint backing", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -206,6 +206,8 @@ namespace Mythologicum
             hintBacking.gameObject.SetActive(text.isActiveAndEnabled && !string.IsNullOrWhiteSpace(text.text));
             hintBacking.sprite = theme.windowFrame; hintBacking.type = Image.Type.Sliced;
             hintBacking.pixelsPerUnitMultiplier = theme.buttonArtworkScale; hintBacking.color = theme.hintTint;
+            var utility = UtilityPanelDefinition.Current;
+            if (utility != null) { hintBacking.sprite = utility.ButtonSprite; hintBacking.color = Color.white; hintBacking.pixelsPerUnitMultiplier = 1; }
             var source = text.rectTransform; var target = hintBacking.rectTransform;
             target.anchorMin = source.anchorMin; target.anchorMax = source.anchorMax;
             target.pivot = source.pivot; target.anchoredPosition = source.anchoredPosition;
@@ -225,6 +227,18 @@ namespace Mythologicum
             switch (role)
             {
                 case UIThemeRole.Button:
+                    var utilityStyle = UtilityPanelDefinition.Current;
+                    var nativeButton = image.GetComponent<Button>();
+                    if (utilityStyle != null && nativeButton != null)
+                    {
+                        nativeButton.transition = Selectable.Transition.ColorTint; nativeButton.spriteState = default;
+                        image.overrideSprite = null; image.sprite = utilityStyle.ButtonSprite; image.type = Image.Type.Sliced;
+                        image.preserveAspect = false; image.pixelsPerUnitMultiplier = 1; image.color = Color.white;
+                        var colors = nativeButton.colors; colors.normalColor = Color.white; colors.highlightedColor = new Color(1, .95f, .8f);
+                        colors.selectedColor = colors.highlightedColor; colors.pressedColor = utilityStyle.gold;
+                        colors.disabledColor = new Color(.42f, .42f, .4f, .8f); colors.colorMultiplier = 1; nativeButton.colors = colors;
+                        return;
+                    }
                     tint = theme.buttonTint;
                     var button = image.GetComponent<Button>();
                     bool selected = sourceColor.r > sourceColor.g * 1.1f && sourceColor.g > sourceColor.b * 1.35f;
@@ -295,7 +309,11 @@ namespace Mythologicum
         { if (data.button == PointerEventData.InputButton.Left) { pressed = false; Apply(UITheme.Current); } }
         public void OnSelect(BaseEventData data) { focused = true; Apply(UITheme.Current); }
         public void OnDeselect(BaseEventData data) { focused = false; Apply(UITheme.Current); }
-        private void OnDisable() { hovered = pressed = focused = false; }
+        private void OnDisable()
+        {
+            hovered = pressed = focused = false;
+            if (hintBacking != null) hintBacking.gameObject.SetActive(false);
+        }
         private static UIThemeRole Guess(Graphic graphic)
         {
             if (graphic is Text text)
