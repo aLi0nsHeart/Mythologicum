@@ -21,8 +21,10 @@ namespace Mythologicum
         private Vector2 lastCanvasSize;
         private Texture lastBackgroundTexture;
         private readonly List<Sprite> ownedSprites = new List<Sprite>();
-        private static int nextTip;
+        private static int nextTip, nextPicture;
         private bool tipSelected;
+        private bool pictureSelected;
+        private RawImage picture;
         private RectTransform fillClip;
         private Vector2 fillSize;
 
@@ -35,6 +37,7 @@ namespace Mythologicum
         public Text ProgressText => progressLabel;
         public Text TipText => tip;
         public Image ProgressImage => fill;
+        public RawImage PictureImage => picture;
         public Button ReturnButton => returnButton;
         public float Progress { get; private set; }
         public bool ErrorVisible { get; private set; }
@@ -58,6 +61,7 @@ namespace Mythologicum
         public void Show(string titleId, string stageId)
         {
             ErrorVisible = false; returnToMenu = null; Progress = 0;
+            if (picture != null && !pictureSelected) SelectPicture();
             bar.SetActive(true); progressLabel.gameObject.SetActive(settings.showPercentage); returnButton.gameObject.SetActive(false);
             spinner.gameObject.SetActive(settings.showSpinner && spinner.sprite != null);
             title.gameObject.SetActive(settings.showLoadingLabels); stage.gameObject.SetActive(settings.showLoadingLabels);
@@ -133,6 +137,7 @@ namespace Mythologicum
                     if (layer.sliceBorder != Vector4.zero) image.type = UnityEngine.UI.Image.Type.Sliced;
                     image.rectTransform.localRotation = Quaternion.Euler(0, 0, layer.rotation);
                 }
+            if (settings.useMainMenuPictures) BuildPicture();
             if (!settings.exhibitionStyle)
             {
                 var brand = Label("Loading brand", settings.brandPosition, settings.brandSize, settings.brandText, UIThemeRole.Title);
@@ -212,6 +217,49 @@ namespace Mythologicum
             }
         }
 
+        private void BuildPicture()
+        {
+            var rectangle = settings.pictureRectangle;
+            Shape("Loading picture gold trim", content, rectangle.position, rectangle.size,
+                settings.goldColor, settings.pictureCornerRadius);
+            var innerSize = Vector2.Max(Vector2.one, rectangle.size - Vector2.one * settings.pictureTrimThickness * 2);
+            var mask = Shape("Loading picture mask", content, rectangle.position, innerSize, Color.white,
+                Mathf.Max(0, settings.pictureCornerRadius - settings.pictureTrimThickness));
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var rect = Rect("Loading shared background picture", mask.transform, Vector2.zero, innerSize);
+            Stretch(rect);
+            picture = rect.gameObject.AddComponent<RawImage>(); picture.raycastTarget = false;
+            UIThemeElement.Mark(rect.gameObject, UIThemeRole.Ignore);
+        }
+
+        private void SelectPicture()
+        {
+            var images = MainMenuBackgroundCatalog.Current.images;
+            Texture2D selected = null;
+            if (images != null && images.Length > 0)
+                for (int i = 0; i < images.Length; i++)
+                {
+                    int index = (int)(((long)nextPicture + i) % images.Length);
+                    if (images[index] == null) continue;
+                    selected = images[index]; nextPicture = (index + 1) % images.Length; break;
+                }
+            picture.texture = selected != null ? selected : settings.pictureFallback != null
+                ? settings.pictureFallback : MainMenuDefinition.Current.background?.fallback;
+            pictureSelected = true;
+            FitPicture();
+        }
+
+        private void FitPicture()
+        {
+            if (picture == null || picture.texture == null) return;
+            var rect = picture.rectTransform.rect;
+            float displayAspect = Mathf.Max(1, rect.width) / Mathf.Max(1, rect.height);
+            float textureAspect = (float)picture.texture.width / picture.texture.height;
+            picture.uvRect = displayAspect > textureAspect
+                ? new Rect(0, (1 - textureAspect / displayAspect) * .5f, 1, textureAspect / displayAspect)
+                : new Rect((1 - displayAspect / textureAspect) * .5f, 0, displayAspect / textureAspect, 1);
+        }
+
         private Transform BuildExhibitionBar(RectTransform parent)
         {
             var size = parent.sizeDelta;
@@ -268,7 +316,7 @@ namespace Mythologicum
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetSession() => nextTip = 0;
+        private static void ResetSession() { nextTip = 0; nextPicture = 0; }
 
         private Text Label(string name, Vector2 position, Vector2 size, UITextAppearance appearance,
             UIThemeRole role, Transform parent = null)
@@ -309,6 +357,7 @@ namespace Mythologicum
         private void RefreshLayout()
         {
             if (canvas == null || content == null) return;
+            FitPicture();
             Vector2 size = ((RectTransform)canvas.transform).rect.size;
             if (size == lastCanvasSize && background.texture == lastBackgroundTexture) return;
             lastCanvasSize = size; lastBackgroundTexture = background.texture;

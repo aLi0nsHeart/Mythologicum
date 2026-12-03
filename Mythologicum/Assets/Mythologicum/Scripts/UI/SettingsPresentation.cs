@@ -181,7 +181,8 @@ namespace Mythologicum
         private void Section(string name, string key)
         {
             if (nextRow > 0) nextRow += Definition.sectionGap;
-            var heading = art.Label(SettingsContent, name + " section", new Rect(30, nextRow, Definition.contentWidth - 60, Definition.sectionHeadingHeight), Definition.bodyFontSize + 4);
+            var heading = art.Label(SettingsContent, name + " section", new Rect(30, nextRow, Definition.contentWidth - 60, Definition.sectionHeadingHeight), Definition.sectionHeadingFontSize);
+            heading.alignment = TextAnchor.MiddleCenter;
             heading.color = Definition.goldColor; Loc.Set(heading, key); Register(heading);
             nextRow += Definition.sectionHeadingHeight;
         }

@@ -53,7 +53,7 @@ public static class CreatureShelterChecks
         Check(CreatureBurrowing.CanDigGround(grid, burrow), "Dirt ground makes the existing home usable again");
         grid.Habitat.TrySetWater(new Vector2Int(8, 8), 1);
         Check(!CreatureBurrowing.CanDigGround(grid, new Vector2Int(8, 8)), "Active water cannot host a land burrow");
-        Check(!sites.TryAdd(new Vector2Int(8, 8), ConstructedShelterKind.Cave), "Caves cannot be added below standing water");
+        Check(sites.TryAdd(new Vector2Int(8, 8), ConstructedShelterKind.Cave), "Caves can be placed on passable swamp ground");
         Console.WriteLine("PASS: " + checks + " shelter settings, persistent sites, shared capacity, soil and save checks.");
     }
 }

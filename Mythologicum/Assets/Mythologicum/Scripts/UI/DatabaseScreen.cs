@@ -44,20 +44,25 @@ namespace Mythologicum
             var bottom = Picture(Window, "Database lower gold frame", new Rect(0, size.y * .5f, size.x, size.y * .5f), trim);
             bottom.rectTransform.pivot = new Vector2(.5f, .5f); bottom.rectTransform.anchoredPosition = new Vector2(size.x * .5f, -size.y * .75f);
             bottom.transform.localScale = new Vector3(1, -1, 1); bottom.type = Image.Type.Sliced; bottom.preserveAspect = false; bottom.fillCenter = false;
-            var titleText = Label(Window, title, new Rect(40, 26, size.x - 80, 68), Definition.titleSize); titleText.alignment = TextAnchor.MiddleCenter;
+            var titleText = Label(Window, title, new Rect(40 + Definition.titleOffset.x, 26 + Definition.titleOffset.y, size.x - 80, 68), Definition.titleSize);
+            titleText.alignment = TextAnchor.MiddleCenter;
             Rule(Window, "Header gold rule", new Rect(20, 112, size.x - 40, 2));
             Rule(Window, "Navigation divider", new Rect(308, 120, 1, size.y - 150));
-            Picture(Window, "Left database bird", new Rect(-248, 370, 300, 650), Crop(Definition.leftBird, new Rect(.30078125f, 0, .697265625f, .674804688f)));
-            Picture(Window, "Right database bird", new Rect(size.x - 52, 370, 300, 650), Crop(Definition.rightBird, new Rect(.001953125f, 0, .697265625f, .674804688f)));
+            float footerTop = size.y - Definition.footerOverlap;
+            Ornament("Left database bird", Crop(Definition.leftBird, new Rect(.30078125f, 0, .697265625f, .674804688f)),
+                Definition.ornamentOverlap - Definition.ornamentWidth, footerTop);
+            Ornament("Right database bird", Crop(Definition.rightBird, new Rect(.001953125f, 0, .697265625f, .674804688f)),
+                size.x - Definition.ornamentOverlap, footerTop);
             BuildNavigation();
             Content = ManagementWidgets.Rect(Window, "Database content", Definition.contentRect.position, Definition.contentRect.size);
-            var footer = Picture(Window, "Database footer gold bar", new Rect(-26, size.y - 40, size.x + 52, 50),
-                Crop(Definition.goldBar, new Rect(428f / 2048, 0, 1191f / 2048, 55f / 64)));
+            var footer = Picture(Window, "Database footer gold bar", new Rect(-26, footerTop, size.x + 52, Definition.footerHeight),
+                Crop(Definition.goldBar, new Rect(428f / 2048, 0, 1191f / 2048, 55f / 64), new Vector4(32, 4, 32, 4)));
+            footer.type = Image.Type.Sliced; footer.preserveAspect = false;
             footer.rectTransform.pivot = new Vector2(.5f, .5f);
-            footer.rectTransform.anchoredPosition = new Vector2(size.x * .5f, -(size.y - 15));
+            footer.rectTransform.anchoredPosition = new Vector2(size.x * .5f, -(footerTop + Definition.footerHeight * .5f));
             footer.transform.localScale = new Vector3(1, -1, 1);
             footerArt ??= new ArtDecoSettingsControls(OptionsMenuDefinition.Current);
-            Exit = footerArt.Button(Window, "Database exit", "ui.database.exit", new Rect(size.x * .5f - 170, size.y - 34, 340, 40), close, OptionsMenuDefinition.Current.tabMiddle);
+            Exit = footerArt.Button(Window, "Database exit", "ui.database.exit", new Rect(size.x * .5f - 170, footerTop + (Definition.footerHeight - 40) * .5f, 340, 40), close, OptionsMenuDefinition.Current.tabMiddle);
             StyleLabel(Exit.GetComponentInChildren<Text>(true), Definition.navigationSize);
             Exit.GetComponentInChildren<Text>(true).alignment = TextAnchor.MiddleCenter;
             UILayoutElement.Attach(Window).RefreshLayout = RefreshLayout; RefreshLayout();
@@ -65,22 +70,20 @@ namespace Mythologicum
         private void BuildNavigation()
         {
             var area = Definition.navigationRect;
-            var holder = ManagementWidgets.Rect(Window, "Database navigation", area.position, area.size);
-            NavigationScroll = holder.gameObject.AddComponent<ScrollRect>(); NavigationScroll.horizontal = false;
-            NavigationScroll.movementType = ScrollRect.MovementType.Clamped;
-            var viewport = ManagementWidgets.Rect(holder, "Navigation viewport", Vector2.zero, new Vector2(area.width, area.height));
-            viewport.gameObject.AddComponent<RectMask2D>();
-            Navigation = ManagementWidgets.Rect(viewport, "Database navigation entries", Vector2.zero, new Vector2(area.width, 0));
-            NavigationScroll.viewport = viewport; NavigationScroll.content = Navigation;
-            var rail = ManagementWidgets.Rect(holder, "Gold navigation scrollbar", new Vector2(area.width + 10, 0), new Vector2(18, area.height));
-            var outline = Shape(rail, "Scroll gold outline", new Rect(0, 0, 18, area.height), Definition.gold, 9, 1);
-            var scroll = rail.gameObject.AddComponent<Scrollbar>(); scroll.direction = Scrollbar.Direction.BottomToTop;
-            var slide = ManagementWidgets.Rect(rail, "Scrollbar slide area", new Vector2(4, 6), new Vector2(10, area.height - 12));
-            var handle = ManagementWidgets.Rect(slide, "Scrollbar handle", Vector2.zero, new Vector2(10, 70));
-            var image = handle.gameObject.AddComponent<Image>(); image.color = Definition.gold; UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore);
-            scroll.handleRect = handle; scroll.targetGraphic = image;
-            NavigationScroll.verticalScrollbar = scroll; NavigationScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
-            UIThemeElement.Mark(outline.gameObject, UIThemeRole.Ignore);
+            footerArt ??= new ArtDecoSettingsControls(OptionsMenuDefinition.Current);
+            NavigationScroll = footerArt.Scroll(Window, "Database navigation", new Rect(0, 0, area.width, area.height),
+                new Rect(area.width + 4, 0, 20, area.height), area.width, out var entries);
+            ((RectTransform)NavigationScroll.transform).anchoredPosition = new Vector2(area.x, -area.y);
+            Navigation = entries; Navigation.name = "Database navigation entries";
+            NavigationScroll.viewport.GetComponent<Image>().canvasRenderer.cullTransparentMesh = false;
+        }
+        private void Ornament(string name, Sprite sprite, float x, float bottom)
+        {
+            if (sprite == null) return;
+            // Match the native image aspect exactly. A taller rect with preserveAspect leaves
+            // invisible space below a top-pivoted Image and detaches its base from the footer.
+            float height = Definition.ornamentWidth * sprite.rect.height / sprite.rect.width;
+            Picture(Window, name, new Rect(x, bottom - height + 1, Definition.ornamentWidth, height), sprite);
         }
         public void Open() { gameObject.SetActive(true); transform.SetAsLastSibling(); RefreshLayout(); }
         public void Close() => gameObject.SetActive(false);
@@ -131,7 +134,11 @@ namespace Mythologicum
             }
             marker.gameObject.SetActive(selected);
         }
-        public void NavigationHeight(float height) { Navigation.sizeDelta = new Vector2(Definition.navigationRect.width, height); }
+        public void NavigationHeight(float height)
+        {
+            Navigation.sizeDelta = new Vector2(Definition.navigationRect.width, height);
+            UpdateScroll(NavigationScroll);
+        }
         public Image Picture(Transform parent, string name, Rect area, Sprite sprite)
         {
             var image = ManagementWidgets.Rect(parent, name, area.position, area.size).gameObject.AddComponent<Image>();
@@ -214,6 +221,7 @@ namespace Mythologicum
             float scale = Mathf.Min(Definition.maximumScale, canvasRect.rect.height * Definition.screenFraction / (Definition.referenceSize.y + 12),
                 canvasRect.rect.width * Definition.screenFraction / (Definition.referenceSize.x + 540));
             Window.localScale = Vector3.one * Mathf.Max(.1f, scale);
+            UpdateScroll(NavigationScroll);
             foreach (var pair in reports) if (pair.Key != null)
             {
                 pair.Value.gameObject.SetActive(pair.Key.gameObject.activeSelf);

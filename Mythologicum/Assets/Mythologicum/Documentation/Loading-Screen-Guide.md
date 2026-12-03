@@ -12,7 +12,7 @@ Loaded saves retain their Pause menu; Resume restores the selected speed.
 ## Layout and artwork
 
 The Art Deco presentation follows the designer's mockup: a teal fan-pattern
-background, gold trim and statue niches, a crest, a parchment park illustration,
+background, gold trim and statue niches, a crest, a framed park picture,
 a gameplay tip and a wide patterned progress bar. No scenes or prefabs need
 changing. The background covers the screen; the composition scales uniformly
 to fit smaller and differently shaped displays.
@@ -25,6 +25,19 @@ stretch. Crops remove transparent padding without modifying the purchased PNGs.
 Gold borders, niche dimensions and colours are also adjustable. The ornaments
 use the existing `UI/Art Deco GUI` assets. Borders and capsule shapes are drawn
 by the UI so that thin trim stays clear at different resolutions.
+
+The statue layers use separate tight source crops, keeping the visible figures
+centred in their niches and large enough to fill them. Their rectangle centres
+match **Left/Right Statue Panel Position**; preserve aspect stays enabled.
+
+Under **Central picture**, **Use Main Menu Pictures** shares the automatically
+collected images in `Assets/Mythologicum/UI/MainMenuBackgrounds`. Add images
+there to make them available to both screens without creating sprites or
+editing a list. A different picture is selected per loading screen, without
+consuming gameplay randomness. It stays sharp and still throughout that load.
+**Picture Rectangle**, corner radius and trim thickness control its frame.
+Images are cropped to fill it without stretching. **Picture Fallback**, or the
+main menu's fallback, handles an empty folder.
 
 Under **Gameplay tips**, add localization IDs to **Tip IDs**, then add their
 English source text and translations in `Resources/Localization/localization.csv`.
@@ -60,9 +73,9 @@ recovery. Text profiles retain localization font fallbacks.
 ## Illustration source
 
 `Assets/Mythologicum/UI/Loading/ExhibitionParchment.png` was generated using the
-built-in image-generation tool for this screen. It is separate from all live UI:
-there are no baked-in tips, labels or progress indicators. Replace its sprite
-in the **Parchment exhibition illustration** artwork layer to change it.
+built-in image-generation tool for the earlier screen. It is retained as source
+art but is no longer displayed; the central picture now uses the shared main-menu
+background folder.
 
 Generation prompt:
 

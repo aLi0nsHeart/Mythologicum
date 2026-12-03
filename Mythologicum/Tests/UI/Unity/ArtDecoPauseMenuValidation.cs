@@ -127,6 +127,9 @@ public static class ArtDecoPauseMenuValidation
             "pause captures a real frozen render texture of the current park");
         Check(camera.targetTexture == previousTarget, "taking the pause snapshot restores the live camera target");
         var snapshot = Menu.Backdrop.CapturedTexture; int captureCount = Menu.Backdrop.CaptureCount;
+        var blurred = Menu.Backdrop.GetComponentInChildren<RawImage>().texture as RenderTexture;
+        Check(blurred != null && blurred != snapshot && blurred.IsCreated() && blurred.filterMode == FilterMode.Bilinear,
+            "pause displays a separate bilinear Gaussian result rather than the old sparse sampling material");
         ulong frozenHash = SnapshotHash(snapshot, true);
         hudMarker.SetActive(false); Object.Destroy(hudMarker); hudMarker = null;
         foreach (var graphic in Menu.Backdrop.GetComponentsInChildren<Graphic>(true))
@@ -149,6 +152,8 @@ public static class ArtDecoPauseMenuValidation
         while (Time.realtimeSinceStartupAsDouble < deadline) yield return null;
         Check(Menu.Backdrop.CaptureCount == captureCount && Menu.Backdrop.CapturedTexture == snapshot && SnapshotHash(snapshot, false) == frozenHash,
             "paused frames and camera changes retain one frozen snapshot without per-frame recapture");
+        Check(Menu.Backdrop.GetComponentInChildren<RawImage>().texture == blurred,
+            "the frozen Gaussian output is reused while pause remains open");
 
         Click(Button("Settings")); yield return null;
         Check(SettingsPresentation.IsOpen && GameSaveMenu.IsOpen && Time.timeScale == 0, "Options opens above pause without resuming the game");

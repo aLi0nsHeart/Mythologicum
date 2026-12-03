@@ -86,7 +86,7 @@ namespace Mythologicum
             var water = definition.Aquatic;
             if (!water.canSwim) return "";
             return Loc.Format("aquatic.creature.water_habitat", selected.ReachableWaterArea,
-                water.preferredWaterArea, selected.WaterSatisfaction, water.minimumSwimDepth)
+                water.preferredWaterArea, selected.WaterSatisfaction)
                 + (water.dragPreyToWater ? Loc.Text("aquatic.creature.water_hunting") : "");
         }
 
@@ -94,7 +94,7 @@ namespace Mythologicum
         {
             var fractions = selected.NearbyBiomeFractions;
             string result = Loc.Format("habitat.creature.biomes", selected.BiomeSatisfaction,
-                fractions[0] * 100, fractions[1] * 100, fractions[2] * 100, fractions[3] * 100, fractions[4] * 100);
+                fractions[0] * 100, fractions[1] * 100, fractions[2] * 100, fractions[3] * 100, fractions[4] * 100, fractions[5] * 100);
             foreach (var preference in definition.Habitat.preferences ?? Array.Empty<CreatureBiomePreference>())
             {
                 if (preference == null || preference.weight <= 0) continue;

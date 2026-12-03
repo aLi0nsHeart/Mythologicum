@@ -31,6 +31,40 @@ public static class GameHudNativeChecks
         Directory.CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), "LocalCache", "SteampunkUIValidation"));
         typeof(SteampunkUIIntegrationValidation).GetMethod("Capture", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { name, view.gameObject, width, height });
     }
+    private static void CheckAttachments(GameHudPresentation view)
+    {
+        var pause = (RectTransform)view.PauseButton.transform;
+        var pauseBacking = view.PauseButton.GetComponent<Image>();
+        Check(pauseBacking.sprite != null && pauseBacking.sprite.texture == view.OverlayTab.GetComponent<Image>().sprite.texture
+            && view.PauseButton.targetGraphic == pauseBacking && pauseBacking.color.a > .99f,
+            "Pause has the same interactive gold backing as the map-overlay tab");
+        Vector2 attachedCorner = view.TopBar.InverseTransformPoint(pause.TransformPoint(pause.rect.max));
+        Check(Vector2.Distance(attachedCorner, new Vector2(view.TopBar.rect.xMax, view.TopBar.rect.yMin)) < .1f,
+            "Pause attaches directly beneath the top bar at the screen's right edge");
+        foreach (var button in new[] { view.ManagementButton, view.EncyclopediaButton, view.ResearchButton, view.ExpeditionsButton })
+        {
+            var rect = (RectTransform)button.transform;
+            float left = view.LeftDock.InverseTransformPoint(rect.TransformPoint(rect.rect.min)).x;
+            float panelRight = view.LeftDock.InverseTransformPoint(view.ConstructionCategoriesRoot.TransformPoint(view.ConstructionCategoriesRoot.rect.max)).x;
+            Check(Mathf.Abs(left - panelRight) < .1f, "the sidebar meets the construction panel without a gap: " + button.name);
+        }
+        foreach (var name in new[] { "Left top ornament", "Right top ornament" })
+        {
+            var ornament = (RectTransform)view.TopBar.Find(name);
+            float bottom = view.TopBar.InverseTransformPoint(ornament.TransformPoint(ornament.rect.min)).y;
+            Check(Mathf.Abs(bottom - view.TopBar.rect.yMin - 2) < .1f,
+                "the decoration reaches the top bar's bottom rule: " + name);
+        }
+        if (view.ControlsReveal > .99f)
+        {
+            var frame = view.RightDock.Find("Right Art Deco frame").GetComponent<Image>();
+            var root = (RectTransform)view.transform;
+            float right = root.InverseTransformPoint(frame.rectTransform.TransformPoint(frame.rectTransform.rect.max)).x;
+            Check(Mathf.Abs(right - root.rect.xMax) < .1f, "the opened controls frame meets the right screen edge without an inset");
+            Check(Mathf.Abs(frame.rectTransform.rect.width / frame.rectTransform.rect.height - frame.sprite.rect.width / frame.sprite.rect.height) < .001f,
+                "the flush controls frame preserves its source artwork's proportions");
+        }
+    }
     static GameHudNativeChecks()
     {
         EditorApplication.playModeStateChanged += state =>
@@ -74,7 +108,19 @@ public static class GameHudNativeChecks
         Check(view.GetComponentsInChildren<ScrollRect>(true).Length == 0, "the HUD uses fixed controls without scrolling");
         Check(view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>().Length == 8 && !view.RightDock.gameObject.activeSelf,
             "eight construction categories are permanent and the right panel starts tucked away");
-        yield return null; Capture("Game-HUD-Empty-1920", view, 1920, 1080); Capture("Game-HUD-Empty-1280", view, 1280, 720);
+        foreach (var category in view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>())
+        {
+            var rect = (RectTransform)category.transform;
+            Check(Mathf.Abs(rect.rect.width - rect.rect.height) < .01f
+                && category.GetComponentsInChildren<Text>(true).All(text => !text.isActiveAndEnabled),
+                "the construction category is a square without a permanent label: " + category.name);
+            Check(category.transform.Find("Construction symbol").GetComponent<Image>().sprite != null
+                && !string.IsNullOrWhiteSpace(category.GetComponent<UIHoverTooltip>().Caption),
+                "the category has an icon and a descriptive hover tooltip: " + category.name);
+        }
+        yield return null; CheckAttachments(view);
+        Capture("Game-HUD-Empty-1920", view, 1920, 1080); Capture("Game-HUD-Empty-1280", view, 1280, 720);
+        Capture("Game-HUD-Empty-Small", view, 1000, 600); Capture("Game-HUD-Empty-Ultrawide", view, 2560, 1080);
         var tooltip = view.ExpeditionsButton.GetComponent<UIHoverTooltip>(); Call(tooltip, "Show");
         Check(tooltip.IsVisible && Field<Text>(tooltip, "caption").font == view.Definition.font
             && Field<RectTransform>(tooltip, "popup").GetComponent<Image>().sprite == null,
@@ -95,10 +141,48 @@ public static class GameHudNativeChecks
         Check(progressionUI.IsOpen && Field<GameObject>(progressionUI, "map").activeSelf, "expeditions opens the world map directly"); park.CloseManagementWindow();
         Click(view.ConstructionButton); Check(Field<ConstructionPalette>(park, "palette").IsOpen && view.ConstructionChoicesRoot.gameObject.activeInHierarchy,
             "a category in the permanent dock opens its separate construction item panel");
-        yield return null; Capture("Game-HUD-Construction", view, 1280, 720); park.CloseManagementWindow();
+        var choices = view.ConstructionChoicesRoot.GetComponentsInChildren<Button>(true);
+        foreach (var choice in choices.Where(button => button.gameObject.activeInHierarchy))
+        {
+            var rect = (RectTransform)choice.transform;
+            var caption = choice.transform.Find("Construction item caption").GetComponent<Text>();
+            Check(Mathf.Abs(rect.rect.width - rect.rect.height) < .01f && caption.isActiveAndEnabled
+                && caption.fontSize == view.Definition.choiceFontSize && !string.IsNullOrWhiteSpace(caption.text),
+                "construction items are square with a compact caption beneath the icon: " + choice.name);
+            Check(Mathf.Abs(rect.rect.width - ((RectTransform)view.ConstructionButton.transform).rect.width) < .01f,
+                "the item square matches the main construction category size: " + choice.name);
+        }
+        var kiosk = choices.Single(button => button.GetComponentInChildren<Text>().text.Contains(Loc.Text("park.progression_definition.food_services")));
+        Check(kiosk.transform.Find("Construction symbol").GetComponent<Image>().sprite == ResearchPresentationDefinition.Current.IconFor("food-service"),
+            "the kiosk uses the exact same sprite reference as its research project");
+        Check(!kiosk.interactable && kiosk.GetComponent<UIHoverTooltip>().Caption.Contains(Loc.Text("park.progression_definition.food_services")),
+            "locked construction items retain their research explanation in the tooltip");
+        yield return null; Capture("Game-HUD-Construction", view, 1280, 720);
+        Check(((RectTransform)view.ConstructionChoicesRoot.parent).rect.height <= view.Definition.categorySide + 52.1f,
+            "the item catalogue is a single compact ribbon with space only for its header and paging controls");
+        foreach (var choice in choices.Where(button => button.gameObject.activeInHierarchy))
+        {
+            var symbol = choice.transform.Find("Construction symbol").GetComponent<Image>();
+            var mesh = symbol.canvasRenderer.GetMesh();
+            Check(mesh != null && mesh.vertexCount > 0, "the item icon has native rendered geometry: " + choice.name);
+            var vertices = mesh.vertices;
+            var center = new Vector2((vertices.Min(v => v.x) + vertices.Max(v => v.x)) * .5f,
+                (vertices.Min(v => v.y) + vertices.Max(v => v.y)) * .5f);
+            Check(Vector2.Distance(center, symbol.GetPixelAdjustedRect().center) < 1.1f,
+                "the visible icon is centred within its pixel-adjusted area: " + choice.name
+                + "; mesh=" + center + "; rect=" + symbol.GetPixelAdjustedRect().center);
+        }
+        Capture("Game-HUD-Construction-Small", view, 1000, 600); park.CloseManagementWindow();
+        Click(view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>()[2]);
+        var terrainChoices = view.ConstructionChoicesRoot.Find("Terrain Choices").GetComponentsInChildren<Button>(true);
+        Check(terrainChoices.Length == TerrainBrushRules.Available.Length
+            && terrainChoices.All(button => button.transform.Find("Construction symbol").GetComponent<Image>().sprite != null),
+            "all terrain tools have icons and remain available through the square item pages");
+        yield return null; Capture("Game-HUD-Terrain-Tiles", view, 1280, 720); park.CloseManagementWindow();
         Click(view.SpeedTab);
         float animationEnd = Time.unscaledTime + view.Definition.slideSeconds + .1f; while (Time.unscaledTime < animationEnd) yield return null;
         Check(view.ControlsOpen && view.ControlsReveal > .99f, "the right panel slides in on selecting its speed tab even while paused");
+        CheckAttachments(view); Capture("Game-HUD-Speed-1280", view, 1280, 720);
         Click(view.SpeedButtons[2]); Check(Mathf.Approximately(Time.timeScale, PlayControlsDefinition.Current.doubleSpeed), "the new speed button selects the configured double speed");
         Click(view.SpeedButtons[0]); Check(Time.timeScale == 0, "hold pauses simulation without opening the menu");
         Click(view.SpeedButtons[0]); Check(Time.timeScale == SimulationSpeed.SelectedSpeed, "hold resumes the previously selected speed");
@@ -147,19 +231,52 @@ public static class GameHudNativeChecks
         Check(Field<object>(park, "tool").ToString() == "Path" && !Field<ConstructionPalette>(park, "palette").IsOpen
             && view.ConstructionCategoriesRoot.gameObject.activeInHierarchy,
             "choosing a path enters its real placement tool and closes only the item catalogue");
+        var placement = Field<Text>(park, "status");
+        placement.text = Loc.Format("park.build_mode_controller.click_place_building_rotate_90_degrees_cyan_tile_path_entr", GameInput.KeyCaption(GameplayAction.RotateBuilding))
+            + Loc.Format("park.build_mode_controller.cost", 600);
+        view.RefreshLayout(); UIThemeApplicator.ApplyAll(SceneTransition.GameplayCanvas); Canvas.ForceUpdateCanvases();
+        var backing = Field<Image>(placement.GetComponent<UIThemeElement>(), "hintBacking");
+        Check(backing != null && backing.gameObject.activeSelf && backing.sprite == null && backing.color.a > .99f
+            && backing.color.r < .2f && backing.color.g < .2f,
+            "placement instructions use an opaque dark surface without golden artwork behind the text");
+        Check(backing.GetComponentInChildren<LoadingScreenRoundedGraphic>() != null
+            && !backing.raycastTarget && !backing.GetComponentInChildren<LoadingScreenRoundedGraphic>().raycastTarget,
+            "the placement hint has gold trim outside the text and does not intercept clicks");
+        var hudRect = (RectTransform)view.transform;
+        Vector2 hintBottom = hudRect.InverseTransformPoint(backing.rectTransform.TransformPoint(backing.rectTransform.rect.min));
+        Vector2 hintTop = hudRect.InverseTransformPoint(backing.rectTransform.TransformPoint(backing.rectTransform.rect.max));
+        float dockRight = hudRect.InverseTransformPoint(view.LeftDock.TransformPoint(view.LeftDock.rect.max)).x;
+        float sidebarLeft = hudRect.InverseTransformPoint(view.RightRail.TransformPoint(view.RightRail.rect.min)).x;
+        Check(hintBottom.y >= hudRect.rect.yMin && hintTop.y < hudRect.rect.yMin + 100
+            && hintBottom.x >= dockRight && hintTop.x <= sidebarLeft,
+            "the placement hint stays at the bottom, clear of the construction dock and controls sidebar");
+        yield return null; Capture("Game-HUD-Placement-Hint", view, 1280, 720);
+        Capture("Game-HUD-Placement-Hint-Small", view, 1000, 600);
+        placement.text = ""; UIThemeApplicator.ApplyAll(SceneTransition.GameplayCanvas);
+        Check(!backing.gameObject.activeSelf, "clearing placement instructions also hides their entire backing");
         park.CloseManagementWindow();
         Click(categories[4]);
-        Check(view.NextChoicePage.gameObject.activeInHierarchy && view.NextChoicePage.interactable,
-            "a long fence catalogue uses explicit item pages without scrolling or overflowing");
-        var firstItems = view.ConstructionChoicesRoot.GetComponentsInChildren<Button>().Select(b => b.name).ToArray();
-        Click(view.NextChoicePage);
-        Check(view.PreviousChoicePage.interactable && !firstItems.SequenceEqual(view.ConstructionChoicesRoot.GetComponentsInChildren<Button>().Select(b => b.name)),
-            "construction pagination reveals another set of actual placement actions");
-        yield return null; Capture("Game-HUD-Fences-Page2", view, 1280, 720);
+        var spiked = view.ConstructionChoicesRoot.GetComponentsInChildren<Button>(true)
+            .Single(button => button.transform.Find("Construction item caption").GetComponent<Text>().text == Loc.Text("park.construction_palette.spiked_fence"));
+        Check(spiked.transform.Find("Construction symbol").GetComponent<Image>().sprite == ResearchPresentationDefinition.Current.IconFor("spiked-fences"),
+            "the spiked-fence construction tile shares its research icon");
+        if (view.NextChoicePage.gameObject.activeInHierarchy)
+        {
+            Check(view.NextChoicePage.interactable, "an overflowing fence ribbon offers another page");
+            Click(view.NextChoicePage);
+        }
+        else Check(view.ConstructionChoicesRoot.Find("Fences Choices").GetComponentsInChildren<Button>().Length
+            == view.ConstructionChoicesRoot.Find("Fences Choices").GetComponentsInChildren<Button>(true).Length,
+            "a fence catalogue that fits the compact ribbon needs no page switching");
+        yield return null; Capture("Game-HUD-Fences-Ribbon", view, 1280, 720);
         park.CloseManagementWindow();
         DeveloperMode.SetEnabled(true); park.RefreshInterfacePresentation();
         Click(Field<Button>(Field<ConstructionPalette>(park, "palette"), "creaturesCategory"));
         Check(view.NextChoicePage.interactable, "developer creature placement remains available through its own paginated catalogue");
+        var firstItems = view.ConstructionChoicesRoot.GetComponentsInChildren<Button>().Select(b => b.name).ToArray();
+        Click(view.NextChoicePage);
+        Check(view.PreviousChoicePage.interactable && !firstItems.SequenceEqual(view.ConstructionChoicesRoot.GetComponentsInChildren<Button>().Select(b => b.name)),
+            "ribbon pagination reveals another set of actual creature placement actions");
         DeveloperMode.SetEnabled(false); park.RefreshInterfacePresentation();
         Check(!Field<ConstructionPalette>(park, "palette").IsOpen, "leaving Developer Mode closes its creature catalogue without hiding normal categories");
         Check(staff.Fire(mercenaryHome), "dismissal removes a real mercenary");

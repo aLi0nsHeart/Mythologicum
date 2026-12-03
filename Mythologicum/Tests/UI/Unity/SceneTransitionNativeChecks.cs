@@ -356,9 +356,9 @@ public static class SceneTransitionNativeChecks
         var definition = LoadingScreenDefinition.Current;
         Check(definition.exhibitionStyle && definition.backgroundTexture != null && definition.fillPattern != null,
             "Unity imports the exhibition background and live progress pattern");
-        Check(definition.artwork.Any(layer => layer.name == "Parchment exhibition illustration" && layer.sprite != null)
+        Check(definition.useMainMenuPictures && MainMenuBackgroundCatalog.Current.images.Any(image => image != null)
             && definition.tipIds.Length >= 6 && definition.tipIds.All(Loc.Has),
-            "Unity imports the parchment illustration and all localized gameplay tips");
+            "Unity imports the shared menu-picture setting and all localized gameplay tips");
         var parent = new GameObject("Loading presentation validation");
         var view = LoadingScreenPresentation.Create(parent.transform);
         try
@@ -366,6 +366,23 @@ public static class SceneTransitionNativeChecks
             var randomState = UnityEngine.Random.state;
             view.Show("ui.loading.title", "ui.loading.stage.preparing");
             Check(randomState.Equals(UnityEngine.Random.state), "Tip selection leaves gameplay randomness untouched");
+            Check(view.PictureImage != null && MainMenuBackgroundCatalog.Current.images.Contains(view.PictureImage.texture)
+                && view.PictureImage.GetComponentInParent<Mask>() != null,
+                "the loading picture uses a shared main-menu image inside the new rounded gold frame");
+            var selectedPicture = view.PictureImage.texture;
+            view.Show("ui.loading.title", "ui.loading.stage.preparing");
+            Check(view.PictureImage.texture == selectedPicture,
+                "repeated preparation updates keep the selected loading picture stable");
+            foreach (var name in new[] { "Left statue", "Right statue" })
+            {
+                var statue = view.GetComponentsInChildren<Image>(true).Single(image => image.name == name);
+                var expected = name == "Left statue" ? definition.leftStatuePanelPosition : definition.rightStatuePanelPosition;
+                Check(Vector2.Distance(statue.rectTransform.anchoredPosition, expected) < .01f
+                    && statue.rectTransform.rect.height >= definition.statuePanelSize.y * .9f && statue.preserveAspect,
+                    name + " is enlarged, centred in its niche and keeps its proportions");
+                Check(statue.sprite.rect.width < 230 && statue.sprite.rect.height <= 560,
+                    name + " uses a tight crop around the figure, removing uneven transparent padding");
+            }
             string tip = view.TipText.text;
             Check(!string.IsNullOrEmpty(tip) && view.TipText.gameObject.activeSelf && !view.TitleText.gameObject.activeSelf
                 && !view.StageText.gameObject.activeSelf, "The normal layout shows a tip without extra loading-text clutter");
@@ -411,6 +428,20 @@ public static class SceneTransitionNativeChecks
             view.Show("ui.loading.title", "ui.loading.stage.preparing");
             Check(!view.ErrorVisible && !view.ReturnButton.gameObject.activeSelf && view.Progress == 0
                 && view.TipText.gameObject.activeSelf, "A reused loading screen clears its error state");
+            var catalog = MainMenuBackgroundCatalog.Current; var originalPictures = catalog.images;
+            try
+            {
+                catalog.images = new[] { originalPictures.First(image => image != null) };
+                var singlePicture = LoadingScreenPresentation.Create(parent.transform);
+                Check(singlePicture.PictureImage.texture == catalog.images[0], "a single shared picture is used directly without extra sprite setup");
+                Object.DestroyImmediate(singlePicture.gameObject);
+                catalog.images = Array.Empty<Texture2D>();
+                var emptyPictures = LoadingScreenPresentation.Create(parent.transform);
+                Check(emptyPictures.PictureImage.texture != null,
+                    "an empty shared picture folder uses the configured main-menu fallback");
+                Object.DestroyImmediate(emptyPictures.gameObject);
+            }
+            finally { catalog.images = originalPictures; }
         }
         finally { Object.DestroyImmediate(parent); }
         yield return null;
@@ -438,6 +469,14 @@ public static class SceneTransitionNativeChecks
             typeof(LoadingScreenPresentation).GetMethod("RefreshLayout", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(view, null);
             var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
             for (int i = 0; i < 3; i++) RenderPipeline.SubmitRenderRequest(camera, request);
+            if (view.PictureImage != null && view.PictureImage.texture != null)
+            {
+                var picture = view.PictureImage; var uv = picture.uvRect;
+                float sampledAspect = uv.width * picture.texture.width / (uv.height * picture.texture.height);
+                float actualAspect = picture.rectTransform.rect.width / picture.rectTransform.rect.height;
+                Check(Mathf.Abs(sampledAspect - actualAspect) < .01f && uv.xMin >= 0 && uv.yMin >= 0 && uv.xMax <= 1 && uv.yMax <= 1,
+                    name + " fills the picture frame without stretching or exposing image edges");
+            }
             RenderTexture.active = target;
             pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
             pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0); pixels.Apply();

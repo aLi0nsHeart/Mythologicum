@@ -30,24 +30,25 @@ namespace Mythologicum
     [Serializable]
     public sealed class TerrainBrushSettings
     {
-        [Header("Radius in grid tiles")]
-        [Min(1f)] public float initialRadius = 3f;
-        [Min(1f)] public float minimumRadius = 1f;
-        [Min(1f)] public float maximumRadius = 8f;
-        [Min(.1f)] public float radiusStep = 1f;
+        [Tooltip("Fixed in-game brush radius in world metres, independent of tile size.")]
+        [Min(.1f)] public float radiusMetres = 2f;
+        [HideInInspector, Min(1f)] public float initialRadius = 3f;
+        [HideInInspector, Min(1f)] public float minimumRadius = 1f;
+        [HideInInspector, Min(1f)] public float maximumRadius = 8f;
+        [HideInInspector, Min(.1f)] public float radiusStep = 1f;
         [Header("Height change in metres per simulation second")]
         [Min(.01f)] public float initialStrength = 1f;
         [Min(.01f)] public float minimumStrength = .25f;
         [Min(.01f)] public float maximumStrength = 4f;
         [Min(.01f)] public float strengthStep = .25f;
-        [Header("Pond depth in metres")]
-        [Min(.1f)] public float initialWaterDepth = 1.2f;
-        [Min(.1f)] public float minimumWaterDepth = .3f;
-        [Min(.1f)] public float maximumWaterDepth = 4f;
-        [Min(.1f)] public float waterDepthStep = .3f;
+        [HideInInspector, Min(.1f)] public float initialWaterDepth = 1.2f;
+        [HideInInspector, Min(.1f)] public float minimumWaterDepth = .3f;
+        [HideInInspector, Min(.1f)] public float maximumWaterDepth = 4f;
+        [HideInInspector, Min(.1f)] public float waterDepthStep = .3f;
 
         public void Validate()
         {
+            radiusMetres = Positive(radiusMetres, .1f);
             minimumRadius = Positive(minimumRadius, 1f); maximumRadius = Math.Max(minimumRadius, Positive(maximumRadius, 1f));
             initialRadius = Math.Max(minimumRadius, Math.Min(maximumRadius, Positive(initialRadius, 1f)));
             radiusStep = Positive(radiusStep, .1f);

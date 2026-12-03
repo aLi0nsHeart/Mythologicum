@@ -7,83 +7,61 @@ using UnityEngine;
 public static class HabitatTerrainChecks
 {
     private static int checks;
-    private static void Check(bool value, string message) { checks++; if (!value) throw new Exception(message); }
-    private static bool Near(float a, float b) => Math.Abs(a - b) < .002f;
-    private static Vector2Int V(int x, int z) => new Vector2Int(x, z);
-    private static SquareBuildGrid Grid() => new SquareBuildGrid(new Vector3(-4, 3, 8), 2, 24, 24, new GridHeightField(24, 24, 2));
-    private static void Reject(Action action, string reason)
-    { bool rejected = false; try { action(); } catch (InvalidDataException) { rejected = true; } Check(rejected, reason); }
-
+    private static void Check(bool value, string why) { if (!value) throw new Exception(why); checks++; }
+    private static Vector2Int C(int x,int y) => new Vector2Int(x,y);
+    private static void Paint(SquareBuildGrid grid,int x,int y,HabitatBiome biome)
+        => grid.Habitat.PaintBiome(new Vector2(x+.5f,y+.5f),.49f,biome,null,out _);
+    private static void Reject(Action action,string why)
+    { try { action(); } catch(InvalidDataException) { checks++; return; } throw new Exception(why); }
     public static void Main()
     {
-        var grid = Grid(); var habitat = grid.Habitat;
-        Check(habitat.BiomeAt(V(10, 10)) == HabitatBiome.Grass && !habitat.HasBiomeOverride(V(10, 10)), "Unpainted and old parks retain grass habitat");
-        Check(!habitat.IsWater(V(10, 10)) && habitat.WaterDepth(V(10, 10)) == 0 && grid.GroundWalkable(V(10, 10)), "Dry terrain remains normal land");
-        int revision = grid.Revision;
-        foreach (HabitatBiome biome in Enum.GetValues(typeof(HabitatBiome)))
+        var grid=new SquareBuildGrid(new Vector3(20,7,-30),2,12,12,new GridHeightField(12,12,2));
+        var habitat=grid.Habitat;var cell=C(5,5);int revision=grid.Revision;
+        Check(Enum.GetValues(typeof(HabitatBiome)).Length==6,"Six exclusive biomes include swamp");
+        foreach(HabitatBiome biome in Enum.GetValues(typeof(HabitatBiome)))
         {
-            Check(habitat.PaintBiome(new Vector2(10.5f, 10.5f), .4f, biome, null, out _), "Every requested biome can be painted");
-            Check(habitat.BiomeAt(V(10, 10)) == biome && habitat.HasBiomeOverride(V(10, 10)), "Painting stores the gameplay biome independently of height and enclosures");
+            Check(habitat.PaintBiome(new Vector2(5.5f,5.5f),.49f,biome,null,out _),"Paint "+biome);
+            Check(habitat.BiomeAt(cell)==biome&&habitat.Capture().biomes.Count==1,"Repainting replaces rather than layers "+biome);
+            Check(habitat.Capture().water.Count==0,"No physical water layer remains");
         }
-        Check(grid.Revision > revision, "Biome edits invalidate environment and navigation snapshots");
-        Check(!habitat.PaintBiome(new Vector2(10.5f, 10.5f), .4f, HabitatBiome.Sand, null, out _), "Holding an unchanged biome avoids redundant revisions");
-        Check(!habitat.PaintBiome(new Vector2(-2, 1), 1, HabitatBiome.Dirt, null, out _)
-            && !habitat.PaintBiome(new Vector2(10, 10), float.NaN, HabitatBiome.Dirt, null, out _), "Invalid and off-map brushes fail safely");
-        Check(!habitat.PaintBiome(new Vector2(10, 10), 1, (HabitatBiome)99, null, out _), "Unknown biome IDs cannot enter game state");
-
-        Check(habitat.TrySetWater(V(6, 6), 4.2f) && Near(habitat.WaterDepth(V(6, 6)), 1.2f), "Water surfaces and bed depths use the map's actual world elevation");
-        Check(habitat.IsWater(V(6, 6)) && !grid.GroundWalkable(V(6, 6)) && !grid.IsAvailable(V(6, 6)), "Water blocks ordinary land construction and movement");
-        Check(!new CreatureNavigation(grid, new FenceLayout(grid)).IsWalkable(V(6, 6)), "Land creature navigation does not enter painted water");
-        Check(!grid.TryOccupy(V(6, 6), BuildCellContent.Path), "Paths cannot silently cover a pond");
-        Check(Near(grid.CellCenter(V(6, 6)).y, 3), "Surface water does not replace the seabed height sampler");
-        Check(habitat.TrySetWater(V(6, 6), 4.8f) && Near(habitat.WaterLevel(V(6, 6)), 4.8f), "An existing water surface can change level");
-        Check(habitat.PaintBiome(new Vector2(6.5f, 6.5f), .4f, HabitatBiome.Sand, cell => true, out _), "Underwater ground can have its own biome for future aquatic habitats");
-
-        var pond = Grid(); int before = pond.Terrain.Revision;
-        Check(pond.Habitat.AddWater(new Vector2(10.5f, 10.5f), 3, 3, 1.2f, cell => true, out _), "The water brush excavates a real bounded pond");
-        Check(pond.Terrain.Revision > before && pond.CellCenter(V(10, 10)).y < 2.5f && pond.Habitat.WaterDepth(V(10, 10)) > .5f,
-            "A pond has a real lower bed and a separate water depth");
-        Check(pond.Habitat.WaterCells.Any() && pond.Habitat.WaterCells.All(cell => Near(pond.Habitat.WaterLevel(cell), 3)), "One pond brush uses a level water surface");
-        Check(!pond.Habitat.IsWater(V(15, 10)) && Near(pond.CellCenter(V(15, 10)).y, 3), "Pond creation does not flood or lower distant land");
-        Check(pond.Habitat.AddWater(new Vector2(11.5f, 10.5f), 3, 3, 1.2f, cell => true, out _), "A pond can be extended through its existing wet cells");
-        float excavated = pond.CellCenter(V(10, 10)).y;
-        Check(pond.Habitat.RemoveWater(new Vector2(10.5f, 10.5f), 6, null, out _) && !pond.Habitat.WaterCells.Any(), "The drain brush removes the water surface");
-        Check(Near(pond.CellCenter(V(10, 10)).y, excavated), "Draining leaves the dug terrain available for further sculpting");
-
-        var blocked = Grid(); var originalHeights = blocked.Terrain.Capture().heights;
-        Check(!blocked.Habitat.AddWater(new Vector2(10.5f, 10.5f), 1, 3, 1.2f, cell => cell != V(9, 9), out _),
-            "Shared-corner excavation respects a protected neighbour outside the selected cell");
-        Check(originalHeights.SequenceEqual(blocked.Terrain.Capture().heights) && !blocked.Habitat.WaterSurfaceCells.Any(), "Blocked pond brushes leave both terrain and water unchanged");
-        blocked.TryOccupy(V(10, 10), BuildCellContent.Path);
-        Check(!blocked.Habitat.AddWater(new Vector2(10.5f, 10.5f), 2, 3, 1.2f, cell => true, out _), "An existing public path prevents pond creation");
-        Check(originalHeights.SequenceEqual(blocked.Terrain.Capture().heights), "Rejected path flooding does not perform partial earthworks");
-        var locked = Grid(); var owner = new object();
-        Check(locked.Terrain.RegisterFoundation(owner, new BuildingFootprint(new BuildingDefinition { kind = BuildingKind.Kiosk, width = 1, depth = 1 }, V(12, 12), 0)), "The water fixture protects a real building foundation");
-        Check(!locked.Habitat.AddWater(new Vector2(10.5f, 10.5f), 3, 3, 1.2f, cell => true, out _), "Foundation nodes cannot be excavated by water brushes");
-        Check(!locked.Habitat.AddWater(new Vector2(10.5f, 10.5f), 3, 3, -1, cell => true, out _), "Negative pond depths fail before mutation");
-
-        var captured = grid.Habitat.Capture(); var restored = new SquareBuildGrid(new Vector3(4, 11, -8), 2, 24, 24, new GridHeightField(24, 24, 2));
-        restored.Habitat.Restore(captured);
-        Check(restored.Habitat.BiomeAt(V(10, 10)) == HabitatBiome.Sand && restored.Habitat.IsWater(V(6, 6)), "Habitat capture restores painted ground and water");
-        Check(Near(restored.Habitat.WaterDepth(V(6, 6)), 1.8f) && Near(restored.Habitat.WaterLevel(V(6, 6)), 12.8f), "Saved pond surfaces are relative to the map origin");
-        var raised = Enumerable.Repeat(2f, 25 * 25).ToArray(); restored.Terrain.ImportHeights(raised);
-        Check(!restored.Habitat.IsWater(V(6, 6)) && restored.Habitat.WaterDepth(V(6, 6)) == 0, "Raised ground can dry a previously painted pond surface");
-        var dryCapture = restored.Habitat.Capture(); restored.Habitat.Restore(dryCapture);
-        Check(!restored.Habitat.IsWater(V(6, 6)) && restored.Habitat.HasWaterSurface(V(6, 6)), "Dry, raised pond beds remain saveable without discarding their surface level");
-        restored.Terrain.ImportHeights(new float[25 * 25]);
-        Check(restored.Habitat.IsWater(V(6, 6)), "Lowering a retained pond bed exposes water again");
-        var duplicate = grid.Habitat.Capture(); duplicate.water.Add(duplicate.water[0]);
-        Reject(() => restored.Habitat.Restore(duplicate), "Duplicate water-cell records are rejected before restoring");
-        Check(restored.Habitat.IsWater(V(6, 6)), "Invalid restore leaves the existing pond intact");
-        var invalid = new SavedHabitatTerrain(); invalid.water.Add(new SavedWaterCell { cell = V(4, 4), level = float.NaN });
-        Reject(() => HabitatTerrain.ValidateSave(invalid, 24, 24), "Nonfinite surface levels cannot enter saves");
-        invalid = new SavedHabitatTerrain(); invalid.biomes.Add(new SavedBiomeCell { cell = V(24, 4), biome = HabitatBiome.Stone });
-        Reject(() => HabitatTerrain.ValidateSave(invalid, 24, 24), "Out-of-map biome records cannot enter saves");
-        invalid = new SavedHabitatTerrain(); invalid.biomes.Add(new SavedBiomeCell { cell = V(4, 4), biome = (HabitatBiome)99 });
-        Reject(() => HabitatTerrain.ValidateSave(invalid, 24, 24), "Unknown saved biome types are rejected");
-        restored.Habitat.Restore(null);
-        Check(!restored.Habitat.WaterSurfaceCells.Any() && restored.Habitat.BiomeAt(V(10, 10)) == HabitatBiome.Grass, "Older saves without habitat data load grass and no added water");
-        Check(!restored.Terrain.TryEdit(restored, new Vector2(10, 10), 3, 1, TerrainBrushMode.Grass, 0, out _), "Biome modes cannot accidentally enter the height-sculpting fallback");
-        Console.WriteLine("PASS: " + checks + " habitat biome, bounded pond, bank protection, navigation and save checks.");
+        Check(grid.Revision>revision,"Painting invalidates ecology and navigation");
+        Check(!habitat.PaintBiome(new Vector2(5.5f,5.5f),.49f,HabitatBiome.Swamp,null,out _),"Identical brush does not invalidate caches repeatedly");
+        Check(grid.GroundWalkable(cell)&&grid.IsAvailable(cell),"Swamp is walkable ground for wildlife and staff");
+        var fences=new FenceLayout(grid);var land=new CreatureNavigation(grid,fences);var aquatic=new CreatureNavigation(grid,fences,canSwim:true);
+        Check(land.CanCross(C(4,5),cell)&&aquatic.CanCross(C(4,5),cell),"Both land and aquatic routes enter swamp");
+        var swimmer=new CreatureAquaticSettings{canSwim=true};var goat=new CreatureAquaticSettings();
+        Check(swimmer.IsSwimmable(grid,cell)&&!goat.IsSwimmable(grid,cell)&&goat.CanOccupy(grid,cell),"Only swimmers dive; goats walk");
+        Check(!swimmer.IsSwimmable(grid,C(4,5)),"Dry biome is not a dive site");
+        Check(grid.TryOccupy(cell,BuildCellContent.Path),"Paths can be placed over swamp ground");grid.TryRemove(cell,BuildCellContent.Path);
+        var heights=grid.Terrain.Capture().heights;
+        Paint(grid,3,3,HabitatBiome.Swamp);
+        Check(heights.SequenceEqual(grid.Terrain.Capture().heights),"Swamp painting never digs or flattens");
+        Paint(grid,3,3,HabitatBiome.Stone);
+        Check(!habitat.IsSwamp(C(3,3)),"Repainting removes swamp habitat immediately");
+        var all=Enum.GetValues(typeof(HabitatBiome)).Cast<HabitatBiome>().ToArray();
+        for(int i=0;i<all.Length;i++)Paint(grid,i,8,all[i]);
+        var stats=new EnvironmentGrid(grid).SampleEnclosure(Enumerable.Range(0,6).Select(i=>C(i,8)));
+        Check(Math.Abs(all.Sum(b=>stats.BiomePercent(b))-100)<.001f,"All biome percentages total exactly 100");
+        Check(all.All(b=>Math.Abs(stats.BiomePercent(b)-100f/6)<.001f),"Swamp uses the same denominator as other biomes");
+        var before=habitat.Capture();Paint(grid,8,8,HabitatBiome.Swamp);var after=habitat.Capture();
+        var patch=new HabitatUndoPatch(before,after);Paint(grid,9,9,HabitatBiome.Sand);
+        Check(patch.TryRevert(habitat.Capture(),out var undone),"Undo supports a swamp stroke after unrelated painting");habitat.Restore(undone);
+        Check(!habitat.IsSwamp(C(8,8))&&habitat.BiomeAt(C(9,9))==HabitatBiome.Sand,"Undo restores edited tiles only");
+        Paint(grid,8,8,HabitatBiome.Dirt);Check(!patch.TryRevert(habitat.Capture(),out _),"Undo rejects overwritten stroke");
+        var legacy=new SavedHabitatTerrain{version=1};legacy.biomes.Add(new SavedBiomeCell{cell=cell,biome=HabitatBiome.Sand});
+        legacy.water.Add(new SavedWaterCell{cell=cell,level=22});habitat.Restore(legacy);
+        Check(habitat.IsSwamp(cell)&&habitat.Capture().biomes.Count==1&&habitat.Capture().water.Count==0,"Old overlapping water/ground normalizes to one swamp tile");
+        Check(habitat.Capture().version==2&&heights.SequenceEqual(grid.Terrain.Capture().heights),"Migration records schema two and preserves terrain");
+        var snapshot=habitat.Capture();habitat.Restore(snapshot);Check(habitat.IsSwamp(cell),"Swamp round-trips");
+        legacy.water.Add(legacy.water[0]);Reject(()=>habitat.Restore(legacy),"Duplicate legacy water must reject");
+        Check(habitat.IsSwamp(cell),"Invalid save cannot partially clear current state");
+        var invalid=new SavedHabitatTerrain();invalid.biomes.Add(new SavedBiomeCell{cell=cell,biome=(HabitatBiome)99});Reject(()=>habitat.Restore(invalid),"Unknown biome rejected");
+        invalid=new SavedHabitatTerrain();invalid.water.Add(new SavedWaterCell{cell=cell,level=float.NaN});Reject(()=>habitat.Restore(invalid),"Nonfinite legacy level rejected");
+        Check(!habitat.PaintBiome(new Vector2(5,5),float.NaN,HabitatBiome.Dirt,null,out _),"Nonfinite brush rejected");
+        Check(!habitat.PaintBiome(new Vector2(5,5),1,(HabitatBiome)99,null,out _),"Unknown brush biome rejected");
+        Check(TerrainBrushRules.Available.Length==10&&!TerrainBrushRules.Available.Contains(TerrainBrushMode.Water)&&!TerrainBrushRules.Available.Contains(TerrainBrushMode.RemoveWater),"Only four sculpt and six biome tools remain");
+        foreach(var mode in TerrainBrushRules.Available)Check(TerrainBrushRules.IsSculpting(mode)||TerrainBrushRules.TryBiome(mode,out _),"Explicit tool mapping: "+mode);
+        habitat.Restore(null);Check(!habitat.SwampCells.Any()&&habitat.BiomeAt(cell)==HabitatBiome.Grass,"Pre-habitat saves retain default grass");
+        Console.WriteLine("PASS: "+checks+" exclusive biome, swamp, routes, migration, undo and environment checks.");
     }
 }

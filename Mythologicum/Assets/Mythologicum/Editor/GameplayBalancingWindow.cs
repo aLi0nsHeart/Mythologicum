@@ -44,6 +44,7 @@ namespace Mythologicum.Editor
             Add("Building popups", "ArtDecoBuildingPopup", "Building inspection frame, colours, BebasNeue typography, emblems and responsive size.");
             Add("Creature popups", "ArtDecoCreaturePopup", "Portrait creature frame, golden birds, Info and Actions sections, BebasNeue typography and responsive size.");
             Add("Game HUD", "ArtDecoGameHud", "Art Deco corner docks, PictoIcon assignments, top-bar figures, font, colours, responsive scale and actor-count refresh interval.");
+            Add("Construction icons", "ConstructionIcons", "Square category and construction-item icons. Research-linked items share the actual sprite from Research presentation; the entries here cover tools and items without research.");
             Add("Database screens", "ArtDecoDatabase", "Shared gold database frame, burgundy header, birds, navigation, banner, BebasNeue typography and scrolling articles for management, encyclopedia, research and letters.");
             Add("Utility panels & confirmations", "ArtDecoUtilityPanels", "Shared Art Deco finish for visitor, staff, enclosure and terrain panels, small buttons, hints, autosave messages and confirmation dialogs.");
             Add("Expedition map", "ArtDecoExpeditions", "World-map artwork, visual region anchors, frame and control rectangles, BebasNeue typography and full-screen blur. These anchors do not change saved regions or expedition rules.");

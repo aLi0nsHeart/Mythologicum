@@ -24,7 +24,7 @@ namespace Mythologicum
         public CreatureHealth Health { get; internal set; }
         public int NearbyGravestones { get; internal set; }
         public float NearbyOpenGroundFraction { get; internal set; }
-        public readonly float[] NearbyBiomeFractions = new float[5];
+        public readonly float[] NearbyBiomeFractions = new float[System.Enum.GetValues(typeof(HabitatBiome)).Length];
         public float BiomeSatisfaction { get; internal set; } = 100;
         public float ShelterSatisfaction { get; internal set; } = 100;
         public float ReachableWaterArea { get; internal set; }

@@ -34,13 +34,13 @@ namespace Mythologicum
             OpenArea = openTiles * cellArea; WaterArea = waterTiles * cellArea;
             grassTiles = grass; dirtTiles = dirt; thicketTiles = thicket; stoneTiles = stone; sandTiles = sand;
         }
-        /// <summary>Ground composition excludes submerged terrain; all dry-ground categories sum to 100%.</summary>
+        /// <summary>All six exclusive tile biomes sum to 100%; blending is visual only.</summary>
         public float BiomePercent(HabitatBiome biome)
         {
             int count = biome == HabitatBiome.Grass ? grassTiles : biome == HabitatBiome.Dirt ? dirtTiles
                 : biome == HabitatBiome.Thicket ? thicketTiles : biome == HabitatBiome.Stone ? stoneTiles
-                : biome == HabitatBiome.Sand ? sandTiles : 0;
-            return DryTiles > 0 ? count * 100f / DryTiles : 0;
+                : biome == HabitatBiome.Sand ? sandTiles : biome == HabitatBiome.Swamp ? WaterTiles : 0;
+            return Tiles > 0 ? count * 100f / Tiles : 0;
         }
     }
 
@@ -159,7 +159,6 @@ namespace Mythologicum
                 if (scarecrow) scarecrowCount++;
                 forest.TryGetValue(cell, out float value);
                 forestTiles += Math.Min(1f, value + (tree ? forestCoveragePerTree : 0));
-                if (grid.Habitat.IsWater(cell)) { waterCount++; continue; }
                 switch (grid.Habitat.BiomeAt(cell))
                 {
                     case HabitatBiome.Grass: grass++; break;
@@ -167,6 +166,7 @@ namespace Mythologicum
                     case HabitatBiome.Thicket: thicket++; break;
                     case HabitatBiome.Stone: stone++; break;
                     case HabitatBiome.Sand: sand++; break;
+                    case HabitatBiome.Swamp: waterCount++; break;
                 }
                 if (!tree && !grave && !scarecrow && grid.IsAvailable(cell) && grid.GroundWalkable(cell)
                     && !(occupied?.Invoke(cell) ?? false)) openCount++;

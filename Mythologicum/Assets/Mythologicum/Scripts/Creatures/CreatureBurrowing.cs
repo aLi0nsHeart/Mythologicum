@@ -7,7 +7,7 @@ namespace Mythologicum
     {
         public static bool CanDigGround(SquareBuildGrid grid, Vector2Int cell) => grid != null
             && grid.Contains(cell) && grid.GroundWalkable(cell)
-            && (grid.Habitat == null || grid.Habitat.BiomeAt(cell) != HabitatBiome.Stone)
+            && (grid.Habitat == null || grid.Habitat.BiomeAt(cell) != HabitatBiome.Stone && !grid.Habitat.IsSwamp(cell))
             && grid.ContentAt(cell) == BuildCellContent.Empty;
     }
 }

@@ -4,21 +4,25 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace Mythologicum
 {
-    /// <summary>Portrait exhibition frame. Creature actions and diagnostic paging stay in CreatureInspection.</summary>
+    public enum PortraitInspectionSubject { Creature, Visitor, Staff }
+
+    /// <summary>Shared exhibition portrait for creatures, visitors and staff. Inspectors own their information and actions.</summary>
     public sealed class CreaturePopupPresentation : MonoBehaviour
     {
         public CreaturePopupDefinition Definition { get; private set; }
         public RectTransform Content { get; private set; }
         public RectTransform Header { get; private set; }
+        public float InformationHeight { get; private set; }
+        public float ActionsStart { get; private set; }
         private RectTransform canvasRect;
         private GameObject infoArtwork, actionsArtwork;
         private readonly List<Sprite> sprites = new List<Sprite>();
         private readonly List<Text> labels = new List<Text>();
-        public static CreaturePopupPresentation Attach(GameObject root)
+        public static CreaturePopupPresentation Attach(GameObject root, PortraitInspectionSubject subject = PortraitInspectionSubject.Creature)
         {
-            var view = root.AddComponent<CreaturePopupPresentation>(); view.Build(); return view;
+            var view = root.AddComponent<CreaturePopupPresentation>(); view.Build(subject); return view;
         }
-        private void Build()
+        private void Build(PortraitInspectionSubject subject)
         {
             Definition = CreaturePopupDefinition.Current;
             if (Definition == null) throw new InvalidOperationException("The creature popup definition is missing.");
@@ -47,17 +51,25 @@ namespace Mythologicum
             Line(transform, "Bird pedestal", new Rect(art.x + 26, art.yMax - 23, art.width - 52, 2));
             Line(transform, "Bird pedestal detail", new Rect(art.x + 43, art.yMax - 16, art.width - 86, 1));
             Header = Panel(transform, "Creature blue title plaque", Definition.headerRect, Definition.bluePattern, Color.white, 26, 4);
-            infoArtwork = Panel(transform, "Creature info plaque", Definition.infoRect, Definition.burgundyPattern, Color.white, 18, 3).gameObject;
-            actionsArtwork = Panel(transform, "Creature actions surround", Definition.actionsRect, null, Definition.recess, 18, 2).gameObject;
-            // Keep the patterned teal interior behind the action buttons.
-            actionsArtwork.transform.Find("Backing").GetComponent<LoadingScreenRoundedGraphic>().color = new Color(.03f, .12f, .13f, .35f);
-            HeadingRules(infoArtwork.transform, Definition.infoRect.width, 22);
-            HeadingRules(actionsArtwork.transform, Definition.actionsRect.width, 18);
+            var infoArea = subject == PortraitInspectionSubject.Visitor ? Definition.visitorInfoRect
+                : subject == PortraitInspectionSubject.Staff ? Definition.staffInfoRect : Definition.infoRect;
+            var actionsArea = subject == PortraitInspectionSubject.Staff ? Definition.staffActionsRect : Definition.actionsRect;
+            infoArtwork = Panel(transform, "Creature info plaque", infoArea, Definition.burgundyPattern, Color.white, 18, 3).gameObject;
+            if (subject != PortraitInspectionSubject.Visitor)
+            {
+                actionsArtwork = Panel(transform, "Creature actions surround", actionsArea, null, Definition.recess, 18, 2).gameObject;
+                // Keep the patterned teal interior behind the action buttons.
+                actionsArtwork.transform.Find("Backing").GetComponent<LoadingScreenRoundedGraphic>().color = new Color(.03f, .12f, .13f, .35f);
+                HeadingRules(actionsArtwork.transform, actionsArea.width, 18);
+            }
+            HeadingRules(infoArtwork.transform, infoArea.width, 22);
             Picture(transform, "Creature footer crest", new Rect(size.x * .5f - 45, size.y - 23, 90, 38), Definition.crest,
                 new Rect(.015625f, 0, .96875f, .8359375f));
             Content = ManagementWidgets.Rect(transform, "Creature popup content", Definition.contentRect.position, Definition.contentRect.size);
             Content.localScale = new Vector3(Definition.contentRect.width / 350, Definition.contentRect.height / 520, 1);
             Content.sizeDelta = new Vector2(350, 520);
+            InformationHeight = infoArea.height / Content.localScale.y;
+            ActionsStart = (actionsArea.y - Definition.contentRect.y) / Content.localScale.y;
             RefreshLayout();
         }
         private void HeadingRules(Transform parent, float width, float y)
@@ -67,7 +79,7 @@ namespace Mythologicum
         }
         private void Line(Transform parent, string name, Rect area) => Shape(parent, name, area, Definition.gold, 0, 0);
         public void ShowDeveloperDetails(bool show)
-        { infoArtwork.SetActive(!show); actionsArtwork.SetActive(!show); }
+        { infoArtwork.SetActive(!show); if (actionsArtwork != null) actionsArtwork.SetActive(!show); }
         public void StyleLabel(Text label, int size)
         {
             label.font = LocalizationFonts.For(Definition.font != null ? Definition.font : UITheme.BodyFont, label.text);

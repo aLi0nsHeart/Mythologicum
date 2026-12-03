@@ -31,6 +31,20 @@ public static class DatabaseScreenNativeChecks
     {
         Directory.CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), "LocalCache", "SteampunkUIValidation"));
         typeof(SteampunkUIIntegrationValidation).GetMethod("Capture", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { name, screen.gameObject, width, height });
+        var title = screen.Window.GetComponentsInChildren<Text>().Single(t => t.transform.parent == screen.Window);
+        var titleMesh = title.canvasRenderer.GetMesh();
+        Check(titleMesh != null && titleMesh.vertexCount > 0, "database heading has rendered glyphs");
+        var vertices = titleMesh.vertices;
+        float left = vertices.Min(v => screen.Window.InverseTransformPoint(title.transform.TransformPoint(v)).x);
+        float right = vertices.Max(v => screen.Window.InverseTransformPoint(title.transform.TransformPoint(v)).x);
+        float low = vertices.Min(v => screen.Window.InverseTransformPoint(title.transform.TransformPoint(v)).y);
+        float high = vertices.Max(v => screen.Window.InverseTransformPoint(title.transform.TransformPoint(v)).y);
+        // Window has a centred pivot; the header's artwork spans reference Y=12..112.
+        Check(Mathf.Abs((left + right) * .5f) < 3, "visible heading is horizontally centred");
+        // Glyph quads include the font atlas's invisible bearings; review optical centring
+        // in the exported image, and check here that the lettering stays inside the header.
+        Check(low >= screen.Window.rect.yMax - 112 && high <= screen.Window.rect.yMax - 12,
+            $"heading fits its patterned header without clipping (glyph bounds {low:0.##}..{high:0.##})");
         foreach (var button in screen.GetComponentsInChildren<Button>())
         {
             var label = button.GetComponentInChildren<Text>(true);
@@ -46,6 +60,18 @@ public static class DatabaseScreenNativeChecks
         Check(screen.Navigation.rect.width > 0 && screen.Content.rect.width > 0, "Unity imports the database navigation and content rectangles");
         Check(!screen.GetComponentsInChildren<Button>(true).Any(b => b.name == "Previous database page" || b.name == "Next database page"), "database footer has no paging buttons");
         Check(screen.Window.Find("Database footer gold bar").localScale.y == -1, "footer artwork has its rounded edge at the bottom");
+        var footer = (RectTransform)screen.Window.Find("Database footer gold bar");
+        float footerTop = -footer.anchoredPosition.y - footer.rect.height * .5f;
+        foreach (string name in new[] { "Left database bird", "Right database bird" })
+        {
+            var bird = screen.Window.Find(name).GetComponent<Image>();
+            var rect = bird.rectTransform;
+            Check(Mathf.Abs(rect.rect.width / rect.rect.height - bird.sprite.rect.width / bird.sprite.rect.height) < .001f,
+                "side ornament has no aspect-ratio padding: " + name);
+            Check(Mathf.Abs(-rect.anchoredPosition.y + rect.rect.height - footerTop) <= 2,
+                "side ornament meets the footer without a hole: " + name);
+        }
+        Check(!screen.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Scroll gold outline"), "catalogue has no hand-drawn legacy scrollbar");
         Check(Mathf.Abs(((RectTransform)screen.Exit.transform).anchoredPosition.x + 170 - screen.Definition.referenceSize.x * .5f) < .01f, "Exit is centered in the footer");
         Check(screen.Exit.GetComponent<Image>().sprite.texture == OptionsMenuDefinition.Current.tabMiddle.texture, "Exit uses the Reset defaults button artwork");
         foreach (var text in screen.GetComponentsInChildren<Text>(true)) Check(text.font == screen.Definition.font, "database text uses its configured font: " + text.name);
@@ -148,6 +174,15 @@ public static class DatabaseScreenNativeChecks
         encyclopedia.View.SetReport(article, longReport, true);
         var articleScroll = article.GetComponentInParent<ScrollRect>();
         Check(articleScroll.vertical && articleScroll.verticalScrollbar.gameObject.activeSelf, "long articles show a right-hand scrollbar");
+        var navigationRail = encyclopedia.View.NavigationScroll.verticalScrollbar.GetComponent<Image>();
+        var articleRail = articleScroll.verticalScrollbar.GetComponent<Image>();
+        var navigationThumb = encyclopedia.View.NavigationScroll.verticalScrollbar.targetGraphic as Image;
+        var articleThumb = articleScroll.verticalScrollbar.targetGraphic as Image;
+        Check(navigationRail.sprite.texture == articleRail.sprite.texture && navigationRail.type == articleRail.type
+            && navigationThumb.sprite.texture == articleThumb.sprite.texture && navigationThumb.type == articleThumb.type,
+            "catalogue and article scrollbars use exactly the same rail and thumb artwork");
+        Check(encyclopedia.View.NavigationScroll.verticalScrollbar.GetComponentsInChildren<Button>().Length == 2,
+            "category scrollbar has matching working arrow controls");
         foreach (int i in Enumerable.Range(0, 160)) Check(article.text.Contains("Database marker " + i.ToString("D3")), "scrolling preserves marker " + i);
         Canvas.ForceUpdateCanvases(); articleScroll.verticalNormalizedPosition = .35f;
         float offset = article.rectTransform.anchoredPosition.y;

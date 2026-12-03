@@ -16,20 +16,38 @@ namespace Mythologicum
         public Sprite money, thrillSeekers, wonderlust, adventurers, children, zookeepers, mercenaries, creatures;
         [Header("Geometry in canvas units")]
         public float topBarHeight = 48;
-        public float metricsWidth = 1150;
-        public Vector2 leftDockSize = new Vector2(414, 268);
+        public float metricsWidth = 1065;
+        public Vector2 leftDockSize = new Vector2(396, 268);
         public Vector2 rightDockSize = new Vector2(350, 265);
         public Vector2 leftDockOffset, rightDockOffset;
         public Vector2 referenceScreen = new Vector2(1280, 720);
+        [Header("Attached buttons and top-bar decoration")]
+        [Tooltip("Left sidebar meets the construction recess at this X coordinate inside the dock.")]
+        public float leftActionRailX = 342;
+        [Min(0)] public float topOrnamentGap = 8;
+        public Vector2 pauseButtonSize = new Vector2(54, 50);
+        [Tooltip("Offset from the top bar's bottom-right corner. Negative Y moves the pause tab down.")]
+        public Vector2 pauseButtonOffset;
         [Header("Compact visitor group")]
         [Min(60)] public float visitorCounterWidth = 72;
         [Min(0)] public float visitorCounterGap = 2;
         [Min(0)] public float visitorGroupGap = 24;
         [Header("Construction choices")]
-        [Min(140)] public float choicesHeight = 244;
-        public Vector2 choiceMinimumSize = new Vector2(164, 60);
+        [Min(104)] public float choicesHeight = 124;
         [Min(0)] public float choiceGap = 6;
-        [Min(12)] public int choiceFontSize = 18;
+        [Min(10)] public int choiceFontSize = 12;
+        [Min(20)] public float choiceCaptionHeight = 24;
+        [Min(0)] public float choiceIconPadding = 4;
+        [Header("Square construction categories")]
+        [Min(1)] public int categoryColumns = 4;
+        [Min(32), Tooltip("Shared square size for category buttons and construction item buttons.")] public float categorySide = 72;
+        [Min(0)] public float categoryGap = 8;
+        [Min(0)] public float categoryIconPadding = 12;
+        [Header("Placement instructions")]
+        public Vector2 placementHintSize = new Vector2(1100, 56);
+        [Min(0)] public float placementHintBottom = 8;
+        [Min(0)] public float placementHintDockGap = 12;
+        public Vector2 placementHintPadding = new Vector2(13, 7);
         [Header("Sliding controls and tooltips")]
         [Min(.05f)] public float slideSeconds = .22f;
         [Min(12)] public int tooltipFontSize = 18;

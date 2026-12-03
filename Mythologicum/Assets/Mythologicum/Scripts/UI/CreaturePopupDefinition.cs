@@ -17,6 +17,10 @@ namespace Mythologicum
         public Rect artworkRect = new Rect(90, 84, 270, 240);
         public Rect infoRect = new Rect(30, 350, 390, 184);
         public Rect actionsRect = new Rect(30, 538, 390, 284);
+        [Header("People inspection sections")]
+        public Rect visitorInfoRect = new Rect(30, 350, 390, 472);
+        public Rect staffInfoRect = new Rect(30, 350, 390, 340);
+        public Rect staffActionsRect = new Rect(30, 694, 390, 128);
         public Rect contentRect = new Rect(50, 350, 350, 520);
         [Tooltip("Space around the panel in canvas units.")]
         public Vector2 screenMargin = new Vector2(24, 24);

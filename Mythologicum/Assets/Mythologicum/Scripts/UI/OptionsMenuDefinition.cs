@@ -36,12 +36,13 @@ namespace Mythologicum
         public Rect viewportRect = new Rect(34, 24, 900, 520);
         public Rect scrollbarRect = new Rect(958, 4, 30, 586);
         [Min(100)] public float contentWidth = 900;
-        [Min(20)] public float sectionHeadingHeight = 44;
-        [Min(40)] public float rowHeight = 86;
-        [Min(0)] public float sectionGap = 24;
-        public Rect labelRectInRow = new Rect(30, 18, 390, 36);
-        public Rect sliderRectInRow = new Rect(494, 14, 360, 46);
-        public Rect dropdownRectInRow = new Rect(444, 14, 410, 46);
+        [Min(20)] public float sectionHeadingHeight = 56;
+        [Min(12)] public int sectionHeadingFontSize = 36;
+        [Min(40)] public float rowHeight = 54;
+        [Min(0)] public float sectionGap = 12;
+        public Rect labelRectInRow = new Rect(30, 9, 390, 36);
+        public Rect sliderRectInRow = new Rect(494, 1, 360, 52);
+        public Rect dropdownRectInRow = new Rect(444, 4, 410, 46);
         [Tooltip("Cancel, Reset defaults and Apply, in that order. Reference-layout coordinates.")]
         public Rect[] actionRects =
         {
@@ -72,12 +73,12 @@ namespace Mythologicum
         public Sprite actionButton;
         [Header("Sliders")]
         public Sprite sliderFrame, sliderTrack, sliderFill, sliderHandle;
-        public Rect sliderFrameCrop = new Rect(.294922f, .28125f, .705078f, .71875f);
-        public Rect sliderTrackCrop = new Rect(.023438f, 0, .949219f, 1);
-        public Rect sliderFillCrop = new Rect(0, .15625f, 1, .71875f);
+        public Rect sliderFrameCrop = new Rect(.2421875f, .0625f, .7578125f, .875f);
+        public Rect sliderTrackCrop = new Rect(.1953125f, .1875f, .609375f, .625f);
+        public Rect sliderFillCrop = new Rect(.1953125f, .15625f, .609375f, .65625f);
         public Rect sliderHandleCrop = new Rect(.203125f, .203125f, .59375f, .609375f);
         [Tooltip("Track position as a fraction of the full slider rectangle, bottom-left origin.")]
-        public Rect sliderTrackArea = new Rect(.107f, .30f, .842f, .37f);
+        public Rect sliderTrackArea = new Rect(.1572165f, .3392857f, .7938144f, .3214286f);
         [Min(12)] public float sliderHandleSize = 34;
         [Header("Dropdowns")]
         public Sprite dropdownFrame, dropdownOpen, checkmark;

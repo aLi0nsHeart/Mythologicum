@@ -547,7 +547,7 @@ namespace Mythologicum
             previewMaterial.color = valid ? ValidPreviewColor : new Color(0.95f, 0.15f, 0.12f);
             var previewPoint = grid.CellCenter(cell);
             if (selectedCreature.Aquatic.IsSwimmable(grid,cell))
-                previewPoint.y = grid.Habitat.WaterLevel(cell) + selectedCreature.Aquatic.swimmingBodyOffset;
+                previewPoint.y = grid.Habitat.HabitatSurfaceHeight(cell) + selectedCreature.Aquatic.swimmingBodyOffset - selectedCreature.Aquatic.swampSubmersion;
             ShowModelPreview(previewPoint + Vector3.up * selectedCreature.bodyScale.y, Quaternion.identity,
                 parent => creatureWorld.CreateVisual(parent, selectedCreature, selectedCreature.visualPrefab, out _));
             if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_walkable_ground_away_from_other_creatures_or");
@@ -658,7 +658,8 @@ namespace Mythologicum
                 viewportX=.5f;viewportY=Mathf.Clamp((top+1f)*.5f,.5f,.9f);
             }
             var bounds = body != null ? body.bounds : hit != null ? hit.bounds : new Bounds(target.position, Vector3.one);
-            GetComponent<IsometricCameraController>()?.Follow(target, bounds, viewportX, viewportY);
+            GetComponent<IsometricCameraController>()?.Follow(target, bounds, viewportX, viewportY,
+                fitBounds: info != buildingInspection.PanelRect);
         }
 
         private void ApplyGate(Mouse mouse, Vector3 point)

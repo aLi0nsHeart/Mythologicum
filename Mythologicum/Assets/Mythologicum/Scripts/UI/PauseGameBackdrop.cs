@@ -11,7 +11,7 @@ namespace Mythologicum
     [DisallowMultipleComponent]
     public sealed class PauseGameBackdrop : MonoBehaviour
     {
-        private static readonly int BlurStep = Shader.PropertyToID("_BlurStep");
+        private readonly BackdropGaussianBlur blur = new BackdropGaussianBlur();
         private readonly List<Canvas> hiddenCanvases = new List<Canvas>();
         private readonly List<CanvasState> canvasStates = new List<CanvasState>();
         private struct CanvasState
@@ -25,7 +25,7 @@ namespace Mythologicum
         private Canvas canvas;
         private RawImage image;
         private Image shade;
-        private Material material;
+        private bool blurDirty;
         private RenderTexture captured;
         private float radius;
         public RenderTexture CapturedTexture => captured;
@@ -104,10 +104,7 @@ namespace Mythologicum
                 if (includeInterface) Canvas.ForceUpdateCanvases();
                 request.destination = captured;
                 RenderPipeline.SubmitRenderRequest(gameplayCamera, request);
-                var shader = Resources.Load<Shader>("UI/MainMenuBackdropBlur");
-                if (material == null && shader != null && shader.isSupported)
-                    material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
-                image.material = material; image.texture = captured; image.color = Color.white; image.enabled = true;
+                image.color = Color.white; image.enabled = true; blurDirty = true;
                 CaptureCount++; Refresh();
                 return true;
             }
@@ -142,18 +139,17 @@ namespace Mythologicum
             float visibleWidth = Mathf.Min(1, viewportAspect / imageAspect);
             float visibleHeight = Mathf.Min(1, imageAspect / viewportAspect);
             image.uvRect = new Rect((1 - visibleWidth) * .5f, (1 - visibleHeight) * .5f, visibleWidth, visibleHeight);
-            if (material != null)
-            {
-                float scale = canvas != null ? Mathf.Max(.001f, canvas.rootCanvas.scaleFactor) : 1;
-                material.SetVector(BlurStep, new Vector4(visibleWidth * radius / (width * scale), visibleHeight * radius / (height * scale), 0, 0));
-            }
+            float scale = canvas != null ? Mathf.Max(.001f, canvas.rootCanvas.scaleFactor) : 1;
+            var deviation = new Vector2(visibleWidth * radius * captured.width / (width * scale), visibleHeight * radius * captured.height / (height * scale));
+            image.texture = blur.Apply(captured, captured.width, captured.height, deviation, blurDirty);
+            blurDirty = false;
         }
 
         public void Clear()
         {
             if (image != null) { image.enabled = false; image.texture = null; image.material = null; }
             if (captured != null) { captured.Release(); Release(captured); captured = null; }
-            if (material != null) { Release(material); material = null; }
+            blur.Dispose(); blurDirty = false;
         }
 
         private void OnDisable() => Clear();

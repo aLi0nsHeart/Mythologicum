@@ -9,7 +9,7 @@ namespace Mythologicum
     public sealed class StaffInspection : IDisposable
     {
         private readonly GameObject panel, normalRoot, developerDetailsRoot;
-        private readonly UIFramedPanel frame;
+        private readonly CreaturePopupPresentation frame;
         private readonly Text title, information, diagnostic, pageLabel;
         private readonly List<string> infoPages = new List<string>(), detailsPages = new List<string>();
         private StaffAgent selected;
@@ -43,41 +43,44 @@ namespace Mythologicum
             var rect = (RectTransform)panel.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
             rect.anchoredPosition = new Vector2(-24, -24);
-            frame = UIFramedPanel.Attach(panel, true, 500);
-            var content = ManagementWidgets.Rect(frame.Content, "Staff controls", Vector2.zero, new Vector2(350, 520));
-            frame.SetLogicalContent(content, new Vector2(350, 520));
+            frame = CreaturePopupPresentation.Attach(panel, PortraitInspectionSubject.Staff);
+            var content = frame.Content;
 
-            title = Label(frame.Header, "Staff heading", Vector2.zero, Vector2.one, 24);
+            title = Label(frame.Header, "Staff heading", Vector2.zero, Vector2.one, frame.Definition.titleFontSize);
             title.rectTransform.anchorMin = Vector2.zero; title.rectTransform.anchorMax = Vector2.one;
             title.rectTransform.offsetMin = new Vector2(8, 4); title.rectTransform.offsetMax = new Vector2(-8, -4);
-            title.alignment = TextAnchor.MiddleCenter; UIThemeElement.Mark(title.gameObject, UIThemeRole.Heading);
+            title.alignment = TextAnchor.MiddleCenter;
+            title.resizeTextForBestFit = true; title.resizeTextMaxSize = title.fontSize; title.resizeTextMinSize = 18;
 
             normalRoot = ManagementWidgets.Rect(content, "Staff information and actions", Vector2.zero, new Vector2(350, 440)).gameObject;
-            var infoHeading = Label(normalRoot.transform, "Staff info heading", Vector2.zero, new Vector2(350, 30), 22);
-            Loc.Set(infoHeading, "creature.inspection.info_heading"); UIThemeElement.Mark(infoHeading.gameObject, UIThemeRole.Heading);
-            information = Label(normalRoot.transform, "Staff basic information", new Vector2(0, 42), new Vector2(350, 296), 21);
-            var actionsHeading = Label(normalRoot.transform, "Staff actions heading", new Vector2(0, 350), new Vector2(350, 30), 22);
-            Loc.Set(actionsHeading, "creature.inspection.actions_heading"); UIThemeElement.Mark(actionsHeading.gameObject, UIThemeRole.Heading);
-            WorkplaceButton = ManagementWidgets.Button(normalRoot.transform, "Go to workplace", new Vector2(0, 392),
+            var infoHeading = Label(normalRoot.transform, "Staff info heading", Vector2.zero, new Vector2(350, 32), frame.Definition.headingFontSize);
+            Loc.Set(infoHeading, "creature.inspection.info_heading"); infoHeading.alignment = TextAnchor.MiddleCenter;
+            information = Label(normalRoot.transform, "Staff basic information", new Vector2(10, 42),
+                new Vector2(330, Mathf.Max(40, frame.InformationHeight - 58)), frame.Definition.bodyFontSize);
+            var actionsHeading = Label(normalRoot.transform, "Staff actions heading", new Vector2(0, frame.ActionsStart), new Vector2(350, 32), frame.Definition.headingFontSize);
+            Loc.Set(actionsHeading, "creature.inspection.actions_heading"); actionsHeading.alignment = TextAnchor.MiddleCenter;
+            WorkplaceButton = ManagementWidgets.Button(normalRoot.transform, "Go to workplace", new Vector2(0, frame.ActionsStart + 44),
                 new Vector2(350, 44), () =>
                 {
                     Refresh();
                     if (!Living || !WorkplaceButton.interactable) return;
                     openWorkplace?.Invoke(selected.Home);
                     Refresh();
-                }, 21);
+                }, frame.Definition.actionFontSize);
+            frame.StyleButton(WorkplaceButton);
 
             developerDetailsRoot = ManagementWidgets.Rect(content, "Staff developer report", Vector2.zero, new Vector2(350, 440)).gameObject;
-            diagnostic = Label(developerDetailsRoot.transform, "Staff diagnostic information", Vector2.zero, new Vector2(350, 440), 18);
+            diagnostic = Label(developerDetailsRoot.transform, "Staff diagnostic information", Vector2.zero, new Vector2(350, 466), 18);
 
-            PreviousDetailsButton = ManagementWidgets.Button(content, "Previous staff report", new Vector2(0, 454), new Vector2(36, 30), () => ChangePage(-1), 18);
+            PreviousDetailsButton = ManagementWidgets.Button(content, "Previous staff report", new Vector2(0, 488), new Vector2(36, 30), () => ChangePage(-1), 18);
             PreviousDetailsButton.GetComponentInChildren<Text>().text = "<";
-            NextDetailsButton = ManagementWidgets.Button(content, "Next staff report", new Vector2(314, 454), new Vector2(36, 30), () => ChangePage(1), 18);
+            NextDetailsButton = ManagementWidgets.Button(content, "Next staff report", new Vector2(160, 488), new Vector2(36, 30), () => ChangePage(1), 18);
             NextDetailsButton.GetComponentInChildren<Text>().text = ">";
-            pageLabel = Label(content, "Staff report page", new Vector2(44, 454), new Vector2(262, 30), 17);
+            pageLabel = Label(content, "Staff report page", new Vector2(44, 488), new Vector2(108, 30), 17);
             pageLabel.alignment = TextAnchor.MiddleCenter;
-            DeveloperTabButton = ManagementWidgets.Button(content, "Staff developer details", new Vector2(214, 490),
+            DeveloperTabButton = ManagementWidgets.Button(content, "Staff developer details", new Vector2(214, 488),
                 new Vector2(136, 30), () => ShowDeveloperDetails(!developerView), 16);
+            frame.StyleButton(PreviousDetailsButton); frame.StyleButton(NextDetailsButton); frame.StyleButton(DeveloperTabButton);
             DeveloperMode.Changed += DeveloperChanged;
             panel.SetActive(false);
         }
@@ -86,11 +89,11 @@ namespace Mythologicum
             && selected.Actor.Health != null && selected.Actor.Health.Alive;
         private bool HasWorkplace => Living && selected.Home != null && (workplaceExists?.Invoke(selected.Home) ?? true);
 
-        private static Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
+        private Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
         {
             var label = ManagementWidgets.Label(parent, name, position, size, fontSize);
-            label.alignment = TextAnchor.UpperLeft; label.supportRichText = false;
-            label.horizontalOverflow = HorizontalWrapMode.Wrap; label.verticalOverflow = VerticalWrapMode.Overflow;
+            frame.StyleLabel(label, fontSize); label.alignment = TextAnchor.UpperLeft;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
             return label;
         }
 
@@ -118,10 +121,11 @@ namespace Mythologicum
             bool show = inspecting && Living;
             panel.SetActive(show);
             if (!show) return;
-            frame.Refresh();
+            frame.RefreshLayout();
             if (!DeveloperMode.Enabled) developerView = false;
             Loc.Set(title, "staff.inspection.title");
             normalRoot.SetActive(!developerView); developerDetailsRoot.SetActive(developerView);
+            frame.ShowDeveloperDetails(developerView);
             DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
             DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");
             WorkplaceButton.interactable = HasWorkplace && openWorkplace != null;
@@ -130,6 +134,7 @@ namespace Mythologicum
                 ? "staff.inspection.workplace" : "staff.inspection.no_workplace_hint"));
             if (developerView) RefreshDetails(); else RefreshInformation();
             ShowPage();
+            frame.RefreshFonts();
         }
 
         private string WorkplaceName => HasWorkplace ? selected.Home.Footprint.Definition.DisplayName : Loc.Text("staff.inspection.no_workplace");

@@ -10,7 +10,7 @@ namespace Mythologicum
     {
         private readonly GameObject panel, normalRoot, developerDetailsRoot;
         private readonly Text details, developerDetails, pageLabel;
-        private readonly UIFramedPanel frame;
+        private readonly CreaturePopupPresentation frame;
         private readonly List<string> infoPages = new List<string>(), developerPages = new List<string>();
         private VisitorAgent selected;
         private bool inspecting = true, developerView;
@@ -40,38 +40,41 @@ namespace Mythologicum
             var rect = (RectTransform)panel.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
             rect.anchoredPosition = new Vector2(-24, -24);
-            frame = UIFramedPanel.Attach(panel, true, 500);
-            var content = ManagementWidgets.Rect(frame.Content, "Visitor controls", Vector2.zero, new Vector2(350, 520));
-            frame.SetLogicalContent(content, new Vector2(350, 520));
-            var title = Label(frame.Header, "Visitor name", Vector2.zero, Vector2.one, 24);
+            frame = CreaturePopupPresentation.Attach(panel, PortraitInspectionSubject.Visitor);
+            var content = frame.Content;
+            var title = Label(frame.Header, "Visitor name", Vector2.zero, Vector2.one, frame.Definition.titleFontSize);
             Loc.Set(title, "visitor.name");
             title.rectTransform.anchorMin = Vector2.zero; title.rectTransform.anchorMax = Vector2.one;
             title.rectTransform.offsetMin = new Vector2(8, 4); title.rectTransform.offsetMax = new Vector2(-8, -4);
             title.alignment = TextAnchor.MiddleCenter;
-            UIThemeElement.Mark(title.gameObject, UIThemeRole.Heading);
+            title.resizeTextForBestFit = true; title.resizeTextMaxSize = title.fontSize; title.resizeTextMinSize = 18;
 
             normalRoot = ManagementWidgets.Rect(content, "Visitor information", Vector2.zero, new Vector2(350, 464)).gameObject;
-            details = Label(normalRoot.transform, "Selected visitor", Vector2.zero, new Vector2(350, 462), 21);
+            var infoHeading = Label(normalRoot.transform, "Visitor info heading", Vector2.zero, new Vector2(350, 32), frame.Definition.headingFontSize);
+            Loc.Set(infoHeading, "creature.inspection.info_heading"); infoHeading.alignment = TextAnchor.MiddleCenter;
+            details = Label(normalRoot.transform, "Selected visitor", new Vector2(10, 42),
+                new Vector2(330, Mathf.Max(40, frame.InformationHeight - 58)), frame.Definition.bodyFontSize);
             developerDetailsRoot = ManagementWidgets.Rect(content, "Visitor developer report", Vector2.zero, new Vector2(350, 464)).gameObject;
             developerDetails = Label(developerDetailsRoot.transform, "Visitor diagnostic information", Vector2.zero, new Vector2(350, 462), 18);
 
-            PreviousDetailsButton = ManagementWidgets.Button(content, "Previous visitor report", new Vector2(0, 484), new Vector2(36, 32), () => ChangePage(-1), 18);
+            PreviousDetailsButton = ManagementWidgets.Button(content, "Previous visitor report", new Vector2(0, 488), new Vector2(36, 30), () => ChangePage(-1), 18);
             PreviousDetailsButton.GetComponentInChildren<Text>().text = "<";
-            NextDetailsButton = ManagementWidgets.Button(content, "Next visitor report", new Vector2(176, 484), new Vector2(36, 32), () => ChangePage(1), 18);
+            NextDetailsButton = ManagementWidgets.Button(content, "Next visitor report", new Vector2(160, 488), new Vector2(36, 30), () => ChangePage(1), 18);
             NextDetailsButton.GetComponentInChildren<Text>().text = ">";
-            pageLabel = Label(content, "Visitor report page", new Vector2(44, 484), new Vector2(124, 32), 17);
+            pageLabel = Label(content, "Visitor report page", new Vector2(44, 488), new Vector2(108, 30), 17);
             pageLabel.alignment = TextAnchor.MiddleCenter;
-            DeveloperTabButton = ManagementWidgets.Button(content, "Visitor developer details", new Vector2(226, 484), new Vector2(124, 32),
+            DeveloperTabButton = ManagementWidgets.Button(content, "Visitor developer details", new Vector2(214, 488), new Vector2(136, 30),
                 () => ShowDeveloperDetails(!developerView), 16);
+            frame.StyleButton(PreviousDetailsButton); frame.StyleButton(NextDetailsButton); frame.StyleButton(DeveloperTabButton);
             DeveloperMode.Changed += DeveloperChanged;
             panel.SetActive(false);
         }
 
-        private static Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
+        private Text Label(Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
         {
             var label = ManagementWidgets.Label(parent, name, position, size, fontSize);
-            label.alignment = TextAnchor.UpperLeft; label.supportRichText = false;
-            label.horizontalOverflow = HorizontalWrapMode.Wrap; label.verticalOverflow = VerticalWrapMode.Overflow;
+            frame.StyleLabel(label, fontSize); label.alignment = TextAnchor.UpperLeft;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
             return label;
         }
 
@@ -103,9 +106,10 @@ namespace Mythologicum
             if (panel == null) return;
             bool show = inspecting && selected != null && selected.Actor != null && selected.Actor.Alive;
             panel.SetActive(show); if (!show) return;
-            frame.Refresh();
+            frame.RefreshLayout();
             if (!DeveloperMode.Enabled) developerView = false;
             normalRoot.SetActive(!developerView); developerDetailsRoot.SetActive(developerView);
+            frame.ShowDeveloperDetails(developerView);
             DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
             DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");
             if (developerView)
@@ -127,6 +131,7 @@ namespace Mythologicum
                 details.text = infoPages[InfoPage];
             }
             RefreshPager();
+            frame.RefreshFonts();
         }
 
         private static void RefreshPages(Text text, string report, List<string> pages, ref string signature)

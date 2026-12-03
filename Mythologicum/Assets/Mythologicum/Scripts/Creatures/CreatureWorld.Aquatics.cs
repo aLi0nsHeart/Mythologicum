@@ -19,10 +19,10 @@ namespace Mythologicum
         }
         private bool IsAquaticPhysicallyClear(Vector2Int cell)
         {
-            if (!grid.Habitat.IsWater(cell)) return IsPhysicallyClear(cell);
+            if (!grid.Habitat.IsSwamp(cell)) return IsPhysicallyClear(cell);
             RefreshAquaticRegions();
             if (aquaticClearance.TryGetValue(cell, out bool clear)) return clear;
-            var center = grid.CellCenter(cell); center.y = grid.Habitat.WaterLevel(cell) + .65f;
+            var center = grid.CellCenter(cell); center.y += .65f;
             clear = !Physics.CheckBox(center, new Vector3(grid.CellSize * .3f, .6f, grid.CellSize * .3f),
                 Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             aquaticClearance[cell] = clear; return clear;
@@ -80,7 +80,7 @@ namespace Mythologicum
             if (actor.Definition.Aquatic.IsSwimmable(grid, cell))
             {
                 var water = actor.Definition.Aquatic;
-                point.y = grid.Habitat.WaterLevel(cell) + actor.Definition.bodyScale.y
+                point.y = grid.GroundHeight(point) + actor.Definition.bodyScale.y - actor.Definition.Aquatic.swampSubmersion
                     + (actor.Activity == CreatureActivity.Sleeping ? water.restingBodyOffset : water.swimmingBodyOffset);
                 return point;
             }

@@ -45,12 +45,16 @@ MonoBehaviour:
   mercenaries: {fileID: 21300000, guid: 367065669e818429cbdbccfe973c1935, type: 3}
   creatures: {fileID: 21300000, guid: 214f6dd9de1a941a993a9d9aa9083787, type: 3}
   topBarHeight: 48
-  metricsWidth: 1150
-  leftDockSize: {x: 414, y: 268}
+  metricsWidth: 1065
+  leftDockSize: {x: 396, y: 268}
   rightDockSize: {x: 350, y: 265}
   leftDockOffset: {x: 0, y: 0}
   rightDockOffset: {x: 0, y: 0}
   referenceScreen: {x: 1280, y: 720}
+  leftActionRailX: 342
+  topOrnamentGap: 8
+  pauseButtonSize: {x: 54, y: 50}
+  pauseButtonOffset: {x: 0, y: 0}
   maximumScale: 1
   counterFontSize: 26
   labelFontSize: 22
@@ -64,10 +68,19 @@ MonoBehaviour:
   visitorCounterWidth: 72
   visitorCounterGap: 2
   visitorGroupGap: 24
-  choicesHeight: 244
-  choiceMinimumSize: {x: 164, y: 60}
+  choicesHeight: 124
   choiceGap: 6
-  choiceFontSize: 18
+  choiceFontSize: 12
+  choiceCaptionHeight: 24
+  choiceIconPadding: 4
+  categoryColumns: 4
+  categorySide: 72
+  categoryGap: 8
+  categoryIconPadding: 12
+  placementHintSize: {x: 1100, y: 56}
+  placementHintBottom: 8
+  placementHintDockGap: 12
+  placementHintPadding: {x: 13, y: 7}
   slideSeconds: 0.22
   tooltipFontSize: 18
   tooltipCornerRadius: 8

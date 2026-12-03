@@ -74,6 +74,24 @@ MonoBehaviour:
     y: 350
     width: 350
     height: 520
+  visitorInfoRect:
+    serializedVersion: 2
+    x: 30
+    y: 350
+    width: 390
+    height: 472
+  staffInfoRect:
+    serializedVersion: 2
+    x: 30
+    y: 350
+    width: 390
+    height: 340
+  staffActionsRect:
+    serializedVersion: 2
+    x: 30
+    y: 694
+    width: 390
+    height: 128
   screenMargin: {x: 24, y: 24}
   screenHeightFraction: 0.94
   maximumScale: 1.15

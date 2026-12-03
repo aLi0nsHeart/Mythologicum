@@ -110,6 +110,18 @@ public static class ArtDecoOptionsValidation
         OpenMainOptions(main); yield return null;
         Check(SettingsPresentation.IsOpen && Time.timeScale == 1, "opening Options from the main menu preserves running simulation time");
         Check(Options.Definition == Resources.Load<OptionsMenuDefinition>("ArtDecoOptions"), "Unity imports the editable Art Deco options definition");
+        foreach (var heading in Options.GetComponentsInChildren<Text>(true).Where(text => text.name.EndsWith(" section", StringComparison.Ordinal)))
+            Check(heading.alignment == TextAnchor.MiddleCenter && heading.fontSize == Options.Definition.sectionHeadingFontSize
+                && heading.fontSize > Options.Definition.bodyFontSize,
+                "the section heading is larger and centred: " + heading.name);
+        var master = Control<Slider>("Master volume");
+        var sliderFrame = master.transform.Find("Slider frame").GetComponent<Image>();
+        Check(sliderFrame.sprite != null && sliderFrame.sprite.texture == Options.Definition.sliderFrame.texture
+            && Options.Definition.sliderFrame.name == "slider_round_2", "sliders use the requested round-ended artwork");
+        Check(Options.Definition.rowHeight <= 60 && Options.Definition.sectionGap <= 12
+            && Options.Definition.sliderRectInRow.yMax <= Options.Definition.rowHeight
+            && Options.Definition.dropdownRectInRow.yMax <= Options.Definition.rowHeight,
+            "the compact settings rows retain room for the complete slider and dropdown hit targets");
         foreach (var image in new[] { Options.FrameImage, Options.HeaderImage })
             Check(image != null && image.sprite != null && AssetDatabase.GetAssetPath(image.sprite).StartsWith("Assets/Mythologicum/UI/Art Deco GUI/", StringComparison.Ordinal),
                 "the options frame/header use imported Art Deco artwork");

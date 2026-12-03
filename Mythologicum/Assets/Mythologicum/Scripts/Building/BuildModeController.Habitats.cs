@@ -27,7 +27,7 @@ namespace Mythologicum
             waterTroughs = new WaterTroughConstruction(grid, Environment, troughRoot.transform, buildingMaterial,
                 buildings: buildingConstruction.Network, blockedCell: cell => rocks.Occupies(cell) || shelters.Occupies(cell));
             creatureWorld.ConfigureShelters(shelters);
-            creatureWorld.ConfigureDrinking(waterTroughs, grid.Habitat.IsWater);
+            creatureWorld.ConfigureDrinking(waterTroughs, grid.Habitat.IsSwamp);
             staffWorld.ConfigureWaterTroughs(waterTroughs);
             habitatSurface = new HabitatTerrainSurface(grid, terrainArt, buildings.transform);
         }

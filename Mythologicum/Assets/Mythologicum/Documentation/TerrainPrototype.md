@@ -4,13 +4,13 @@ The imported **3D Square Tile Terrain Generator** supplies a useful four-corner 
 
 ## Try it in Unity
 
-**New Game** opens the Art Deco map-generation screen. Map size, seed and
+**New Game > Free Play** opens the Art Deco map-generation screen. Map size, seed and
 terrain controls are on the left; a square live preview is on the right. The
 three sizes describe 64, 100 and 144 metre maps, using the existing 32, 50 and 72
 cell grids. The preview uses the same height field, soil rules and tree/rock plan
 as park creation. It is a top-down diagram rather than a screenshot of the park.
 Only valid whole-number seeds can be submitted. Random seed does not consume
-Unity's gameplay random state. Cancel, Close and Escape return to the main menu.
+Unity's gameplay random state. Cancel, Close and Escape return to mode selection.
 
 Select `Assets/Mythologicum/UI/Resources/ArtDecoMapGeneration.asset` or open
 **Mythologicum > Gameplay > Balancing Tools > Map generation screen** to adjust

@@ -54,25 +54,26 @@ MonoBehaviour:
     width: 30
     height: 586
   contentWidth: 900
-  sectionHeadingHeight: 44
-  rowHeight: 86
-  sectionGap: 24
+  sectionHeadingHeight: 56
+  sectionHeadingFontSize: 36
+  rowHeight: 54
+  sectionGap: 12
   labelRectInRow:
     serializedVersion: 2
     x: 30
-    y: 18
+    y: 9
     width: 390
     height: 36
   sliderRectInRow:
     serializedVersion: 2
     x: 494
-    y: 14
+    y: 1
     width: 360
-    height: 46
+    height: 52
   dropdownRectInRow:
     serializedVersion: 2
     x: 444
-    y: 14
+    y: 4
     width: 410
     height: 46
   actionRects:
@@ -136,28 +137,28 @@ MonoBehaviour:
     height: 0.671875
   tabBorder: {x: 78, y: 2, z: 78, w: 2}
   actionButton: {fileID: 0}
-  sliderFrame: {fileID: 21300000, guid: c6a3d7f8034aaf348b21c62455f2fcf6, type: 3}
-  sliderTrack: {fileID: 21300000, guid: f43da0c8521ea344397e5d9c6e0f23d0, type: 3}
-  sliderFill: {fileID: 21300000, guid: 47a96b6a198cd794dbc212bf09a95a21, type: 3}
+  sliderFrame: {fileID: 21300000, guid: fce0dda994239f44082857ad36ff2c02, type: 3}
+  sliderTrack: {fileID: 21300000, guid: 45793fe933cca074286cfdf96faad661, type: 3}
+  sliderFill: {fileID: 21300000, guid: 2328c8c49175c104093e2db9d7f5310d, type: 3}
   sliderHandle: {fileID: 21300000, guid: ae4a6b4a2c86a4f46813b2c3bc233da1, type: 3}
   sliderFrameCrop:
     serializedVersion: 2
-    x: 0.294922
-    y: 0.28125
-    width: 0.705078
-    height: 0.71875
+    x: 0.2421875
+    y: 0.0625
+    width: 0.7578125
+    height: 0.875
   sliderTrackCrop:
     serializedVersion: 2
-    x: 0.023438
-    y: 0
-    width: 0.949219
-    height: 1
+    x: 0.1953125
+    y: 0.1875
+    width: 0.609375
+    height: 0.625
   sliderFillCrop:
     serializedVersion: 2
-    x: 0
+    x: 0.1953125
     y: 0.15625
-    width: 1
-    height: 0.71875
+    width: 0.609375
+    height: 0.65625
   sliderHandleCrop:
     serializedVersion: 2
     x: 0.203125
@@ -166,10 +167,10 @@ MonoBehaviour:
     height: 0.609375
   sliderTrackArea:
     serializedVersion: 2
-    x: 0.107
-    y: 0.3
-    width: 0.842
-    height: 0.37
+    x: 0.1572165
+    y: 0.3392857
+    width: 0.7938144
+    height: 0.3214286
   sliderHandleSize: 34
   dropdownFrame: {fileID: 21300000, guid: 7a9af2601907f394a852bc92aff84a20, type: 3}
   dropdownOpen: {fileID: 21300000, guid: 81e77ff9f78efa246b493ee806579f64, type: 3}

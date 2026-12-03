@@ -47,10 +47,10 @@ public static class PortraitInspectionValidation
         Check((bool)Call(park, "TryInspectObject", actor.GetComponent<Collider>()), "actual collider selection routes " + actor.Definition.DisplayName);
         park.RefreshInterfacePresentation(); Canvas.ForceUpdateCanvases();
     }
-    private static ParkBuildingRecord PlaceBuilding(BuildingKind kind, int x)
+    private static ParkBuildingRecord PlaceBuilding(BuildingKind kind, int x, int width = 1, int depth = 1, float height = 1)
     {
         var item = Field<BuildingDefinition[]>(park, "buildingCatalog").Single(value => value.kind == kind).Copy();
-        item.width = item.depth = 1; item.entranceColumn = 0; item.height = 1;
+        item.width = width; item.depth = depth; item.entranceColumn = 0; item.height = height;
         item.visualPrefab = null; item.useVisualCatalogFallback = false;
         Check(Buildings.TryPlace(new BuildingFootprint(item, C(x, 4), 0)), "a real " + kind + " supplies the fixture's workplace");
         return Buildings.Network.Records.Last();
@@ -60,13 +60,17 @@ public static class PortraitInspectionValidation
     private static void Portrait(RectTransform panel, string name)
     {
         var creatureFrame = panel.GetComponent<CreaturePopupPresentation>();
-        var legacyFrame = panel.GetComponent<UIFramedPanel>();
-        Check(panel.gameObject.activeInHierarchy && (creatureFrame != null ? panel.rect.height > panel.rect.width : legacyFrame.Vertical),
+        Check(panel.gameObject.activeInHierarchy && creatureFrame != null && panel.rect.height > panel.rect.width,
             name + " uses the requested portrait information frame");
-        Check(creatureFrame != null ? creatureFrame.Definition.leftBird != null && creatureFrame.Definition.rightBird != null
-            && creatureFrame.Definition.font.name == "BebasNeue" : legacyFrame.GetComponent<UtilityPanelArt>() != null
-                && legacyFrame.GetComponent<UtilityPanelArt>().Definition.font.name == "BebasNeue",
-            name + " loads its portrait artwork and font");
+        Check(creatureFrame.Definition == CreaturePopupDefinition.Current && creatureFrame.Definition.leftBird != null
+            && creatureFrame.Definition.rightBird != null && creatureFrame.Definition.font.name == "BebasNeue",
+            name + " shares the creature portrait artwork and font");
+        Check(panel.GetComponentsInChildren<UIFramedPanel>(true).Length == 0,
+            name + " has no old generic information frame");
+        Check(panel.Find("Creature blue title plaque") != null && panel.Find("Burgundy bird niche") != null
+            && panel.Find("Creature info plaque") != null, name + " retains the title, bird niche and red information card");
+        Check(panel.GetComponentsInChildren<Text>(true).All(t => t.font == creatureFrame.Definition.font),
+            name + " uses shared typography for normal and developer content");
         Check(panel.GetComponentsInChildren<ScrollRect>(true).Length == 0, name + " contains no ordinary or hidden scrolling fields");
     }
     private static void OnlyPanel(RectTransform expected)
@@ -119,6 +123,7 @@ public static class PortraitInspectionValidation
     }
     public static void Start()
     {
+        if (!Directory.GetCurrentDirectory().Replace('\\', '/').Contains("/LocalCache/")) throw new Exception("Disposable project required");
         PlayerSettings.companyName = "MythologicumValidation"; PlayerSettings.productName = "PortraitInspectionValidation";
         if (File.Exists(Result)) File.Delete(Result);
         SessionState.SetBool(Running, true); EditorSceneManager.OpenScene("Assets/Mythologicum/Scenes/MainMenuScene.unity");
@@ -185,8 +190,13 @@ public static class PortraitInspectionValidation
             "visitor information shows type, intent, real activity and satisfaction");
         Check(!Visitor.DeveloperTabButton.gameObject.activeInHierarchy && !Visitor.DeveloperDetailsRoot.activeInHierarchy,
             "ordinary visitors expose no developer controls or hidden statistics");
+        Check(Visitor.PanelRect.Find("Creature actions surround") == null && Visitor.InfoPageCount == 1,
+            "visitor information fits one red card without an empty actions box");
+        Check(UIReportPages.Fits(Visitor.InfoText, Visitor.InfoText.text), "visitor information fits the actual card");
         yield return null; Capture("Portrait-Visitor", Visitor.PanelRect); Capture("Portrait-Visitor-1920", Visitor.PanelRect, 1920, 1080);
         var visitorFrame = Frame(guest.Actor, Visitor.PanelRect); while (visitorFrame.MoveNext()) yield return visitorFrame.Current;
+        var inspectionCamera = park.GetComponent<IsometricCameraController>();
+        float visitorZoom = (float)Call(inspectionCamera, "SelectionZoom");
 
         DeveloperMode.SetEnabled(true); Visitor.ShowDeveloperDetails(true);
         Check(Visitor.DeveloperDetailsRoot.activeInHierarchy && !Visitor.InfoRoot.activeInHierarchy && Visitor.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0,
@@ -205,6 +215,10 @@ public static class PortraitInspectionValidation
             && !Staff.InfoText.text.Contains(Loc.Enum(CreatureActivity.Resting)),
             "staff display their real work task/status and workplace rather than generic actor locomotion");
         Check(Staff.WorkplaceButton.interactable, "a living employee has a valid workplace navigation action");
+        Check(Staff.PanelRect.Find("Creature actions surround") != null
+            && Staff.WorkplaceButton.transform.Find("Burgundy action button") != null,
+            "staff workplace navigation uses the creature-style actions card and button");
+        Check(UIReportPages.Fits(Staff.InfoText, Staff.InfoText.text), "staff information fits the actual card");
         yield return null; Capture("Portrait-Staff", Staff.PanelRect); Capture("Portrait-Staff-1920", Staff.PanelRect, 1920, 1080);
         var staffFrame = Frame(worker.Actor, Staff.PanelRect); while (staffFrame.MoveNext()) yield return staffFrame.Current;
         var savedTask = worker.Task; var savedStatus = worker.Status;
@@ -216,6 +230,21 @@ public static class PortraitInspectionValidation
             "Go to workplace opens the employee's exact building and closes staff inspection");
         Check(park.GetComponent<IsometricCameraController>().FollowingTarget == workplaceTransform && worker.Task == savedTask && worker.Status == savedStatus,
             "workplace navigation follows the building without cancelling or changing the employee's work");
+        Check(Mathf.Abs((float)Call(inspectionCamera, "SelectionZoom") - visitorZoom) < .001f,
+            "workplace navigation uses the same close inspection zoom as a visitor");
+
+        var largeBuilding = PlaceBuilding(BuildingKind.ResearchCentre, 30, 8, 6, 12);
+        var largeTransform = (Transform)Call(Buildings, "TransformFor", largeBuilding);
+        inspectionCamera.RestorePose(largeTransform.position, 45, 30);
+        Check((bool)Call(park, "TryInspectObject", largeTransform.GetComponent<Collider>()), "actual selection opens a large building's inspector");
+        Check(Mathf.Abs((float)Call(inspectionCamera, "SelectionZoom") - visitorZoom) < .001f,
+            "large building dimensions and horizontal panel height do not increase selection zoom");
+        inspectionCamera.enabled = true;
+        for (int i = 0; i < 180 && Mathf.Abs(inspectionCamera.SavedZoom - visitorZoom) > .025f; i++) yield return null;
+        inspectionCamera.enabled = false;
+        Check(inspectionCamera.IsFollowing && inspectionCamera.FollowingTarget == largeTransform
+            && Mathf.Abs(inspectionCamera.SavedZoom - visitorZoom) < .05f,
+            "the live camera zooms in to visitor distance while continuing to follow the selected large building");
 
         Inspect(worker.Actor); DeveloperMode.SetEnabled(true);
         string longStatus = string.Join("\n", Enumerable.Range(0, 35).Select(index => "Staff marker " + index.ToString("D2")));

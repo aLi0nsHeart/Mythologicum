@@ -25,23 +25,24 @@ namespace Mythologicum
         public Texture2D fallback;
     }
 
-    /// <summary>Two lightweight, softly blurred image layers; no readable textures or render-target copies.</summary>
+    /// <summary>Two moving image layers with cached GPU Gaussian blur; no CPU texture readback.</summary>
     [DisallowMultipleComponent]
     public sealed class MainMenuBackdrop : MonoBehaviour
     {
-        private static readonly int BlurStep = Shader.PropertyToID("_BlurStep");
+        private readonly BackdropGaussianBlur currentBlur = new BackdropGaussianBlur();
+        private readonly BackdropGaussianBlur incomingBlur = new BackdropGaussianBlur();
         private readonly List<Texture2D> images = new List<Texture2D>();
         private RectTransform area;
         private Canvas canvas;
         private RawImage current, incoming;
         private Image shade;
-        private Material currentMaterial, incomingMaterial;
         private MainMenuBackgroundAppearance appearance;
         private double began;
         public int CurrentImageIndex { get; private set; }
         public int NextImageIndex { get; private set; }
         public float TransitionAlpha { get; private set; }
         public int ImageCount => images.Count;
+        public Texture2D CurrentSource => images.Count > 0 ? images[CurrentImageIndex] : null;
 
         public static MainMenuBackdrop Attach(RectTransform parent, MainMenuBackgroundAppearance settings)
         {
@@ -71,9 +72,8 @@ namespace Mythologicum
             backing.transform.SetParent(area, false); Stretch((RectTransform)backing.transform);
             var fill = backing.GetComponent<Image>(); fill.color = new Color(.075f, .06f, .05f); fill.raycastTarget = false;
             UIThemeElement.Mark(backing, UIThemeRole.Ignore);
-            var shader = Resources.Load<Shader>("UI/MainMenuBackdropBlur");
-            current = CreateLayer("Current background", shader, out currentMaterial);
-            incoming = CreateLayer("Incoming background", shader, out incomingMaterial);
+            current = CreateLayer("Current background");
+            incoming = CreateLayer("Incoming background");
             var dim = new GameObject("Background dimming", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             dim.transform.SetParent(area, false); Stretch((RectTransform)dim.transform);
             shade = dim.GetComponent<Image>(); shade.raycastTarget = false;
@@ -82,13 +82,11 @@ namespace Mythologicum
             Refresh();
         }
 
-        private RawImage CreateLayer(string name, Shader shader, out Material material)
+        private RawImage CreateLayer(string name)
         {
             var layer = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             layer.transform.SetParent(area, false); Stretch((RectTransform)layer.transform);
             var graphic = layer.GetComponent<RawImage>(); graphic.raycastTarget = false;
-            material = shader != null ? new Material(shader) { hideFlags = HideFlags.HideAndDontSave } : null;
-            graphic.material = material;
             UIThemeElement.Mark(layer, UIThemeRole.Ignore);
             return graphic;
         }
@@ -111,14 +109,13 @@ namespace Mythologicum
             TransitionAlpha = images.Count > 1 && fade > 0
                 ? Mathf.SmoothStep(0, 1, (float)((withinCycle - hold) / fade)) : 0;
             incoming.enabled = images.Count > 1 && TransitionAlpha > 0;
-            Paint(current, currentMaterial, images[CurrentImageIndex], 1, elapsed, CurrentImageIndex);
-            if (images.Count > 1) Paint(incoming, incomingMaterial, images[NextImageIndex], TransitionAlpha, elapsed, NextImageIndex);
+            Paint(current, currentBlur, images[CurrentImageIndex], 1, elapsed, CurrentImageIndex);
+            if (images.Count > 1 && TransitionAlpha > 0) Paint(incoming, incomingBlur, images[NextImageIndex], TransitionAlpha, elapsed, NextImageIndex);
         }
 
-        private void Paint(RawImage layer, Material material, Texture2D texture, float alpha, double elapsed, int imageIndex)
+        private void Paint(RawImage layer, BackdropGaussianBlur blur, Texture2D texture, float alpha, double elapsed, int imageIndex)
         {
             if (texture == null) { layer.enabled = false; return; }
-            if (layer.texture != texture) layer.texture = texture;
             Color tint = appearance.tint; tint.a *= alpha; layer.color = tint;
             float width = Mathf.Max(1f, area.rect.width), height = Mathf.Max(1f, area.rect.height);
             float viewportAspect = width / height, imageAspect = (float)texture.width / Mathf.Max(1, texture.height);
@@ -135,23 +132,19 @@ namespace Mythologicum
             float x = xMargin + Mathf.Sin(phase) * Mathf.Min(xMargin, visibleWidth * pan);
             float y = yMargin + Mathf.Cos(phase * .81f) * Mathf.Min(yMargin, visibleHeight * pan);
             layer.uvRect = new Rect(x, y, visibleWidth, visibleHeight);
-            if (material != null)
-            {
-                float scale = canvas != null ? Mathf.Max(.001f, canvas.rootCanvas.scaleFactor) : 1f;
-                float radius = Mathf.Clamp(appearance.blurRadiusPixels, 0, 12);
-                material.SetVector(BlurStep, new Vector4(visibleWidth * radius / (width * scale), visibleHeight * radius / (height * scale), 0, 0));
-            }
+            float scale = canvas != null ? Mathf.Max(.001f, canvas.rootCanvas.scaleFactor) : 1f;
+            // Bake the whole photograph at display resolution, leaving room for its largest zoom.
+            // The cache is independent of the animated crop, so drifting never re-blurs the image.
+            float coverWidth = Mathf.Min(1, viewportAspect / imageAspect), coverHeight = Mathf.Min(1, imageAspect / viewportAspect);
+            int targetWidth = Mathf.CeilToInt(width * scale * maximumZoom / coverWidth);
+            int targetHeight = Mathf.CeilToInt(height * scale * maximumZoom / coverHeight);
+            float radius = Mathf.Clamp(appearance.blurRadiusPixels, 0, 12);
+            layer.texture = blur.Apply(texture, targetWidth, targetHeight, Vector2.one * radius);
         }
 
         private void OnDestroy()
         {
-            Release(currentMaterial); Release(incomingMaterial);
-        }
-
-        private static void Release(UnityEngine.Object target)
-        {
-            if (target == null) return;
-            if (Application.isPlaying) Destroy(target); else DestroyImmediate(target);
+            currentBlur.Dispose(); incomingBlur.Dispose();
         }
     }
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Mythologicum
 {
-    public enum MainMenuActionKind { Continue, LoadGame, NewGame, Settings, Quit }
+    public enum MainMenuActionKind { Continue, LoadGame, NewGame, Settings, Quit, GrandExhibition, FreePlay, Tutorial, Back }
 
     [Serializable]
     public sealed class MainMenuActionAppearance
@@ -39,6 +39,14 @@ namespace Mythologicum
         public Vector2 referenceSize = new Vector2(1920, 1080);
         public Vector2 position;
         [Range(.5f, 1.5f)] public float scale = 1;
+        [Header("Game title")]
+        public string titleId = "ui.menu.title";
+        public Rect titleRect = new Rect(440, 16, 1040, 124);
+        public Font titleFont;
+        [Min(12)] public int titleFontSize = 112;
+        [Header("Menu placement beneath the title")]
+        public Vector2 panelOffset = new Vector2(0, -64);
+        [Range(.5f, 1.5f)] public float panelScale = .9f;
         [Header("Frame")]
         public Sprite artwork;
         public Rect artworkRect = new Rect(286, 56, 1024, 1024);
@@ -58,6 +66,16 @@ namespace Mythologicum
             Action(MainMenuActionKind.NewGame, "ui.menu.new_game", 481, 74),
             Action(MainMenuActionKind.Settings, "ui.menu.options", 599, 74),
             Action(MainMenuActionKind.Quit, "ui.menu.exit", 725, 74)
+        };
+        [Header("New-game modes")]
+        public Rect modeHeadingRect = new Rect(790, 276, 340, 92);
+        [Min(12)] public int modeHeadingFontSize = 48;
+        public MainMenuActionAppearance[] modeActions =
+        {
+            Action(MainMenuActionKind.GrandExhibition, "ui.menu.mode.grand_exhibition", 396, 92, 34),
+            Action(MainMenuActionKind.FreePlay, "ui.menu.mode.free_play", 510, 74),
+            Action(MainMenuActionKind.Tutorial, "ui.menu.mode.tutorial", 600, 92, 34),
+            Action(MainMenuActionKind.Back, "ui.settings.back", 725, 74)
         };
         [Header("Separators")]
         public Sprite separator;

@@ -1,4 +1,4 @@
-# Water, ground types and creature shelters
+# Biomes, drinking and creature shelters
 
 Creatures evaluate the surroundings they can reach. Fences limit access, but a
 creature does not belong to one enclosure. A suitable water source or shelter
@@ -11,7 +11,7 @@ The creature information panel also shows Hydration, which is the opposite
 value. Thirst increases gradually and contributes to happiness. Yurei start
 with no water requirement.
 
-Creatures drink from reachable pond banks or water troughs. Keep a clear ground
+Creatures drink from reachable swamp edges or water troughs. Keep a clear ground
 tile beside the source. Fences can block drinking access; public visitor paths
 are not required inside the enclosure.
 
@@ -25,44 +25,45 @@ to sleep, and keeps its existing shelter home.
 
 A hired zookeeper refills a low trough when it has physical access. Connect the
 keeper's house to the park, and provide a staff gate into fenced enclosures.
-Refilling takes time and charges supplies once when completed. A pond supplies
+Refilling takes time and charges supplies once when completed. A swamp supplies
 drinking water without keeper refills.
 
-## Create and edit ponds
+## Paint exclusive tile biomes
 
-Open **Building > Terrain**, choose **Add water**, then hold the left mouse button
-and drag over clear ground. The brush digs a bounded basin and places a flat
-water surface. Adjust **Radius** and **Water depth** in the terrain controls.
+Open **Building > Terrain** and choose **Grass**, **Dirt**, **Thicket**, **Stone**,
+**Sand** or **Swamp**. Hold the left mouse button to paint and right-click to exit.
+Each tile has exactly one biome. Repainting replaces it; all six percentages use
+all sampled ground tiles as their denominator. Unpainted tiles are Grass.
 
-The first click establishes the surface level for that stroke. Starting inside
-an existing pond retains its surface level, so it can be extended. Water surfaces
-are stored separately from the ground, and depth is derived from both. Kappa and
-Nokk can swim where the water meets their minimum depth; ordinary land creatures
-stay on the banks to drink.
+The brush has a fixed **2 metre radius** (world units, independent of tile size).
+Raise, Lower, Smooth and Flatten use the same radius. There is no secondary terrain
+panel. Building foundations remain protected from sculpting.
 
-Water placement protects buildings, paths, entrances, enclosure objects and
-creatures. Nearby protected cells can also prevent excavation because terrain
-corners are shared. Move the brush or reduce its radius if an edit is blocked.
+Tile edges blend visually. This does not create mixed gameplay biomes. Painting
+updates a compact GPU biome-ID map without rebuilding terrain meshes or colliders.
+The shared underlying height sampler still drives paths, fences and actor feet.
 
-Choose **Remove water** to drain the selected area. The excavated basin remains;
-use **Raise**, **Smooth** or **Flatten** to reshape the dry ground afterwards.
+Swamp replaces physical water for now, including completed aquarium habitats. It
+never digs a pool. Land animals and staff can walk across it; swimming species can
+dive, rest and drag prey beneath it. Swamps supply natural drinking water. Paint
+any other biome over swamp to remove that habitat. Grass and Thicket support
+grazing; Dirt, Stone, Sand and Swamp do not. Burrows require non-swamp, non-stone ground.
 
-## Paint ground types
+Old saved water tiles migrate to Swamp when loaded; excavated terrain elevations
+are retained. New habitat saves use schema 2 with no separate water layer.
+Completed aquarium boundaries paint swamp once. Breaches retain it, and repairs
+preserve later player landscaping instead of repainting the habitat.
 
-The terrain tools include **Grass**, **Dirt**, **Thicket**, **Stone** and **Sand**.
-Select a type, adjust the brush radius and paint the enclosure ground. Unpainted
-tiles start as Grass. The biome brush sets the ground type used by creature
-preferences.
+Select `Resources/Terrain/DefaultTerrain.asset` to adjust the brush's
+**Radius Metres** and **Initial Strength**. These are designer settings rather
+than extra in-game controls. `Resources/Terrain/TerrainArt.asset` supplies six
+optional biome materials, **Swamp Tint** and **Biome Border Blend**. Empty biome
+materials use tinted existing grass texture; no imported palette atlas is sampled
+as a ground texture. Creature profiles expose **Aquatic > Swamp Submersion**, the
+extra visible dive offset. Existing species can swim in Swamp without a depth requirement.
 
-Grass and Thicket can supply natural grazing. Dirt, Stone and Sand do not supply
-grazing. Water and occupied construction tiles are excluded from ordinary ground
-preferences. Creature information shows the nearby ground percentages, its
-preferred minimums or maximums, and its current ground suitability.
-
-Preferences sample local, reachable ground within the species' **Environment
-Radius**. A large patch behind a closed fence does not satisfy an animal on the
-other side. Ground suitability joins the existing trees, gravestones and other
-environment requirements when happiness is evaluated.
+Preferences still sample local reachable ground within each species' environment
+radius. Fences affect access, rather than assigning a creature to an enclosure.
 
 ## Provide shelter
 
@@ -103,8 +104,8 @@ in the Project window and expand its fields in the Inspector.
 | Species assets in `Assets/Mythologicum/Resources/Creatures` | **Thirst** rates, thresholds, drinking duration and relief; **Habitat > Preferences** ground minimums, maximums and weights; **Shelter** mode, required status, search radius, retreat rules, canopy height and fear recovery; **Aquatic** movement, depth, area, prey preference and water hunting settings. |
 | `Assets/Mythologicum/Resources/Environment/WaterTrough.asset` | Purchase cost, capacity, water used per thirst point, refill threshold, refill duration, refill cost, height and colours. |
 | `Assets/Mythologicum/Resources/Environment/Shelters.asset` | Cave cost, cave and burrow capacity, cave height, mound height and colours. |
-| `Assets/Mythologicum/Resources/Terrain/DefaultTerrain.asset` | Terrain brush defaults and limits, including water depth. |
-| `Assets/Mythologicum/Resources/Terrain/TerrainArt.asset` | Biome materials, tints, water appearance and Thicket ground-cover scale. |
+| `Assets/Mythologicum/Resources/Terrain/DefaultTerrain.asset` | Brush radius in metres and sculpting strength. |
+| `Assets/Mythologicum/Resources/Terrain/TerrainArt.asset` | Biome materials, tints, border blending and Thicket ground-cover scale. |
 
 Ground fractions use 0-1 values: 0.4 means 40%. Preference weights are relative;
 they do not need to total one. **Behaviour > Thirst Weight** adjusts hydration's
@@ -120,62 +121,39 @@ Newly added water-free creatures can disable **Thirst > Needs Water**.
 1. Place a trough inside a fenced enclosure, hire a keeper and add a staff gate.
    Watch a thirsty creature drink, then let the trough fall below its refill
    threshold and confirm the keeper brings water and records the supply expense.
-2. Make a pond on clear ground. Verify land creatures stay on the bank, drink
-   when they need water, and cannot drink through a fence separating them from it.
+2. Paint Swamp. Verify land creatures can cross it, thirsty animals drink at its
+   edges, and Kappa can dive and sleep beneath it.
 3. Paint an unsuitable ground type, inspect the creature's percentages, then
    restore its preferred mix and watch environment satisfaction recover.
 4. Test an Oni with a cave, a Chupacabra with a tree and a Unicorn beside a tree.
    Let a tired Wolpertinger dig, wake and return to its existing mound.
-5. Save with water, painted ground, partially used troughs and sleeping creatures.
-   Load and check the pond surface, ground types, trough stock, thirst and valid
+5. Save with swamp, painted ground, partially used troughs and sleeping creatures.
+   Load and check the biomes, trough stock, thirst and valid
    shelter homes. Older saves start creatures hydrated and retain their existing
    terrain; new habitat layers can then be added normally.
 
-The models remain simple placeholders. Water depth and shelter data are separate
+The models remain simple placeholders. Biome and shelter data are separate
 from their appearance, so later art changes can keep these gameplay rules.
 
-## Kappa and Nökk: water predators
+## Kappa and Nökk: swamp predators
 
-Kappa is a Yokai species found by expeditions in **Japan**. Nökk is Nordic and
-found in **Northern Europe**. Both start with zero specimens and use the existing
-expedition reward and creature placement menu. Their stable internal IDs are
-`Kappa` and `Nokk`; translated display names can use accented characters.
+Kappa has Yokai origin and belongs to the **East Asia** expedition region. Nökk
+has Nordic origin and belongs to **Northern Europe**. Their stable IDs remain
+`Kappa` and `Nokk`. Expeditions supply specimens to claim at an expedition centre.
 
-Both species swim, wade along shallow banks and walk on land. They prefer reachable ponds, use water for
-sleep and fear retreats, and need enough swimming area for good environmental
-satisfaction. The creature panel reports reachable water area, its target area,
-suitability and minimum swimming depth. A trough can supply drinking water to
-land animals but cannot replace a pond as an aquatic habitat or shelter.
+Both species can walk on land and dive into Swamp. They prefer reachable swamp
+area, use it for sleep and fear retreats, and drag captured meat prey into it
+before feeding. People are preferred when accessible; goats also provide food.
+There is no physical depth requirement while the water layer is retired. A trough
+supplies drinking water but cannot replace swamp as aquatic habitat or shelter.
 
-| Starting setting | Kappa | Nökk |
-| --- | --- | --- |
-| Origin | Yokai | Nordic |
-| Expedition rating | 2 | 3 |
-| Total group | 2-3 | 1 |
-| Minimum reachable space per animal | 120 m² | 220 m² |
-| Preferred swimming area | 40 m² | 96 m² |
-| Minimum swimming depth | 0.4 m | 0.65 m |
+Swamp also attracts thirsty land creatures naturally. Fences still block routes,
+so enclose paths and swamp boundaries when visitors should be protected. Keepers
+and mercenaries can still interrupt a hunt. Painting another biome over the hunt's
+swamp destination cancels the capture safely.
 
-These predators prefer people when available and otherwise hunt matching meat
-prey, including goats. They grab living prey, drag it along a valid route into
-water, then subdue it before feeding. They do not gain a meal from attacking on
-dry land. Fences still block ordinary swimming and bank crossings, so protect
-water routes as carefully as land routes.
-
-Other creatures retain their ordinary thirst behaviour: they approach a reachable
-pond bank to drink, which can put them close to a waiting predator. Fear and
-fences continue to affect that encounter. No special goat-delivery rule forces
-prey toward these species.
-
-Select `Resources/Creatures/Kappa.asset` or `Nokk.asset` to balance **Aquatic**
-settings: swimming ability and speed, minimum depth, search radius, desired water
-area, shallow-water wading, water preference, preferred prey tags, capture time, dragging speed and
-subduing time. **Shelter** uses Water mode; group, space, hunger, damage, threat
-and visitor appeal remain ordinary species settings. The Kappa turtle and Nökk
-horse bodies are procedural placeholders and can later receive visual prefabs.
-
-To test, make a sufficiently deep pond with a clear, reachable bank, place an
-aquatic predator and a thirsty goat nearby, and watch drinking and hunting
-interact. Try a fence across the bank, interrupt a capture with staff, then save
-and load during both swimming and a capture. Keep public paths away from an
-unprotected pond if visitors should remain safe.
+Creature profile **Aquatic** settings control swimming speed, preferred swamp
+area, search radius, visible submersion, capture time, dragging speed and subduing
+time. **Shelter** retains Water mode for save compatibility; it now searches
+Swamp. Group, space, hunger, damage, threat and visitor appeal use their ordinary
+species settings. Test saving and loading during sleep and during a capture.

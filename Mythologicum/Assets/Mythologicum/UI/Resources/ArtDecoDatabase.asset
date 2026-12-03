@@ -37,6 +37,11 @@ MonoBehaviour:
     width: 630
     height: 836
   screenFraction: 0.97
+  titleOffset: {x: 0, y: 10}
+  ornamentWidth: 300
+  ornamentOverlap: 52
+  footerHeight: 50
+  footerOverlap: 40
   maximumScale: 1.1
   titleSize: 52
   headingSize: 34

@@ -818,7 +818,7 @@ namespace Mythologicum
                     {
                         trees += environment.TreesAt(cell);
                         graves += environment.GravestonesAt(cell);
-                        if (grid.ContentAt(cell) == BuildCellContent.Empty && !grid.Habitat.IsWater(cell))
+                        if (grid.ContentAt(cell) == BuildCellContent.Empty)
                         { agent.NearbyBiomeFractions[(int)grid.Habitat.BiomeAt(cell)]++; ground++; }
                     }
                 }
@@ -940,7 +940,7 @@ namespace Mythologicum
             if (direction.sqrMagnitude > 0.001f) agent.transform.rotation = Quaternion.LookRotation(direction);
             float speed = running ? agent.Definition.runSpeed : agent.Definition.walkSpeed
                 * Mathf.Lerp(1f, agent.Definition.agitatedSpeedMultiplier, agent.Wellbeing.Agitation);
-            if (IsSwimming(agent) || grid.Habitat.IsWater(next)) speed = agent.Definition.Aquatic.swimSpeed;
+            if (agent.Definition.Aquatic.canSwim && (IsSwimming(agent) || grid.Habitat.IsSwamp(next))) speed = agent.Definition.Aquatic.swimSpeed;
             speed = FlightSpeed(agent, running, speed);
             speed = StalkingSpeed(agent, speed);
             agent.transform.position = Vector3.MoveTowards(agent.transform.position, goal, speed * dt);

@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adea15c8a67247e288bb43d6e7cf040b, type: 3}
+  m_Name: ConstructionIcons
+  m_EditorClassIdentifier:
+  fallback: {fileID: 21300000, guid: 5ee48203958724cf7a02c3d0acbd0ea3, type: 3}
+  items:
+  - id: category.Buildings
+    icon: {fileID: 21300000, guid: 5ee48203958724cf7a02c3d0acbd0ea3, type: 3}
+  - id: category.Enclosures
+    icon: {fileID: 21300000, guid: 206f12cb8194348199f3c1695fca1478, type: 3}
+  - id: category.Terrain
+    icon: {fileID: 21300000, guid: 9017420a8e1ae420c8b31a4262a7403c, type: 3}
+  - id: category.Paths
+    icon: {fileID: 21300000, guid: a3807dd876e1845d29bcc39d6476bf49, type: 3}
+  - id: category.Fences
+    icon: {fileID: 21300000, guid: 80c0906c3bea7401b9de30c0ea033237, type: 3}
+  - id: category.Attractions
+    icon: {fileID: 21300000, guid: 8ef5f701d131945c3ba5b287fa153c9d, type: 3}
+  - id: category.Decorations
+    icon: {fileID: 21300000, guid: e5940b100b61b4d42a668e364f7f999b, type: 3}
+  - id: category.Demolish
+    icon: {fileID: 21300000, guid: e2ebee6f8ecba4771a60f088dea3e8fe, type: 3}
+  - id: category.Creatures
+    icon: {fileID: 21300000, guid: 4c331dedb0df84226ab67a03af20058a, type: 3}
+  - id: building.ParkEntrance
+    icon: {fileID: 21300000, guid: 9da76cd7173da41d7a7efcd3b976091d, type: 3}
+  - id: building.ExpeditionCentre
+    icon: {fileID: 21300000, guid: 904d8724a5b76482e9e99789355b76e5, type: 3}
+  - id: building.Kiosk
+    icon: {fileID: 21300000, guid: 8477e019237bf44b987eebcbc408d5dc, type: 3}
+  - id: building.RestArea
+    icon: {fileID: 21300000, guid: 2167c368cd06347edacb75af1ec70de7, type: 3}
+  - id: building.GoatDispenser
+    icon: {fileID: 21300000, guid: d904b246eb38345e9ab0f3caa792b8fd, type: 3}
+  - id: building.ResearchCentre
+    icon: {fileID: 21300000, guid: 67810c06a52074600a70c268ad6efd53, type: 3}
+  - id: building.MercenaryHQ
+    icon: {fileID: 21300000, guid: 367065669e818429cbdbccfe973c1935, type: 3}
+  - id: building.ZookeeperHut
+    icon: {fileID: 21300000, guid: fc029bf130e8b47c0b6343bd7f4f9f51, type: 3}
+  - id: path.basic
+    icon: {fileID: 21300000, guid: a3807dd876e1845d29bcc39d6476bf49, type: 3}
+  - id: fence.Wooden
+    icon: {fileID: 21300000, guid: 7f5e3ef17ec8b43d0ae68bf7724101e3, type: 3}
+  - id: fence.gate
+    icon: {fileID: 21300000, guid: 6054a969ece134e5f8c6b921d19aa1a8, type: 3}
+  - id: enclosure.trees
+    icon: {fileID: 21300000, guid: 214f6dd9de1a941a993a9d9aa9083787, type: 3}
+  - id: enclosure.gravestones
+    icon: {fileID: 21300000, guid: 1351d4e1e67824eda9d3c7b33ad50f81, type: 3}
+  - id: enclosure.scarecrow
+    icon: {fileID: 21300000, guid: 51bc3ee4967bd4500bf2916869d7d0fc, type: 3}
+  - id: enclosure.trough
+    icon: {fileID: 21300000, guid: 6bfb04b0c099e4206ab5d96ba6cb0d0f, type: 3}
+  - id: enclosure.cave
+    icon: {fileID: 21300000, guid: 206f12cb8194348199f3c1695fca1478, type: 3}
+  - id: decoration.wooden-sign
+    icon: {fileID: 21300000, guid: 7ac4cd7f6188c4db18db9e297cab2cd6, type: 3}
+  - id: decoration.streetlamp
+    icon: {fileID: 21300000, guid: b2c0ad364f19843ea8cea1829570466e, type: 3}
+  - id: terrain.Raise
+    icon: {fileID: 21300000, guid: 7d89e20ab4fa446aeab62fb258dff249, type: 3}
+  - id: terrain.Lower
+    icon: {fileID: 21300000, guid: edff148efd7394308b5bd6e6b1b8049c, type: 3}
+  - id: terrain.Smooth
+    icon: {fileID: 21300000, guid: 20b6b442cc752400ab38eb2d2594e0b0, type: 3}
+  - id: terrain.Flatten
+    icon: {fileID: 21300000, guid: 62e3e9959e0a74a97baab86ce84015d1, type: 3}
+  - id: terrain.Swamp
+    icon: {fileID: 21300000, guid: 6bfb04b0c099e4206ab5d96ba6cb0d0f, type: 3}
+  - id: terrain.RemoveWater
+    icon: {fileID: 21300000, guid: 6e1be0e514cec47f1a5b651acee5e733, type: 3}
+  - id: terrain.Grass
+    icon: {fileID: 21300000, guid: 214f6dd9de1a941a993a9d9aa9083787, type: 3}
+  - id: terrain.Dirt
+    icon: {fileID: 21300000, guid: 2688a5298fbbf4c8eb0be1745d7552da, type: 3}
+  - id: terrain.Thicket
+    icon: {fileID: 21300000, guid: 4c331dedb0df84226ab67a03af20058a, type: 3}
+  - id: terrain.Stone
+    icon: {fileID: 21300000, guid: f6a6f9272af364e3b886ac80e5aaaa9f, type: 3}
+  - id: terrain.Sand
+    icon: {fileID: 21300000, guid: f48c1aef0f66742ec826ec01b4100e7e, type: 3}

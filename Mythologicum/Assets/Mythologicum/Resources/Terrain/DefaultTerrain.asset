@@ -23,6 +23,7 @@ MonoBehaviour:
     heightmap: {fileID: 0}
     uphillCostMultiplier: 0.25
   brush:
+    radiusMetres: 2
     initialRadius: 3
     minimumRadius: 1
     maximumRadius: 8

@@ -56,11 +56,8 @@ using Object=UnityEngine.Object;
         var confirm=dialog.ConfirmButton;Click(confirm);confirm.onClick.Invoke();Check(accepted==1&&cancelled==1,"Confirm executes once even when a stale callback is forced again");
         yield return null;
         foreach(var panel in canvas.GetComponentsInChildren<UIFramedPanel>(true))Check(panel.GetComponent<UtilityPanelArt>()!=null,"remaining panel uses shared Art Deco artwork: "+panel.name);
-        var terrain=Field<TerrainEditingPresentation>(park,"terrainEditing");terrain.SetActive(true);terrain.SetMode(TerrainBrushMode.Water);
-        var terrainRoot=Field<GameObject>(terrain,"root");var previousRadius=terrain.Radius;
-        Click(terrainRoot.GetComponentsInChildren<Button>().Single(b=>b.name==Loc.InternalName("park.terrain_editing_presentation.radius_2")));
-        Check(terrain.Radius>previousRadius,"the existing terrain-radius control remains functional");
-        yield return null;Capture("Utility-Terrain",terrainRoot);terrain.SetActive(false);
+        var terrain=Field<TerrainEditingPresentation>(park,"terrainEditing");terrain.SetMode(TerrainBrushMode.Swamp);
+        Check(terrain.Mode==TerrainBrushMode.Swamp&&Mathf.Approximately(terrain.Radius,2f),"terrain uses a fixed two-metre brush without a secondary panel");
         foreach(string name in new[]{"Enrichment trees","Natural rocks"}){var group=GameObject.Find(name);if(group!=null)foreach(var target in group.GetComponentsInChildren<DemolitionTarget>())target.Demolish();}
         var fences=Field<FenceConstruction>(park,"fences");var map=Field<EnclosureMap>(park,"enclosureMap");var enclosure=Field<EnclosurePresentation>(park,"enclosurePresentation");
         for(int i=18;i<23;i++)

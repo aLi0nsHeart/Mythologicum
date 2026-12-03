@@ -234,13 +234,21 @@ show Ready/Empty. Burgundy artwork uses an opaque source crop and a concentric
 mask overlapping the gold trim. Value surfaces remain transparent so they do
 not paint over the shared row border.
 
-## Creature inspection appearance
+## Creature, visitor and staff inspection appearance
 
 Creature inspection uses a tall Art Deco frame, blue species title plaque, paired
 golden birds, burgundy Info box and four stacked actions. Normal play shows only
 origin, species and current activity. Staff availability and sedation still
 determine which actions are enabled. Developer Mode exposes the optional
 Developer button; its detailed reports use explicit pages without scrolling.
+
+Visitors and staff use that same frame, title plaque, bird niche, typography and
+button styling. Visitors have one larger Info card for their type, interests,
+activity, satisfaction and current intent. Staff have an Info card for their
+role, actual task/status and workplace, plus an Actions card with **Go to
+workplace**. Diagnostics remain behind Editor-only Developer Mode. The shared
+asset's **People inspection sections** rectangles size these cards separately;
+changing their layout does not change the creature's four-action layout.
 
 Select `Assets/Mythologicum/UI/Resources/ArtDecoCreaturePopup.asset`, or open
 **Balancing Tools > Creature popups**, to adjust artwork, source crops, colours,
@@ -302,7 +310,11 @@ shape. Restart Play mode after editing constructed layout or artwork.
 
 The left catalogue can scroll and its groups expand/collapse. Articles, reports,
 research descriptions and letter bodies scroll vertically when they exceed their
-viewport. The right-hand gold scrollbar is hidden when the text fits. Live
+viewport. Both columns use the same Options scrollbar artwork, draggable thumb
+and arrow controls, and hide their scrollbars when their content fits.
+**Frame alignment** in the shared asset exposes the title's optical offset,
+ornament width/overlap and footer height/overlap. The ornaments keep their native
+aspect and meet the footer directly. Live
 updates preserve the reading position; selecting a different entry starts at the
 top. The inverted gold footer has one centered Exit action using the same artwork
 as Reset defaults in Options. Exit closes the current window.

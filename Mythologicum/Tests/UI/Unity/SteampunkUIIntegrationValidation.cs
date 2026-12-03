@@ -242,6 +242,8 @@ public static class SteampunkUIIntegrationValidation
         Check(Near(GameSettings.MasterVolume, 1f) && Near(GameSettings.MoveSensitivity, 1f)
             && Near(GameSettings.RotationSensitivity, 1f) && Near(GameSettings.ZoomSensitivity, 1f), "Applying defaults restores audio and camera controls");
         FindButton(menu.transform, "New Game").onClick.Invoke();
+        Check(menu.GetComponent<MainMenuPresentation>().ChoosingMode && !NewGameSetup.IsOpen, "New Game opens the mode choices");
+        FindButton(menu.transform, "Free Play").onClick.Invoke();
         yield return null;
         Check(NewGameSetup.IsOpen && SceneManager.GetActiveScene().name == "MainMenuScene", "New Game opens map setup before entering a park");
         var setup = GameObject.Find("New park setup");
@@ -249,7 +251,7 @@ public static class SteampunkUIIntegrationValidation
         Capture("NewGameSetup", setup, 1280, 720);
         FindButton(setup.transform, "Cancel").onClick.Invoke();
         Check(!NewGameSetup.IsOpen && menu.activeInHierarchy, "Cancelling setup returns to the main menu");
-        FindButton(menu.transform, "New Game").onClick.Invoke();
+        FindButton(menu.transform, "Free Play").onClick.Invoke();
         yield return null;
         setup = GameObject.Find("New park setup");
         FindButton(setup.transform, "Create park").onClick.Invoke();
@@ -919,6 +921,15 @@ public static class SteampunkUIIntegrationValidation
     static void ValidateInfoFrame(GameObject panel, bool vertical)
     {
         UIThemeApplicator.ApplyAll(CurrentCanvas); Canvas.ForceUpdateCanvases();
+        var portrait = panel.GetComponent<CreaturePopupPresentation>();
+        if (portrait != null)
+        {
+            var rectangle = (RectTransform)panel.transform;
+            Check(vertical && rectangle.rect.height > rectangle.rect.width
+                && portrait.Definition == CreaturePopupDefinition.Current,
+                panel.name + " uses the shared exhibition portrait frame");
+            return;
+        }
         string expected = vertical ? "Steampunk_UI_Frames_1_2" : "Steampunk_UI_Dialogue_2_0";
         var surfaces = panel.GetComponentsInChildren<Image>().Where(image => image.sprite != null
             && image.sprite.name == expected && image.isActiveAndEnabled).ToArray();
@@ -1674,13 +1685,14 @@ public static class SteampunkUIIntegrationValidation
         Check((bool)Invoke(controller, "TryInspectObject", guest.Actor.GetComponent<Collider>())
             && camera.FollowingTarget == guest.Actor.transform,
             "Selecting a visitor switches camera attachment to that visitor");
+        float visitorZoom = (float)Invoke(camera, "SelectionZoom");
         var worker = controller.Personnel.Staff.First();
         Check((bool)Invoke(controller, "TryInspectObject", worker.Actor.GetComponent<Collider>())
             && camera.FollowingTarget == worker.Actor.transform,
             "Selecting a staff member follows the person rather than their workplace");
         var staffInfo = Field<StaffInspection>(controller, "staffInspection");
         Check(staffInfo.Selected == worker && staffInfo.PanelRect.gameObject.activeSelf
-            && staffInfo.PanelRect.GetComponent<UIFramedPanel>().Vertical
+            && staffInfo.PanelRect.GetComponent<CreaturePopupPresentation>() != null
             && !Field<GameObject>(Field<BuildingInspection>(controller, "buildingInspection"), "panel").activeSelf,
             "Selecting staff opens that employee's own vertical panel rather than their workplace inspector");
         var selection = UnityEngine.Object.FindObjectsByType<BuildingSelection>(FindObjectsSortMode.None)
@@ -1694,7 +1706,7 @@ public static class SteampunkUIIntegrationValidation
         float buildingTop = InspectorTop(buildingPanel);
         Check(viewport.z > 0 && Near(viewport.x, .5f, .08f) && viewport.y > buildingTop + .02f && viewport.y < .98f,
             "The focused building remains visibly framed above its horizontal amenity panel");
-        ValidateBuildingSelectionBounds(selection.GetComponent<Collider>().bounds, buildingPanel);
+        ValidateBuildingSelectionBounds(selection.GetComponent<Collider>().bounds, buildingPanel, visitorZoom);
         var previousKeyboard = Keyboard.current;
         var keyboard = InputSystem.AddDevice<Keyboard>("Camera follow validation keyboard");
         float oldTimeScale = Time.timeScale;
@@ -1712,7 +1724,7 @@ public static class SteampunkUIIntegrationValidation
                     + CameraInputDiagnostic(camera, keyboard, controller, oldYaw));
             InputSystem.QueueStateEvent(keyboard, new KeyboardState()); InputSystem.Update();
             for (int i = 0; i < 4; i++) yield return null;
-            ValidateBuildingSelectionBounds(selection.GetComponent<Collider>().bounds, buildingPanel);
+            ValidateBuildingSelectionBounds(selection.GetComponent<Collider>().bounds, buildingPanel, visitorZoom);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W)); InputSystem.Update();
             keyboard.MakeCurrent(); Invoke(camera, "Update");
             Check(!camera.IsFollowing, "Manual WASD camera movement releases the selected-object attachment; "
@@ -1769,19 +1781,14 @@ public static class SteampunkUIIntegrationValidation
         return RectTransformUtility.WorldToScreenPoint(input, corners[2]).y / Screen.height;
     }
 
-    static void ValidateBuildingSelectionBounds(Bounds bounds, GameObject panel)
+    static void ValidateBuildingSelectionBounds(Bounds bounds, GameObject panel, float visitorZoom)
     {
         float top = InspectorTop(panel);
-        for (int x = -1; x <= 1; x += 2)
-            for (int y = -1; y <= 1; y += 2)
-                for (int z = -1; z <= 1; z += 2)
-                {
-                    var viewport = CurrentCamera.WorldToViewportPoint(bounds.center
-                        + Vector3.Scale(bounds.extents, new Vector3(x, y, z)));
-                    Check(viewport.z > 0 && viewport.x > -.02f && viewport.x < 1.02f
-                        && viewport.y > top - .02f && viewport.y < 1.02f,
-                        "Every selected building corner stays visible above the horizontal amenity panel: " + viewport);
-                }
+        var viewport = CurrentCamera.WorldToViewportPoint(bounds.center);
+        Check(viewport.z > 0 && viewport.x > 0 && viewport.x < 1 && viewport.y > top - .02f && viewport.y < 1,
+            "The selected building's centre stays above its horizontal inspector");
+        Check(Near((float)Invoke(CurrentCamera.GetComponent<IsometricCameraController>(), "SelectionZoom"), visitorZoom, .001f),
+            "Building inspection and rotation retain the visitor's close zoom instead of fitting every model corner");
     }
 
     static string CameraInputDiagnostic(IsometricCameraController camera, Keyboard keyboard,

@@ -19,6 +19,9 @@ MonoBehaviour:
   stone: {fileID: 0}
   sand: {fileID: 0}
   water: {fileID: 0}
+  swamp: {fileID: 0}
+  swampTint: {r: 0.2, g: 0.29, b: 0.15, a: 1}
+  biomeBorderBlend: 0.28
   dirtTint: {r: 0.45, g: 0.29, b: 0.16, a: 1}
   thicketTint: {r: 0.18, g: 0.32, b: 0.12, a: 1}
   stoneTint: {r: 0.53, g: 0.55, b: 0.53, a: 1}

@@ -14,18 +14,18 @@ public static class AquaticNavigationChecks
         for (int z = 0; z < grid.Depth; z++) grid.Habitat.TrySetWater(V(4, z), .8f);
         var land = new CreatureNavigation(grid, fences);
         var swimmer = new CreatureNavigation(grid, fences, canSwim: true, minimumSwimDepth: .4f);
-        Check(land.FindPath(V(1, 3), V(7, 3)).Count == 0, "A continuous pond blocks ordinary land creatures.");
+        Check(land.FindPath(V(1, 3), V(7, 3)).Count == 7, "Swamp remains traversable for ordinary land creatures.");
         Check(swimmer.FindPath(V(1, 3), V(7, 3)).Count == 7, "An amphibious creature can cross between reachable banks.");
-        Check(!land.IsWalkable(V(4, 3)) && swimmer.IsWalkable(V(4, 3)), "Swimming permission is species-specific.");
+        Check(land.IsWalkable(V(4, 3)) && swimmer.IsWalkable(V(4, 3)), "Walking access is shared; submersion permission is species-specific.");
         Check(swimmer.CanCross(V(3, 3), V(4, 3)) && swimmer.CanCross(V(4, 3), V(3, 3)), "Bank entry and exit are symmetric.");
         var settings = new CreatureAquaticSettings { canSwim = true, minimumSwimDepth = .4f,canWadeShallows=false };
         Check(settings.CanOccupy(grid, V(4, 3)) && settings.CanOccupy(grid, V(3, 3)), "Save-friendly occupancy accepts both land and sufficiently deep water.");
         grid.Habitat.TrySetWater(V(4, 3), .2f);
-        Check(!swimmer.IsWalkable(V(4, 3)) && !settings.CanOccupy(grid, V(4, 3)), "Insufficient depth cannot be used as an aquatic home.");
+        Check(swimmer.IsWalkable(V(4, 3)) && settings.IsSwimmable(grid, V(4, 3)), "Legacy water levels do not impose a depth requirement on swamp.");
         settings.canWadeShallows=true;
         var wader=new CreatureNavigation(grid,fences,canSwim:true,minimumSwimDepth:.4f,canWadeShallows:true);
-        Check(settings.CanOccupy(grid,V(4,3)) && !settings.IsSwimmable(grid,V(4,3)) && wader.IsWalkable(V(4,3)),
-            "Amphibious wading crosses shallow edges without counting them as swimming habitat.");
+        Check(settings.CanOccupy(grid,V(4,3)) && settings.IsSwimmable(grid,V(4,3)) && wader.IsWalkable(V(4,3)),
+            "Swamp consistently counts as swimming habitat regardless of retired wading settings.");
         var shallow = new CreatureNavigation(grid, fences, canSwim: true, minimumSwimDepth: .1f);
         Check(shallow.IsWalkable(V(4, 3)), "Different depth requirements can give different traversable graphs.");
         grid.Habitat.TrySetWater(V(4, 3), .8f);
@@ -46,7 +46,7 @@ public static class AquaticNavigationChecks
             "Invalid aquatic navigation tuning is normalized before use.");
         Check(settings.preferredWaterArea == 0 && settings.captureSeconds >= .1f && settings.drowningSeconds >= .1f,
             "Invalid habitat and capture tuning stays finite and usable.");
-        Check(!new CreatureAquaticSettings().CanOccupy(grid, V(4, 3)), "Older profiles remain land-only by default.");
+        Check(new CreatureAquaticSettings().CanOccupy(grid, V(4, 3)) && !new CreatureAquaticSettings().IsSwimmable(grid,V(4,3)), "Older profiles can walk on swamp without diving.");
         Console.WriteLine("PASS: " + checks + " aquatic navigation, depth, fence, bank and compatibility checks.");
     }
 }

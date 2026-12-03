@@ -9,6 +9,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -61,6 +63,7 @@ public static class ArtDecoMainMenuValidation
             throw new InvalidOperationException("Run this fixture only in a disposable LocalCache Unity project.");
         PlayerSettings.companyName = "MythologicumValidation"; PlayerSettings.productName = "ArtDecoMainMenuValidation";
         if (File.Exists(Result)) File.Delete(Result);
+        Mythologicum.Editor.MainMenuBackgroundCatalogBuilder.Rebuild();
         SessionState.SetBool(Running, true);
         EditorSceneManager.OpenScene("Assets/Mythologicum/Scenes/MainMenuScene.unity");
         EditorApplication.EnterPlaymode();
@@ -104,7 +107,15 @@ public static class ArtDecoMainMenuValidation
         }
         Menu.RefreshSaveAvailability();
         Check(SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null, "validation uses a real graphics device");
+        BackdropGaussianNativeChecks.Run(Check);
         Check(Menu.Definition == Resources.Load<MainMenuDefinition>("ArtDecoMainMenu"), "Unity imports the editable Art Deco menu definition");
+        Check(Menu.GameTitle.text == Loc.Text(Menu.Definition.titleId).ToUpperInvariant()
+            && Menu.GameTitle.font == (Menu.Definition.titleFont != null ? Menu.Definition.titleFont : Menu.Definition.font),
+            "the game name uses the localized title and preserves the designer's font override (text=" + Menu.GameTitle.text
+            + ", expected=" + Loc.Text(Menu.Definition.titleId).ToUpperInvariant() + ", font=" + Menu.GameTitle.font?.name
+            + ", override=" + Menu.Definition.titleFont?.name + ", body=" + Menu.Definition.font?.name + ")");
+        Check(Menu.Definition.panelOffset.y < 0 && Menu.Definition.panelScale < 1,
+            "Unity imports the lower, slightly smaller panel placement beneath the game title");
         Check(Menu.Artwork.sprite != null && Menu.Artwork.sprite.name == "menu_frame_2"
             && AssetDatabase.GetAssetPath(Menu.Artwork.sprite).StartsWith("Assets/Mythologicum/UI/Art Deco GUI/", StringComparison.Ordinal),
             "the menu uses the reference's combined gold frame and statues");
@@ -172,11 +183,40 @@ public static class ArtDecoMainMenuValidation
         SettingsPresentation.CloseActive(); yield return null;
         CheckFocusedAction("closing Options restores keyboard selection to the main menu");
         Click(Button("New Game")); yield return null;
-        Check(NewGameSetup.IsOpen && SceneManager.GetActiveScene().name == "MainMenuScene", "New Game opens map setup without leaving the main menu");
+        Check(Menu.ChoosingMode && !NewGameSetup.IsOpen, "New Game opens mode selection before map setup");
+        Check(Menu.MenuButtons.All(button => !button.gameObject.activeInHierarchy)
+            && Menu.ModeButtons.All(button => button.gameObject.activeInHierarchy), "mode choices replace the original actions in the same frame");
+        var story = Menu.ModeButtons.Single(button => button.name == "The Grand Exhibition");
+        var tutorial = Menu.ModeButtons.Single(button => button.name == "Tutorial");
+        var free = Menu.ModeButtons.Single(button => button.name == "Free Play");
+        Check(!story.interactable && !tutorial.interactable && free.interactable,
+            "only implemented Free Play is selectable; story and tutorial are greyed out");
+        Check(story.GetComponentInChildren<Text>().text == Loc.Text("ui.menu.mode.grand_exhibition").ToUpperInvariant()
+            && tutorial.GetComponentInChildren<Text>().text == Loc.Text("ui.menu.mode.tutorial").ToUpperInvariant(),
+            "unavailable modes show their localized names without coming-soon text");
+        story.onClick.Invoke(); tutorial.onClick.Invoke();
+        Check(!NewGameSetup.IsOpen && !SceneTransition.IsLoading, "forced clicks on unavailable modes cannot launch a park");
+        Check(EventSystem.current.currentSelectedGameObject == free.gameObject, "Free Play receives initial keyboard focus");
+        CheckHitTargets(); Capture("NewGame-Modes-1280", 1280, 720); Capture("NewGame-Modes-1920", 1920, 1080);
+        Capture("NewGame-Modes-Small", 1000, 600); Capture("NewGame-Modes-Ultrawide", 2560, 1080);
+        Click(Menu.ModeButtons.Single(button => button.name == "Back")); yield return null;
+        Check(!Menu.ChoosingMode && EventSystem.current.currentSelectedGameObject == Button("New Game").gameObject,
+            "Back returns to the main menu and restores New Game focus");
+        Click(Button("New Game")); yield return null;
+        PressEscape(); yield return null;
+        Check(!Menu.ChoosingMode && !NewGameSetup.IsOpen, "Escape closes mode selection without starting a park");
+        Click(Button("New Game")); yield return null;
+        Click(free); yield return null;
+        Check(NewGameSetup.IsOpen && SceneManager.GetActiveScene().name == "MainMenuScene", "Free Play opens map setup without leaving the main menu");
+        free.onClick.Invoke();
+        Check(Object.FindObjectsByType<NewGameSetup>(FindObjectsSortMode.None).Length == 1,
+            "the map setup modal blocks duplicate Free Play requests");
         EventSystem.current.SetSelectedGameObject(FindButton(GameObject.Find("New park setup").transform, "Cancel").gameObject);
         Object.FindFirstObjectByType<NewGameSetup>().Close(); yield return null;
         Check(!NewGameSetup.IsOpen && Menu.gameObject.activeInHierarchy, "cancelling map setup returns to the new menu");
+        Check(Menu.ChoosingMode && free.gameObject.activeInHierarchy, "cancelling setup returns to mode selection");
         CheckFocusedAction("cancelling map setup restores keyboard selection to the main menu");
+        Click(Menu.ModeButtons.Single(button => button.name == "Back")); yield return null;
 
         var catalogChanges = ValidateAutomaticFolderChanges();
         while (catalogChanges.MoveNext()) yield return catalogChanges.Current;
@@ -256,7 +296,7 @@ public static class ArtDecoMainMenuValidation
             Check(single.ImageCount == 1 && single.CurrentImageIndex == 0 && single.NextImageIndex == 0 && single.TransitionAlpha == 0,
                 "one background remains stable without fading to an empty or duplicate image");
             var image = single.GetComponentsInChildren<RawImage>(true).First();
-            Check(image.texture == originals[0] && image.uvRect.xMin >= 0 && image.uvRect.yMin >= 0
+            Check(single.CurrentSource == originals[0] && image.texture is RenderTexture && image.uvRect.xMin >= 0 && image.uvRect.yMin >= 0
                 && image.uvRect.xMax <= 1 && image.uvRect.yMax <= 1, "single-image cover cropping stays inside source image edges");
         }
         finally { catalog.images = originals; root.SetActive(false); Object.Destroy(root); }
@@ -265,7 +305,7 @@ public static class ArtDecoMainMenuValidation
     {
         UnityEngine.Canvas.ForceUpdateCanvases();
         var camera = Canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : Canvas.worldCamera;
-        foreach (var button in Menu.MenuButtons.Where(item => item.interactable))
+        foreach (var button in Menu.MenuButtons.Concat(Menu.ModeButtons).Where(item => item.interactable && item.gameObject.activeInHierarchy))
         {
             var rect = (RectTransform)button.transform;
             Vector2 point = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center));
@@ -274,6 +314,33 @@ public static class ArtDecoMainMenuValidation
             var hit = hits.FirstOrDefault(item => item.module is GraphicRaycaster);
             Check(hit.gameObject != null && hit.gameObject.GetComponentInParent<Button>() == button,
                 "the actual EventSystem reaches " + button.name + " through artwork and background layers");
+        }
+    }
+    private static void PressEscape()
+    {
+        var previousKeyboard = Keyboard.current;
+        var previousSettings = InputSystem.settings;
+        var settings = Object.Instantiate(previousSettings);
+        settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        InputSystem.settings = settings;
+        var keyboard = InputSystem.AddDevice<Keyboard>("Mode selection validation keyboard");
+        var update = typeof(InputSystem).GetMethod("Update", BindingFlags.Static | BindingFlags.NonPublic,
+            null, new[] { typeof(InputUpdateType) }, null);
+        try
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); update.Invoke(null, new object[] { InputUpdateType.Dynamic });
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape)); update.Invoke(null, new object[] { InputUpdateType.Dynamic });
+            keyboard.MakeCurrent();
+            Check(keyboard.escapeKey.wasPressedThisFrame, "the isolated input fixture delivers Escape to the game");
+            typeof(MainMenuPresentation).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Menu, null);
+        }
+        finally
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); update.Invoke(null, new object[] { InputUpdateType.Dynamic });
+            InputSystem.RemoveDevice(keyboard); InputSystem.settings = previousSettings;
+            if (previousKeyboard != null) previousKeyboard.MakeCurrent();
+            Object.Destroy(settings);
         }
     }
     private static void CheckFocusedAction(string why)
@@ -305,7 +372,8 @@ public static class ArtDecoMainMenuValidation
         float oldDistance = canvas.planeDistance; var oldActive = RenderTexture.active;
         var scaler = canvas.GetComponent<CanvasScaler>(); bool scalerWasEnabled = scaler != null && scaler.enabled;
         float oldScaleFactor = canvas.scaleFactor;
-        var buttonTints = Menu.MenuButtons.Select(button => button.targetGraphic.canvasRenderer.GetColor()).ToArray();
+        var buttons = Menu.MenuButtons.Concat(Menu.ModeButtons).Where(button => button.gameObject.activeInHierarchy).ToArray();
+        var buttonTints = buttons.Select(button => button.targetGraphic.canvasRenderer.GetColor()).ToArray();
         var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); target.Create();
         Texture2D image = null;
         try
@@ -320,7 +388,7 @@ public static class ArtDecoMainMenuValidation
             UnityEngine.Canvas.ForceUpdateCanvases(); Menu.RefreshLayout();
             typeof(MainMenuBackdrop).GetMethod("Refresh", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Menu.Backdrop, null);
             UIThemeApplicator.ApplyAll(canvas); UnityEngine.Canvas.ForceUpdateCanvases();
-            foreach (var button in Menu.MenuButtons)
+            foreach (var button in buttons)
             {
                 Color finalTint = !button.interactable ? button.colors.disabledColor
                     : EventSystem.current != null && EventSystem.current.currentSelectedGameObject == button.gameObject
@@ -329,12 +397,21 @@ public static class ArtDecoMainMenuValidation
             }
             var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
             for (int i = 0; i < 3; i++) RenderPipeline.SubmitRenderRequest(camera, request);
+            RenderTexture.active = target; image = new Texture2D(width, height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, width, height), 0, 0); image.Apply();
+            File.WriteAllBytes(Path.Combine(Captures, name + ".png"), image.EncodeToPNG());
             var scale = Menu.LayoutRoot.lossyScale;
             Check(Mathf.Abs(scale.x - scale.y) < .0001f, name + " scales the menu uniformly");
             var art = Menu.Artwork;
             Check(Mathf.Abs(art.rectTransform.rect.width / art.rectTransform.rect.height - art.sprite.rect.width / art.sprite.rect.height) < .001f,
                 name + " preserves the full artwork proportions");
-            foreach (var button in Menu.MenuButtons)
+            Check(Menu.GameTitle.cachedTextGenerator.characterCountVisible >= Menu.GameTitle.text.Length
+                && Menu.GameTitle.cachedTextGenerator.lines.Count == 1,
+                name + " renders the complete game title on one readable line: chars=" + Menu.GameTitle.cachedTextGenerator.characterCountVisible
+                + "/" + Menu.GameTitle.text.Length + ", lines=" + Menu.GameTitle.cachedTextGenerator.lines.Count
+                + ", fittedFont=" + Menu.GameTitle.cachedTextGenerator.fontSizeUsedForBestFit
+                + ", preferredHeight=" + Menu.GameTitle.preferredHeight + ", text=" + Menu.GameTitle.text);
+            foreach (var button in buttons)
             {
                 var corners = new Vector3[4]; ((RectTransform)button.transform).GetWorldCorners(corners);
                 foreach (var corner in corners)
@@ -347,7 +424,7 @@ public static class ArtDecoMainMenuValidation
                 Check(label.font != null && label.preferredHeight <= label.rectTransform.rect.height + 2,
                     name + " retains readable, fitting text for " + button.name);
             }
-            foreach (var background in Menu.Backdrop.GetComponentsInChildren<RawImage>(true).Where(item => item.texture != null))
+            foreach (var background in Menu.Backdrop.GetComponentsInChildren<RawImage>(true).Where(item => item.texture != null && item.enabled))
             {
                 var uv = background.uvRect;
                 Check(uv.xMin >= -.0001f && uv.yMin >= -.0001f && uv.xMax <= 1.0001f && uv.yMax <= 1.0001f,
@@ -356,7 +433,6 @@ public static class ArtDecoMainMenuValidation
                 float targetAspect = background.rectTransform.rect.width / background.rectTransform.rect.height;
                 Check(Mathf.Abs(sampledAspect - targetAspect) < .01f, name + " fills its viewport without stretching the image");
             }
-            RenderTexture.active = target; image = new Texture2D(width, height, TextureFormat.RGB24, false);
             image.ReadPixels(new Rect(0, 0, width, height), 0, 0); image.Apply();
             var pixels = image.GetPixels32(); long brightness = 0; int magenta = 0;
             foreach (var pixel in pixels)
@@ -368,7 +444,7 @@ public static class ArtDecoMainMenuValidation
         finally
         {
             camera.targetTexture = oldTarget; canvas.renderMode = oldMode; canvas.worldCamera = oldCamera; canvas.planeDistance = oldDistance;
-            for (int i = 0; i < Menu.MenuButtons.Count; i++) Menu.MenuButtons[i].targetGraphic.canvasRenderer.SetColor(buttonTints[i]);
+            for (int i = 0; i < buttons.Length; i++) buttons[i].targetGraphic.canvasRenderer.SetColor(buttonTints[i]);
             if (scaler != null) scaler.enabled = scalerWasEnabled;
             canvas.scaleFactor = oldScaleFactor;
             RenderTexture.active = oldActive; if (image != null) Object.DestroyImmediate(image);

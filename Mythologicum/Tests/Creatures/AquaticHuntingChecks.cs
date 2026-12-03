@@ -24,7 +24,7 @@ public static class AquaticHuntingChecks
         { saved.remaining = invalid; Check(!CreatureWorld.ValidAquaticHuntSave(grid, definition, saved), "invalid timers cannot enter saves"); }
         saved.remaining = 2;
         saved.releaseCell = water;
-        Check(!CreatureWorld.ValidAquaticHuntSave(grid, definition, saved), "a land victim needs a dry rescue bank");
+        Check(CreatureWorld.ValidAquaticHuntSave(grid, definition, saved), "a rescued victim may stand on passable swamp ground");
         saved.releaseCell = bank; saved.waterCell = bank;
         Check(!CreatureWorld.ValidAquaticHuntSave(grid, definition, saved), "feeding and drowning require actual water");
         saved.waterCell = water; definition.Aquatic.canSwim = false;

@@ -53,6 +53,7 @@ namespace Mythologicum
         public void ConfigureHabitatTools(Action trough, Action cave)
         { selectTrough = trough; selectCave = cave; Refresh(hasEntrance); }
         private readonly List<KeyValuePair<CreatureDefinition,Button>> creatureButtons = new List<KeyValuePair<CreatureDefinition,Button>>();
+        private readonly Dictionary<Button, TerrainBrushMode> terrainButtons = new Dictionary<Button, TerrainBrushMode>();
         private ParkProgression progression;
         public void ConfigureProgression(ParkProgression value) { progression=value; Refresh(hasEntrance); }
         private readonly Action categoryOpened;
@@ -114,11 +115,12 @@ namespace Mythologicum
                 groups.Add(category, group);
                 group.SetActive(false);
             }
-            foreach(TerrainBrushMode mode in Enum.GetValues(typeof(TerrainBrushMode)))
+            foreach(TerrainBrushMode mode in TerrainBrushRules.Available)
             {
                 var selected=mode;
-                MakeButton(template,groups[ConstructionCategory.Terrain].transform,"enum.TerrainBrushMode."+mode,Vector2.zero,
+                var button = MakeButton(template,groups[ConstructionCategory.Terrain].transform,"enum.TerrainBrushMode."+mode,Vector2.zero,
                     ()=>{Close();selectTerrain?.Invoke(selected);},true);
+                terrainButtons.Add(button, mode);
             }
             treeChoice = MakeButton(template, groups[ConstructionCategory.Enclosures].transform, "park.construction_palette.place_trees",Vector2.zero,
                 () => { Close(); selectTree(); }, true);
@@ -182,8 +184,10 @@ namespace Mythologicum
             Status.alignment = TextAnchor.MiddleCenter;
             Status.raycastTarget = false;
             Status.rectTransform.anchorMin = Status.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            Status.rectTransform.anchoredPosition = new Vector2(0f, 320f);
-            Status.rectTransform.sizeDelta = new Vector2(1100f, 65f);
+            Status.rectTransform.anchoredPosition = new Vector2(0f, 43f);
+            Status.rectTransform.sizeDelta = new Vector2(1100f, 56f);
+            Status.resizeTextForBestFit = true; Status.resizeTextMinSize = 14; Status.resizeTextMaxSize = Status.fontSize;
+            Status.horizontalOverflow = HorizontalWrapMode.Wrap; Status.verticalOverflow = VerticalWrapMode.Truncate;
             UILayoutElement.Attach(rootRect).RefreshLayout = LayoutFlyouts;
             Refresh(false);
         }
@@ -376,6 +380,7 @@ namespace Mythologicum
             }
             foreach (var button in new[] { pathsCategory, fencesCategory, creaturesCategory, enclosuresCategory, attractionsChoice, decorationsCategory, pathChoice, fenceChoice, gateChoice, treeChoice, gravestoneChoice, scarecrowChoice })
                 UIHoverTooltip.Attach(button, !hasEntrance ? Loc.Text("park.construction_palette.place_the_park_entrance_first") : button.GetComponentInChildren<Text>().text);
+            if (hud != null) RefreshHudTiles();
             LayoutFlyouts();
         }
         private void SetFenceLabel(Button button,string title,FenceKind kind)

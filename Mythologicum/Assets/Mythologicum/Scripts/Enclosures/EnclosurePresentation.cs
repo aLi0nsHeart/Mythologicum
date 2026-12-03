@@ -137,8 +137,6 @@ namespace Mythologicum
                 var report = new StringBuilder(Loc.Text("enclosure.inspection.ground_heading"));
                 foreach (HabitatBiome biome in Biomes)
                     report.Append('\n').Append(Loc.Format("enclosure.inspection.biome", Loc.Enum(biome), stats.BiomePercent(biome)));
-                report.Append('\n').Append(Loc.Format("enclosure.inspection.water", stats.WaterArea, stats.WaterPercent));
-                report.Append('\n').Append(Loc.Format("enclosure.inspection.dry", stats.DryArea, stats.DryTiles));
                 return report.ToString();
             }
             string result = Loc.Format("enclosure.inspection.overview_report",

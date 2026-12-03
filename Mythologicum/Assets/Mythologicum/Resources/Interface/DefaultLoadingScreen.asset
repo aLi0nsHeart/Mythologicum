@@ -70,6 +70,16 @@ MonoBehaviour:
   leftStatuePanelPosition: {x: -780, y: 36}
   rightStatuePanelPosition: {x: 780, y: 36}
   statuePanelRadius: 86
+  useMainMenuPictures: 1
+  pictureRectangle:
+    serializedVersion: 2
+    x: 0
+    y: 73
+    width: 1280
+    height: 582
+  pictureCornerRadius: 24
+  pictureTrimThickness: 4
+  pictureFallback: {fileID: 0}
   tipPosition: {x: 0, y: -282}
   tipSize: {x: 1440, y: 86}
   tipText:
@@ -200,38 +210,20 @@ MonoBehaviour:
     preserveAspect: 1
     sliceBorder: {x: 0, y: 0, z: 0, w: 0}
     rotation: 0
-  - name: Parchment exhibition illustration
-    sprite: {fileID: 21300000, guid: 1425683c71ca435d88f668c875529910, type: 3}
-    rectangle:
-      serializedVersion: 2
-      x: 0
-      y: 73
-      width: 1280
-      height: 582
-    crop:
-      serializedVersion: 2
-      x: 0
-      y: 0
-      width: 1
-      height: 1
-    tint: {r: 1, g: 1, b: 1, a: 1}
-    preserveAspect: 1
-    sliceBorder: {x: 0, y: 0, z: 0, w: 0}
-    rotation: 0
   - name: Left statue
     sprite: {fileID: 21300000, guid: 7ce3037ed3871fe45abdc6c546ad29fd, type: 3}
     rectangle:
       serializedVersion: 2
       x: -780
-      y: 12
-      width: 152
-      height: 378
+      y: 36
+      width: 170
+      height: 410
     crop:
       serializedVersion: 2
       x: 0
-      y: 0.4111328125
-      width: 1
-      height: 0.5888671875
+      y: 0.453125
+      width: 0.8515625
+      height: 0.546875
     tint: {r: 1, g: 1, b: 1, a: 1}
     preserveAspect: 1
     sliceBorder: {x: 0, y: 0, z: 0, w: 0}
@@ -331,15 +323,15 @@ MonoBehaviour:
     rectangle:
       serializedVersion: 2
       x: 780
-      y: 12
-      width: 152
-      height: 378
+      y: 36
+      width: 170
+      height: 410
     crop:
       serializedVersion: 2
-      x: 0
-      y: 0.4111328125
-      width: 1
-      height: 0.5888671875
+      x: 0.14453125
+      y: 0.46875
+      width: 0.85546875
+      height: 0.53125
     tint: {r: 1, g: 1, b: 1, a: 1}
     preserveAspect: 1
     sliceBorder: {x: 0, y: 0, z: 0, w: 0}

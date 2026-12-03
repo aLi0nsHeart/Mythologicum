@@ -11,6 +11,14 @@ namespace Mythologicum
         public Vector2 referenceSize = new Vector2(1000, 1020);
         public Rect navigationRect = new Rect(28, 124, 254, 836);
         public Rect contentRect = new Rect(330, 124, 630, 836);
+        [Header("Frame alignment")]
+        [Tooltip("Optical caption offset in reference pixels; positive Y moves the title down.")]
+        public Vector2 titleOffset = new Vector2(0, 10);
+        [Min(1)] public float ornamentWidth = 300;
+        [Tooltip("How far the side ornament overlaps the panel's vertical trim.")]
+        public float ornamentOverlap = 52;
+        [Min(1)] public float footerHeight = 50;
+        [Min(0)] public float footerOverlap = 40;
         [Range(.5f, 1)] public float screenFraction = .97f;
         [Min(.1f)] public float maximumScale = 1.1f;
         [Header("Background blur")]

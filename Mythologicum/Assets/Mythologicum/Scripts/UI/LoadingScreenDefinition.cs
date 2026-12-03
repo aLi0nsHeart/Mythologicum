@@ -53,6 +53,16 @@ namespace Mythologicum
         public Vector2 rightStatuePanelPosition = new Vector2(780, 36);
         [Min(0)] public float statuePanelRadius = 86;
 
+        [Header("Central picture")]
+        [Tooltip("Use the same automatically collected images as the main menu. One picture is selected per loading screen.")]
+        public bool useMainMenuPictures;
+        [Tooltip("Centre and size in the loading screen's reference layout. The picture fills this frame without stretching.")]
+        public Rect pictureRectangle = new Rect(0, 73, 1280, 582);
+        [Min(0)] public float pictureCornerRadius = 24;
+        [Min(0)] public float pictureTrimThickness = 4;
+        [Tooltip("Optional picture if the shared background folder is empty. Otherwise the main menu's fallback is used.")]
+        public Texture2D pictureFallback;
+
         [Header("Gameplay tips")]
         [Tooltip("Localization IDs. One tip is chosen per transition, without consuming gameplay randomness.")]
         public string[] tipIds = System.Array.Empty<string>();
@@ -147,6 +157,8 @@ namespace Mythologicum
             borderSize = Vector2.Max(Vector2.one, borderSize); borderRadius = Mathf.Max(0, borderRadius);
             borderThickness = Mathf.Max(1, borderThickness); statuePanelSize = Vector2.Max(Vector2.one, statuePanelSize);
             statuePanelRadius = Mathf.Max(0, statuePanelRadius); barInset = Mathf.Max(0, barInset);
+            pictureCornerRadius = Mathf.Max(0, pictureCornerRadius); pictureTrimThickness = Mathf.Max(0, pictureTrimThickness);
+            pictureRectangle.width = Mathf.Max(1, pictureRectangle.width); pictureRectangle.height = Mathf.Max(1, pictureRectangle.height);
             barRimThickness = Mathf.Max(0, barRimThickness); barWingWidth = Mathf.Max(0, barWingWidth);
             barWingLines = Mathf.Clamp(barWingLines, 0, 12);
         }
