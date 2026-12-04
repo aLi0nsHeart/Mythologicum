@@ -64,6 +64,9 @@ namespace Mythologicum
         }
 
         private void SetKernel(float deviation, Vector2 direction)
+            => ConfigureKernel(material, samples, deviation, direction);
+
+        internal static void ConfigureKernel(Material material, Vector4[] samples, float deviation, Vector2 direction)
         {
             int radius = deviation > .001f ? Mathf.Min(MaxPairs * 2, Mathf.CeilToInt(3 * deviation)) : 0;
             float denominator = Mathf.Max(.000001f, 2 * deviation * deviation);

@@ -1,0 +1,42 @@
+[
+    {
+        "Phase":  "Before panel",
+        "Count":  601,
+        "MedianMs":  7.778295040130615,
+        "P95Ms":  13.058801651000977,
+        "CaptureCountStart":  0,
+        "CaptureCountEnd":  0
+    },
+    {
+        "Phase":  "Full panel settling",
+        "Count":  1019,
+        "MedianMs":  5.453996658325195,
+        "P95Ms":  8.347497940063477,
+        "CaptureCountStart":  0,
+        "CaptureCountEnd":  6
+    },
+    {
+        "Phase":  "Backdrop disabled, camera fixed",
+        "Count":  950,
+        "MedianMs":  5.800999164581299,
+        "P95Ms":  8.69949722290039,
+        "CaptureCountStart":  6,
+        "CaptureCountEnd":  6
+    },
+    {
+        "Phase":  "Backdrop and artwork disabled, camera fixed",
+        "Count":  901,
+        "MedianMs":  5.791900634765625,
+        "P95Ms":  9.34680461883545,
+        "CaptureCountStart":  6,
+        "CaptureCountEnd":  6
+    },
+    {
+        "Phase":  "Full panel, camera fixed",
+        "Count":  856,
+        "MedianMs":  6.183099269866943,
+        "P95Ms":  10.384601593017579,
+        "CaptureCountStart":  6,
+        "CaptureCountEnd":  7
+    }
+]

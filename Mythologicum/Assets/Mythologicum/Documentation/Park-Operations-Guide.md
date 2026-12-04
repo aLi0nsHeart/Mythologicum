@@ -339,12 +339,18 @@ location action performs that explicitly when available.
 Letters block construction shortcuts while open, like the other database
 windows. Long message bodies retain all text in the scrolling reader.
 
-Database windows and building information panels blur the entire background,
-including the HUD. They leave simulation speed unchanged. The blur refreshes
-on an unscaled-time interval and reuses its GPU texture. Closing the panel
-releases the capture. Adjust Blur Radius, Backdrop Darkening and Backdrop
-Refresh Seconds on ArtDecoDatabase.asset or ArtDecoBuildingPopup.asset; reopen
-the game after changing constructed UI settings.
+Building information blurs the live park with two Gaussian passes on the camera's
+existing colour buffer. Moving visitors and creatures remain visible every frame;
+there are no extra world renders, frozen snapshots or periodic capture stutters.
+The HUD and inspector stay sharp and responsive. Blur Radius, Backdrop Darkening
+and Maximum Backdrop Height (720 by default) on ArtDecoBuildingPopup.asset control
+the effect. The temporary renderer feature is removed when the scene ends and
+never saved into renderer assets. Both URP Render Graph and compatibility mode
+are supported. Simulation speed and building controls are unchanged.
+
+Database windows retain their existing interval-based park/HUD captures. Adjust
+their Blur Radius, Backdrop Darkening and Backdrop Refresh Seconds on
+ArtDecoDatabase.asset. Reopen the game after changing constructed UI settings.
 
 ## Expedition world map appearance
 

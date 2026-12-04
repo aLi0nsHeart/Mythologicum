@@ -1,0 +1,11 @@
+{
+    "note": "CPU callback/submission timings in batch-mode Unity, not player FPS or GPU completion times.",
+    "unity": "6000.0.74f1",
+    "normalPanelRefreshMs": 0.013135,
+    "cachedBackdropMs": 0.0035850000000000007,
+    "recaptureMedianMs": 4.6921,
+    "recaptureP95Ms": 9.143500000000002,
+    "recaptures": 12,
+    "extraCameraRenders": 12,
+    "blurPassUpdates": 0
+}

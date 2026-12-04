@@ -1,0 +1,9 @@
+{
+    "note": "CPU callback/submission timings in batch-mode Unity, not player FPS or GPU completion times.",
+    "unity": "6000.0.74f1",
+    "normalPanelRefreshMs": 0.030537,
+    "renderSubmissionMedianMs": 9.3228,
+    "requestedFrames": 12,
+    "cameraRenders": 12,
+    "liveBlurFrames": 12
+}

@@ -14,6 +14,12 @@ namespace Mythologicum
         private CanvasGroup panelVisibility, backdropVisibility;
         private float radius, darkening, interval, nextCapture;
         public PauseGameBackdrop Backdrop => backdrop;
+        internal static bool Covers(Transform panel)
+        {
+            foreach (var other in active)
+                if (other != null && other.transform.parent == panel.parent && other.transform.GetSiblingIndex() > panel.GetSiblingIndex()) return true;
+            return false;
+        }
         public static ModalGameBackdrop Attach(GameObject panel, float radius, float darkening, float interval)
         {
             var owner = panel.AddComponent<ModalGameBackdrop>();

@@ -74,4 +74,4 @@ MonoBehaviour:
   closedStatusColor: {r: 1, g: 0.65, b: 0.5, a: 1}
   blurRadius: 6
   backdropDarkening: 0.2
-  backdropRefreshSeconds: 0.2
+  maximumBackdropHeight: 720

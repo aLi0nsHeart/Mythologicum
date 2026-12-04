@@ -24,7 +24,7 @@ namespace Mythologicum
             Definition=BuildingPopupDefinition.Current;
             if(Definition==null) throw new InvalidOperationException("The building popup definition is missing.");
             canvasRect=(RectTransform)GetComponentInParent<Canvas>().transform;
-            ModalGameBackdrop.Attach(gameObject, Definition.blurRadius, Definition.backdropDarkening, Definition.backdropRefreshSeconds);
+            LiveGameBackdrop.Attach(gameObject, Definition.blurRadius, Definition.backdropDarkening, Definition.maximumBackdropHeight);
             var rect=(RectTransform)transform; rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f); rect.sizeDelta=Definition.referenceSize;
             var background=GetComponent<Image>(); background.color=Color.clear; UIThemeElement.Mark(gameObject,UIThemeRole.Ignore);
             var popupFrame=Panel(transform,"Exhibition popup frame",new Rect(Vector2.zero,Definition.referenceSize),Definition.pattern,Definition.teal);

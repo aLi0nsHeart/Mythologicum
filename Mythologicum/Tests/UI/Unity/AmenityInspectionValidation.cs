@@ -276,18 +276,17 @@ public static class AmenityInspectionValidation
         var chargeSurface = inspector.PanelRect.GetComponentsInChildren<Image>().Single(image => image.name == "Charge value surface");
         Check(chargeSurface.color.a == 0, "the admission value surface cannot erase the continuous row trim");
         yield return null;
-        var blur = inspector.PanelRect.GetComponent<ModalGameBackdrop>();
+        var blur = inspector.PanelRect.GetComponent<LiveGameBackdrop>();
+        Call(blur, "LateUpdate");
         // The batch-mode runner explicitly renders its first frame.
         var warmup = new RenderTexture(64, 64, 24); warmup.Create(); var cameraTarget = Camera.main.targetTexture;
         UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(Camera.main, new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = warmup });
         Camera.main.targetTexture = cameraTarget; warmup.Release(); Object.Destroy(warmup);
-        Call(blur, "LateUpdate");
-        Check(blur.Backdrop != null && blur.Backdrop.HasCapture, "building information has a full-screen GPU backdrop");
-        var simulationSpeed = Time.timeScale; var captured = blur.Backdrop.CapturedTexture;
-        blur.GetType().GetField("nextCapture", Hidden).SetValue(blur, 0f); Call(blur, "LateUpdate");
-        Check(captured == blur.Backdrop.CapturedTexture && Time.timeScale == simulationSpeed,
-            "building blur reuses its GPU texture and leaves simulation speed unchanged");
-        inspector.Select(null); Check(!blur.Backdrop.HasCapture, "deselecting the building releases its capture");
+        Check(blur.RenderCount > 0, "building information blurs the current rendered scene");
+        var simulationSpeed = Time.timeScale;
+        Check(inspector.PanelRect.GetComponent<ModalGameBackdrop>() == null && Time.timeScale == simulationSpeed,
+            "building blur needs no snapshot capture and leaves simulation speed unchanged");
+        inspector.Select(null); Check(!blur.isActiveAndEnabled, "deselecting the building disables the live blur");
         inspector.Select(records[BuildingKind.ParkEntrance]); Refresh(inspector); Call(blur, "LateUpdate");
         Capture("Amenity-Park-Entrance-Fixed", inspector);
         Capture("Amenity-Park-Entrance-Fixed-1920", inspector, 1920, 1080);

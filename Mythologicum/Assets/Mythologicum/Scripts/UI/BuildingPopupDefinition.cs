@@ -23,7 +23,8 @@ namespace Mythologicum
         [Header("Background blur")]
         [Min(0)] public float blurRadius = 6;
         [Range(0, 1)] public float backdropDarkening = .2f;
-        [Min(.05f)] public float backdropRefreshSeconds = .2f;
+        [Min(128), Tooltip("Maximum live Gaussian intermediate height. The park still updates every rendered frame.")]
+        public int maximumBackdropHeight = 720;
         [Min(.5f)] public float fontScale = 1;
         [Min(12)] public int titleFontSize = 32;
         [Min(12)] public int profitFontSize = 28;
