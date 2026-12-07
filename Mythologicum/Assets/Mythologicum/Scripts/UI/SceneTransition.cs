@@ -33,6 +33,7 @@ namespace Mythologicum
                 var scene = SceneManager.GetActiveScene();
                 foreach (var canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
                     if (canvas.enabled && canvas.gameObject.activeInHierarchy && canvas.isRootCanvas
+                        && !(canvas.TryGetComponent<LiveBackdropCanvasLayer>(out var blurLayer) && blurLayer.IsSharpOverlay)
                         && canvas.gameObject.scene == scene && canvas.GetComponentsInParent<Canvas>(true).Length == 1) return canvas;
                 return null;
             }

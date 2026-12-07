@@ -1,0 +1,19 @@
+{
+    "note": "Render Graph: previous two passes plus final display blit versus two reduced passes plus final display blit. Seven paired batches of sixteen operations, with blocking GPU readback. Includes submission/synchronization overhead. Not player FPS.",
+    "device": "NVIDIA GeForce RTX 3060 Ti",
+    "height": [
+        720,
+        1080,
+        2160
+    ],
+    "oldMs": [
+        2.7118125,
+        10.04254375,
+        39.930006250000008
+    ],
+    "optimizedMs": [
+        0.11253125,
+        5.2684125,
+        25.58910625
+    ]
+}

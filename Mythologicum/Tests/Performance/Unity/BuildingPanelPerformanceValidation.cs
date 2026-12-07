@@ -32,6 +32,8 @@ public static class BuildingPanelPerformanceValidation
         public double normalPanelRefreshMs, renderSubmissionMedianMs;
         public int requestedFrames, cameraRenders, liveBlurFrames;
         public bool compatibilityMode;
+        public string graphicsDevice;
+        public double[] synchronizedRenderMs;
     }
     static BuildingPanelPerformanceValidation()
     {
@@ -109,6 +111,27 @@ public static class BuildingPanelPerformanceValidation
         var afterMotion=ReadCentre(warmup);
         if(Vector4.Distance(beforeMotion,afterMotion)<.1f)throw new Exception("Stationary-camera backdrop did not show a moving object");
         Object.Destroy(marker);Object.Destroy(material);
+        // A blocking 1px GPU read waits for the render to finish. These controlled
+        // camera+blur timings are more useful than CPU submission alone, but remain
+        // batch-mode measurements, not an FPS guarantee for a player's park.
+        report.graphicsDevice=SystemInfo.graphicsDeviceName;
+        report.synchronizedRenderMs=new double[3];
+        var hud=SceneTransition.GameplayCanvas;bool hudEnabled=hud.enabled;hud.enabled=false;
+        int[] heights={720,1080,2160};
+        for(int size=0;size<heights.Length;size++)
+        {
+            var target=new RenderTexture(heights[size]*16/9,heights[size],24);target.Create();
+            var samples=new double[7];
+            for(int sample=0;sample<samples.Length;sample++)
+            {
+                timer.Restart();
+                RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=target});camera.targetTexture=savedTarget;
+                ReadCentre(target);timer.Stop();samples[sample]=timer.Elapsed.TotalMilliseconds;
+            }
+            Array.Sort(samples);report.synchronizedRenderMs[size]=samples[samples.Length/2];
+            target.Release();Object.Destroy(target);
+        }
+        hud.enabled=hudEnabled;
         inspector.Refresh();
         if(!inspector.PanelRect.gameObject.activeSelf||string.IsNullOrEmpty(inspector.ProfitText.text)||Time.timeScale!=0)
             throw new Exception("Live blur must preserve panel updates and simulation speed");

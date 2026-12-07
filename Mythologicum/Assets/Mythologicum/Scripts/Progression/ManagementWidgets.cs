@@ -61,6 +61,7 @@ namespace Mythologicum
         {
             var root=Box(canvas.transform,name,Vector2.zero,Vector2.zero,new Color(.015f,.03f,.04f,.95f));
             var rect=(RectTransform)root.transform;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=rect.offsetMax=Vector2.zero;
+            root.AddComponent<LiveBackdropPanel>();
             root.SetActive(false);return root;
         }
         internal static RectTransform Card(GameObject root,Canvas canvas)

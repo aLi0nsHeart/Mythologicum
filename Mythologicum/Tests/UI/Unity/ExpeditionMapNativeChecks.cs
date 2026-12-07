@@ -100,8 +100,8 @@ using Object=UnityEngine.Object;
         Check(!Field<Button>(ui,"buyTeam").interactable&&!Field<Button>(ui,"send").interactable,"purchases and launch require an operating expedition centre");
         foreach(var text in view.GetComponentsInChildren<Text>(true))Check(text.font==view.Definition.font,"configured font: "+text.name);
         yield return null;Capture("Expedition-Overview",view);Capture("Expedition-Overview-1280",view,1280,720);
-        var blur=view.GetComponent<ModalGameBackdrop>();blur.GetType().GetField("nextCapture",Hidden).SetValue(blur,0f);blur.GetType().GetMethod("LateUpdate",Hidden).Invoke(blur,null);
-        Check(blur.Backdrop!=null&&blur.Backdrop.HasCapture,"the expedition map blurs the full background");
+        var blur=view.GetComponent<ModalGameBackdrop>();blur.Backdrop.GetType().GetMethod("LateUpdate",Hidden).Invoke(blur.Backdrop,null);
+        Check(blur.Backdrop!=null&&blur.Backdrop.isActiveAndEnabled&&SceneTransition.GameplayCanvas.renderMode==RenderMode.ScreenSpaceCamera,"the expedition map shares the live scene/HUD blur");
         var trees=GameObject.Find("Enrichment trees");if(trees!=null)foreach(var target in trees.GetComponentsInChildren<DemolitionTarget>())target.Demolish();
         var rocks=GameObject.Find("Natural rocks");if(rocks!=null)foreach(var target in rocks.GetComponentsInChildren<DemolitionTarget>())target.Demolish();
         var construction=Field<BuildingConstruction>(park,"buildingConstruction");var paths=Field<PathConstruction>(park,"paths");
@@ -130,6 +130,6 @@ using Object=UnityEngine.Object;
         int before=park.Progression.Rules.regions.SelectMany(r=>r.species).Distinct().Sum(id=>park.Progression.Stock(id));mission.succeeds=true;park.Progression.Tick(mission.remaining+1);ui.Refresh();
         int after=park.Progression.Rules.regions.SelectMany(r=>r.species).Distinct().Sum(id=>park.Progression.Stock(id));
         Check(after-before==mission.quantity&&park.Progression.AvailableTeams==2&&park.Progression.ActiveMission("north-america")==null,"successful missions return teams and add real specimen inventory");
-        ui.Close();Check(!blur.Backdrop.HasCapture,"closing the map releases its GPU backdrop");
+        ui.Close();typeof(LiveBackdropCanvasLayer).GetMethod("Refresh",Hidden).Invoke(SceneTransition.GameplayCanvas.GetComponent<LiveBackdropCanvasLayer>(),null);yield return null;Check(!blur.Backdrop.isActiveAndEnabled&&SceneTransition.GameplayCanvas.renderMode==RenderMode.ScreenSpaceOverlay,"closing the map restores the normal HUD canvas");
     }
 }

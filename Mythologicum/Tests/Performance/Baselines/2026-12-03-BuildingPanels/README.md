@@ -1,5 +1,10 @@
 # Building-panel live blur
 
+This implementation has been superseded by the
+[shared scene/HUD blur](../2026-12-07-SharedBlur/README.md), which also replaces
+the database and expedition capture loops. The notes below describe the earlier
+building-only implementation.
+
 The actual designer Editor capture (`EditorAblation.json`) showed median frame
 times of 5.45 ms with the full panel, 5.80 ms with its backdrop disabled, and
 6.18 ms with the full panel and fixed camera. These are sequential stages with

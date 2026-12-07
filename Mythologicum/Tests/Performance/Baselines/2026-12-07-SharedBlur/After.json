@@ -1,0 +1,16 @@
+{
+    "note": "CPU callback/submission timings in batch-mode Unity, not player FPS or GPU completion times.",
+    "unity": "6000.0.74f1",
+    "normalPanelRefreshMs": 0.013840000000000002,
+    "renderSubmissionMedianMs": 9.6097,
+    "requestedFrames": 12,
+    "cameraRenders": 12,
+    "liveBlurFrames": 12,
+    "compatibilityMode": false,
+    "graphicsDevice": "NVIDIA GeForce RTX 3060 Ti",
+    "synchronizedRenderMs": [
+        33.0708,
+        82.3178,
+        173.5316
+    ]
+}

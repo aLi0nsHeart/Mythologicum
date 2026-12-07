@@ -39,7 +39,8 @@ namespace Mythologicum
         public Color recess = new Color(.09f,.025f,.025f,1), blue = new Color(.32f,.52f,.57f,1);
         public Color red = new Color(.6f,.25f,.2f,1), selected = new Color(1,.79f,.28f,1);
         public Color progressColor = new Color(.35f,.75f,.63f,1);
-        public float blurRadius = 6, backdropDarkening = .2f, backdropRefreshSeconds = .2f;
+        public float blurRadius = 6, backdropDarkening = .2f;
+        [HideInInspector] public float backdropRefreshSeconds = .2f; // Legacy serialized capture interval.
         [Tooltip("Normalized positions on this artwork (bottom-left origin). Visual anchors do not change saved region IDs or creature pools.")]
         public ExpeditionMapAnchor[] anchors;
         public Vector2 Position(ExpeditionRegion region)

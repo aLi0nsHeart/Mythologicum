@@ -75,6 +75,9 @@ namespace Mythologicum
             float aspect = Mathf.Max(.001f, gameplayCamera.aspect);
             int width = Mathf.Max(1, Mathf.RoundToInt(height * aspect));
             if (width > limit) { width = limit; height = Mathf.Max(1, Mathf.RoundToInt(width / aspect)); }
+            // A cached pause/save preview captures the unblurred scene once. Do not
+            // run the live modal effect again inside this separate render request.
+            LiveGameBackdrop.BeginSnapshot();
             var previousTarget = gameplayCamera.targetTexture;
             var previousActive = RenderTexture.active;
             try
@@ -116,6 +119,7 @@ namespace Mythologicum
             }
             finally
             {
+                LiveGameBackdrop.EndSnapshot();
                 if (gameplayCamera != null) gameplayCamera.targetTexture = previousTarget;
                 RenderTexture.active = previousActive;
                 foreach (var target in hiddenCanvases) if (target != null) target.enabled = true;

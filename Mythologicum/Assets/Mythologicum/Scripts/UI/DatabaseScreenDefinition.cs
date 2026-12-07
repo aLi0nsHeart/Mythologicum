@@ -24,7 +24,7 @@ namespace Mythologicum
         [Header("Background blur")]
         [Min(0)] public float blurRadius = 6;
         [Range(0, 1)] public float backdropDarkening = .2f;
-        [Min(.05f)] public float backdropRefreshSeconds = .2f;
+        [HideInInspector] public float backdropRefreshSeconds = .2f; // Legacy serialized setting; blur now updates with the camera.
         [Min(16)] public int titleSize = 52, headingSize = 34, bodySize = 25, navigationSize = 25, smallSize = 21;
         public Color background = new Color(.075f, .025f, .025f, 1);
         public Color gold = new Color(.88f, .73f, .40f, 1);

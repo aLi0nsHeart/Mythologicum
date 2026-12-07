@@ -121,47 +121,19 @@ public static class DatabaseScreenNativeChecks
         UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(Camera.main, new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = warmup });
         Camera.main.targetTexture = initialTarget; warmup.Release(); Object.Destroy(warmup);
         var blur = management.View.GetComponent<ModalGameBackdrop>();
-        Call(blur, "LateUpdate");
-        // Editor update callbacks can precede the first rendered frame after a scene switch.
-        for (int wait = 0; wait < 100 && (blur.Backdrop == null || !blur.Backdrop.HasCapture); wait++)
-        { yield return null; blur.GetType().GetField("nextCapture", Hidden).SetValue(blur, 0f); Call(blur, "LateUpdate"); }
-        Check(blur.Backdrop != null && blur.Backdrop.HasCapture, "the database has a GPU background capture; component=" + blur.isActiveAndEnabled
-            + "; backdrop=" + (blur.Backdrop != null) + "; camera=" + Camera.main + "; graphics=" + SystemInfo.graphicsDeviceType
-            + "; pipeline=" + UnityEngine.Rendering.RenderPipelineManager.currentPipeline
-            + "; visibility=" + Field<CanvasGroup>(blur, "panelVisibility") + "; canvas=" + blur.GetComponentInParent<Canvas>()
-            + "; active=" + string.Join(",", Object.FindObjectsByType<ModalGameBackdrop>(FindObjectsSortMode.None).Select(x => x.name)));
-        var markerRoot = new GameObject("Capture-only HUD marker", typeof(RectTransform), typeof(Image));
-        var markerRect = (RectTransform)markerRoot.transform; markerRect.SetParent(SceneTransition.GameplayCanvas.transform, false);
-        markerRect.anchorMin = markerRect.anchorMax = markerRect.pivot = new Vector2(0, 1); markerRect.anchoredPosition = Vector2.zero; markerRect.sizeDelta = new Vector2(80, 80);
-        var hudMarker = markerRoot.GetComponent<Image>();
-        hudMarker.color = Color.red; UIThemeElement.Mark(hudMarker.gameObject, UIThemeRole.Ignore);
-        hudMarker.transform.SetAsLastSibling();
-        var foregroundRoot = new GameObject("Excluded foreground marker", typeof(RectTransform), typeof(Image));
-        var foregroundRect = (RectTransform)foregroundRoot.transform; foregroundRect.SetParent(management.View.transform, false);
-        foregroundRect.anchorMin = foregroundRect.anchorMax = foregroundRect.pivot = new Vector2(.5f, .5f);
-        foregroundRect.anchoredPosition = Vector2.zero; foregroundRect.sizeDelta = new Vector2(100, 100);
-        foregroundRoot.GetComponent<Image>().color = Color.blue; UIThemeElement.Mark(foregroundRoot, UIThemeRole.Ignore);
-        blur.GetType().GetField("nextCapture", Hidden).SetValue(blur, 0f);
-        var cameraTarget = Camera.main.targetTexture; var mode = SceneTransition.GameplayCanvas.renderMode;
-        Call(blur, "LateUpdate");
-        var capture = blur.Backdrop.CapturedTexture;
-        var active = RenderTexture.active; RenderTexture.active = capture;
-        var pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); pixel.ReadPixels(new Rect(10, capture.height - 10, 1, 1), 0, 0); pixel.Apply();
-        Color sampled = pixel.GetPixel(0, 0);
-        pixel.ReadPixels(new Rect(capture.width / 2, capture.height / 2, 1, 1), 0, 0); pixel.Apply();
-        Color foregroundSample = pixel.GetPixel(0, 0); Object.Destroy(pixel); RenderTexture.active = active;
-        Check(sampled.r > .9f && sampled.g < .1f && sampled.b < .1f, "the blur capture includes screen-space HUD pixels");
-        Check(!(foregroundSample.b > .9f && foregroundSample.r < .1f && foregroundSample.g < .1f), "the foreground panel is excluded from its own blur capture");
-        Check(Camera.main.targetTexture == cameraTarget && SceneTransition.GameplayCanvas.renderMode == mode && management.View.GetComponent<CanvasGroup>().alpha == 1,
-            "capturing restores the camera, canvas and foreground panel");
-        var texture = blur.Backdrop.CapturedTexture; blur.GetType().GetField("nextCapture", Hidden).SetValue(blur, 0f); Call(blur, "LateUpdate");
-        Check(blur.Backdrop.CapturedTexture == texture, "live blur reuses its GPU texture");
-        Object.Destroy(foregroundRoot); Object.Destroy(hudMarker.gameObject); yield return null;
-        blur.GetType().GetField("nextCapture", Hidden).SetValue(blur, 0f); Call(blur, "LateUpdate");
+        Call(blur.Backdrop, "LateUpdate");
+        Check(blur.Backdrop != null && blur.Backdrop.isActiveAndEnabled,
+            "the database uses the shared live GPU blur");
+        Check(SceneTransition.GameplayCanvas.renderMode == RenderMode.ScreenSpaceCamera
+            && management.View.GetComponentInParent<Canvas>().rootCanvas != SceneTransition.GameplayCanvas,
+            "HUD renders behind the blur while database controls stay on a sharp overlay");
         Capture("Database-Management", management.View); Capture("Database-Management-1280", management.View, 1280, 720);
         Click(tabs[1]); yield return null; Capture("Database-Finances", management.View);
         management.Close();
-        Check(!blur.Backdrop.HasCapture, "closing the modal releases its GPU capture");
+        Call(SceneTransition.GameplayCanvas.GetComponent<LiveBackdropCanvasLayer>(), "Refresh");
+        yield return null;
+        Check(!blur.Backdrop.isActiveAndEnabled && SceneTransition.GameplayCanvas.renderMode == RenderMode.ScreenSpaceOverlay,
+            "closing the modal stops live blur and restores HUD canvas routing");
 
         var encyclopedia = Field<EncyclopediaPresentation>(park, "encyclopedia"); var species = Resources.Load<CreatureDefinition>("Creatures/Chupacabra");
         float knowledge = park.Personnel.Research.Progress(species);
