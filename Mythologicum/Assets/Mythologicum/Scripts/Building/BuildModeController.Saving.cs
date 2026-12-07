@@ -107,7 +107,9 @@ namespace Mythologicum
         }
         private SavedActor CaptureActor(CreatureAgent actor) => new SavedActor { species = actor.Definition.name,
             captureRegion=actor.CaptureRegion,
-            cell = actor.CarriedBy != null ? grid.WorldToCell(actor.transform.position) : actor.Cell,
+            hasWorldPosition = CaptureWorldPose(actor),
+            worldPosition = actor.transform.position,
+            cell = actor.CarriedBy != null || CaptureWorldPose(actor) ? grid.WorldToCell(actor.transform.position) : actor.Cell,
             hunger = actor.Vitals.Hunger, thirst = actor.Vitals.Thirst, fear = actor.Vitals.Fear, energy = actor.Energy.Energy, health = actor.Health.Current,
             aquariumExposure = actor.AquariumExposure, invalidAquaticExposure = actor.InvalidAquaticExposure,
             happiness = actor.Wellbeing.Happiness, agitation = actor.Wellbeing.Agitation,
@@ -124,6 +126,10 @@ namespace Mythologicum
             flightAltitude = creatureWorld.FlightAltitude(actor), lureCooldown = creatureWorld.CaptureLureCooldown(actor),
             scareCooldown = Mathf.Max(actor.Activity == CreatureActivity.Scaring ? actor.Definition.scareCooldownSeconds : 0f,
                 actor.ScareAfter - creatureWorld.SimulationTime) };
+        private static bool CaptureWorldPose(CreatureAgent actor) => !actor.ExternallyControlled
+            && actor.CarriedBy == null && actor.CapturedBy == null
+            && actor.Activity != CreatureActivity.ClimbingFence && actor.Activity != CreatureActivity.PhasingFence
+            && actor.Activity != CreatureActivity.BurrowingFence;
         private void RestoreActor(CreatureAgent actor, SavedActor saved)
         {
             // Traversals resume on their saved logical safe-side cell. Persistent
@@ -131,6 +137,8 @@ namespace Mythologicum
             actor.Cell = saved.cell;
             actor.CaptureRegion=CreatureTaxonomy.CanonicalCaptureRegion(saved.captureRegion);
             actor.transform.position = creatureWorld.ProjectAquaticPosition(actor,grid.CellCenter(saved.cell));
+            if (!actor.ExternallyControlled && saved.hasWorldPosition)
+                actor.transform.position = creatureWorld.ProjectAquaticPosition(actor, saved.worldPosition);
             actor.Vitals.Restore(actor.Definition.needsFood ? saved.hunger : actor.Definition.StartingHunger, saved.fear,
                 actor.Definition.Thirst.needsWater ? saved.thirst : 0);
             actor.Energy = new CreatureEnergy(saved.energy);
@@ -358,6 +366,8 @@ namespace Mythologicum
             return true;
         }
         private static bool ValidActor(SavedActor saved, SquareBuildGrid checkGrid, bool allowBuilding = false, bool allowWater = false) => saved != null && checkGrid.Contains(saved.cell)
+            && (!saved.hasWorldPosition || Finite(saved.worldPosition.x) && Finite(saved.worldPosition.y) && Finite(saved.worldPosition.z)
+                && checkGrid.WorldToCell(saved.worldPosition) == saved.cell)
             && CreatureTaxonomy.ValidCaptureRegion(saved.captureRegion)
             && Finite(saved.aquariumExposure) && saved.aquariumExposure>=0 && saved.aquariumExposure<=1000000
             && Finite(saved.invalidAquaticExposure) && saved.invalidAquaticExposure>=0 && saved.invalidAquaticExposure<=1000000

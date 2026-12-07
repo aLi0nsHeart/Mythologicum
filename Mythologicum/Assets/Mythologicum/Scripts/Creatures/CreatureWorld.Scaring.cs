@@ -36,7 +36,7 @@ namespace Mythologicum
                     if (distance <= ScareDistance(agent))
                     {
                         FinishSegment(agent);
-                        if (agent.Route.Count > 0) { agent.Activity = CreatureActivity.Hunting; return true; }
+                        if (agent.MovementWaypointCount > 0) { agent.Activity = CreatureActivity.Hunting; return true; }
                         BeginScare(agent, grid.CellCenter(closest.Value));
                         agent.ScareSucceeded = true;
                         return true;
@@ -60,10 +60,11 @@ namespace Mythologicum
                 || person.Definition.threat >= agent.Definition.threat) return false;
             agent.Prey = person;
             if (HorizontalDistance(agent.transform.position, person.transform.position) <= ScareDistance(agent)
-                && ReachableRegion(agent.Cell).Contains(person.Cell))
+                && !movementGeometry.FirstFence(agent.transform.position, person.transform.position, out _, out _)
+                && WorldLineClear(agent.transform.position, person.transform.position))
             {
                 FinishSegment(agent);
-                if (agent.Route.Count > 0) { agent.Activity = CreatureActivity.Hunting; return true; }
+                if (agent.MovementWaypointCount > 0) { agent.Activity = CreatureActivity.Hunting; return true; }
                 BeginScare(agent, person.transform.position);
                 float impulse = agent.Definition.Behaviour.scareFearImpulse;
                 person.Vitals.Tick(1f, 0f, impulse, 0f, true);
@@ -71,7 +72,7 @@ namespace Mythologicum
                 person.LastDanger = agent.transform.position; person.HasDanger = true; person.DecisionTimer = 0f;
                 return true;
             }
-            if (SetGoal(agent, person.Cell, walkingOnly)) { agent.Activity = CreatureActivity.Hunting; return true; }
+            if (SetGoal(agent, person.transform.position, walkingOnly)) { agent.Activity = CreatureActivity.Hunting; return true; }
             ReleaseClaim(agent);
             return false;
         }
@@ -80,7 +81,7 @@ namespace Mythologicum
         {
             if (agent == null || !agent.Alive || !agent.Definition.feedsOnFear || agent.IsSedated
                 || agent.CarriedBy != null || agent.CapturedBy != null || agent.IsUnderground
-                || agent.Route.Count > 0 || Mathf.Abs(agent.Elevation) > .001f || agent.WantsSleep
+                || agent.MovementWaypointCount > 0 || Mathf.Abs(agent.Elevation) > .001f || agent.WantsSleep
                 || agent.Activity != CreatureActivity.Resting && agent.Activity != CreatureActivity.Wandering
                 || time < agent.ScareAfter) return false;
             ReleaseClaim(agent); BeginScare(agent, stagePoint);
@@ -92,7 +93,7 @@ namespace Mythologicum
 
         private void BeginScare(CreatureAgent agent, Vector3 target)
         {
-            agent.Route.Clear(); agent.Goal = null;
+            agent.ClearMovementPath(); agent.Goal = null;
             agent.Activity = CreatureActivity.Scaring;
             agent.StateTimer = Mathf.Max(.1f, agent.Definition.scareSeconds);
             agent.ScareSucceeded = false;

@@ -73,13 +73,24 @@ namespace Mythologicum
         internal bool AttractionWalking;
         internal float AttractionScareRelief = -1f, AttractionScareCooldown;
         internal bool ExternalResting;
+        // Visitors/staff are external controllers and retain their existing path network for now.
+        // Autonomous creatures exclusively use Motion; Cell remains a derived habitat/placement lookup.
         internal readonly List<Vector2Int> Route = new List<Vector2Int>();
+        public CreatureMotion Motion { get; } = new CreatureMotion();
+        internal int MovementWaypointCount => ExternallyControlled ? Route.Count
+            : Motion.Path.Count > 0 ? Motion.Path.Count : Motion.Result == CreaturePathResult.Pending && Motion.Destination.HasValue ? 1 : 0;
+        internal void ClearMovementPath()
+        {
+            Motion.Clear();
+            if (ExternallyControlled) Route.Clear();
+        }
         internal Vector2Int? Goal;
         internal CreatureAgent Threat, Prey;
         internal float DecisionTimer, WanderTimer, GrazeTimer;
         internal float StateTimer, CorpseTimer, PreyLastSeen;
         internal float NeedsTimer;
         internal Vector2Int? LastSeenPreyCell;
+        internal Vector3? LastSeenPreyPosition;
         internal Vector3 LastDanger;
         internal bool HasDanger;
         internal CreatureAgent CapturedBy;

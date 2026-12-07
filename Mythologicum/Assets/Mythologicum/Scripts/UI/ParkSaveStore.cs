@@ -69,6 +69,9 @@ namespace Mythologicum
         public string species;
         public string captureRegion;
         public Vector2Int cell;
+        // Optional: legacy saves omit these fields and retain their safe-cell restore.
+        public bool hasWorldPosition;
+        public Vector3 worldPosition;
         public float hunger, fear, energy, health, happiness, agitation, sedation, age, satisfaction, patience, explored;
         public float thirst;
         public float aquariumExposure, invalidAquaticExposure;

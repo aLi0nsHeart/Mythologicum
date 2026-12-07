@@ -13,9 +13,9 @@ namespace Mythologicum
             if (definition.feedsOnFear && SeekScare(actor)) return true;
             if (definition.HuntsPrey) return Hunt(actor);
             if (definition.diet != CreatureDiet.Herbivore) return false;
-            if (foragePlants?.HasPlantFood(actor.Cell) == true && actor.Route.Count == 0)
+            if (foragePlants?.HasPlantFood(actor.Cell) == true && actor.MovementWaypointCount == 0)
             { actor.Activity = CreatureActivity.Grazing; actor.Goal = null; return true; }
-            if (actor.Activity == CreatureActivity.Searching && actor.Route.Count > 0 && actor.Goal.HasValue
+            if (actor.Activity == CreatureActivity.Searching && actor.MovementWaypointCount > 0 && actor.Goal.HasValue
                 && foragePlants?.HasPlantFood(actor.Goal.Value) == true) return true;
             if(foragePlants==null)return false;
             var reachable=StrictRegion(actor);Vector2Int? best=null;int distance=int.MaxValue;
@@ -36,7 +36,7 @@ namespace Mythologicum
                 || actor.Activity == CreatureActivity.DescendingTree || actor.Activity == CreatureActivity.EnteringGrave
                 || actor.Activity == CreatureActivity.LeavingGrave || actor.Activity == CreatureActivity.EnteringBurrow
                 || actor.Activity == CreatureActivity.LeavingBurrow) return true;
-            return actor.Activity == CreatureActivity.SeekingSleep && (actor.Route.Count > 0
+            return actor.Activity == CreatureActivity.SeekingSleep && (actor.MovementWaypointCount > 0
                 || actor.FlightState != null && actor.FlightState.LandingForSleep && actor.IsAirborne);
         }
 

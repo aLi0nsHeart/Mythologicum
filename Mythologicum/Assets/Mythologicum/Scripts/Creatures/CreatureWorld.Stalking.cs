@@ -41,13 +41,13 @@ namespace Mythologicum
                 intention = new StalkingIntent { Target = prey, Cover = FindStalkingCover(actor, prey), Began = time };
                 intention.Rushing = !intention.Cover.HasValue;
                 stalkingIntents[actor] = intention;
-                actor.Prey = prey; actor.PreyLastSeen = time; actor.LastSeenPreyCell = PursuitCell(prey);
+                actor.Prey = prey; actor.PreyLastSeen = time; actor.LastSeenPreyCell = PursuitCell(prey); actor.LastSeenPreyPosition = PursuitPosition(prey);
             }
 
             bool visible = CanSee(actor, prey, actor.Definition.visionRange);
-            if (visible) { actor.PreyLastSeen = time; actor.LastSeenPreyCell = PursuitCell(prey); }
+            if (visible) { actor.PreyLastSeen = time; actor.LastSeenPreyCell = PursuitCell(prey); actor.LastSeenPreyPosition = PursuitPosition(prey); }
             if (!visible && time - actor.PreyLastSeen > actor.Definition.preyMemorySeconds)
-            { ReleaseClaim(actor); actor.Route.Clear(); actor.Goal = null; return false; }
+            { ReleaseClaim(actor); actor.ClearMovementPath(); actor.Goal = null; return false; }
             float elapsed = time - intention.Began;
             if (!intention.Rushing)
             {
@@ -55,7 +55,7 @@ namespace Mythologicum
                 if (intention.Cover.HasValue && !HasStalkingCover(intention.Cover.Value, settings)
                     || elapsed >= settings.maximumStalkSeconds || nearby && elapsed >= settings.minimumStalkSeconds)
                     intention.Rushing = true;
-                else if (intention.Cover.HasValue && actor.Cell == intention.Cover.Value && actor.Route.Count == 0)
+                else if (intention.Cover.HasValue && actor.Cell == intention.Cover.Value && actor.MovementWaypointCount == 0)
                 {
                     if (intention.ReachedCover < 0) intention.ReachedCover = time;
                     if (elapsed >= settings.minimumStalkSeconds && time - intention.ReachedCover >= settings.coverWaitSeconds)
@@ -66,7 +66,7 @@ namespace Mythologicum
                 { actor.Activity = CreatureActivity.Stalking; return true; }
                 else intention.Rushing = true;
             }
-            if (intention.Rushing && actor.LastSeenPreyCell.HasValue && SetGoal(actor, actor.LastSeenPreyCell.Value))
+            if (intention.Rushing && actor.LastSeenPreyCell.HasValue && SetGoal(actor, actor.LastSeenPreyPosition ?? grid.CellCenter(actor.LastSeenPreyCell.Value)))
             { actor.Activity = visible ? CreatureActivity.Hunting : CreatureActivity.Searching; return true; }
             ReleaseClaim(actor);
             return TryBlockedFence(actor, new List<CreatureAgent> { prey });

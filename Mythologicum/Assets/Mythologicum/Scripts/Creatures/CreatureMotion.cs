@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Mythologicum
+{
+    public enum CreatureTravelMedium { Ground, Amphibious, Water, Air }
+    [Flags] public enum CreaturePassage { None = 0, Climb = 1, Phase = 2, Burrow = 4, Break = 8 }
+    public enum CreaturePathResult { Complete, Pending, Unreachable }
+
+    /// <summary>Navigation capabilities in metres; no construction coordinates or behaviour state.</summary>
+    public readonly struct CreatureTravelProfile : IEquatable<CreatureTravelProfile>
+    {
+        public readonly CreatureTravelMedium Medium;
+        public readonly float Radius, MinimumWaterDepth;
+        // Air containment depends on the species' flight clearance, not its current decision.
+        public readonly CreatureDefinition Species;
+        public CreatureTravelProfile(CreatureTravelMedium medium, float radius, float minimumWaterDepth, CreatureDefinition species = null)
+        { Medium = medium; Radius = radius; MinimumWaterDepth = minimumWaterDepth; Species = species; }
+        public bool Equals(CreatureTravelProfile other) => Medium == other.Medium && Radius == other.Radius
+            && MinimumWaterDepth == other.MinimumWaterDepth && Species == other.Species;
+        public override bool Equals(object obj) => obj is CreatureTravelProfile other && Equals(other);
+        public override int GetHashCode() => ((int)Medium * 397 ^ Radius.GetHashCode()) * 397
+            ^ MinimumWaterDepth.GetHashCode() ^ (Species == null ? 0 : Species.GetInstanceID());
+    }
+
+    /// <summary>A physical passage with world-space entry and exit. The world adapter owns its opaque identity.</summary>
+    public sealed class CreaturePassageLink
+    {
+        public object Identity { get; }
+        public Vector3 Entry { get; }
+        public Vector3 Exit { get; }
+        public CreaturePassage Passage { get; }
+        public CreaturePassageLink(object identity, Vector3 entry, Vector3 exit, CreaturePassage passage)
+        { Identity = identity; Entry = entry; Exit = exit; Passage = passage; }
+    }
+    public readonly struct CreatureWaypoint
+    {
+        public readonly Vector3 Position;
+        public readonly CreaturePassageLink Passage;
+        public CreatureWaypoint(Vector3 position, CreaturePassageLink passage = null)
+        { Position = position; Passage = passage; }
+    }
+
+    /// <summary>World-space route with a cursor. Advancing never shifts the remaining list.</summary>
+    public sealed class CreatureMotionPath
+    {
+        private readonly List<CreatureWaypoint> points = new List<CreatureWaypoint>();
+        private int cursor;
+        public int Count => points.Count - cursor;
+        public CreatureWaypoint this[int index] => points[cursor + index];
+        public void Clear() { points.Clear(); cursor = 0; }
+        public void Replace(IReadOnlyList<CreatureWaypoint> route)
+        { Clear(); for (int i = 0; i < route.Count; i++) points.Add(route[i]); }
+        public void Advance()
+        { if (Count > 0) cursor++; if (cursor == points.Count) Clear(); }
+    }
+    public sealed class CreatureMotion
+    {
+        public readonly CreatureMotionPath Path = new CreatureMotionPath();
+        public Vector3? Destination { get; internal set; }
+        public CreaturePathResult Result { get; internal set; }
+        public int Revision { get; internal set; } = -1;
+        public float ReplanAfter { get; internal set; }
+        public CreaturePassage Permissions { get; internal set; }
+        public bool RequestWalkingOnly { get; internal set; }
+        public Vector3 TraversalStart, TraversalEnd;
+        public CreaturePassageLink ActivePassage { get; internal set; }
+        public void Clear()
+        { Path.Clear(); Destination = null; ActivePassage = null; }
+    }
+
+    public interface ICreaturePathfinder
+    {
+        int Revision { get; }
+        CreaturePathResult FindPath(CreatureTravelProfile profile, Vector3 start, Vector3 destination,
+            CreaturePassage permissions, List<CreatureWaypoint> result);
+        bool CanTravel(CreatureTravelProfile profile, Vector3 from, Vector3 to);
+    }
+}

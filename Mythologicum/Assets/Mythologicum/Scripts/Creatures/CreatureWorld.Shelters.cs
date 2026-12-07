@@ -75,11 +75,11 @@ namespace Mythologicum
             }
             actor.SleepTree = actor.ShelterCell = home; actor.HasShelter = true; actor.ShelterRetreat = retreat;
             if (!sleeping) return true;
-            actor.Route.Clear(); actor.Goal = null; actor.WantsSleep = true; actor.Activity = CreatureActivity.Sleeping;
+            actor.ClearMovementPath(); actor.Goal = null; actor.WantsSleep = true; actor.Activity = CreatureActivity.Sleeping;
             actor.InBurrow = mode == CreatureShelterMode.Burrow;
             actor.Elevation = mode == CreatureShelterMode.TreeCanopy ? actor.Definition.Shelter.treeHeight
                 : mode == CreatureShelterMode.Gravestone ? -.9f : actor.InBurrow ? -actor.Definition.burrowDepth : 0;
-            actor.transform.position = GroundPosition(actor, actor.Cell) + Vector3.up * actor.Elevation;
+            actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position) + Vector3.up * actor.Elevation;
             actor.DecisionTimer = 0; RefreshVisual(actor); return true;
         }
 
@@ -204,7 +204,7 @@ namespace Mythologicum
             if (!settings.retreatWhenAfraid || settings.mode == CreatureShelterMode.Ground) return false;
             actor.ShelterRetreat = true;
             ReleaseClaim(actor);
-            if (IsShelterProtected(actor)) { actor.Activity = CreatureActivity.Sleeping; actor.Route.Clear(); actor.Goal = null; return true; }
+            if (IsShelterProtected(actor)) { actor.Activity = CreatureActivity.Sleeping; actor.ClearMovementPath(); actor.Goal = null; return true; }
             if (settings.mode == CreatureShelterMode.Burrow)
             {
                 if (!FindBurrowSite(actor, out _)) { actor.ShelterRetreat = false; return false; }
@@ -212,14 +212,14 @@ namespace Mythologicum
             }
             if (!FindShelterSite(actor, true, out var source, out var stand)) { actor.ShelterRetreat = false; return false; }
             actor.SleepTree = source; actor.ShelterCell = source; actor.HasShelter = true;
-            if (actor.Cell == stand && actor.Route.Count == 0)
+            if (actor.Cell == stand && actor.MovementWaypointCount == 0)
             {
                 if (settings.mode == CreatureShelterMode.TreeCanopy)
                 { BeginTreeTraversal(actor, true); return true; }
                 if (settings.mode == CreatureShelterMode.Gravestone)
                 { BeginTreeTraversal(actor, true); return true; }
                 actor.Activity = CreatureActivity.Sleeping;
-                if (settings.mode == CreatureShelterMode.Water) actor.transform.position = GroundPosition(actor, actor.Cell);
+                if (settings.mode == CreatureShelterMode.Water) actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position);
                 return true;
             }
             actor.Activity = CreatureActivity.Fleeing;
@@ -247,7 +247,7 @@ namespace Mythologicum
                     else
                     {
                         actor.Activity = CreatureActivity.Resting; actor.SleepTree = actor.ShelterCell = null; actor.StateTimer = PauseDuration(actor);
-                        if (settings.mode == CreatureShelterMode.Water) actor.transform.position = GroundPosition(actor, actor.Cell);
+                        if (settings.mode == CreatureShelterMode.Water) actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position);
                     }
                 }
                 return;
@@ -255,7 +255,7 @@ namespace Mythologicum
             // Keep legacy optional shade profiles compatible; authored profiles use adjacent ground below.
             if ((actor.Definition.shelter == null || actor.Definition.shelter.mode == CreatureShelterMode.Legacy) && TrySeekShadeSleep(actor)) return;
             if (settings.mode == CreatureShelterMode.Ground)
-            { FinishSegment(actor); actor.Activity = actor.Route.Count > 0 ? CreatureActivity.SeekingSleep : CreatureActivity.Sleeping; return; }
+            { FinishSegment(actor); actor.Activity = actor.MovementWaypointCount > 0 ? CreatureActivity.SeekingSleep : CreatureActivity.Sleeping; return; }
             if (!FindShelterSite(actor, false, out var source, out var stand))
             {
                 actor.SleepTree = actor.ShelterCell = null; actor.HasShelter = !settings.requiredForSleep;
@@ -263,13 +263,13 @@ namespace Mythologicum
                 return;
             }
             actor.SleepTree = source; actor.ShelterCell = source; actor.HasShelter = true;
-            if (actor.Cell == stand && actor.Route.Count == 0)
+            if (actor.Cell == stand && actor.MovementWaypointCount == 0)
             {
                 if (settings.mode == CreatureShelterMode.TreeCanopy || settings.mode == CreatureShelterMode.Gravestone) BeginTreeTraversal(actor, true);
                 else
                 {
                     actor.Activity = CreatureActivity.Sleeping;
-                    if (settings.mode == CreatureShelterMode.Water) actor.transform.position = GroundPosition(actor, actor.Cell);
+                    if (settings.mode == CreatureShelterMode.Water) actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position);
                 }
             }
             else { actor.Activity = CreatureActivity.SeekingSleep; SetGoal(actor, stand); }

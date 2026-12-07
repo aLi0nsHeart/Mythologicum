@@ -57,7 +57,7 @@ namespace Mythologicum
         }
         private CreatureNavigation StrictNavigation(CreatureAgent actor) => actor.Definition.Flight.canFly ? FlyingNavigation(actor)
             : actor.Definition.Aquatic.canSwim ? SwimmingNavigation(actor, false) : navigation;
-        private HashSet<Vector2Int> StrictRegion(CreatureAgent actor) => StrictRegion(actor, actor.Cell);
+        private HashSet<Vector2Int> StrictRegion(CreatureAgent actor) => StrictRegion(actor, HabitatSampleOrigin(actor, StrictNavigation(actor)));
         private HashSet<Vector2Int> StrictRegion(CreatureAgent actor, Vector2Int start)
             => actor.Definition.Flight.canFly ? FlyingRegion(actor, start)
                 : actor.Definition.Aquatic.canSwim ? SwimmingRegion(actor, start, false) : ReachableRegion(start);
@@ -73,7 +73,7 @@ namespace Mythologicum
         public bool CanApproach(CreatureAgent actor, Vector2Int cell)
         {
             if (actor == null || !actor.Alive) return false;
-            RefreshNavigation(); return StrictRegion(actor).Contains(cell);
+            RefreshNavigation(); return CanReachWorld(actor, grid.CellCenter(cell));
         }
         public bool IsSwimming(CreatureAgent actor) => actor != null && actor.Definition.Aquatic.IsSwimmable(grid, grid.WorldToCell(actor.transform.position));
         public Vector3 ProjectAquaticPosition(CreatureAgent actor, Vector3 point)
@@ -139,13 +139,7 @@ namespace Mythologicum
             if (IsSwimming(actor))
             {
                 // Idle swimming stays within the pond. Needs and hunting can still choose land routes.
-                var choices = new List<Vector2Int>(4);
-                foreach (var direction in ShelterDirections)
-                {
-                    var next = actor.Cell + direction;
-                    if (actor.Definition.Aquatic.IsSwimmable(grid, next) && StrictNavigation(actor).CanCross(actor.Cell, next)) choices.Add(next);
-                }
-                if (choices.Count > 0 && SetGoal(actor, choices[UnityEngine.Random.Range(0, choices.Count)], true))
+                if (TryWanderWorld(actor, true))
                     actor.Activity = CreatureActivity.Wandering;
                 else { actor.Activity = CreatureActivity.Resting; actor.StateTimer = PauseDuration(actor); }
                 return true;

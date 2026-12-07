@@ -27,7 +27,7 @@ namespace Mythologicum
                     (key & 1) != 0, (key & 2) != 0, (key & 4) != 0, (key & 8) != 0);
             return nav;
         }
-        private HashSet<Vector2Int> AbilityRegion(CreatureAgent agent) => AbilityRegion(agent, agent.Cell);
+        private HashSet<Vector2Int> AbilityRegion(CreatureAgent agent) => AbilityRegion(agent, HabitatSampleOrigin(agent, Navigation(agent)));
         private HashSet<Vector2Int> AbilityRegion(CreatureAgent agent, Vector2Int start)
         {
             if (agent.Definition.Flight.canFly) return FlyingRegion(agent, start);
@@ -80,7 +80,7 @@ namespace Mythologicum
                     || AuthorizedPettingGuest(observer, other)
                     || !CanSee(observer, other, range)) continue;
                 bool exposed = observer.Definition.Aquatic.canSwim || other.Definition.Aquatic.canSwim
-                    ? StrictRegion(other).Contains(observer.Cell) : StrictRegion(observer).Contains(other.Cell);
+                    ? CanReachWorld(other, observer.transform.position) : CanReachWorld(observer, other.transform.position);
                 if (!exposed) continue;
                 float distance = HorizontalDistance(observer.transform.position, other.transform.position);
                 if (distance < best) { best = distance; closest = other; }
@@ -105,7 +105,7 @@ namespace Mythologicum
             agent.AttackedFence = edge; agent.FenceStrikes = 0;
             agent.Activity = CreatureActivity.AttackingFence;
             agent.StateTimer = Mathf.Max(.2f, agent.Definition.attackSeconds);
-            Vector3 direction = fences.Center(edge) - grid.CellCenter(agent.Cell); direction.y = 0f;
+            Vector3 direction = fences.Center(edge) - agent.transform.position; direction.y = 0f;
             if (direction.sqrMagnitude > .001f) agent.transform.rotation = Quaternion.LookRotation(direction);
         }
 
@@ -137,7 +137,7 @@ namespace Mythologicum
         private void FinishFenceAttempt(CreatureAgent agent, string reason)
         {
             agent.AttackedFence = null; agent.AttemptFence = null;
-            agent.Route.Clear(); agent.Goal = null;
+            agent.ClearMovementPath(); agent.Goal = null;
             agent.Activity = CreatureActivity.Resting;
             agent.StateTimer = PauseDuration(agent); agent.DecisionTimer = 0f;
             // A needs-driven failure also waits before another desire or pursuit can
@@ -150,7 +150,7 @@ namespace Mythologicum
             agent.TraversalFrom = agent.Cell; agent.TraversalTo = next;
             agent.Activity = CreatureActivity.PhasingFence;
             agent.TraversalDuration = Mathf.Max(.1f, agent.Definition.Behaviour.phaseSeconds); agent.StateTimer = agent.TraversalDuration;
-            agent.transform.rotation = Quaternion.LookRotation(GroundPosition(agent,next) - GroundPosition(agent,agent.Cell));
+            agent.transform.rotation = Quaternion.LookRotation(PassageEnd(agent) - PassageStart(agent));
         }
 
         private bool TickSpecialTraversal(CreatureAgent agent)
@@ -185,16 +185,15 @@ namespace Mythologicum
                 FenceEdge edge = CrossingEdge(agent.TraversalFrom, agent.TraversalTo);
                 if ((fences.HasFence(edge) && (!CanPhase(agent) || !fences.CanPhase(edge))) || !navigation.IsWalkable(agent.TraversalTo))
                 {
-                    agent.transform.position = GroundPosition(agent, agent.TraversalFrom);
+                    agent.transform.position = PassageStart(agent);
                     agent.AttemptFence = edge; BeginFailedClimb(agent); return true;
                 }
-                agent.transform.position = Vector3.Lerp(GroundPosition(agent, agent.TraversalFrom), GroundPosition(agent, agent.TraversalTo), progress)
+                agent.transform.position = Vector3.Lerp(PassageStart(agent), PassageEnd(agent), progress)
                     + Vector3.up * Mathf.Sin(progress * Mathf.PI) * .12f;
                 if(grid.Terrain!=null)agent.transform.position=grid.ProjectToGround(agent.transform.position,agent.Definition.bodyScale.y+Mathf.Sin(progress*Mathf.PI)*.12f);
                 if (agent.StateTimer <= 0f)
                 {
-                    agent.Cell = agent.TraversalTo; agent.transform.position = GroundPosition(agent, agent.Cell);
-                    if (agent.Route.Count > 0 && agent.Route[0] == agent.Cell) agent.Route.RemoveAt(0);
+                    CompleteWorldPassage(agent);
                     agent.Activity = CreatureActivity.Wandering; agent.DecisionTimer = 0f;
                     if (agent.EscapeIntent) EndEscape(agent, "creature.escape.reached_new_ground");
                 }
@@ -202,7 +201,7 @@ namespace Mythologicum
             }
             if (entering && !HasSleepSite(agent)) { BeginTreeTraversal(agent, false); return true; }
             agent.Elevation = Mathf.Lerp(agent.TraversalStartElevation, entering ? -.9f : 0f, Mathf.SmoothStep(0f,1f,progress));
-            agent.transform.position = GroundPosition(agent, agent.Cell) + Vector3.up * agent.Elevation;
+            agent.transform.position = ProjectAquaticPosition(agent, agent.transform.position) + Vector3.up * agent.Elevation;
             if (agent.StateTimer <= 0f)
             {
                 agent.Activity = entering ? CreatureActivity.Sleeping : CreatureActivity.Resting;

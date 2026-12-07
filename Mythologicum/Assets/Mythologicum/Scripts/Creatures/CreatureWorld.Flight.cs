@@ -137,15 +137,14 @@ namespace Mythologicum
         {
             if (!FlightEnabled(actor)) return;
             var state = FlightState(actor); float desired = 0;
-            bool landed = FlightLandedActivity(actor.Activity) && !(actor.Activity == CreatureActivity.SeekingWater && actor.Route.Count > 0);
+            bool landed = FlightLandedActivity(actor.Activity) && !(actor.Activity == CreatureActivity.SeekingWater && actor.MovementWaypointCount > 0);
             if (!FlightControlled(actor) && !(state.LandingForSleep && actor.Activity == CreatureActivity.SeekingSleep) && !landed)
             {
                 desired = actor.Definition.Flight.cruiseHeight;
                 if (actor.Activity == CreatureActivity.FailedFlight) desired = MaximumFlightAltitude(actor.Definition, actor.Cell);
-                if (actor.Route.Count > 0)
+                if (actor.Motion.Path.Count > 0 && movementGeometry.FirstFence(actor.transform.position, actor.Motion.Path[0].Position, out var edge, out _))
                 {
-                    var edge = CrossingEdge(actor.Cell, actor.Route[0]);
-                    if (fences.HasFence(edge) && FlightCrossingAllowed(actor.Definition, actor.Cell, actor.Route[0]))
+                    if (FlightCrossingAllowed(actor.Definition, edge.CellA, edge.CellB))
                         desired = Mathf.Max(desired, FenceConstruction.HeightFor(fences.KindAt(edge)) + actor.Definition.Flight.roofClearance);
                 }
                 desired = Mathf.Min(desired, MaximumFlightAltitude(actor.Definition, actor.Cell));
@@ -171,7 +170,7 @@ namespace Mythologicum
                 && FindShelterSite(actor, actor.ShelterRetreat, out var source, out var stand))
             {
                 actor.SleepTree = actor.ShelterCell = source; actor.HasShelter = true;
-                if (actor.Cell != stand || actor.Route.Count > 0)
+                if (actor.Cell != stand || actor.MovementWaypointCount > 0)
                 {
                     state.LandingForSleep = false; actor.Activity = CreatureActivity.SeekingSleep;
                     SetGoal(actor, stand); return true;
@@ -180,7 +179,7 @@ namespace Mythologicum
             if (state.Altitude <= .01f) { state.LandingForSleep = false; return false; }
             state.LandingForSleep = true; actor.WantsSleep = true;
             actor.Activity = CreatureActivity.SeekingSleep;
-            actor.Route.Clear(); actor.Goal = null;
+            actor.ClearMovementPath(); actor.Goal = null;
             return true;
         }
 
@@ -188,7 +187,7 @@ namespace Mythologicum
         {
             if (!FlightEnabled(actor) || FlightControlled(actor) || (actor.FlightState?.Altitude ?? 0) <= .01f) return false;
             FlightState(actor).LandingForSleep = true;
-            actor.Activity = CreatureActivity.SeekingSleep; actor.Route.Clear(); actor.Goal = null;
+            actor.Activity = CreatureActivity.SeekingSleep; actor.ClearMovementPath(); actor.Goal = null;
             return true;
         }
 
@@ -203,9 +202,9 @@ namespace Mythologicum
 
         private bool PauseForFlightTakeoff(CreatureAgent actor)
         {
-            if (!FlightEnabled(actor) || FlightControlled(actor) || actor.Route.Count == 0) return false;
-            var next = actor.Route[0]; var edge = CrossingEdge(actor.Cell, next);
-            if (!fences.HasFence(edge) || !FlightCrossingAllowed(actor.Definition, actor.Cell, next)) return false;
+            if (!FlightEnabled(actor) || FlightControlled(actor) || actor.Motion.Path.Count == 0) return false;
+            if (!movementGeometry.FirstFence(actor.transform.position, actor.Motion.Path[0].Position, out var edge, out _)
+                || !FlightCrossingAllowed(actor.Definition, edge.CellA, edge.CellB)) return false;
             return FlightAltitude(actor) + .02f < FenceConstruction.HeightFor(fences.KindAt(edge)) + actor.Definition.Flight.roofClearance;
         }
 

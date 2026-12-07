@@ -322,8 +322,10 @@ namespace Mythologicum
         [Header("Socializing and local exploration")]
         [Min(.1f), Tooltip("Maximum distance in metres for starting and continuing a social interaction.")]
         public float socialInteractionRange = 3f;
-        [Min(1), Tooltip("Maximum grid steps examined when selecting a normal wander destination.")]
+        [HideInInspector, Min(1), Tooltip("Legacy wander search budget. Movement now uses wanderRadiusMetres.")]
         public int wanderSearchSteps = 4;
+        [Min(.1f), Tooltip("World-space wandering radius in metres, independent of construction tile size.")]
+        public float wanderRadiusMetres = 8f;
         [Min(1), Tooltip("Maximum grid steps examined while looking for edible ground vegetation.")]
         public int grazingSearchSteps = 5;
         [Range(0f, 1f), Tooltip("Multiplier on ordinary pause duration at maximum agitation.")]
@@ -379,6 +381,7 @@ namespace Mythologicum
             herdWeight = Mathf.Max(0, herdWeight);
             socialInteractionRange = Mathf.Max(.1f, socialInteractionRange);
             wanderSearchSteps = Mathf.Max(1, wanderSearchSteps); grazingSearchSteps = Mathf.Max(1, grazingSearchSteps);
+            wanderRadiusMetres = Mathf.Max(.1f, wanderRadiusMetres);
             agitatedPauseMultiplier = Mathf.Clamp01(agitatedPauseMultiplier);
             needsCheckSeconds = Mathf.Max(.05f, needsCheckSeconds); crowdingCheckSeconds = Mathf.Max(.05f, crowdingCheckSeconds);
             urgentHunger = Mathf.Clamp(urgentHunger, 0, 100); urgentEnergy = Mathf.Clamp(urgentEnergy, 0, 100);

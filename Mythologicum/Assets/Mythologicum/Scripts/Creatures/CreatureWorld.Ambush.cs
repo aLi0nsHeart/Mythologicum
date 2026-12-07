@@ -31,8 +31,8 @@ namespace Mythologicum
                 if(time<actor.AmbushChaseUntil && AquaticPreyAvailable(actor,prey)
                     && HorizontalDistance(grid.CellCenter(actor.AmbushCell.Value),prey.transform.position)<=tuning.ambushChaseDistance
                     && CanSee(actor,prey,actor.Definition.visionRange) && StrictRegion(actor).Contains(prey.Cell)
-                    && SetGoal(actor,prey.Cell,true))return true;
-                ReleaseClaim(actor);actor.Route.Clear();actor.Goal=null;
+                    && SetGoal(actor,prey.transform.position,true))return true;
+                ReleaseClaim(actor);actor.ClearMovementPath();actor.Goal=null;
                 actor.AmbushReadyAt=0;
             }
             if(!actor.AmbushCell.HasValue || !AmbushSite(actor,actor.AmbushCell.Value)
@@ -58,12 +58,13 @@ namespace Mythologicum
                 actor.AmbushCell=site;actor.AmbushReadyAt=0;
             }
             var target=actor.AmbushCell.Value;
-            if(actor.Cell!=target || (actor.transform.position-GroundPosition(actor,target)).sqrMagnitude>.01f)
+            if(actor.Cell!=target || HorizontalDistance(actor.transform.position,GroundPosition(actor,target))
+                > Mathf.Max(simulation.navigationArrivalDistance,simulation.navigationProjectionDistance))
             {
-                if(actor.Route.Count==0 && !SetGoal(actor,target,true)){actor.AmbushCell=null;return false;}
+                if(actor.MovementWaypointCount==0 && !SetGoal(actor,target,true)){actor.AmbushCell=null;return false;}
                 actor.Activity=CreatureActivity.Searching;return true;
             }
-            actor.Route.Clear();actor.Goal=null;actor.Activity=CreatureActivity.Ambushing;
+            actor.ClearMovementPath();actor.Goal=null;actor.Activity=CreatureActivity.Ambushing;
             if(actor.AmbushReadyAt<=0)actor.AmbushReadyAt=time+tuning.ambushSettleSeconds;
             if(time<actor.AmbushReadyAt)return true;
             CreatureAgent victim=null;float nearest=float.MaxValue;
@@ -75,7 +76,7 @@ namespace Mythologicum
                     || !StrictRegion(actor).Contains(prey.Cell))continue;
                 nearest=distance;victim=prey;
             }
-            if(victim!=null && SetGoal(actor,victim.Cell,true))
+            if(victim!=null && SetGoal(actor,victim.transform.position,true))
             {
                 actor.Prey=victim;actor.LastSeenPreyCell=victim.Cell;actor.PreyLastSeen=time;
                 actor.AmbushChaseUntil=time+tuning.ambushChaseSeconds;actor.Activity=CreatureActivity.Hunting;
