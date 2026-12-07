@@ -22,7 +22,6 @@ namespace Mythologicum
         private readonly Material material;
         private readonly CreatureNavigation navigation;
         private readonly CreatureNavigation climbingNavigation;
-        private readonly GrazingField grass;
         private readonly EnvironmentGrid environment;
         private readonly List<CreatureAgent> agents = new List<CreatureAgent>();
         private readonly Dictionary<Vector2Int, bool> clearance = new Dictionary<Vector2Int, bool>();
@@ -33,7 +32,7 @@ namespace Mythologicum
         private readonly List<ParkBuildingRecord> obsoleteDispensers = new List<ParkBuildingRecord>();
         private readonly MaterialPropertyBlock bodyProperties = new MaterialPropertyBlock();
         private readonly Dictionary<CreatureAgent,bool> capturedAnimatorStates = new Dictionary<CreatureAgent,bool>();
-        private readonly CreatureDefinition defaultGoat;
+        private readonly CreatureDefinition defaultGoat, defaultFish;
         private readonly CreatureSimulationDefinition simulation;
         private int gridRevision = -1, fenceRevision = -1;
         private float time;
@@ -55,9 +54,11 @@ namespace Mythologicum
             root = new GameObject("Creatures");
             navigation = new CreatureNavigation(grid, fences, IsPhysicallyClear);
             climbingNavigation = new CreatureNavigation(grid, fences, IsPhysicallyClear, true);
-            grass = new GrazingField(grid, simulation.grassRegrowthSeconds);
             foreach (CreatureDefinition profile in profiles)
-                if ((profile.tags & CreatureTags.Goat) != 0) { defaultGoat = profile; break; }
+            {
+                if ((profile.tags & CreatureTags.Goat) != 0) defaultGoat = profile;
+                if ((profile.tags & CreatureTags.Fish) != 0) defaultFish = profile;
+            }
         }
 
         private bool IsPhysicallyClear(Vector2Int cell)
@@ -121,12 +122,16 @@ namespace Mythologicum
             return navigation.IsWalkable(cell);
         }
 
+        private bool AquariumProtected(CreatureAgent target)=>target!=null&&target.ExternallyControlled&&!target.Definition.Aquatic.canSwim
+            &&(grid.Tunnels.Contains(target.Cell)||target.AttractionHost?.Footprint.Definition.IsAquariumAttraction==true);
+
         public bool CanSee(CreatureAgent observer, CreatureAgent target, float range)
         {
             if (observer == null || target == null || !observer.Alive || !target.Alive || range < 0f) return false;
-            if (observer.CarriedBy != null || target.CarriedBy != null) return false;
+            if (observer.CarriedBy != null || target.CarriedBy != null || AquariumProtected(target)) return false;
             if (observer.IsUnderground || target.IsUnderground || IsHiddenInShelter(observer) || IsHiddenInShelter(target)) return false;
             if (IsConcealedPredator(target)) return false;
+            if (AquaticAmbushConceals(target,observer.transform.position)) return false;
             RefreshNavigation();
             return HorizontalDistance(observer.transform.position, target.transform.position) <= range
                 && navigation.HasLineOfSight(observer.Cell, target.Cell);
@@ -268,6 +273,7 @@ namespace Mythologicum
             if (float.IsNaN(deltaTime) || float.IsInfinity(deltaTime)) return;
             float dt = Mathf.Max(0f, deltaTime);
             time += dt;
+            foragePlants?.TickPlantFood(dt);
             TickPredatorIntents();
             RefreshNavigation();
             TickDispensers(dt);
@@ -277,6 +283,7 @@ namespace Mythologicum
                 TickFlightMotion(agent, dt);
                 if (!agent.Alive)
                 { agent.CorpseTimer -= dt; RefreshVisual(agent); continue; }
+                if (!agent.ExternallyControlled && !TickAquaticSurvival(agent,dt)) continue;
                 if (!agent.Definition.needsFood && agent.Vitals.Hunger != 0f)
                     agent.Vitals.Restore(0f, agent.Vitals.Fear);
                 if (!agent.ExternallyControlled)
@@ -340,6 +347,7 @@ namespace Mythologicum
         private void Think(CreatureAgent agent)
         {
             CreatureDefinition definition = agent.Definition;
+            if (TrySeekDryLand(agent)) return;
             agent.Threat = ClosestVisible(agent, definition.fearedTags);
             if (agent.Threat != null) { agent.LastDanger = agent.Threat.transform.position; agent.HasDanger = true; }
             bool stillUnsafe = agent.HasDanger && HorizontalDistance(agent.transform.position, agent.LastDanger) < definition.fleeSafeDistance;
@@ -739,6 +747,7 @@ namespace Mythologicum
 
         private bool Hunt(CreatureAgent agent)
         {
+            if (UsesAquaticHunt(agent) && agent.Definition.Aquatic.ambushFromWater) return HuntAquatic(agent);
             if (TryLurePrey(agent)) return true;
             if (agent.Definition.Stalking.enabled) return HuntStalking(agent);
             return HuntDirect(agent);
@@ -760,7 +769,7 @@ namespace Mythologicum
             }
             if (agent.Prey != null) FinishSegment(agent);
             ReleaseClaim(agent);
-            var candidates = Visible(agent, agent.Definition.preyTags, agent.Definition.visionRange);
+            var candidates = Visible(agent, agent.Definition.EdiblePreyTags, agent.Definition.visionRange);
             HashSet<Vector2Int> local = ReachableRegion(agent.Cell);
             candidates.Sort((a, b) =>
             {
@@ -940,7 +949,7 @@ namespace Mythologicum
             if (direction.sqrMagnitude > 0.001f) agent.transform.rotation = Quaternion.LookRotation(direction);
             float speed = running ? agent.Definition.runSpeed : agent.Definition.walkSpeed
                 * Mathf.Lerp(1f, agent.Definition.agitatedSpeedMultiplier, agent.Wellbeing.Agitation);
-            if (agent.Definition.Aquatic.canSwim && (IsSwimming(agent) || grid.Habitat.IsSwamp(next))) speed = agent.Definition.Aquatic.swimSpeed;
+            if (agent.Definition.Aquatic.canSwim && (IsSwimming(agent) || grid.Habitat.IsAquaticHabitat(next))) speed = agent.Definition.Aquatic.swimSpeed;
             speed = FlightSpeed(agent, running, speed);
             speed = StalkingSpeed(agent, speed);
             agent.transform.position = Vector3.MoveTowards(agent.transform.position, goal, speed * dt);
@@ -998,7 +1007,7 @@ namespace Mythologicum
             agent.GrazeTimer += dt;
             if (agent.GrazeTimer >= agent.Definition.grazeSeconds)
             {
-                if (grass.TryConsume(agent.Cell, time)) agent.Vitals.Eat(agent.Definition.foodRelief);
+                if (foragePlants?.TryEatPlant(agent.Cell) == true) agent.Vitals.Eat(agent.Definition.foodRelief);
                 agent.GrazeTimer = 0f; agent.Activity = CreatureActivity.Resting;
                 agent.StateTimer = PauseDuration(agent); agent.DecisionTimer = 0f;
             }
@@ -1006,7 +1015,7 @@ namespace Mythologicum
 
         private bool CanInteract(CreatureAgent agent, CreatureAgent target) =>
             HorizontalDistance(agent.transform.position, target.transform.position) <= agent.Definition.interactionRange
-            && target.CarriedBy == null && agent.CarriedBy == null
+            && target.CarriedBy == null && agent.CarriedBy == null && !AquariumProtected(target)
             && FlightCanInteract(agent, target)
             && Mathf.Abs(target.Elevation) <= 0.01f && Mathf.Abs(agent.Elevation) <= 0.01f
             && target.Activity != CreatureActivity.ClimbingFence && agent.Activity != CreatureActivity.ClimbingFence
@@ -1162,13 +1171,16 @@ namespace Mythologicum
             agent.AnimationState = state;
         }
 
+        private CreatureNavigation DispenserNavigation(CreatureDefinition definition) => !definition.Aquatic.canSwim ? navigation
+            : new CreatureNavigation(grid, fences, IsAquaticPhysicallyClear, canSwim: true, waterOnly: definition.Aquatic.waterOnly);
+
         private void TickDispensers(float dt)
         {
             activeDispensers.Clear();
             foreach (ParkBuildingRecord building in buildings.Records)
             {
                 BuildingDefinition definition = building.Footprint.Definition;
-                if (definition.kind != BuildingKind.GoatDispenser) continue;
+                if (!definition.IsCreatureDispenser) continue;
                 activeDispensers.Add(building);
                 if (!dispenserTimers.TryGetValue(building, out float remaining)) remaining = definition.dispenseInterval;
                 // Respect each building's operating state; dispensers do not require park paths.
@@ -1177,9 +1189,9 @@ namespace Mythologicum
                 {
                     int living = 0;
                     foreach (CreatureAgent agent in agents) if (agent.Alive && agent.SourceDispenser == building) living++;
-                    CreatureDefinition goat = definition.dispensedCreature != null ? definition.dispensedCreature : defaultGoat;
+                    CreatureDefinition goat = definition.dispensedCreature != null ? definition.dispensedCreature : definition.requiresWater ? defaultFish : defaultGoat;
                     if (living < definition.maximumDispensed && goat != null)
-                        foreach (Vector2Int cell in navigation.Reachable(building.Footprint.AccessCell, definition.dispenseSearchSteps))
+                        foreach (Vector2Int cell in DispenserNavigation(goat).Reachable(building.Footprint.AccessCell, definition.dispenseSearchSteps))
                             if (TrySpawn(goat, cell, building)) { building.ConsumeFeed(); break; }
                     remaining = definition.dispenseInterval;
                 }

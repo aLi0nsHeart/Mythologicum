@@ -21,6 +21,10 @@ MonoBehaviour:
   pettable: 0
   rating: 2
   origin: creature.origin.yokai
+  mythology: 2
+  territory: creature.territory.japan
+  territoryRegion: east-asia
+  habitatCategory: 0
   maximumHealth: 100
   damage: 45
   threat: 45
@@ -57,6 +61,16 @@ MonoBehaviour:
     preferredWaterArea: 40
     preferWater: 1
     dragPreyToWater: 1
+    ambushFromWater: 1
+    ambushStrikeRange: 3.5
+    ambushChaseDistance: 6
+    ambushChaseSeconds: 5
+    ambushSettleSeconds: 1.5
+    ambushSiteRetrySeconds: 5
+    ambushCoverPreference: 12
+    ambushFoodPreference: 8
+    ambushOpenDetectionRange: 1.5
+    ambushCoverDetectionRange: 0.75
     preferredPreyTags: 12
     captureSeconds: 0.8
     dragSpeedMultiplier: 0.7

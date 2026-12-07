@@ -27,12 +27,13 @@ namespace Mythologicum
         public float time;
         public List<string> regions=new List<string>(), technologies=new List<string>();
         public List<CreatureStock> inventory=new List<CreatureStock>();
+        public List<CreatureCaptureStock> captures;
         public List<ExpeditionMission> missions=new List<ExpeditionMission>();
         public List<SavedTechnology> projects=new List<SavedTechnology>();
         public List<ParkNotice> notices=new List<ParkNotice>();
     }
     /// <summary>Purchases, reserved expedition teams, acquired animals and permanent technology unlocks.</summary>
-    public sealed class ParkProgression
+    public sealed partial class ParkProgression
     {
         public ProgressionRules Rules { get; }
         public NotificationInbox Inbox { get; }
@@ -96,6 +97,7 @@ namespace Mythologicum
         }
         public string BuildingResearch(BuildingKind kind)
         {foreach(var t in Rules.technologies)if(Array.IndexOf(t.buildings,kind)>=0)return t.DisplayName;return "";}
+        public bool KeepersCanSwim {get {foreach(var t in Rules.technologies)if(Completed(t.id)&&t.keepersCanSwim)return true;return false;}}
         public float StaffEfficiency {get {float rate=1;foreach(var t in Rules.technologies)if(Completed(t.id))rate=Math.Max(rate,t.staffEfficiency);return rate;}}
         public float SuccessBonus {get {float rate=0;foreach(var t in Rules.technologies)if(Completed(t.id))rate+=t.expeditionSuccessBonus;return rate;}}
         public float DurationMultiplier {get {float rate=1;foreach(var t in Rules.technologies)if(Completed(t.id))rate*=t.expeditionDurationMultiplier;return rate;}}
@@ -144,21 +146,23 @@ namespace Mythologicum
         public bool TryPlace(string species,Func<bool> place)
         {
             if(Stock(species)<1||place==null||!place())return false;
-            stock[species]--;Revision++;return true;
+            stock[species]--;TakeCaptureRegion(species);Revision++;return true;
         }
         /// <summary>Reserve one acquired creature after a delivery destination has been accepted.</summary>
-        public bool TryReserveCreature(string species)
+        public bool TryReserveCreature(string species) => TryReserveCreature(species,out _);
+        public bool TryReserveCreature(string species,out string captureRegion)
         {
+            captureRegion="";
             if(species==null||!ratings.ContainsKey(species)||Stock(species)<1)return false;
-            stock[species]--;Revision++;return true;
+            stock[species]--;captureRegion=TakeCaptureRegion(species);Revision++;return true;
         }
         /// <summary>Return an unspawned reservation. The delivery order owns the exactly-once cancellation guard.</summary>
-        public bool ReturnReservedCreature(string species)
+        public bool ReturnReservedCreature(string species,string captureRegion=null)
         {
-            if(species==null||!ratings.ContainsKey(species))return false;
+            if(species==null||!ratings.ContainsKey(species)||!CreatureTaxonomy.ValidCaptureRegion(captureRegion))return false;
             int previous=Stock(species);
             stock[species]=(int)Math.Min(int.MaxValue,(long)previous+1);
-            if(stock[species]!=previous)Revision++;
+            if(stock[species]!=previous){AddCaptureStock(species,captureRegion,stock[species]-previous);Revision++;}
             return true;
         }
         public TechnologyProject ActiveProject(ParkBuildingRecord home) => projects.Find(p=>p.Home==home);
@@ -199,7 +203,7 @@ namespace Mythologicum
             for(int i=missions.Count-1;i>=0;i--)
             {
                 var m=missions[i];m.remaining=Math.Max(0,m.remaining-dt);if(m.remaining>0)continue;
-                if(m.succeeds) {stock[m.species]=(int)Math.Min(int.MaxValue,(long)Stock(m.species)+m.quantity);}
+                if(m.succeeds) {int before=Stock(m.species);stock[m.species]=(int)Math.Min(int.MaxValue,(long)before+m.quantity);AddCaptureStock(m.species,m.region,Stock(m.species)-before);}
                 Inbox.PostLocalized("mission:"+m.id,m.succeeds?ParkNoticeKind.ExpeditionSuccess:ParkNoticeKind.ExpeditionFailure,
                     m.succeeds?"park.notification.expedition_success":"park.notification.expedition_failure",
                     m.succeeds?"park.notification.expedition_success_body":"park.notification.expedition_failure_body",
@@ -219,6 +223,7 @@ namespace Mythologicum
             var result=new ProgressionSave {regionVersion=ExpeditionRegionMigration.CurrentVersion,teams=Teams,nextMission=nextMission,time=Inbox.Time};
             result.regions.AddRange(access);result.technologies.AddRange(completed);result.regions.Sort();result.technologies.Sort();
             foreach(var pair in stock)result.inventory.Add(new CreatureStock {species=pair.Key,count=pair.Value});
+            result.captures=CaptureStock();
             foreach(var mission in missions)result.missions.Add(mission.Copy());
             foreach(var p in projects)
             {int index=-1;for(int i=0;i<records.Count;i++)if(records[i]==p.Home)index=i;if(index>=0)result.projects.Add(new SavedTechnology{building=index,technology=p.Definition.id,work=p.Work});}
@@ -241,6 +246,7 @@ namespace Mythologicum
             var regions=new HashSet<string>();foreach(string id in saved.regions)if(Region(id)==null||!regions.Add(id))throw new InvalidDataException(Loc.Text("park.park_progression.unknown_or_duplicate_expedition_location"));
             var technologies=new HashSet<string>();foreach(string id in saved.technologies)if(Technology(id)==null||!technologies.Add(id))throw new InvalidDataException(Loc.Text("park.park_progression.unknown_or_duplicate_technology"));
             var species=new HashSet<string>();foreach(var s in saved.inventory)if(s==null||s.species==null||!ratings.ContainsKey(s.species)||s.count<0||!species.Add(s.species))throw new InvalidDataException(Loc.Text("park.park_progression.invalid_creature_stock"));
+            ValidateCaptureStock(saved);
             var ids=new HashSet<int>();long busy=0;
             foreach(var m in saved.missions)
             {
@@ -265,6 +271,7 @@ namespace Mythologicum
             access.Clear();foreach(string id in saved.regions)access.Add(id);
             completed.Clear();foreach(string id in saved.technologies)completed.Add(id);
             stock.Clear();foreach(var s in saved.inventory)stock.Add(s.species,s.count);
+            RestoreCaptureStock(saved.captures);
             missions.Clear();foreach(var m in saved.missions)missions.Add(m.Copy());
             projects.Clear();foreach(var p in saved.projects)projects.Add(new TechnologyProject{Home=records[p.building],Definition=Technology(p.technology),Work=p.work});
             Inbox.Restore(saved.time,saved.notices);Revision++;

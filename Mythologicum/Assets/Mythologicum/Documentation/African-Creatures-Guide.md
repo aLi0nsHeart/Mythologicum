@@ -34,8 +34,8 @@ are all species data. Group sizes above include the animal itself; the
 
 The four swimmers use **Aquatic** settings for depth, swimming speed, preferred
 water area and visible body offsets. Mokele-Mbembe has **Drag Prey To Water**
-disabled and uses ordinary herbivore grazing. Keep dry **Grass** or **Thicket**
-reachable from its pond: submerged ground cannot supply grazing food. Its
+disabled and browses placed edible bushes and reeds. Keep food plants
+reachable from its pond: ground textures and aquarium floors do not supply food. Its
 **Behaviour > Grazing Search Steps** is increased so it can find a bank from
 within a larger pool. An entirely water-filled exhibit will not feed it.
 
@@ -59,8 +59,8 @@ only their English source cells are filled in.
 
 1. Open a park with an expedition centre. Buy regional access and dispatch an
    appropriate mission; verify that the returned specimen appears in Creatures.
-2. Give Mokele-Mbembe a sufficiently deep pond, an accessible bank and dry
-   grass/thicket. Watch it leave the water to graze and return to water to sleep.
+2. Give Mokele-Mbembe water, an accessible bank and edible bushes or swamp reeds.
+   Watch it approach plants to eat and return to water to sleep.
 3. Provide caves for Nandi Bear, Grootslang and Manticore, and trees for Abada
    and Marozi. Check shelter and habitat information in the creature panel.
 4. Compare Manticore climbing at wooden and spiked fences, and an agitated

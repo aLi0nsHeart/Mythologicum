@@ -315,6 +315,7 @@ namespace Mythologicum
             {
                 if (animal == null || !animal.Alive || animal.ExternallyControlled || animal.CarriedBy != null || animal.IsUnderground
                     || animal.Definition.requiresGravestoneForSleep && animal.Activity == CreatureActivity.Sleeping) continue;
+                if(settings.requiresAquaticCreatures&&(!animal.Definition.Aquatic.canSwim||!grid.Habitat.IsWater(animal.Cell)))continue;
                 if (settings.requiresPettableCreatures && (!animal.Definition.pettable || animal.Definition.threat > settings.maximumCreatureThreat)) continue;
                 if (settings.requiresDangerousCreatures && animal.Definition.threat <= Definition.threat) continue;
                 if (settings.requiresFearFeeder && (!animal.Definition.feedsOnFear || animal.IsSedated)) continue;
@@ -331,7 +332,7 @@ namespace Mythologicum
                 if (settings.kind == AttractionKind.CabinetOfCuriosities)
                     value *= attractionResearch == null ? 0f : Mathf.Clamp01(attractionResearch.Progress(animal.Definition) / 100f);
                 if (settings.kind == AttractionKind.ExpeditionPavilion && (guest == null || !guest.ObservedOrigins.Contains(animal.Definition.origin))) value += settings.noveltyBonus;
-                if (settings.kind == AttractionKind.PredatorFeedingGallery && animal.Activity == CreatureActivity.Feeding) value += settings.feedingBonus;
+                if ((settings.kind == AttractionKind.PredatorFeedingGallery || settings.kind==AttractionKind.AquaticFeedingPlatform) && animal.Activity == CreatureActivity.Feeding) value += settings.feedingBonus;
                 if (visit.Exhibit == null || value > quality) { quality = value; visit.Exhibit = animal; }
             }
             return !settings.requiresCreatures || visit.Exhibit != null;

@@ -36,7 +36,7 @@ namespace Mythologicum
             foreach (var definition in catalogue?.decorations ?? Array.Empty<DecorationItemDefinition>())
             {
                 if (definition == null || string.IsNullOrEmpty(definition.id)) continue;
-                var button = MakeButton(buttonTemplate, groups[ConstructionCategory.Decorations].transform,
+                var button = MakeButton(buttonTemplate, groups[definition.isFoodPlant || definition.aquariumOnly ? ConstructionCategory.Enclosures : ConstructionCategory.Decorations].transform,
                     definition.displayName, Vector2.zero,
                     () => { Close(); selectDecoration?.Invoke(definition); }, true, stableName: "Decoration " + definition.id);
                 decorationButtons.Add(new KeyValuePair<DecorationItemDefinition, Button>(definition, button));
@@ -44,6 +44,12 @@ namespace Mythologicum
             Refresh(hasEntrance);
         }
         private Action selectViewingWindow;
+        private Button tunnelChoice;
+        public void ConfigureAquariumTunnel(Action choose)
+        {
+            tunnelChoice=MakeButton(buttonTemplate,groups[ConstructionCategory.Paths].transform,"aquarium.tunnel.name",Vector2.zero,()=>{Close();choose();},true,stableName:"Underwater tunnel");
+            hudButtons.Clear();hudSignature=0;Refresh(hasEntrance);
+        }
         public void ConfigureWindowTool(Action choose) { selectViewingWindow = choose; Refresh(hasEntrance); }
         private readonly Button enclosuresCategory, treeChoice, gravestoneChoice, scarecrowChoice;
         private readonly Button troughChoice, caveChoice;
@@ -137,7 +143,7 @@ namespace Mythologicum
                 BuildingDefinition definition = definitions[i];
                 // The viewing building has one shared entry here and in Fences below.
                 if (definition.kind == BuildingKind.ViewingWindow) continue;
-                bool enrichment = definition.kind == BuildingKind.GoatDispenser;
+                bool enrichment = definition.IsCreatureDispenser;
                 string stableName=string.Format(System.Globalization.CultureInfo.InvariantCulture,Loc.InternalName("park.construction_palette.x_tiles_cost"),
                     Loc.InternalName(definition.displayName),definition.width,definition.depth,definition.constructionCost);
                 Button button = MakeButton(template, groups[enrichment ? ConstructionCategory.Enclosures : definition.IsAttraction ? ConstructionCategory.Attractions : ConstructionCategory.Buildings].transform,
@@ -327,6 +333,11 @@ namespace Mythologicum
             enclosuresCategory.interactable = treeChoice.interactable = gravestoneChoice.interactable = scarecrowChoice.interactable = hasEntrance;
             troughChoice.interactable = hasEntrance && selectTrough != null;
             caveChoice.interactable = hasEntrance && selectCave != null;
+            if(tunnelChoice!=null)
+            {
+                tunnelChoice.interactable=hasEntrance&&progression?.Completed("underwater-tunnels")==true;
+                UIHoverTooltip.Attach(tunnelChoice,Loc.Text(tunnelChoice.interactable?"aquarium.tunnel.start":"aquarium.tunnel.research"));
+            }
             troughChoice.GetComponentInChildren<Text>().text = Loc.Format("habitat.trough.place_cost", WaterTroughDefinition.Current.constructionCost);
             caveChoice.GetComponentInChildren<Text>().text = Loc.Format("habitat.cave.place_cost", ShelterDefinition.Current.caveConstructionCost);
             attractionsChoice.interactable = hasEntrance;

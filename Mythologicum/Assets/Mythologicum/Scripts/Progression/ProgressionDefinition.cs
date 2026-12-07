@@ -33,6 +33,8 @@ namespace Mythologicum
         public FenceKind[] fences = Array.Empty<FenceKind>();
         public BuildingKind[] buildings = Array.Empty<BuildingKind>();
         [Min(1)] public float staffEfficiency = 1f;
+        [Tooltip("Zookeepers can swim in aquarium water and enter through aquarium staff-gate ladders.")]
+        public bool keepersCanSwim;
         [Range(0, 1)] public float expeditionSuccessBonus;
         [Min(.01f)] public float expeditionDurationMultiplier = 1f;
     }
@@ -75,7 +77,8 @@ namespace Mythologicum
             new TechnologyDefinition { id="sanctified-fences", name="park.progression_definition.sanctified_fences", description="park.progression_definition.block_a_spirit_s_ability_to_phase_through_barriers", cost=700,workSeconds=100,prerequisites=new[]{"spiked-fences"},fences=new[]{FenceKind.Sanctified} },
             new TechnologyDefinition { id="deep-fences", name="technology.deep_fences.name", description="technology.deep_fences.description", cost=300,workSeconds=55,fences=new[]{FenceKind.Deep} },
             new TechnologyDefinition { id="aviaries", name="technology.aviaries.name", description="technology.aviaries.description", cost=450,workSeconds=60,fences=new[]{FenceKind.Aviary} },
-            new TechnologyDefinition { id="aquariums", name="technology.aquariums.name", description="technology.aquariums.description", cost=450,workSeconds=60,fences=new[]{FenceKind.Aquarium} },
+            new TechnologyDefinition { id="aquariums", name="technology.aquariums.name", description="technology.aquariums.description", cost=450,workSeconds=60,fences=new[]{FenceKind.Aquarium},buildings=new[]{BuildingKind.FishDispenser} },
+            new TechnologyDefinition { id="keeper-swimming", name="technology.keeper_swimming.name", description="technology.keeper_swimming.description", cost=350,workSeconds=50,prerequisites=new[]{"aquariums"},keepersCanSwim=true },
             new TechnologyDefinition { id="staff-training", name="park.progression_definition.staff_training", description="park.progression_definition.research_healing_and_fence_repairs_are_25_faster",cost=450,workSeconds=60,staffEfficiency=1.25f },
             new TechnologyDefinition { id="field-equipment", name="park.progression_definition.expedition_equipment", description="park.progression_definition.add_10_percentage_points_to_expedition_success_chances",cost=350,workSeconds=45,expeditionSuccessBonus=.1f },
             new TechnologyDefinition { id="field-logistics", name="park.progression_definition.expedition_logistics", description="park.progression_definition.expeditions_take_25_less_time",cost=500,workSeconds=60,prerequisites=new[]{"field-equipment"},expeditionDurationMultiplier=.75f },
@@ -88,7 +91,11 @@ namespace Mythologicum
             new TechnologyDefinition { id="trickster-theatre", name="technology.trickster_theatre.name", description="technology.trickster_theatre.description", cost=300,workSeconds=40,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.TricksterTheatre} },
             new TechnologyDefinition { id="cabinet-of-curiosities", name="technology.cabinet_of_curiosities.name", description="technology.cabinet_of_curiosities.description", cost=200,workSeconds=30,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.CabinetOfCuriosities} },
             new TechnologyDefinition { id="expedition-pavilion", name="technology.expedition_pavilion.name", description="technology.expedition_pavilion.description", cost=250,workSeconds=35,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.ExpeditionPavilion} },
-            new TechnologyDefinition { id="clockwork-carousel", name="technology.clockwork_carousel.name", description="technology.clockwork_carousel.description", cost=250,workSeconds=35,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.ClockworkCarousel} }
+            new TechnologyDefinition { id="clockwork-carousel", name="technology.clockwork_carousel.name", description="technology.clockwork_carousel.description", cost=250,workSeconds=35,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.ClockworkCarousel} },
+            new TechnologyDefinition { id="underwater-gallery",name="aquarium.gallery.name",description="aquarium.gallery.description",cost=300,workSeconds=40,prerequisites=new[]{"aquariums","attractions"},buildings=new[]{BuildingKind.UnderwaterGallery} },
+            new TechnologyDefinition { id="underwater-tunnels",name="aquarium.tunnel.name",description="aquarium.tunnel.description",cost=550,workSeconds=60,prerequisites=new[]{"underwater-gallery"} },
+            new TechnologyDefinition { id="aquatic-feeding",name="aquarium.feeding.name",description="aquarium.feeding.description",cost=400,workSeconds=45,prerequisites=new[]{"aquariums","attractions"},buildings=new[]{BuildingKind.AquaticFeedingPlatform} },
+            new TechnologyDefinition { id="diving-bell",name="aquarium.bell.name",description="aquarium.bell.description",cost=700,workSeconds=75,prerequisites=new[]{"underwater-gallery"},buildings=new[]{BuildingKind.DivingBell} }
         };
         private static ExpeditionRegion[] DefaultRegions() => WorldRegionCatalog.CreateDefaults();
     }

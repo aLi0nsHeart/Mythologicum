@@ -77,16 +77,20 @@ namespace Mythologicum
         {
             if (species == null || !progress.ContainsKey(species)) return Loc.Text("research.creature.none");
             var text = new StringBuilder();
+            if(!string.IsNullOrEmpty(species.biography))text.Append(Loc.Resolve(species.biography)).Append("\n\n");
             int stages = UnlockedStages(species);
             text.Append(Loc.Format("research.creature.knowledge", species.DisplayName, Progress(species)));
             if (stages < 1) text.Append(Loc.Text("research.creature.observe"));
             else text.Append(Loc.Text(!species.needsFood ? "research.creature.food.none"
                 : species.feedsOnFear || species.diet == CreatureDiet.Fear ? "research.creature.food.fear"
-                : species.diet == CreatureDiet.Carnivore ? species.Aquatic.dragPreyToWater
+                : species.diet == CreatureDiet.Pescatarian ? "research.creature.food.pescatarian"
+                : species.HuntsPrey ? species.Aquatic.dragPreyToWater
                     ? "research.creature.food.water_hunter" : "research.creature.food.carnivore"
                 : species.diet == CreatureDiet.Herbivore ? "research.creature.food.herbivore" : "research.creature.food.none"));
             if (stages >= 2)
             {
+                if(species.Aquatic.requiresLand)text.Append('\n').Append(Loc.Format("research.creature.habitat.needs_land",species.Aquatic.minimumDryLandArea)).Append('\n');
+                if(species.Aquatic.waterOnly)text.Append('\n').Append(Loc.Text("research.creature.habitat.aquarium_only")).Append('\n');
                 if (species.Aquatic.canSwim && species.Aquatic.preferredWaterArea > 0)
                     text.Append(Loc.Format("research.creature.habitat.water", species.Aquatic.preferredWaterArea, species.Aquatic.minimumSwimDepth));
                 else if (species.requiredTrees > 0) text.Append(Loc.Format("research.creature.habitat.trees", species.requiredTrees));
@@ -114,8 +118,9 @@ namespace Mythologicum
             {
                 if (species.Flight.canFly) text.Append(Loc.Text("research.creature.containment.flight"));
                 if (species.Stalking.enabled) text.Append(Loc.Text("research.creature.behaviour.stalking"));
-                if (species.Lure.enabled) text.Append(Loc.Text("research.creature.behaviour.luring"));
-                if (species.Aquatic.canSwim) text.Append(Loc.Text("research.creature.containment.water"));
+                if (species.Lure.enabled && !species.Aquatic.ambushFromWater) text.Append(Loc.Text("research.creature.behaviour.luring"));
+                if(species.Aquatic.ambushFromWater)text.Append('\n').Append(Loc.Text("research.creature.food.ambush")).Append('\n');
+                if (species.Aquatic.canSwim && !species.Aquatic.waterOnly) text.Append(Loc.Text("research.creature.containment.water"));
                 if (species.canPhaseFences) text.Append(species.needsFood
                     ? Loc.Format("research.creature.containment.phase", species.phaseHungerThreshold)
                     : Loc.Text("research.creature.containment.phase_no_hunger"));

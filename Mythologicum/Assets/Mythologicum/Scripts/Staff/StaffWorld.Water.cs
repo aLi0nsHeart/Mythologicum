@@ -10,7 +10,7 @@ namespace Mythologicum
 
         private Vector2Int? WaterTroughApproach(StaffAgent worker, WaterTroughRecord trough, bool prepare = true)
         {
-            if (prepare) ReachableWorkCells(worker.Actor.Cell);
+            if (prepare) ReachableWorkCells(worker.Actor.Cell, false, worker);
             Vector2Int? best = null; int distance = int.MaxValue;
             foreach (var direction in TroughDirections)
             {
@@ -35,7 +35,7 @@ namespace Mythologicum
                 bool reserved = false;
                 foreach (var other in workers) if (other != worker && other.WaterTrough == trough) { reserved = true; break; }
                 if (reserved) continue;
-                if (!prepared) { ReachableWorkCells(worker.Actor.Cell); prepared = true; }
+                if (!prepared) { ReachableWorkCells(worker.Actor.Cell, false, worker); prepared = true; }
                 var approach = WaterTroughApproach(worker, trough, false);
                 if (!approach.HasValue || !SetGoal(worker, approach.Value)) continue;
                 worker.WaterTrough = trough;

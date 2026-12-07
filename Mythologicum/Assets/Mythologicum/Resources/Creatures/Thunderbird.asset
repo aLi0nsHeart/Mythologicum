@@ -21,6 +21,10 @@ MonoBehaviour:
   pettable: 0
   rating: 5
   origin: creature.origin.indigenous_north_america
+  mythology: 11
+  territory: expedition.region.north_america
+  territoryRegion: north-america
+  habitatCategory: 0
   maximumHealth: 360
   damage: 75
   threat: 100

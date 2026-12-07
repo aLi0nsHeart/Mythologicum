@@ -8,7 +8,7 @@ namespace Mythologicum
         Capsule = 0, Wolpertinger = 1, Unicorn = 2, Waldschrat = 3, Kappa = 4, Nokk = 5,
         Tatzelwurm = 6, AllghoiKhorkhoi = 7, MokeleMbembe = 8, NinkiNanka = 9, Abada = 10,
         NandiBear = 11, Dingonek = 12, Marozi = 13, Grootslang = 14, Inkanyamba = 15,
-        Aigamuxa = 16, Manticore = 17, Wendigo = 18, Thunderbird = 19, Kalupelik = 20
+        Aigamuxa = 16, Manticore = 17, Wendigo = 18, Thunderbird = 19, Kalupelik = 20, FishSchool = 21, Illhveli = 22, Aspidochelone = 23
     }
 
     /// <summary>Recognizable temporary bodies using shared materials and collider-free visual parts.</summary>
@@ -18,6 +18,7 @@ namespace Mythologicum
             out GameObject body, out MeshRenderer renderer)
         {
             body = null; renderer = null;
+            if (AquariumCreatureVisuals.TryCreate(parent, definition, material, out body, out renderer)) return true;
             if (NorthAmericanCreatureVisuals.TryCreate(parent, definition, material, out body, out renderer)) return true;
             if (definition.placeholderKind < CreaturePlaceholderKind.Wolpertinger
                 || definition.placeholderKind > CreaturePlaceholderKind.Manticore) return false;

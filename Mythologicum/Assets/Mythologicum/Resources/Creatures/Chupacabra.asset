@@ -77,6 +77,10 @@ MonoBehaviour:
   phaseHungerThreshold: 80
   damage: 40
   origin: creature.origin.southern_new_world
+  mythology: 16
+  territory: expedition.region.caribbean
+  territoryRegion: caribbean
+  habitatCategory: 0
   feedsOnFear: 0
   threat: 40
   requiredGravestones: 0

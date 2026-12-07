@@ -21,6 +21,10 @@ MonoBehaviour:
   pettable: 0
   rating: 4
   origin: creature.origin.persia
+  mythology: 8
+  territory: creature.territory.persia
+  territoryRegion: west-asia
+  habitatCategory: 0
   maximumHealth: 280
   damage: 65
   threat: 75

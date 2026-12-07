@@ -6,12 +6,14 @@ namespace Mythologicum
         SeekingSleep, ClimbingTree, Sleeping, DescendingTree, ClimbingFence, FailedClimb, Socializing, Escaping,
         AttackingFence, PhasingFence, Scaring, EnteringGrave, LeavingGrave, Sedated, Carried, FailedPhase,
         EnteringBurrow, LeavingBurrow, BurrowingFence, FailedBurrow, SeekingWater, Drinking, DraggingPrey, DrowningPrey,
-        Stalking, Luring, FailedFlight }
+        Stalking, Luring, FailedFlight, Ambushing, SeekingLand }
 
     /// <summary>Individual runtime state. Species rules live in the shared profile asset.</summary>
     public sealed class CreatureAgent : MonoBehaviour
     {
         public CreatureDefinition Definition { get; internal set; }
+        public string CaptureRegion { get; internal set; }
+        public string Territory => CreatureTaxonomy.Territory(Definition,CaptureRegion);
         public CreatureVitals Vitals { get; internal set; }
         public Vector2Int Cell { get; internal set; }
         public CreatureActivity Activity { get; internal set; }
@@ -29,6 +31,12 @@ namespace Mythologicum
         public float ShelterSatisfaction { get; internal set; } = 100;
         public float ReachableWaterArea { get; internal set; }
         public float WaterSatisfaction { get; internal set; } = 100;
+        public float ReachableDryLandArea { get; internal set; }
+        public float AquariumExposure { get; internal set; }
+        public float InvalidAquaticExposure { get; internal set; }
+        internal float LandSearchAfter;
+        internal Vector2Int? AmbushCell;
+        internal float AmbushReadyAt, AmbushChaseUntil, AmbushRetryAt;
         internal bool WaterHuntActive;
         internal Vector2Int WaterHuntWaterCell, WaterHuntReleaseCell;
         public bool InBurrow { get; internal set; }

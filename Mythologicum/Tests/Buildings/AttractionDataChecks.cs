@@ -15,9 +15,9 @@ public static class AttractionDataChecks
         Check((int)BuildingKind.PettingZoo == 8 && (int)BuildingKind.ClockworkCarousel == 15 && (int)BuildingKind.ViewingWindow == 16,
             "Attractions append stable building values without reordering older saves");
         var defaults = BuildingDefinition.Defaults();
-        Check(defaults.Length == 17 && defaults.Select(item => item.kind).Distinct().Count() == 17, "The fallback catalogue has every distinct building kind");
+        Check(defaults.Length == Enum.GetValues(typeof(BuildingKind)).Length && defaults.Select(item => item.kind).Distinct().Count() == defaults.Length, "The fallback catalogue has every distinct building kind");
         var attractions = defaults.Where(item => item.IsAttraction).ToArray();
-        Check(attractions.Length == 9, "All nine attractions include the new viewing-window building");
+        Check(attractions.Length == Enum.GetValues(typeof(AttractionKind)).Length-1, "Every attraction kind has a building definition");
         foreach (var building in attractions)
         {
             Check(building.CanSetPrice && building.RequiresPathConnection && !building.IsEmployeeBuilding,

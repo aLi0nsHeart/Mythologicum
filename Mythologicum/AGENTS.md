@@ -7,8 +7,9 @@
 - Keep the 23 expedition regions in `Assets/Mythologicum/Scripts/Progression/WorldRegionCatalog.cs`.
   Assign future creatures to those regions instead of adding country-specific
   locations. See `Assets/Mythologicum/Documentation/World-Regions-Guide.md` for
-  the designer's map conventions. Species origin and expedition region are
-  separate: Mongolia is an origin within East Asia, for example.
+  the designer's map conventions. Creature territory is geography (Mongolia is
+  within East Asia); origin is mythological tradition. Preserve individual
+  capture provenance through expedition stock, delivery, cancellation and saves.
 - Preserve legacy region save migration and the progression region schema
   marker when changing expedition data. Old merged or split permits must not
   duplicate rewards or lose paid access.

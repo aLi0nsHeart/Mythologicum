@@ -19,30 +19,33 @@ namespace Mythologicum
         }
         private bool IsAquaticPhysicallyClear(Vector2Int cell)
         {
-            if (!grid.Habitat.IsSwamp(cell)) return IsPhysicallyClear(cell);
+            if (!grid.Habitat.IsAquaticHabitat(cell)) return IsPhysicallyClear(cell);
             RefreshAquaticRegions();
             if (aquaticClearance.TryGetValue(cell, out bool clear)) return clear;
-            var center = grid.CellCenter(cell); center.y += .65f;
+            var center = grid.CellCenter(cell);
+            if (grid.Habitat.IsWater(cell)) center.y = grid.Habitat.WaterLevel(cell);
+            center.y += .65f;
             clear = !Physics.CheckBox(center, new Vector3(grid.CellSize * .3f, .6f, grid.CellSize * .3f),
                 Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             aquaticClearance[cell] = clear; return clear;
         }
+        internal bool IsStaffCellClear(Vector2Int cell) => grid.Habitat.IsWater(cell) ? IsAquaticPhysicallyClear(cell) : IsClear(cell);
         private CreatureNavigation SwimmingNavigation(CreatureAgent actor, bool abilities)
         {
             float depth = actor.Definition.Aquatic.minimumSwimDepth;
-            int key = (abilities ? AbilityKey(actor) : 0) | (actor.Definition.Aquatic.canWadeShallows ? 16 : 0);
+            int key = (abilities ? AbilityKey(actor) : 0) | (actor.Definition.Aquatic.canWadeShallows ? 16 : 0) | (actor.Definition.Aquatic.waterOnly ? 32 : 0);
             if (!aquaticNavigation.TryGetValue(depth, out var variants))
                 aquaticNavigation[depth] = variants = new Dictionary<int, CreatureNavigation>();
             if (!variants.TryGetValue(key, out var result))
                 variants[key] = result = new CreatureNavigation(grid, fences, IsAquaticPhysicallyClear,
-                    (key & 1) != 0, (key & 2) != 0, (key & 4) != 0, (key & 8) != 0, true, depth,(key & 16)!=0);
+                    (key & 1) != 0, (key & 2) != 0, (key & 4) != 0, (key & 8) != 0, true, depth,(key & 16)!=0, waterOnly: (key & 32)!=0);
             return result;
         }
         private HashSet<Vector2Int> SwimmingRegion(CreatureAgent actor, Vector2Int start, bool abilities)
         {
             RefreshAquaticRegions();
             float depth = actor.Definition.Aquatic.minimumSwimDepth;
-            int key = (abilities ? AbilityKey(actor) : 0) | (actor.Definition.Aquatic.canWadeShallows ? 16 : 0);
+            int key = (abilities ? AbilityKey(actor) : 0) | (actor.Definition.Aquatic.canWadeShallows ? 16 : 0) | (actor.Definition.Aquatic.waterOnly ? 32 : 0);
             if (!aquaticRegions.TryGetValue(depth, out var variants))
                 aquaticRegions[depth] = variants = new Dictionary<int, Dictionary<Vector2Int, HashSet<Vector2Int>>>();
             if (!variants.TryGetValue(key, out var regions)) variants[key] = regions = new Dictionary<Vector2Int, HashSet<Vector2Int>>();
@@ -80,8 +83,7 @@ namespace Mythologicum
             if (actor.Definition.Aquatic.IsSwimmable(grid, cell))
             {
                 var water = actor.Definition.Aquatic;
-                point.y = grid.GroundHeight(point) + actor.Definition.bodyScale.y - actor.Definition.Aquatic.swampSubmersion
-                    + (actor.Activity == CreatureActivity.Sleeping ? water.restingBodyOffset : water.swimmingBodyOffset);
+                point.y = water.SwimmingHeight(grid, point, actor.Definition.bodyScale.y, actor.Activity == CreatureActivity.Sleeping);
                 return point;
             }
             return grid.ProjectToGround(point, actor.Definition.bodyScale.y);
@@ -89,22 +91,28 @@ namespace Mythologicum
         public float WaterArea(CreatureAgent actor)
         {
             if (actor == null || !actor.Definition.Aquatic.canSwim) return 0;
-            var region = StrictRegion(actor); float area = 0;
+            var region = StrictRegion(actor); float area = 0, dryArea = 0;
             float radius = actor.Definition.Aquatic.waterSearchRadius;
             TryLocalSampleBounds(grid, actor.transform.position, radius, out var minimum, out var maximum);
             for (int z = minimum.y; z <= maximum.y; z++) for (int x = minimum.x; x <= maximum.x; x++)
             {
                 var cell = new Vector2Int(x, z);
-                if (region.Contains(cell) && actor.Definition.Aquatic.IsSwimmable(grid, cell)
-                    && HorizontalDistance(grid.CellCenter(cell), actor.transform.position) <= radius) area += grid.CellSize * grid.CellSize;
+                if (!region.Contains(cell) || HorizontalDistance(grid.CellCenter(cell), actor.transform.position) > radius) continue;
+                if (actor.Definition.Aquatic.IsSwimmable(grid, cell)) area += grid.CellSize * grid.CellSize;
+                if (DryLand(cell)) dryArea += grid.CellSize * grid.CellSize;
             }
+            actor.ReachableDryLandArea = dryArea;
             return area;
         }
         public float WaterSatisfaction(CreatureAgent actor)
         {
             actor.ReachableWaterArea = WaterArea(actor);
             float required = actor.Definition.Aquatic.preferredWaterArea;
-            return !actor.Definition.Aquatic.canSwim || required <= 0 ? 100f : Mathf.Clamp01(actor.ReachableWaterArea / required) * 100f;
+            var water = actor.Definition.Aquatic;
+            float score = !water.canSwim || required <= 0 ? 100f : Mathf.Clamp01(actor.ReachableWaterArea / required) * 100f;
+            if(water.requiresLand && water.minimumDryLandArea>0)score=Mathf.Min(score,Mathf.Clamp01(actor.ReachableDryLandArea/water.minimumDryLandArea)*100);
+            if(water.waterOnly && !water.IsSwimmable(grid,actor.Cell))return 0;
+            return score;
         }
         private bool TryFindWater(CreatureAgent actor, bool retreat, out Vector2Int site)
         {

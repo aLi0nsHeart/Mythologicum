@@ -47,7 +47,7 @@ namespace Mythologicum
                 : footprint.Definition.kind == BuildingKind.Kiosk ? Amount(footprint.Definition.foodPrice)
                 : footprint.Definition.kind == BuildingKind.RestArea ? Amount(footprint.Definition.restPrice)
                 : footprint.Definition.IsAttraction ? Amount(footprint.Definition.attractionPrice) : 0f;
-            if (footprint.Definition.kind == BuildingKind.GoatDispenser) RestockFeed();
+            if (footprint.Definition.IsCreatureDispenser) RestockFeed();
         }
         public bool SetPrice(float value)
         {
@@ -107,12 +107,12 @@ namespace Mythologicum
         }
         public bool ConsumeFeed()
         {
-            if (Footprint.Definition.kind != BuildingKind.GoatDispenser || FeedStock <= 0) return false;
+            if (!Footprint.Definition.IsCreatureDispenser || FeedStock <= 0) return false;
             FeedStock--; return true;
         }
         public void RestockFeed()
         {
-            if (Footprint.Definition.kind == BuildingKind.GoatDispenser) FeedStock = Math.Max(1, Footprint.Definition.feederCapacity);
+            if (Footprint.Definition.IsCreatureDispenser) FeedStock = Math.Max(1, Footprint.Definition.feederCapacity);
         }
         private static bool Valid(float value) => !float.IsNaN(value) && !float.IsInfinity(value) && value >= 0f;
         private static float Amount(float value) => Valid(value) ? value : 0f;
@@ -144,14 +144,19 @@ namespace Mythologicum
                 if (footprint.Definition.kind == BuildingKind.ParkEntrance && HasEntrance) return false;
             }
             else if ((footprint.Definition.kind == BuildingKind.ParkEntrance) == HasEntrance) return false;
-            if (!grid.Contains(footprint.AccessCell) || grid.ContentAt(footprint.AccessCell) == BuildCellContent.Building || grid.Habitat.IsWater(footprint.AccessCell)) return false;
+            foreach(var cell in footprint.Cells())if(grid.Tunnels.BankReserved(cell))return false;
+            if(footprint.Definition.IsAquariumAttraction&&!footprint.IsFenceMounted)return false;
+            if (!grid.Contains(footprint.AccessCell) || grid.ContentAt(footprint.AccessCell) == BuildCellContent.Building || (footprint.Definition.requiresWater ? !grid.Habitat.IsWater(footprint.AccessCell) : grid.Habitat.IsWater(footprint.AccessCell))) return false;
+            if (footprint.Definition.requiresWater && fences.HasFence(footprint.EntranceEdge)) return false;
             if (footprint.IsFenceMounted)
             {
                 if (!grid.Contains(footprint.RearAccessCell) || grid.ContentAt(footprint.RearAccessCell) == BuildCellContent.Building) return false;
-                foreach (Vector2Int cell in footprint.Cells()) if (!grid.IsAvailable(cell)) return false;
+                foreach (Vector2Int cell in footprint.Cells()) if (!grid.IsAvailable(cell, footprint.Definition.requiresWater||footprint.Definition.IsAquariumAttraction)
+                    ||footprint.Definition.IsAquariumAttraction&&(!grid.Habitat.HasTankFloor(cell)||grid.Habitat.WaterDepth(cell)<footprint.Definition.attraction.minimumWaterDepth)) return false;
                 foreach (var edge in footprint.AttachmentEdges())
                 {
                     if (!fences.Contains(edge)) return false;
+                    if(!RestoringSave&&(grid.Tunnels.Uses(edge)||footprint.Definition.IsAquariumAttraction&&fences.KindAt(edge)!=FenceKind.Aquarium))return false;
                     if (!RestoringSave && (!fences.HasFence(edge) || fences.IsGate(edge) || fences.HasWindow(edge))) return false;
                 }
                 foreach (ParkBuildingRecord existing in records)
@@ -173,7 +178,7 @@ namespace Mythologicum
                 }
                 return true;
             }
-            foreach (Vector2Int cell in footprint.Cells()) if (!grid.IsAvailable(cell)) return false;
+            foreach (Vector2Int cell in footprint.Cells()) if (!grid.IsAvailable(cell, footprint.Definition.requiresWater)) return false;
             foreach (ParkBuildingRecord existing in records)
                 if (footprint.Contains(existing.Footprint.AccessCell)
                     || existing.Footprint.IsFenceMounted && footprint.Contains(existing.Footprint.RearAccessCell)) return false;
@@ -190,7 +195,7 @@ namespace Mythologicum
         public ParkBuildingRecord TryPlace(BuildingFootprint footprint)
         {
             if (!CanPlace(footprint)) return null;
-            foreach (Vector2Int cell in footprint.Cells()) grid.TryOccupy(cell);
+            foreach (Vector2Int cell in footprint.Cells()) grid.TryOccupy(cell, inWater: footprint.Definition.requiresWater||footprint.Definition.IsAquariumAttraction);
             var record = new ParkBuildingRecord(footprint);
             records.Add(record);
             if (footprint.Definition.kind == BuildingKind.ParkEntrance) Entrance = record;
@@ -223,8 +228,16 @@ namespace Mythologicum
                 foreach (Vector2Int next in ConstructionRouteGraph.PathNeighbors(pending.Dequeue(), grid, fences))
                     if (grid.ContentAt(next) == BuildCellContent.Path && connected.Add(next)) pending.Enqueue(next);
             foreach (ParkBuildingRecord record in records)
-                record.IsOpen = !record.Footprint.Definition.RequiresPathConnection
-                    || (HasUsableDoor(record) && connected.Contains(record.Footprint.AccessCell));
+            {
+                record.IsOpen = (!record.Footprint.Definition.RequiresPathConnection
+                    || (HasUsableDoor(record) && connected.Contains(record.Footprint.AccessCell)))
+                    && (!record.Footprint.Definition.requiresWater || grid.Habitat.IsWater(record.Footprint.Anchor)
+                        && grid.Habitat.IsWater(record.Footprint.AccessCell));
+                if(record.Footprint.Definition.IsAquariumAttraction)
+                    foreach(var edge in record.Footprint.AttachmentEdges())
+                        record.IsOpen &= fences.HasFence(edge)&&fences.KindAt(edge)==FenceKind.Aquarium&&!fences.IsGate(edge)
+                            &&grid.Habitat.IsWater(record.Footprint.RearAccessCell);
+            }
             return true;
         }
 

@@ -40,11 +40,11 @@ public static class CreatureHabitatChecks
 
         var grid = new SquareBuildGrid(Vector3.zero, 2, 8, 8, new GridHeightField(8, 8, 2));
         var grazing = new GrazingField(grid); var cell = new Vector2Int(2, 2);
-        Check(grazing.HasFood(cell, 0), "Unpainted grass remains edible for older parks");
+        Check(!grazing.HasFood(cell, 0), "Unpainted grass is not a food plant");
         Check(grid.Habitat.PaintBiome(new Vector2(2.5f, 2.5f), .6f, HabitatBiome.Stone, _ => true, out _), "A stone patch can be painted");
         Check(!grazing.HasFood(cell, 0), "Stone is not a source of grazing food");
         grid.Habitat.PaintBiome(new Vector2(2.5f, 2.5f), .6f, HabitatBiome.Thicket, _ => true, out _);
-        Check(grazing.HasFood(cell, 0), "Thicket supplies vegetation to herbivores");
+        Check(!grazing.HasFood(cell, 0), "Thicket textures do not replace food plants");
         var before = grid.Habitat.Capture();
         grid.Habitat.PaintBiome(new Vector2(2.5f, 2.5f), .6f, HabitatBiome.Sand, _ => true, out _);
         var after = grid.Habitat.Capture(); var patch = new HabitatUndoPatch(before, after);

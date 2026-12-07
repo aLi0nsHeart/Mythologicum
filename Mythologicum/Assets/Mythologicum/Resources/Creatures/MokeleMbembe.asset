@@ -21,6 +21,10 @@ MonoBehaviour:
   pettable: 0
   rating: 4
   origin: creature.origin.central_africa
+  mythology: 13
+  territory: expedition.region.central_africa
+  territoryRegion: central-africa
+  habitatCategory: 0
   maximumHealth: 320
   damage: 30
   threat: 30

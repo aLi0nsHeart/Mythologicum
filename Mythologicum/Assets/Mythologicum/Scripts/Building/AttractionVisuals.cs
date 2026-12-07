@@ -8,7 +8,7 @@ namespace Mythologicum
     {
         private static Material viewingGlassMaterial;
 
-        private static Material ViewingGlassMaterial()
+        internal static Material ViewingGlassMaterial()
         {
             if (viewingGlassMaterial != null) return viewingGlassMaterial;
             viewingGlassMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard"))

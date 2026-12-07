@@ -26,6 +26,10 @@ MonoBehaviour:
   pettable: 1
   rating: 1
   origin: creature.origin.domestic
+  mythology: 1
+  territory: creature.territory.park_bred
+  territoryRegion:
+  habitatCategory: 0
   maximumHealth: 40
   damage: 0
   threat: 0

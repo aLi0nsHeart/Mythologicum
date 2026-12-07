@@ -26,6 +26,10 @@ MonoBehaviour:
   pettable: 0
   rating: 4
   origin: creature.origin.mongolia
+  mythology: 7
+  territory: creature.territory.mongolia
+  territoryRegion: east-asia
+  habitatCategory: 0
   maximumHealth: 250
   damage: 65
   threat: 80

@@ -11,6 +11,10 @@ namespace Mythologicum
         [Header("Travel")]
         [Min(.1f)] public float walkSpeed = 2.2f;
         [Min(.1f)] public float runSpeed = 4f;
+        [Min(.1f)] public float swimSpeed = 1.8f;
+        [Min(.1f)] public float ladderSpeed = 1.2f;
+        [Tooltip("Body origin relative to the water surface while a keeper swims.")]
+        public float swimmingBodyOffset = -.55f;
         [Min(.1f)] public float perceptionRange = 14f;
         [Min(.1f)] public float threatFleeRange = 3f;
         [Header("Decisions and actor stats")]

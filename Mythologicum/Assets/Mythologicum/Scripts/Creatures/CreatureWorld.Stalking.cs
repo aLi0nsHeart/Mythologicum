@@ -28,7 +28,7 @@ namespace Mythologicum
             {
                 ReleaseClaim(actor);
                 prey = null;
-                var candidates = Visible(actor, actor.Definition.preyTags, actor.Definition.visionRange);
+                var candidates = Visible(actor, actor.Definition.EdiblePreyTags, actor.Definition.visionRange);
                 candidates.Sort((a, b) => (a.transform.position - actor.transform.position).sqrMagnitude
                     .CompareTo((b.transform.position - actor.transform.position).sqrMagnitude));
                 foreach (var candidate in candidates)

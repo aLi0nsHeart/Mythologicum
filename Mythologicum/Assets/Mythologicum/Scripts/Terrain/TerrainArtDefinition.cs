@@ -17,7 +17,9 @@ namespace Mythologicum
         public Material grass,cliff,soil;
         [Header("Painted habitats (optional materials; empty uses tinted existing ground art)")]
         public Material thicket,stone,sand,swamp;
-        [HideInInspector] public Material water;
+        [Header("Constructed aquarium water (separate from swamp)")] public Material water;
+        [Tooltip("Optional fixed aquarium-floor material. Empty uses tinted sand artwork.")] public Material aquariumFloor;
+        public Color aquariumFloorTint = new Color(.63f,.65f,.56f);
         public Color swampTint = new Color(.2f,.29f,.15f);
         [Range(.02f, .8f), Tooltip("Visual transition width at tile borders, as a fraction of a tile. Gameplay still uses one biome per tile.")]
         public float biomeBorderBlend = .28f;

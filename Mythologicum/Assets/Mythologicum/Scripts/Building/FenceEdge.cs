@@ -98,7 +98,7 @@ namespace Mythologicum
         public IEnumerable<FenceEdge> Gates => gates;
         public IEnumerable<FenceEdge> Windows => windows.Keys;
         public FenceLayout(SquareBuildGrid grid, FenceRules rules = null)
-        { this.grid = grid; Rules = rules ?? new FenceRules(); Rules.Validate(); }
+        { this.grid = grid; Rules = rules ?? new FenceRules(); Rules.Validate(); grid.Tunnels.Bind(this); }
 
         public bool Contains(FenceEdge edge) => edge.Start.x >= 0 && edge.Start.y >= 0
             && (edge.AlongX ? edge.Start.x < grid.Width && edge.Start.y <= grid.Depth
@@ -198,7 +198,7 @@ namespace Mythologicum
         {
             var p=grid.Origin+new Vector3((edge.Start.x+(edge.AlongX?.5f:0))*grid.CellSize,0,
                 (edge.Start.y+(edge.AlongX?0:.5f))*grid.CellSize);
-            p.y=grid.GroundHeight(p);return p;
+            p.y=grid.FenceSupportHeight(edge,p,KindAt(edge));return p;
         }
 
         public bool WouldSplitPath(FenceEdge edge) => grid.ContentAt(edge.CellA) == BuildCellContent.Path

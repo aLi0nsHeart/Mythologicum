@@ -1,0 +1,31 @@
+# Aquarium feeding and keeper swimming
+
+## Playing
+
+1. Research **Aquariums**, then close a tank using aquarium fences. It receives real water; swamp stays a ground biome.
+2. Under **Enclosures**, place a **Fish dispenser** in the tank. Rotate it if needed: its release/access tile must also be in water.
+3. Add a **staff gate** to the aquarium boundary. A ladder appears on the water side once the pool exists. Provide reachable ground between the keeper station and the gate.
+4. Research **Keeper swimming training** in the Staff research category and hire a zookeeper. Trained keepers use the ladder, swim to empty feeders and deliver supplies. Mercenaries and researchers retain their normal ground movement.
+5. Find **Illhveli** on a dangerous **Northern Europe** expedition. Claim it at the expedition centre and select water beside an accessible aquarium staff gate for the delivery handoff. Developer placement also accepts water.
+
+Illhveli is a basic Nordic whale with a procedural placeholder body. It hunts fish schools and sleeps in water. It cannot be placed on land, travel onto land or use swamp as its aquatic habitat. It currently prefers 400 square metres of space and 300 square metres of reachable water, and is solitary. Its diet also permits accessible goats and people, but it never leaves water to pursue them.
+
+Each school contains several visible fish but uses **one creature agent and one mesh renderer**. One successful feeder release consumes one supply unit. The feeder pauses at four living schools of its own and resumes as those schools are eaten; it never consumes stock for failed or capped releases. Initial capacity is six schools, release interval is 35 simulation seconds, and a keeper delivery costs 15.
+
+Keeper swimming also supplies hands-on access to aquatic patients and relocation jobs. Fully aquatic creatures can be moved through connected water; carrying one across dry land is not supported. Ordinary gates remain barriers to creatures, and a keeper can enter or leave a tank only through an intact aquarium staff gate. Removing or breaking the gate removes its ladder and access. Avoid trapping staff in a tank without a usable exit.
+
+## Designer settings
+
+- `Resources/Creatures/Illhveli.asset`: whale health, damage, threat, needs, space, herd, swim speed, appearance, water-only restriction and aquatic shelter.
+- `Resources/Creatures/FishSchool.asset`: prey health, fear, movement and the school placeholder. Its Fish tag marks it as domestic feeder prey, outside expedition rewards.
+- `Resources/Buildings/DefaultBuildings.asset`, **FishDispenser**: price, upkeep, stock, interval, release radius, living-school cap and the released profile. `Requires Water` preserves the pool floor and places the building at the water surface.
+- `Resources/Progression/DefaultProgression.asset`: aquarium building unlock, swimming research price/work/prerequisites and the `Keepers Can Swim` capability. Existing region IDs and migration schema remain unchanged.
+- `Resources/Staff/DefaultStaff.asset`: swim speed, ladder travel speed, swimming body offset and shared feeder restock time/threshold.
+- `Resources/Enclosures/DefaultSpecialEnclosures.asset`: ladder width, rung spacing, inset and handrail height.
+- `UI/Resources/ConstructionIcons.asset` and `ResearchPresentation.asset`: feeder and staff research icons.
+
+Feeder stock, school dispenser ownership, whale needs, completed swimming research and swimming keeper positions use the normal park save system. New saves do not need a separate feeding save format. A save taken during ladder travel resumes the keeper at its last completed tile.
+
+## Validation
+
+`Tests/Creatures/AquariumFeedingChecks.cs` checks placement, stock, water-only navigation, swamp distinction and research-gated staff access. `Tests/Creatures/Unity/AquariumFeedingNativeChecks.cs` checks imported resources, actual ladder geometry, keeper traversal/restocking, school spawning and whale hunting in Unity Play mode. `NorthAmericanExpansionValidation` also round-trips the feeder, school, whale and swimming keeper through disk and scene loading, in the disposable validation project.

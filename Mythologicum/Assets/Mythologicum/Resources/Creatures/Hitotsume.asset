@@ -77,6 +77,10 @@ MonoBehaviour:
   phaseHungerThreshold: 80
   damage: 0
   origin: creature.origin.yokai
+  mythology: 2
+  territory: creature.territory.japan
+  territoryRegion: east-asia
+  habitatCategory: 0
   feedsOnFear: 1
   canUseScarecrows: 1
   scareApproachDistance: 1.5

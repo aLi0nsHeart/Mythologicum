@@ -21,14 +21,15 @@ namespace Mythologicum
         }
 
         public bool IsWalkable(Vector2Int cell, bool allowGround = false) => grid.Contains(cell)
-            && grid.GroundWalkable(cell,!allowGround)
+            && (grid.Tunnels.Contains(cell)||grid.GroundWalkable(cell,!allowGround))
             && grid.ContentAt(cell) != BuildCellContent.Building
             && (allowGround || grid.ContentAt(cell) == BuildCellContent.Path)
-            && (clear == null || clear(cell));
+            && (grid.Tunnels.Contains(cell)||clear == null || clear(cell));
 
         public bool CanCross(Vector2Int from, Vector2Int to, bool allowGround = false)
         {
             if (Distance(from, to) != 1 || !IsWalkable(from, allowGround) || !IsWalkable(to, allowGround)) return false;
+            if(grid.Tunnels.Contains(from)||grid.Tunnels.Contains(to))return grid.Tunnels.CanCross(from,to);
             FenceEdge edge = from.x != to.x
                 ? new FenceEdge(new Vector2Int(Math.Max(from.x, to.x), from.y), false)
                 : new FenceEdge(new Vector2Int(from.x, Math.Max(from.y, to.y)), true);
@@ -38,7 +39,8 @@ namespace Mythologicum
 
         public List<Vector2Int> FindPath(Vector2Int start, Vector2Int goal, bool allowGround = false) =>
             ConstructionRouteFinder.Find(start, goal, cell => Neighbors(cell, allowGround),
-                cell => IsWalkable(cell, allowGround), Distance,grid.MovementCost);
+                cell => IsWalkable(cell, allowGround), Distance,
+                (from,to)=>grid.Tunnels.Contains(from)||grid.Tunnels.Contains(to)?1f:grid.MovementCost(from,to));
 
         public List<Vector2Int> Reachable(Vector2Int start, bool allowGround = false)
         {

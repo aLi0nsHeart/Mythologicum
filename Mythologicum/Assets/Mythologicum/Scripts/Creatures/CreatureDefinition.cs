@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace Mythologicum
 {
-    public enum CreatureDiet { Carnivore, Herbivore, None, Fear }
+    public enum CreatureDiet { Carnivore, Herbivore, None, Fear, Pescatarian }
 
     [Flags]
-    public enum CreatureTags { None = 0, Goat = 1, Predator = 2, Visitor = 4, Staff = 8, Herbivore = 16 }
+    public enum CreatureTags { None = 0, Goat = 1, Predator = 2, Visitor = 4, Staff = 8, Herbivore = 16, Fish = 32 }
 
     /// <summary>Editable species rules. Individual needs live in CreatureVitals and CreatureEnergy.</summary>
     [CreateAssetMenu(menuName = "Mythologicum/Creature species", fileName = "NewCreature")]
@@ -16,10 +16,28 @@ namespace Mythologicum
         public string displayName = "creature.name.new";
         public string DisplayName => Loc.Resolve(displayName);
         public CreatureDiet diet;
+        public bool HuntsPrey => diet==CreatureDiet.Carnivore || diet==CreatureDiet.Pescatarian;
+        public CreatureDiet DietCategory => !needsFood ? CreatureDiet.None : feedsOnFear ? CreatureDiet.Fear : diet;
+        [Header("Player classification")]
+        public CreatureMythology mythology;
+        [Tooltip("Localized specific territory, such as Japan. Independent of mythological origin.")]
+        public string territory = "creature.territory.unknown";
+        [Tooltip("One of the fixed 23 expedition region IDs containing that specific territory. Does not add a new map location.")]
+        public string territoryRegion;
+        [Tooltip("Optional localized introductory text for the encyclopedia, before research discoveries.")]
+        public string biography;
+        [Tooltip("Automatic derives the habitat category from swimming/flight settings. Overrides change labels, not movement rules.")]
+        public CreatureHabitatCategory habitatCategory;
+        public string Territory => Loc.Resolve(territory);
+        public string OriginKey => CreatureTaxonomy.MythologyKey(mythology) ?? origin;
+        public CreatureHabitatCategory HabitatCategory => habitatCategory!=CreatureHabitatCategory.Automatic ? habitatCategory
+            : Flight.canFly ? CreatureHabitatCategory.Aerial : Aquatic.waterOnly ? CreatureHabitatCategory.Aquatic
+            : Aquatic.canSwim ? CreatureHabitatCategory.Amphibious : CreatureHabitatCategory.Terrestrial;
         [Tooltip("Categories other agents use to recognize this species.")]
         public CreatureTags tags;
         [Tooltip("A carnivore can hunt agents with any matching tag.")]
         public CreatureTags preyTags;
+        public CreatureTags EdiblePreyTags => diet==CreatureDiet.Pescatarian ? preyTags & CreatureTags.Fish : preyTags;
         [Tooltip("Legacy tag setting retained for existing profiles. Fear now compares threat values.")]
         public CreatureTags fearedTags;
         public bool manuallyPlaceable = true;
@@ -29,9 +47,11 @@ namespace Mythologicum
         [Range(1, 5)] public int rating = 1;
 
         [Header("Health, combat and origin")]
+        [HideInInspector, Tooltip("Legacy origin ID, retained for older profiles and save-history migration.")]
         public string origin = "creature.origin.unknown";
-        public string Origin => Loc.Resolve(origin);
-        public bool IsDomestic => (tags & CreatureTags.Goat) != 0
+        public string Origin => Loc.Resolve(OriginKey);
+        public bool IsDomestic => (tags & (CreatureTags.Goat | CreatureTags.Fish)) != 0
+            || mythology == CreatureMythology.Domestic
             || origin == "creature.origin.domestic" || origin == "Domestic";
         [Min(1f)] public float maximumHealth = 100f;
         [Min(0f)] public float damage = 40f;
@@ -213,6 +233,11 @@ namespace Mythologicum
 
         private void OnValidate()
         {
+            if(!Enum.IsDefined(typeof(CreatureDiet),diet))diet=CreatureDiet.None;
+            if(!Enum.IsDefined(typeof(CreatureMythology),mythology))mythology=CreatureMythology.Unspecified;
+            if(!Enum.IsDefined(typeof(CreatureHabitatCategory),habitatCategory))habitatCategory=CreatureHabitatCategory.Automatic;
+            if(string.IsNullOrWhiteSpace(territory))territory="creature.territory.unknown";
+            if(CreatureTaxonomy.ValidCaptureRegion(territoryRegion))territoryRegion=CreatureTaxonomy.CanonicalCaptureRegion(territoryRegion);
             maximumHealth = Mathf.Max(1f, maximumHealth);
             damage = Mathf.Max(0f, damage); threat = Mathf.Max(0f, threat);
             VisitorAppeal.Validate();

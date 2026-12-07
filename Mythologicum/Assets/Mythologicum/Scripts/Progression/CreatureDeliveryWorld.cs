@@ -11,6 +11,7 @@ namespace Mythologicum
         public int Id { get; internal set; }
         public ParkBuildingRecord Home { get; internal set; }
         public CreatureDefinition Definition { get; internal set; }
+        public string CaptureRegion { get; internal set; }
         public Vector2Int Destination { get; internal set; }
         public Vector2Int ApproachCell { get; internal set; }
         public CreatureAgent Carrier { get; internal set; }
@@ -109,9 +110,9 @@ namespace Mythologicum
         {
             if (!CanDeliver(home, definition, destination)
                 || !FindApproach(home.Footprint.AccessCell, destination, out var approach, out _)
-                || !progression.TryReserveCreature(definition.name)) return false;
+                || !progression.TryReserveCreature(definition.name,out var captureRegion)) return false;
             orders.Add(new CreatureDelivery { Id = ++nextId, Home = home, Definition = definition,
-                Destination = destination, ApproachCell = approach, Phase = CreatureDeliveryPhase.Queued });
+                Destination = destination, ApproachCell = approach, CaptureRegion=captureRegion, Phase = CreatureDeliveryPhase.Queued });
             return true;
         }
 
@@ -195,6 +196,7 @@ namespace Mythologicum
         private void ConfigureCargo(CreatureDelivery order)
         {
             if (order.Cargo == null || order.Carrier == null) return;
+            order.Cargo.CaptureRegion=order.CaptureRegion;
             order.Cargo.IsSedated = true; order.Cargo.SedationRemaining = settings.transportSedationSeconds;
             if (order.Cargo.CarriedBy != order.Carrier) creatures.BeginCarry(order.Cargo, order.Carrier);
             creatures.RefreshTransportCargoPose(order.Cargo);
@@ -210,7 +212,7 @@ namespace Mythologicum
                 if (order.Phase == CreatureDeliveryPhase.Queued)
                 {
                     if (!buildings.Contains(order.Home))
-                    { progression.ReturnReservedCreature(order.Definition.name); orders.RemoveAt(i); }
+                    { progression.ReturnReservedCreature(order.Definition.name,order.CaptureRegion); orders.RemoveAt(i); }
                     continue;
                 }
                 var carrier = order.Carrier;
@@ -222,7 +224,7 @@ namespace Mythologicum
                         // new animal there. Undo only that still-held reservation.
                         if (!creatures.CanOccupy(order.Definition, carrier != null ? carrier.Cell : order.Cargo.Cell)
                             && creatures.ReturnTransportCargo(order.Cargo))
-                            progression.ReturnReservedCreature(order.Definition.name);
+                            progression.ReturnReservedCreature(order.Definition.name,order.CaptureRegion);
                         else
                         {
                             creatures.CancelCarry(order.Cargo); creatures.ReleaseTransportOwnership(order.Cargo);

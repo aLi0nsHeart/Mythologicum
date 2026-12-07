@@ -12,16 +12,21 @@ namespace Mythologicum
             public readonly bool Painted, Water;
             public readonly HabitatBiome Biome;
             public readonly float Level;
-            public CellState(bool painted, HabitatBiome biome, bool water, float level)
-            { Painted = painted; Biome = biome; Water = water; Level = level; }
+            public readonly bool Floor;
+            public readonly float FloorLevel;
+            public CellState(bool painted, HabitatBiome biome, bool water, float level, bool floor = false, float floorLevel = 0)
+            { Painted = painted; Biome = biome; Water = water; Level = level; Floor = floor; FloorLevel = floorLevel; }
             public bool Same(CellState other) => Painted == other.Painted && (!Painted || Biome == other.Biome)
-                && Water == other.Water && (!Water || Math.Abs(Level - other.Level) < .0001f);
-            public bool Empty => !Painted && !Water;
+                && Water == other.Water && (!Water || Math.Abs(Level - other.Level) < .0001f)
+                && Floor == other.Floor && (!Floor || Math.Abs(FloorLevel - other.FloorLevel) < .0001f);
+            public bool Empty => !Painted && !Water && !Floor;
         }
         private readonly Dictionary<Vector2Int, CellState> before = new Dictionary<Vector2Int, CellState>();
         private readonly Dictionary<Vector2Int, CellState> after = new Dictionary<Vector2Int, CellState>();
         public int Count => after.Count;
         public IEnumerable<Vector2Int> Cells => after.Keys;
+        public IEnumerable<Vector2Int> FloorCells
+        { get { foreach (var cell in after.Keys) if (before[cell].Floor != after[cell].Floor || before[cell].FloorLevel != after[cell].FloorLevel) yield return cell; } }
 
         public HabitatUndoPatch(SavedHabitatTerrain original, SavedHabitatTerrain changed)
         {
@@ -49,6 +54,7 @@ namespace Mythologicum
                 var state = values[cell];
                 if (state.Painted) restored.biomes.Add(new SavedBiomeCell { cell = cell, biome = state.Biome });
                 if (state.Water) restored.water.Add(new SavedWaterCell { cell = cell, level = state.Level });
+                if (state.Floor) restored.floors.Add(new SavedWaterCell { cell = cell, level = state.FloorLevel });
             }
             return true;
         }
@@ -60,7 +66,13 @@ namespace Mythologicum
             if (data?.water != null) foreach (var item in data.water)
             {
                 values.TryGetValue(item.cell, out var old);
-                values[item.cell] = new CellState(true, HabitatBiome.Swamp, false, 0);
+                values[item.cell] = data.version >= 3 ? new CellState(old.Painted, old.Biome, true, item.level)
+                    : new CellState(true, HabitatBiome.Swamp, false, 0);
+            }
+            if (data != null && data.version >= 4 && data.floors != null) foreach (var item in data.floors)
+            {
+                values.TryGetValue(item.cell, out var old);
+                values[item.cell] = new CellState(old.Painted, old.Biome, old.Water, old.Level, true, item.level);
             }
             return values;
         }

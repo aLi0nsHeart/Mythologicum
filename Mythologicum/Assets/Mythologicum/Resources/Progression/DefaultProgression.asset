@@ -55,7 +55,8 @@ MonoBehaviour:
       continent: 1
       accessCost: 350
       mapPosition: {x: .45, y: .76}
-      species: []
+      species:
+      - Aspidochelone
     - id: northern-europe
       name: expedition.region.northern_europe
       continent: 1
@@ -63,6 +64,7 @@ MonoBehaviour:
       mapPosition: {x: .53, y: .86}
       species:
       - Nokk
+      - Illhveli
     - id: western-europe
       name: expedition.region.western_europe
       continent: 1
@@ -219,6 +221,7 @@ MonoBehaviour:
       fences: 
       buildings: 02000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: visitor-rest
@@ -230,6 +233,7 @@ MonoBehaviour:
       fences: 
       buildings: 04000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: spiked-fences
@@ -241,6 +245,7 @@ MonoBehaviour:
       fences: 01000000
       buildings: 
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: reinforced-fences
@@ -253,6 +258,7 @@ MonoBehaviour:
       fences: 02000000
       buildings: 
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: sanctified-fences
@@ -265,6 +271,7 @@ MonoBehaviour:
       fences: 03000000
       buildings: 
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: deep-fences
@@ -276,6 +283,7 @@ MonoBehaviour:
       fences: 04000000
       buildings:
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: aviaries
@@ -287,6 +295,20 @@ MonoBehaviour:
       fences: 05000000
       buildings:
       staffEfficiency: 1
+      keepersCanSwim: 0
+      expeditionSuccessBonus: 0
+      expeditionDurationMultiplier: 1
+    - id: keeper-swimming
+      name: technology.keeper_swimming.name
+      description: technology.keeper_swimming.description
+      cost: 350
+      workSeconds: 50
+      prerequisites:
+      - aquariums
+      fences: []
+      buildings: []
+      staffEfficiency: 1
+      keepersCanSwim: 1
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: aquariums
@@ -296,8 +318,9 @@ MonoBehaviour:
       workSeconds: 60
       prerequisites: []
       fences: 06000000
-      buildings:
+      buildings: 11000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: staff-training
@@ -309,6 +332,7 @@ MonoBehaviour:
       fences: 
       buildings: 
       staffEfficiency: 1.25
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: field-equipment
@@ -320,6 +344,7 @@ MonoBehaviour:
       fences: 
       buildings: 
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0.1
       expeditionDurationMultiplier: 1
     - id: field-logistics
@@ -332,6 +357,7 @@ MonoBehaviour:
       fences: 
       buildings: 
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 0.75
     - id: attractions
@@ -343,6 +369,7 @@ MonoBehaviour:
       fences:
       buildings:
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: petting-zoo
@@ -355,6 +382,7 @@ MonoBehaviour:
       fences:
       buildings: 08000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: viewing-tower
@@ -367,6 +395,7 @@ MonoBehaviour:
       fences:
       buildings: 09000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: viewing-window
@@ -379,6 +408,7 @@ MonoBehaviour:
       fences:
       buildings: 10000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: balloon-ride
@@ -392,6 +422,7 @@ MonoBehaviour:
       fences:
       buildings: 0a000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: predator-feeding-gallery
@@ -404,6 +435,7 @@ MonoBehaviour:
       fences:
       buildings: 0b000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: trickster-theatre
@@ -416,6 +448,7 @@ MonoBehaviour:
       fences:
       buildings: 0c000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: cabinet-of-curiosities
@@ -428,6 +461,7 @@ MonoBehaviour:
       fences:
       buildings: 0d000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: expedition-pavilion
@@ -440,6 +474,7 @@ MonoBehaviour:
       fences:
       buildings: 0e000000
       staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
     - id: clockwork-carousel
@@ -452,5 +487,60 @@ MonoBehaviour:
       fences:
       buildings: 0f000000
       staffEfficiency: 1
+      keepersCanSwim: 0
+      expeditionSuccessBonus: 0
+      expeditionDurationMultiplier: 1
+    - id: underwater-gallery
+      name: aquarium.gallery.name
+      description: aquarium.gallery.description
+      cost: 300
+      workSeconds: 40
+      prerequisites:
+      - aquariums
+      - attractions
+      buildings: 12000000
+      fences: []
+      staffEfficiency: 1
+      keepersCanSwim: 0
+      expeditionSuccessBonus: 0
+      expeditionDurationMultiplier: 1
+    - id: underwater-tunnels
+      name: aquarium.tunnel.name
+      description: aquarium.tunnel.description
+      cost: 550
+      workSeconds: 60
+      prerequisites:
+      - underwater-gallery
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      keepersCanSwim: 0
+      expeditionSuccessBonus: 0
+      expeditionDurationMultiplier: 1
+    - id: aquatic-feeding
+      name: aquarium.feeding.name
+      description: aquarium.feeding.description
+      cost: 400
+      workSeconds: 45
+      prerequisites:
+      - aquariums
+      - attractions
+      buildings: 13000000
+      fences: []
+      staffEfficiency: 1
+      keepersCanSwim: 0
+      expeditionSuccessBonus: 0
+      expeditionDurationMultiplier: 1
+    - id: diving-bell
+      name: aquarium.bell.name
+      description: aquarium.bell.description
+      cost: 700
+      workSeconds: 75
+      prerequisites:
+      - underwater-gallery
+      buildings: 14000000
+      fences: []
+      staffEfficiency: 1
+      keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1

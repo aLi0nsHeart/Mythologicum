@@ -21,6 +21,10 @@ MonoBehaviour:
   pettable: 0
   rating: 3
   origin: creature.origin.inuit
+  mythology: 10
+  territory: creature.territory.arctic_north_america
+  territoryRegion: north-america
+  habitatCategory: 0
   maximumHealth: 160
   damage: 35
   threat: 60
@@ -71,6 +75,16 @@ MonoBehaviour:
     swimmingBodyOffset: -0.65
     restingBodyOffset: -0.85
     dragPreyToWater: 1
+    ambushFromWater: 1
+    ambushStrikeRange: 3.5
+    ambushChaseDistance: 6
+    ambushChaseSeconds: 5
+    ambushSettleSeconds: 1.5
+    ambushSiteRetrySeconds: 5
+    ambushCoverPreference: 12
+    ambushFoodPreference: 8
+    ambushOpenDetectionRange: 1.5
+    ambushCoverDetectionRange: 0.75
     preferredPreyTags: 12
     captureSeconds: 0.8
     drowningSeconds: 4

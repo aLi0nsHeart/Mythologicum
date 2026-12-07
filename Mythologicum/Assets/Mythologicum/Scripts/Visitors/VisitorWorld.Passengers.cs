@@ -12,7 +12,7 @@ namespace Mythologicum
 
         public void ConfigureAttractionVisuals(Func<ParkBuildingRecord, AttractionVisualAnimator> visuals) => attractionVisuals = visuals;
         public static bool IsBatchRide(BuildingDefinition definition) => definition?.attraction?.kind == AttractionKind.BalloonRide
-            || definition?.attraction?.kind == AttractionKind.ClockworkCarousel;
+            || definition?.attraction?.kind == AttractionKind.ClockworkCarousel || definition?.attraction?.kind == AttractionKind.DivingBell;
         private static bool UsesInterior(BuildingDefinition definition) => definition != null && definition.IsAttraction
             && definition.kind != BuildingKind.PettingZoo && definition.kind != BuildingKind.ViewingWindow;
 
@@ -52,6 +52,7 @@ namespace Mythologicum
 
         private void TickRideCycles(float dt)
         {
+            TickAquariumFeedings(dt);
             obsoleteRides.Clear();
             foreach (var pair in rideCycles)
             {

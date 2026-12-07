@@ -105,6 +105,10 @@ MonoBehaviour:
     categoryId: containment
     icon: {fileID: 21300000, guid: 6bfb04b0c099e4206ab5d96ba6cb0d0f, type: 3}
     fallbackIcon: 1
+  - technologyId: keeper-swimming
+    categoryId: staff
+    icon: {fileID: 21300000, guid: 9d68179d032ed4dc58aaeacf648aadbc, type: 3}
+    fallbackIcon: 11
   - technologyId: staff-training
     categoryId: staff
     icon: {fileID: 21300000, guid: 54ba96c0512b845a1b6ca0f6e73a6759, type: 3}
@@ -117,6 +121,22 @@ MonoBehaviour:
     categoryId: expeditions
     icon: {fileID: 21300000, guid: 904d8724a5b76482e9e99789355b76e5, type: 3}
     fallbackIcon: 8
+  - technologyId: underwater-gallery
+    categoryId: attractions
+    icon: {fileID: 21300000, guid: da2937a937eac4b8c8127018b095e227, type: 3}
+    fallbackIcon: 1
+  - technologyId: underwater-tunnels
+    categoryId: attractions
+    icon: {fileID: 21300000, guid: a3807dd876e1845d29bcc39d6476bf49, type: 3}
+    fallbackIcon: 1
+  - technologyId: aquatic-feeding
+    categoryId: attractions
+    icon: {fileID: 21300000, guid: ea8b1ec5072714c7f946a01477a57a1a, type: 3}
+    fallbackIcon: 1
+  - technologyId: diving-bell
+    categoryId: attractions
+    icon: {fileID: 21300000, guid: 60e28a09442874ed298add7bd021790a, type: 3}
+    fallbackIcon: 1
   gridColumns: 3
   gridRows: 4
   iconPadding: 8

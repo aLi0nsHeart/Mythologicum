@@ -189,6 +189,7 @@ namespace Mythologicum
             float dt = deltaTime; time += dt;
             buildings.Refresh();
             TickRideCycles(dt);
+            BeginSceneryTick();
             RefreshNavigation();
             viewing.BeginTick(Definition.viewRange);
             Reputation.Tick(dt);
@@ -249,6 +250,7 @@ namespace Mythologicum
                 }
                 bool danger = threat != null || (guest.Panicked && actor.Vitals.Fear >= Definition.panicFearThreshold
                     && Distance(actor.transform.position, guest.LastDanger) < Definition.fleeSafeDistance);
+                AppreciateScenery(guest,dt,danger);
                 if (danger)
                 {
                     CancelLure(guest);
@@ -536,7 +538,7 @@ namespace Mythologicum
             float value = guest.Type == VisitorType.ThrillSeekers ? appeal.thrill
                 : guest.Type == VisitorType.Wonderlust ? appeal.wonder
                 : guest.Type == VisitorType.Adventurers ? appeal.adventure : appeal.children;
-            string id = SpeciesId(species), origin = species.origin;
+            string id = SpeciesId(species), origin = species.OriginKey;
             return VisitorInterests.Interest(guest.TypeSettings, CreatureVisitorAppeal.Normalize(value), species.rating,
                 string.IsNullOrEmpty(id) || guest.ObservedSpecies.Contains(id),
                 string.IsNullOrEmpty(origin) || guest.ObservedOrigins.Contains(origin));
@@ -592,8 +594,10 @@ namespace Mythologicum
         {
             if (guest.Attraction?.InsideInterior == true) return;
             CreatureAgent actor = guest.Actor;
-            if (actor.Route.Count == 0) return;
+            if (actor.Route.Count == 0) { if(guest.TunnelTransit){guest.TunnelTransit=false;actor.AttractionPoseControlled=false;} return; }
             Vector2Int next = actor.Route[0];
+            guest.TunnelTransit=grid.Tunnels.Contains(actor.Cell)!=grid.Tunnels.Contains(next);
+            actor.AttractionPoseControlled=guest.TunnelTransit;
             if (!PettingPortalStep(guest, actor.Cell, next) && !navigation.CanCross(actor.Cell, next, guest.GroundRoute))
             {
                 actor.Route.Clear(); actor.Goal = null; guest.DecisionTimer = 0f;
@@ -606,9 +610,9 @@ namespace Mythologicum
                 ? Definition.runSpeed * VisitorInterests.Factor(guest.TypeSettings.runSpeedMultiplier)
                 : Definition.walkSpeed * VisitorInterests.Factor(guest.TypeSettings.walkSpeedMultiplier);
             actor.transform.position = Vector3.MoveTowards(actor.transform.position, goal, Mathf.Max(.1f, speed) * dt);
-            if(grid.Terrain!=null)actor.transform.position=grid.ProjectToGround(actor.transform.position,actor.Definition.bodyScale.y);
+            if(grid.Terrain!=null&&!guest.TunnelTransit)actor.transform.position=grid.ProjectToGround(actor.transform.position,actor.Definition.bodyScale.y);
             if ((actor.transform.position - goal).sqrMagnitude < .0001f)
-            { actor.Cell = next; actor.Route.RemoveAt(0); }
+            { actor.Cell = next; actor.Route.RemoveAt(0); if(guest.TunnelTransit){guest.TunnelTransit=false;actor.AttractionPoseControlled=false;} }
         }
 
         private void CompleteActivity(VisitorAgent guest)
@@ -664,7 +668,7 @@ namespace Mythologicum
                     if (guest.Watching.Alive && creatures.CanSee(actor, guest.Watching, Definition.viewRange))
                     {
                         guest.Mood.Reward(Definition.exhibitSatisfactionReward * guest.TypeSettings.RewardMultiplier(guest.LastExhibitInterest));
-                        string id = SpeciesId(guest.Watching.Definition), origin = guest.Watching.Definition.origin;
+                        string id = SpeciesId(guest.Watching.Definition), origin = guest.Watching.Definition.OriginKey;
                         if (!string.IsNullOrEmpty(id)) guest.ObservedSpecies.Add(id);
                         if (!string.IsNullOrEmpty(origin)) guest.ObservedOrigins.Add(origin);
                     }

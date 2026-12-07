@@ -53,7 +53,7 @@ namespace Mythologicum
             previewMaterial.color = valid ? ValidPreviewColor : new Color(.95f, .15f, .12f);
             var point = grid.CellCenter(cell);
             if (selectedCreature.Aquatic.IsSwimmable(grid, cell))
-                point.y = grid.Habitat.HabitatSurfaceHeight(cell) + selectedCreature.Aquatic.swimmingBodyOffset - selectedCreature.Aquatic.swampSubmersion;
+                point.y = selectedCreature.Aquatic.SwimmingHeight(grid, point, selectedCreature.bodyScale.y) - selectedCreature.bodyScale.y;
             ShowModelPreview(point + Vector3.up * selectedCreature.bodyScale.y, Quaternion.identity,
                 parent => creatureWorld.CreateVisual(parent, selectedCreature, selectedCreature.visualPrefab, out _));
             status.text = valid ? Loc.Format("delivery.choose_destination", selectedCreature.DisplayName) : block;

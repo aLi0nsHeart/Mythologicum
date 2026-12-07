@@ -34,8 +34,8 @@ namespace Mythologicum
             articleTitle = view.Label(view.Content, "Encyclopedia article title", new Rect(0, 16, 630, 54), view.Definition.headingSize);
             articleTitle.alignment = TextAnchor.MiddleCenter;
             view.Banner(view.Content, new Rect(0, 90, 630, 96));
-            articleSummary = view.Label(view.Content, "Encyclopedia article summary", new Rect(12, 208, 606, 62), view.Definition.smallSize);
-            article = view.Label(view.Content, "Encyclopedia article", new Rect(12, 290, 606, 520));
+            articleSummary = view.Label(view.Content, "Encyclopedia article summary", new Rect(12, 208, 606, 100), view.Definition.smallSize);
+            article = view.Label(view.Content, "Encyclopedia article", new Rect(12, 330, 606, 480));
             selected = sections[0].Count > 0 ? sections[0][0] : null; RebuildNavigation(); RefreshArticle(true);
             Loc.Changed += LanguageChanged;
         }
@@ -103,7 +103,8 @@ namespace Mythologicum
             else if (selected.Species != null)
             {
                 var species = selected.Species; lastKnowledge = Mathf.FloorToInt(research.Progress(species)); articleTitle.text = species.DisplayName;
-                Loc.Set(articleSummary, "ui.encyclopedia.species_summary", species.Origin, species.rating, lastKnowledge, research.UnlockedStages(species), SpeciesResearch.StageCount);
+                Loc.Set(articleSummary, "ui.encyclopedia.species_taxonomy", species.Territory, species.Origin,Loc.Enum(species.DietCategory),
+                    Loc.Enum(species.HabitatCategory),species.rating,lastKnowledge,research.UnlockedStages(species),SpeciesResearch.StageCount);
                 report = research.Description(species);
             }
             else

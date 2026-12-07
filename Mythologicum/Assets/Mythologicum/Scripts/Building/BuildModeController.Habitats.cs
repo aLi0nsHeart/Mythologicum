@@ -27,13 +27,15 @@ namespace Mythologicum
             waterTroughs = new WaterTroughConstruction(grid, Environment, troughRoot.transform, buildingMaterial,
                 buildings: buildingConstruction.Network, blockedCell: cell => rocks.Occupies(cell) || shelters.Occupies(cell));
             creatureWorld.ConfigureShelters(shelters);
-            creatureWorld.ConfigureDrinking(waterTroughs, grid.Habitat.IsSwamp);
+            creatureWorld.ConfigureDrinking(waterTroughs, grid.Habitat.IsAquaticHabitat);
             staffWorld.ConfigureWaterTroughs(waterTroughs);
             habitatSurface = new HabitatTerrainSurface(grid, terrainArt, buildings.transform);
         }
 
         private bool HabitatGroundEditable(Vector2Int cell)
-            => grid.Contains(cell) && grid.ContentAt(cell) != BuildCellContent.Building;
+            => grid.Contains(cell) && grid.ContentAt(cell) != BuildCellContent.Building
+                && grid.ContentAt(cell) != BuildCellContent.AquariumDecoration
+                && grid.ContentAt(cell) != BuildCellContent.ForagePlant;
         private bool HabitatActorAt(Vector2Int cell)
         {
             foreach (var actor in creatureWorld.Agents)

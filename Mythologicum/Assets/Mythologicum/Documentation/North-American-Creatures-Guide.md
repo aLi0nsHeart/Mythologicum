@@ -73,6 +73,16 @@ outer loop. Irregular grid-aligned loops work as well as rectangles.
   pool after temporary occupants leave. Existing landscaped water is preserved.
   The default minimum pool size is four cells; use a larger loop for swimming.
 
+Aquariums use actual water above an excavated basin; swamp stays an independent
+ground biome. Players do not adjust depth: the designer's shared depth setting
+is used for every new pool. Walls cut vertically into the existing hillside and
+the entire floor is flat right up to them. Terrain and colliders outside the
+tank stay at their original heights; uneven sites need no manual flattening.
+Rim frames, staff gates and viewing windows stand on the higher side of the
+retaining edge and stay above the waterline. Their selection and solid colliders
+use the same support height. Tank creation and water changes refresh existing
+frames once; unchanged frames reuse their meshes.
+
 The pool becomes normal terrain and water. **Demolishing or breaking a wall
 keeps its water and excavation**; only containment is lost. Repairing the loop
 or loading the save does not excavate it again or overwrite later landscaping.
@@ -82,7 +92,7 @@ water data. Aviary cages are rebuilt from the surviving fence layout.
 Select **Resources > Enclosures > DefaultSpecialEnclosures** to adjust cage
 height, bar spacing, pool depth, water lift, minimum depth/size and retry timing.
 Fence health and containment properties are in **Resources > Fences >
-DefaultFences**. The default cage height is 8 m and pool excavation depth 1.2 m.
+DefaultFences**. The default cage height is 8 m and tank depth is 4 m.
 
 ## Quick Play-mode check
 

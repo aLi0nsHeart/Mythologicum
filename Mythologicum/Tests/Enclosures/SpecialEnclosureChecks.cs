@@ -93,17 +93,35 @@ public static class SpecialEnclosureChecks
             && Math.Abs(poolTerrain.Node(4, 4) + 1.12f) < .0001f, "The structural rim and neighbouring ground stay in place around a real depressed bed.");
         var edits = poolCells.Select(cell => new WaterSurfaceEdit(cell, true, 7.08f)).ToList();
         int notifications = 0; poolGrid.Habitat.Changed += () => notifications++;
-        Check(poolGrid.Habitat.TryApplyWaterSurfaces(edits, out _) && notifications == 1, "A complete pool fills with one water-render/navigation notification.");
-        Check(poolCells.All(poolGrid.Habitat.IsSwamp) && !poolGrid.Habitat.IsSwamp(C(2, 3)), "Water stays in the closed footprint and has real swim depth.");
+        Check(poolGrid.Habitat.TryApplyTankWaterSurfaces(edits, out _) && notifications == 1, "A complete pool fills with one water-render/navigation notification.");
+        Check(poolCells.All(poolGrid.Habitat.IsWater) && !poolGrid.Habitat.HasWaterSurface(C(2, 3)), "Water stays in the closed footprint and has real swim depth.");
         Check(poolCells.All(cell => new CreatureAquaticSettings{canSwim=true}.IsSwimmable(poolGrid,cell)), "All completed habitat cells support aquatic submersion without a depth requirement.");
+        Check(poolCells.All(c => poolGrid.Habitat.BiomeAt(c) == HabitatBiome.Grass && !poolGrid.Habitat.IsSwamp(c)), "Tank water never replaces the underlying ground biome with swamp.");
+        var swimmer = new CreatureNavigation(poolGrid, poolFences, canSwim: true);
+        var walker = new CreatureNavigation(poolGrid, poolFences);
+        Check(swimmer.CanCross(C(4,4),C(5,4)) && !walker.IsWalkable(C(4,4)), "Swimmers use real pools while land routes avoid them.");
+        var wet = poolGrid.Habitat.Capture();
+        Check(wet.version == 4 && wet.water.Count == poolCells.Count, "Physical aquarium surfaces have an explicit new save schema.");
+        poolGrid.Habitat.PaintBiome(new Vector2(4.5f,4.5f), .49f, HabitatBiome.Sand, null, out _);
+        Check(poolGrid.Habitat.IsWater(C(4,4)) && poolGrid.Habitat.BiomeAt(C(4,4)) == HabitatBiome.Sand, "Painting tank substrate cannot drain the pool.");
+        var wetPainted = poolGrid.Habitat.Capture(); poolGrid.Habitat.Restore(wetPainted);
+        Check(poolGrid.Habitat.IsWater(C(4,4)) && Math.Abs(poolGrid.Habitat.WaterLevel(C(4,4)) - 7.08f) < .001f,
+            "Native tank water levels round-trip relative to a nonzero map origin.");
+        var poolUndo = new HabitatUndoPatch(new SavedHabitatTerrain(), wetPainted);
+        poolGrid.Habitat.PaintBiome(new Vector2(1.5f,1.5f), .49f, HabitatBiome.Swamp, null, out _);
+        Check(poolUndo.TryRevert(poolGrid.Habitat.Capture(), out var dry) && dry.water.Count == 0
+            && dry.biomes.Any(b => b.cell == C(1,1) && b.biome == HabitatBiome.Swamp), "Undo removes tank water and its substrate edits while preserving an unrelated swamp.");
+        var secondSchema = new SavedHabitatTerrain { version = 2 }; secondSchema.water.Add(new SavedWaterCell { cell = C(1,1), level = 50 });
+        var migration = new SquareBuildGrid(poolGrid.Origin, 2, 12, 12, poolTerrain); migration.Habitat.Restore(secondSchema);
+        Check(migration.Habitat.IsSwamp(C(1,1)) && !migration.Habitat.HasWaterSurface(C(1,1)), "Old water data keeps its previous swamp migration; only new-schema tank water is physical.");
         poolFences.TryRemove(glass[0]); poolMap.Refresh();
-        Check(!poolMap.IsAquarium(C(4, 4)) && poolCells.All(poolGrid.Habitat.IsSwamp), "A breach loses containment while water and the basin persist.");
+        Check(!poolMap.IsAquarium(C(4, 4)) && poolCells.All(poolGrid.Habitat.IsWater), "A breach loses containment while water and the basin persist.");
         Check(!poolTerrain.TryApplyExcavation(plan), "An already applied/stale plan cannot blindly overwrite subsequent terrain revisions.");
         var invalidEdits = new[] { new WaterSurfaceEdit(C(4, 4), false), new WaterSurfaceEdit(C(-1, 0), true, 7) };
-        Check(!poolGrid.Habitat.TryApplyWaterSurfaces(invalidEdits, out _) && poolGrid.Habitat.IsSwamp(C(4, 4)), "Invalid batched water changes leave earlier cells untouched.");
+        Check(!poolGrid.Habitat.TryApplyTankWaterSurfaces(invalidEdits, out _) && poolGrid.Habitat.IsWater(C(4, 4)), "Invalid batched water changes leave earlier cells untouched.");
         var removal = new[] { new WaterSurfaceEdit(C(4, 4), false), new WaterSurfaceEdit(C(5, 4), false) };
         notifications = 0;
-        Check(poolGrid.Habitat.TryApplyWaterSurfaces(removal, out _) && notifications == 1
+        Check(poolGrid.Habitat.TryApplyTankWaterSurfaces(removal, out _) && notifications == 1
             && !poolGrid.Habitat.HasWaterSurface(C(4, 4)), "Exact-cell removal remains available to ordinary authoring with one notification.");
 
         var protectedTerrain = new GridHeightField(10, 10, 2); var protectedGrid = new SquareBuildGrid(Vector3.zero, 2, 10, 10, protectedTerrain);

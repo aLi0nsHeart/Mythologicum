@@ -21,6 +21,10 @@ MonoBehaviour:
   pettable: 0
   rating: 4
   origin: creature.origin.eastern_africa
+  mythology: 14
+  territory: expedition.region.east_africa
+  territoryRegion: east-africa
+  habitatCategory: 0
   maximumHealth: 250
   damage: 58
   threat: 68
@@ -71,6 +75,16 @@ MonoBehaviour:
     swimmingBodyOffset: -0.7
     restingBodyOffset: -0.85
     dragPreyToWater: 1
+    ambushFromWater: 1
+    ambushStrikeRange: 3.5
+    ambushChaseDistance: 6
+    ambushChaseSeconds: 5
+    ambushSettleSeconds: 1.5
+    ambushSiteRetrySeconds: 5
+    ambushCoverPreference: 12
+    ambushFoodPreference: 8
+    ambushOpenDetectionRange: 1.5
+    ambushCoverDetectionRange: 0.75
     preferredPreyTags: 17
     captureSeconds: 1
     drowningSeconds: 4
