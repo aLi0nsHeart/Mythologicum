@@ -13,6 +13,8 @@ namespace Mythologicum
         private Quaternion dockedRotation;
         private float legacyProgress;
         private bool simulationControlled;
+        private float aquariumDescent;
+        internal void ConfigureAquariumDepth(float depth)=>aquariumDescent=Mathf.Max(0,depth);
         private Transform entrance;
         private Transform[] passengerAnchors = Array.Empty<Transform>();
         private Transform[][] entryRoutes = Array.Empty<Transform[]>();
@@ -199,6 +201,12 @@ namespace Mythologicum
                 float radius = Mathf.Max(0, definition.attraction.rideRadius) * lift;
                 rig.localPosition = docked + new Vector3(Mathf.Sin(radians) * radius, height * lift, (Mathf.Cos(radians) - 1f) * radius);
                 rig.localRotation = dockedRotation * Quaternion.Euler(0, angle, 0);
+            }
+            else if(definition.attraction.kind==AttractionKind.DivingBell)
+            {
+                float fraction=Mathf.Clamp(definition.attraction.balloonAscentFraction,.01f,.49f);
+                float dive=Mathf.Min(Mathf.SmoothStep(0,1,Mathf.Clamp01(progress/fraction)),Mathf.SmoothStep(0,1,Mathf.Clamp01((1-progress)/fraction)));
+                rig.localPosition=docked+Vector3.down*(Mathf.Min(aquariumDescent,definition.attraction.rideHeight)*dive);
             }
             else if (definition.attraction.kind == AttractionKind.ClockworkCarousel)
                 rig.localRotation = dockedRotation * Quaternion.Euler(0, progress * 360f * Math.Max(1, definition.attraction.carouselTurns), 0);

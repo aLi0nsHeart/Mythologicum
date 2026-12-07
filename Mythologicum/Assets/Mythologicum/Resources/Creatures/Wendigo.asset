@@ -21,6 +21,10 @@ MonoBehaviour:
   pettable: 0
   rating: 5
   origin: creature.origin.algonquian
+  mythology: 9
+  territory: expedition.region.north_america
+  territoryRegion: north-america
+  habitatCategory: 0
   maximumHealth: 240
   damage: 55
   threat: 85

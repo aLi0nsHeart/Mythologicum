@@ -25,6 +25,9 @@ namespace Mythologicum
 
         private bool SpecialPoolGroundEditable(Vector2Int cell)
         {
+            // Legacy swamp aquariums migrate only after their saved occupants exist,
+            // so loading cannot dig a new pool underneath a land animal or staff.
+            if (creatureWorld.RestoringSave) return false;
             if (!grid.Contains(cell) || grid.ContentAt(cell) != BuildCellContent.Empty || ReservedBuildingAccess(cell)
                 || trees.Occupies(cell) || graves.Occupies(cell) || scarecrows.Occupies(cell)
                 || rocks.Occupies(cell) || HabitatFeatureAt(cell)) return false;
@@ -75,6 +78,7 @@ namespace Mythologicum
             var originalWater = new HashSet<Vector2Int>(before.water.Select(item => item.cell));
             var removedWater = new HashSet<Vector2Int>(after.water.Where(item => !originalWater.Contains(item.cell)).Select(item => item.cell));
             current.completedPoolCells.RemoveAll(removedCells.Contains);
+            current.pendingPoolCells.RemoveAll(removedCells.Contains);
             current.terrain.RemoveAll(item => removedNodes.Contains(item.node));
             current.water.RemoveAll(item => removedWater.Contains(item.cell));
             specialEnclosures.Restore(current);

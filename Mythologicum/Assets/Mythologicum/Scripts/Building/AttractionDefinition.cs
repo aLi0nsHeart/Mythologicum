@@ -4,7 +4,8 @@ using UnityEngine;
 namespace Mythologicum
 {
     public enum AttractionKind { None, PettingZoo, ViewingTower, BalloonRide, PredatorFeedingGallery,
-        TricksterTheatre, CabinetOfCuriosities, ExpeditionPavilion, ClockworkCarousel, ViewingWindow }
+        TricksterTheatre, CabinetOfCuriosities, ExpeditionPavilion, ClockworkCarousel, ViewingWindow,
+        UnderwaterGallery, AquaticFeedingPlatform, DivingBell }
 
     /// <summary>Shared attraction interests and experience tuning. Price, duration and capacity belong to its building.</summary>
     [Serializable]
@@ -25,6 +26,8 @@ namespace Mythologicum
         [Min(0), Tooltip("Extra exhibit quality while a displayed predator is actually feeding.")]
         public float feedingBonus = .5f;
         public bool requiresCreatures;
+        public bool requiresAquaticCreatures;
+        [Min(.5f)] public float minimumWaterDepth=2.8f;
         public bool requiresPettableCreatures;
         public bool requiresDangerousCreatures;
         public bool requiresFearFeeder;
@@ -78,6 +81,7 @@ namespace Mythologicum
             exhibitRadius = Amount(exhibitRadius); exhibitBonus = Amount(exhibitBonus);
             noveltyBonus = Amount(noveltyBonus); feedingBonus = Amount(feedingBonus);
             maximumCreatureThreat = Amount(maximumCreatureThreat); minimumInterest = Mathf.Clamp01(Amount(minimumInterest));
+            minimumWaterDepth=Mathf.Max(.5f,Amount(minimumWaterDepth));
             decisionWeight = Amount(decisionWeight); maximumPrice = Amount(maximumPrice);
             rideHeight = Amount(rideHeight); rideRadius = Amount(rideRadius);
             entrySeconds = Mathf.Max(.1f, Amount(entrySeconds)); exitSeconds = Mathf.Max(.1f, Amount(exitSeconds));
@@ -95,6 +99,20 @@ namespace Mythologicum
             var settings = result.attraction;
             switch (kind)
             {
+                case BuildingKind.UnderwaterGallery:
+                case BuildingKind.AquaticFeedingPlatform:
+                case BuildingKind.DivingBell:
+                    bool gallery=kind==BuildingKind.UnderwaterGallery, feeding=kind==BuildingKind.AquaticFeedingPlatform;
+                    result.displayName=gallery?"aquarium.gallery.name":feeding?"aquarium.feeding.name":"aquarium.bell.name";
+                    result.width=2;result.depth=1;result.height=2;result.entranceColumn=0;
+                    result.constructionCost=gallery?450:feeding?650:1200;result.attractionPrice=gallery?7:feeding?12:18;
+                    result.operatingCostPerSecond=gallery?.04f:feeding?.08f:.14f;
+                    result.serviceCapacity=gallery?4:6;result.serviceSeconds=gallery?12:feeding?20:30;
+                    settings.kind=gallery?AttractionKind.UnderwaterGallery:feeding?AttractionKind.AquaticFeedingPlatform:AttractionKind.DivingBell;
+                    settings.requiresCreatures=settings.requiresAquaticCreatures=true;
+                    settings.appeal=gallery?Appeal(.55f,1,.85f,.7f):feeding?Appeal(1,.55f,.75f,.5f):Appeal(.7f,.9f,1,.55f);
+                    settings.entrySeconds=settings.exitSeconds=4;settings.rideHeight=kind==BuildingKind.DivingBell?3.2f:0;settings.rideRadius=0;
+                    result.openColor=new Color(.2f,.45f,.5f);break;
                 case BuildingKind.PettingZoo:
                     result.displayName = "attraction.petting_zoo.name"; result.width = 1; result.depth = 1; result.height = 2;
                     settings.kind = AttractionKind.PettingZoo; settings.requiresCreatures = settings.requiresPettableCreatures = true;

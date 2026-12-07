@@ -168,11 +168,12 @@ namespace Mythologicum
 
             foreach (var building in buildings.Records)
             {
-                if (building.Footprint.Definition.kind != BuildingKind.GoatDispenser) continue;
+                if (!building.Footprint.Definition.IsCreatureDispenser) continue;
                 string key = "empty-feeder:" + building.RuntimeId;
                 if (Observe(key, Rules.emptyFeeders && building.FeedStock <= 0, Rules.emptyFeederDelaySeconds, silent))
                     inbox.PostLocalized(key, ParkNoticeKind.FeederEmpty, "park.notification.feeder_empty",
-                        "park.notification.feeder_empty_body", building.Footprint.Anchor);
+                        building.Footprint.Definition.kind == BuildingKind.FishDispenser ? "park.notification.fish_feeder_empty_body"
+                            : "park.notification.feeder_empty_body", building.Footprint.Anchor);
             }
             foreach (var worker in staff.Staff)
             {

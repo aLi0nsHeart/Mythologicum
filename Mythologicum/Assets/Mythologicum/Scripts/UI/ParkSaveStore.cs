@@ -16,6 +16,7 @@ namespace Mythologicum
         public List<SavedTreeVisual> treeVisuals;
         public MapGenerationOptions generation;
         public List<Vector2Int> rocks;
+        public List<SavedAquariumTunnel> aquariumTunnels;
         // Optional in older parks. Stable catalogue IDs preserve decoration choices and orientation.
         public List<SavedDecoration> decorations;
         public ProgressionSave progression;
@@ -66,9 +67,11 @@ namespace Mythologicum
     [Serializable] public sealed class SavedActor
     {
         public string species;
+        public string captureRegion;
         public Vector2Int cell;
         public float hunger, fear, energy, health, happiness, agitation, sedation, age, satisfaction, patience, explored;
         public float thirst;
+        public float aquariumExposure, invalidAquaticExposure;
         public AquaticHuntSave aquaticHunt;
         public bool hasAquaticHunt;
         public bool capturedByAquatic;

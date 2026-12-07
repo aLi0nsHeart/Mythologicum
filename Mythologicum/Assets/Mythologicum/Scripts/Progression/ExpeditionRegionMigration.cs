@@ -28,7 +28,7 @@ namespace Mythologicum
             bool legacy=saved.regionVersion==0;
             var result=new ProgressionSave {
                 regionVersion=CurrentVersion,teams=saved.teams,nextMission=saved.nextMission,time=saved.time,
-                technologies=saved.technologies,inventory=saved.inventory,projects=saved.projects,notices=saved.notices
+                technologies=saved.technologies,inventory=saved.inventory,captures=saved.captures,projects=saved.projects,notices=saved.notices
             };
             var originalIds=new HashSet<string>();
             var canonicalIds=new HashSet<string>();

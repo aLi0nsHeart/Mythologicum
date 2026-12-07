@@ -15,9 +15,12 @@ namespace Mythologicum
         private Vector3 lastPosition;
         private Quaternion lastRotation;
         private int lastRevision=-1;
+        private int lastFloorRevision=-1,lastWaterRevision=-1;
+        private FenceEdge? edge;
         public void Initialize(SquareBuildGrid grid,Material material,bool fence=false,FenceKind kind=FenceKind.Wooden,bool gate=false,bool window=false,Material paneMaterial=null,
-            Material foundationMaterial=null,FenceFoundationVisual foundation=null)
+            Material foundationMaterial=null,FenceFoundationVisual foundation=null,FenceEdge? edge=null)
         {
+            this.edge=edge;
             this.grid=grid;this.fence=fence;this.kind=kind;this.gate=gate;this.window=window;
             gameObject.AddComponent<MeshFilter>();gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;owner=gameObject.AddComponent<RuntimeGroundMesh>();
             if(fence&&kind==FenceKind.Deep)
@@ -37,11 +40,19 @@ namespace Mythologicum
         }
         public void Refresh()
         {
-            if(lastRevision==grid.Terrain.Revision&&lastPosition==transform.position&&lastRotation==transform.rotation)return;
+            if(lastRevision==grid.Terrain.Revision&&lastFloorRevision==grid.Habitat.FloorRevision&&lastWaterRevision==grid.Habitat.WaterRevision
+                &&lastPosition==transform.position&&lastRotation==transform.rotation)return;
             lastPosition=transform.position;lastRotation=transform.rotation;lastRevision=grid.Terrain.Revision;
+            lastFloorRevision=grid.Habitat.FloorRevision;lastWaterRevision=grid.Habitat.WaterRevision;
             var v=new List<Vector3>();var t=new List<int>();
+            var owningCell=grid.WorldToCell(transform.position);
             Vector3 Ground(float x,float z,float lift=0)
-            {var point=transform.TransformPoint(new Vector3(x,0,z));point.y=grid.GroundHeight(point)+lift;return transform.InverseTransformPoint(point);}
+            {
+                var point=transform.TransformPoint(new Vector3(x,0,z));
+                float height=fence ? edge.HasValue ? grid.FenceSupportHeight(edge.Value,point,kind) : grid.NaturalGroundHeight(point)
+                    : grid.GroundHeightInCell(owningCell,(point.x-grid.Origin.x)/grid.CellSize,(point.z-grid.Origin.z)/grid.CellSize);
+                point.y=height+lift;return transform.InverseTransformPoint(point);
+            }
             if(!fence)
             {
                 int n=GridHeightField.Subdivisions;float half=grid.CellSize/2,s=grid.CellSize/n;

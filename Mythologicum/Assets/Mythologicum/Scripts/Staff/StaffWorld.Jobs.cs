@@ -71,10 +71,10 @@ namespace Mythologicum
             if (TryAssignWaterRefill(worker)) return;
             foreach (ParkBuildingRecord feeder in Buildings.Records)
             {
-                if (feeder.Footprint.Definition.kind != BuildingKind.GoatDispenser || feeder.FeedStock > tuning.feederRestockThreshold) continue;
+                if (!feeder.Footprint.Definition.IsCreatureDispenser || feeder.FeedStock > tuning.feederRestockThreshold) continue;
                 bool reserved = false; foreach (StaffAgent other in workers) if (other.Feeder == feeder) reserved = true;
                 if (reserved || !SetGoal(worker, feeder.Footprint.AccessCell)) continue;
-                worker.Feeder = feeder; SetStatus(worker, StaffTask.Restocking, "staff.status.taking_supplies_to_a_goat_feeder"); return;
+                worker.Feeder = feeder; SetStatus(worker, StaffTask.Restocking, "staff.status.taking_feeder_supplies", feeder.Footprint.Definition.displayName); return;
             }
             foreach (FenceEdge edge in fences.Edges)
             {
@@ -156,7 +156,7 @@ namespace Mythologicum
                 if (!SetGoal(worker,feeder.Footprint.AccessCell)) { Block(worker,"staff.status.feeder_cannot_be_reached_add_a_staff_gate"); return; }
                 if (AtNode(worker) && worker.Actor.Route.Count == 0)
                 {
-                    worker.Status = "staff.status.restocking_goat_feeder"; worker.ActionTimer += dt;
+                    worker.SetLocalizedStatus("staff.status.restocking_feeder", feeder.Footprint.Definition.displayName); worker.ActionTimer += dt;
                     if (worker.ActionTimer >= tuning.restockSeconds)
                     {
                         float cost = feeder.Footprint.Definition.restockCost;
@@ -231,7 +231,7 @@ namespace Mythologicum
         private Vector2Int MeetingPoint(StaffAgent worker, CreatureAgent target)
         {
             Vector2Int best = worker.Home.Footprint.AccessCell; int score = int.MaxValue;
-            foreach (Vector2Int cell in ReachableWorkCells(worker.Actor.Cell))
+            foreach (Vector2Int cell in ReachableWorkCells(worker.Actor.Cell, false, worker))
             {
                 if (!Buildings.IsPathConnected(cell) || Distance(grid.CellCenter(cell),target.transform.position) < tuning.shootingRange + tuning.regroupSafetyMargin) continue;
                 int distance = ConstructionRouteGraph.CellDistance(worker.Actor.Cell,cell);
@@ -270,7 +270,7 @@ namespace Mythologicum
         {
             rangedSearchCount++;
             Vector2Int? best = null; float score = float.MaxValue;
-            foreach (Vector2Int cell in ReachableWorkCells(worker.Actor.Cell))
+            foreach (Vector2Int cell in ReachableWorkCells(worker.Actor.Cell, false, worker))
             {
                 float distance = ConstructionRouteGraph.CellDistance(worker.Actor.Cell,cell) + (grid.ContentAt(cell) == BuildCellContent.Path ? 0f : tuning.offPathApproachPenalty);
                 // Equal scores retain the original BFS winner. Avoid sight tests for
@@ -308,7 +308,7 @@ namespace Mythologicum
                 var goal = query.Goal.Value;
                 // Keep travelling to a valid approach while the specimen moves. Actual observation or
                 // firing is still checked at the employee's current position on every frame.
-                if (navigation.IsWalkable(goal) && Distance(grid.CellCenter(goal), target.transform.position) <= range
+                if (NavigationFor(worker).IsWalkable(goal) && Distance(grid.CellCenter(goal), target.transform.position) <= range
                     && navigation.HasLineOfSight(goal, target.Cell) && (!clearShot || navigation.HasClearShot(goal, target.Cell))) return goal;
             }
             if (workQueryTime < query.RetryAfter) return null;
@@ -341,11 +341,11 @@ namespace Mythologicum
         private Vector2Int? FenceApproach(StaffAgent worker, FenceEdge edge)
         {
             var query = WorkApproach(worker, null, edge, 0, false);
-            if (query.Goal.HasValue && navigation.IsWalkable(query.Goal.Value)) return query.Goal;
+            if (query.Goal.HasValue && NavigationFor(worker).IsWalkable(query.Goal.Value)) return query.Goal;
             if (workQueryTime < query.RetryAfter) return null;
             fenceApproachSearchCount++;
-            var a = navigation.FindPath(worker.Actor.Cell,edge.CellA);
-            var b = navigation.FindPath(worker.Actor.Cell,edge.CellB);
+            var a = NavigationFor(worker).FindPath(worker.Actor.Cell,edge.CellA);
+            var b = NavigationFor(worker).FindPath(worker.Actor.Cell,edge.CellB);
             query.Goal = a.Count == 0 && b.Count == 0 ? (Vector2Int?)null
                 : a.Count > 0 && (b.Count == 0 || a.Count <= b.Count) ? edge.CellA : edge.CellB;
             query.RetryAfter = workQueryTime + Mathf.Max(.05f, tuning.decisionInterval);
@@ -409,7 +409,7 @@ namespace Mythologicum
         private void Flee(StaffAgent worker, CreatureAgent danger)
         {
             Vector2Int best = worker.Actor.Cell; float distance = -1f;
-            foreach (Vector2Int cell in ReachableWorkCells(worker.Actor.Cell))
+            foreach (Vector2Int cell in ReachableWorkCells(worker.Actor.Cell, false, worker))
             {
                 float score = Distance(grid.CellCenter(cell),danger.transform.position)
                     - ConstructionRouteGraph.CellDistance(worker.Actor.Cell,cell) * tuning.fleeingTravelPenalty;

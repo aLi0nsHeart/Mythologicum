@@ -194,6 +194,7 @@ namespace Mythologicum
             }
             if (action.cost > economy.Expenses) { reason = "park.build_mode_controller__history.the_original_construction_transaction_is_no_longer_availab"; return false; }
             var protectedCells = new HashSet<Vector2Int>(action.trees.Concat(action.graves).Concat(action.paths).Concat(action.rocks).Concat(action.scarecrows));
+            protectedCells.UnionWith(action.habitat.FloorCells);
             protectedCells.UnionWith(action.caves); protectedCells.UnionWith(action.troughs);
             foreach (var record in action.decorations) protectedCells.Add(record.Cell);
             foreach (var edge in action.fences) { protectedCells.Add(edge.CellA); protectedCells.Add(edge.CellB); }

@@ -32,7 +32,7 @@ drinking water without keeper refills.
 
 Open **Building > Terrain** and choose **Grass**, **Dirt**, **Thicket**, **Stone**,
 **Sand** or **Swamp**. Hold the left mouse button to paint and right-click to exit.
-Each tile has exactly one biome. Repainting replaces it; all six percentages use
+Each tile has exactly one biome. Repainting replaces it; biome percentages use
 all sampled ground tiles as their denominator. Unpainted tiles are Grass.
 
 The brush has a fixed **2 metre radius** (world units, independent of tile size).
@@ -43,16 +43,29 @@ Tile edges blend visually. This does not create mixed gameplay biomes. Painting
 updates a compact GPU biome-ID map without rebuilding terrain meshes or colliders.
 The shared underlying height sampler still drives paths, fences and actor feet.
 
-Swamp replaces physical water for now, including completed aquarium habitats. It
-never digs a pool. Land animals and staff can walk across it; swimming species can
+Swamp is a normal ground biome. It never digs a pool. Land animals and staff can
+walk across it; swimming species can
 dive, rest and drag prey beneath it. Swamps supply natural drinking water. Paint
-any other biome over swamp to remove that habitat. Grass and Thicket support
-grazing; Dirt, Stone, Sand and Swamp do not. Burrows require non-swamp, non-stone ground.
+any other land biome over swamp to remove that habitat. Herbivores eat placed
+edible bushes and reeds; no ground texture supplies food. Burrows require non-swamp, non-stone ground.
 
-Old saved water tiles migrate to Swamp when loaded; excavated terrain elevations
-are retained. New habitat saves use schema 2 with no separate water layer.
-Completed aquarium boundaries paint swamp once. Breaches retain it, and repairs
-preserve later player landscaping instead of repainting the habitat.
+Closed aquarium walls create a real sunken pool with one standard depth and a
+level water surface. Its floor has the fixed **Aquarium** biome and cannot be
+repainted with land or swamp brushes. Ordinary land routes avoid its water.
+Amphibious species can use swamp and tanks, but fully aquatic species require
+real aquarium water. Nökk also needs reachable dry land. A courier can deliver a
+swimming creature to a bank-adjacent water tile through a staff gate.
+
+Tank walls cut vertically through uneven terrain; the whole interior gets a flat
+floor four metres below its level water surface. The terrain mesh and ground
+collider share this cut, while outside hills, paths and building foundations keep
+their original heights. No manual flattening is required. Occupied or protected footprints wait until clear. Breaking a wall retains
+water and the basin; closing the same loop never excavates it twice.
+
+Old water from habitat schemas 1/2 still migrates to Swamp. Schema 3 saves physical
+water; schema 4 also saves flat tank floors independently of shared terrain nodes.
+Old completed sloped/swamp aquariums convert once their footprint
+is clear, after saved occupants are restored. An interrupted migration is saved.
 
 Select `Resources/Terrain/DefaultTerrain.asset` to adjust the brush's
 **Radius Metres** and **Initial Strength**. These are designer settings rather
@@ -61,6 +74,9 @@ optional biome materials, **Swamp Tint** and **Biome Border Blend**. Empty biome
 materials use tinted existing grass texture; no imported palette atlas is sampled
 as a ground texture. Creature profiles expose **Aquatic > Swamp Submersion**, the
 extra visible dive offset. Existing species can swim in Swamp without a depth requirement.
+The same terrain art asset exposes **Water** and **Water Tint** for aquarium
+surfaces. Aquarium depth is a shared designer setting in
+`Resources/Enclosures/DefaultSpecialEnclosures.asset`; there is no player depth control.
 
 Preferences still sample local reachable ground within each species' environment
 radius. Fences affect access, rather than assigning a creature to an enclosure.
@@ -141,11 +157,10 @@ Kappa has Yokai origin and belongs to the **East Asia** expedition region. Nökk
 has Nordic origin and belongs to **Northern Europe**. Their stable IDs remain
 `Kappa` and `Nokk`. Expeditions supply specimens to claim at an expedition centre.
 
-Both species can walk on land and dive into Swamp. They prefer reachable swamp
+Both species can walk on land, swim in aquariums and dive into Swamp. They prefer reachable aquatic
 area, use it for sleep and fear retreats, and drag captured meat prey into it
 before feeding. People are preferred when accessible; goats also provide food.
-There is no physical depth requirement while the water layer is retired. A trough
-supplies drinking water but cannot replace swamp as aquatic habitat or shelter.
+A trough supplies drinking water but cannot replace aquatic habitat or shelter.
 
 Swamp also attracts thirsty land creatures naturally. Fences still block routes,
 so enclose paths and swamp boundaries when visitors should be protected. Keepers
@@ -155,5 +170,5 @@ swamp destination cancels the capture safely.
 Creature profile **Aquatic** settings control swimming speed, preferred swamp
 area, search radius, visible submersion, capture time, dragging speed and subduing
 time. **Shelter** retains Water mode for save compatibility; it now searches
-Swamp. Group, space, hunger, damage, threat and visitor appeal use their ordinary
+swamp and tank water. Group, space, hunger, damage, threat and visitor appeal use their ordinary
 species settings. Test saving and loading during sleep and during a capture.

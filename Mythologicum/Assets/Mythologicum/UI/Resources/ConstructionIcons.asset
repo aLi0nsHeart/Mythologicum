@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   fallback: {fileID: 21300000, guid: 5ee48203958724cf7a02c3d0acbd0ea3, type: 3}
   items:
+  - id: building.FishDispenser
+    icon: {fileID: 21300000, guid: 6bfb04b0c099e4206ab5d96ba6cb0d0f, type: 3}
   - id: category.Buildings
     icon: {fileID: 21300000, guid: 5ee48203958724cf7a02c3d0acbd0ea3, type: 3}
   - id: category.Enclosures
@@ -90,3 +92,27 @@ MonoBehaviour:
     icon: {fileID: 21300000, guid: f6a6f9272af364e3b886ac80e5aaaa9f, type: 3}
   - id: terrain.Sand
     icon: {fileID: 21300000, guid: f48c1aef0f66742ec826ec01b4100e7e, type: 3}
+  - id: building.UnderwaterGallery
+    icon: {fileID: 21300000, guid: da2937a937eac4b8c8127018b095e227, type: 3}
+  - id: path.underwater
+    icon: {fileID: 21300000, guid: a3807dd876e1845d29bcc39d6476bf49, type: 3}
+  - id: building.AquaticFeedingPlatform
+    icon: {fileID: 21300000, guid: ea8b1ec5072714c7f946a01477a57a1a, type: 3}
+  - id: building.DivingBell
+    icon: {fileID: 21300000, guid: 60e28a09442874ed298add7bd021790a, type: 3}
+  - id: decoration.fountain
+    icon: {fileID: 21300000, guid: 6bfb04b0c099e4206ab5d96ba6cb0d0f, type: 3}
+  - id: decoration.winged-statue
+    icon: {fileID: 21300000, guid: 210e1e6dd35b14e3795b12c97a4feac1, type: 3}
+  - id: decoration.flowerbed
+    icon: {fileID: 21300000, guid: 8ef5f701d131945c3ba5b287fa153c9d, type: 3}
+  - id: decoration.coral
+    icon: {fileID: 21300000, guid: e5940b100b61b4d42a668e364f7f999b, type: 3}
+  - id: decoration.seaweed
+    icon: {fileID: 21300000, guid: 214f6dd9de1a941a993a9d9aa9083787, type: 3}
+  - id: decoration.sunken-boat
+    icon: {fileID: 21300000, guid: 12cee052e52ee4409aa974168d96a99c, type: 3}
+  - id: decoration.food-bush
+    icon: {fileID: 21300000, guid: 214f6dd9de1a941a993a9d9aa9083787, type: 3}
+  - id: decoration.reeds
+    icon: {fileID: 21300000, guid: 6bfb04b0c099e4206ab5d96ba6cb0d0f, type: 3}

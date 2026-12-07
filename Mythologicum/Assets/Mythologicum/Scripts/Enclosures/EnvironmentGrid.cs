@@ -21,11 +21,11 @@ namespace Mythologicum
         public float WaterPercent => Tiles > 0 ? WaterTiles * 100f / Tiles : 0f;
         public int DryTiles => Tiles - WaterTiles;
         public float DryArea => Area - WaterArea;
-        private readonly int grassTiles, dirtTiles, thicketTiles, stoneTiles, sandTiles;
+        private readonly int grassTiles, dirtTiles, thicketTiles, stoneTiles, sandTiles, aquariumTiles;
         public EnvironmentStats(int tiles, float area, float forestArea)
             : this(tiles, area, forestArea, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) { }
         internal EnvironmentStats(int tiles, float area, float forestArea, int trees, int graves, int scarecrows,
-            int openTiles, int waterTiles, int grass, int dirt, int thicket, int stone, int sand)
+            int openTiles, int waterTiles, int grass, int dirt, int thicket, int stone, int sand, int aquarium = 0)
         {
             Tiles = tiles; Area = area; ForestArea = forestArea;
             TreeCount = trees; GravestoneCount = graves; ScarecrowCount = scarecrows;
@@ -33,13 +33,15 @@ namespace Mythologicum
             float cellArea = tiles > 0 ? area / tiles : 0;
             OpenArea = openTiles * cellArea; WaterArea = waterTiles * cellArea;
             grassTiles = grass; dirtTiles = dirt; thicketTiles = thicket; stoneTiles = stone; sandTiles = sand;
+            aquariumTiles = aquarium;
         }
-        /// <summary>All six exclusive tile biomes sum to 100%; blending is visual only.</summary>
+        /// <summary>Exclusive tile biomes sum to 100%; blending is visual only.</summary>
         public float BiomePercent(HabitatBiome biome)
         {
             int count = biome == HabitatBiome.Grass ? grassTiles : biome == HabitatBiome.Dirt ? dirtTiles
                 : biome == HabitatBiome.Thicket ? thicketTiles : biome == HabitatBiome.Stone ? stoneTiles
-                : biome == HabitatBiome.Sand ? sandTiles : biome == HabitatBiome.Swamp ? WaterTiles : 0;
+                : biome == HabitatBiome.Sand ? sandTiles : biome == HabitatBiome.Swamp ? WaterTiles - aquariumTiles
+                : biome == HabitatBiome.Aquarium ? aquariumTiles : 0;
             return Tiles > 0 ? count * 100f / Tiles : 0;
         }
     }
@@ -147,7 +149,7 @@ namespace Mythologicum
         public EnvironmentStats SampleEnclosure(IEnumerable<Vector2Int> cells, Func<Vector2Int, bool> occupied = null)
         {
             int count = 0, treeCount = 0, graveCount = 0, scarecrowCount = 0, openCount = 0, waterCount = 0;
-            int grass = 0, dirt = 0, thicket = 0, stone = 0, sand = 0;
+            int grass = 0, dirt = 0, thicket = 0, stone = 0, sand = 0, aquarium = 0;
             float forestTiles = 0;
             foreach (var cell in cells)
             {
@@ -167,13 +169,14 @@ namespace Mythologicum
                     case HabitatBiome.Stone: stone++; break;
                     case HabitatBiome.Sand: sand++; break;
                     case HabitatBiome.Swamp: waterCount++; break;
+                    case HabitatBiome.Aquarium: waterCount++; aquarium++; break;
                 }
                 if (!tree && !grave && !scarecrow && grid.IsAvailable(cell) && grid.GroundWalkable(cell)
                     && !(occupied?.Invoke(cell) ?? false)) openCount++;
             }
             float cellArea = grid.CellSize * grid.CellSize;
             return new EnvironmentStats(count, count * cellArea, forestTiles * cellArea, treeCount, graveCount,
-                scarecrowCount, openCount, waterCount, grass, dirt, thicket, stone, sand);
+                scarecrowCount, openCount, waterCount, grass, dirt, thicket, stone, sand, aquarium);
         }
 
         // Future creatures can sample their surroundings anywhere, even outside all enclosures.

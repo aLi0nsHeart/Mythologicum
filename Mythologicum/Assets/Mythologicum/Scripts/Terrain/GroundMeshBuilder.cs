@@ -21,6 +21,10 @@ namespace Mythologicum
             int topTriangles=t.Count,topVertices=v.Count;
             if(skirts)
             {
+                // Tank cells have their own flat floor. Their shared boundary vertices
+                // remain at natural terrain height on the outside of the wall.
+                for(int z=startZ;z<startZ+depth;z++)for(int x=startX;x<startX+width;x++)
+                    AddTankCuts(grid,new Vector2Int(x,z),origin,v,t);
                 void Skirt(Vector2Int first,Vector2Int second)
                 {
                     var a=grid.NodePosition(first)-origin;var d=grid.NodePosition(second)-origin;var b=a;var c=d;
@@ -56,9 +60,30 @@ namespace Mythologicum
             for(int z=0;z<subdivisions;z++)for(int x=0;x<subdivisions;x++)
             {
                 float u=cell.x+(float)x/subdivisions,w=cell.y+(float)z/subdivisions,s=1f/subdivisions;
-                Vector3 Point(float a,float b){var p=grid.Origin+new Vector3(a*grid.CellSize,0,b*grid.CellSize);p.y=grid.GroundHeight(p)+lift;return p-origin;}
+                Vector3 Point(float a,float b){var p=grid.Origin+new Vector3(a*grid.CellSize,0,b*grid.CellSize);p.y=grid.GroundHeightInCell(cell,a,b)+lift;return p-origin;}
                 AddQuad(v,t,Point(u,w),Point(u,w+s),Point(u+s,w+s),Point(u+s,w));
             }
+        }
+        private static void AddTankCuts(SquareBuildGrid grid,Vector2Int cell,Vector3 origin,List<Vector3> v,List<int> t)
+        {
+            if(!grid.Habitat.HasTankFloor(cell))return;
+            float floor=grid.Habitat.TankFloor(cell);
+            void Side(Vector2Int neighbour,Vector2Int start,Vector2Int end)
+            {
+                var a=grid.NodePosition(start)-origin;var b=grid.NodePosition(end)-origin;
+                if(grid.Habitat.HasTankFloor(neighbour))
+                {
+                    float other=grid.Habitat.TankFloor(neighbour);
+                    if(other<=floor)return;
+                    a.y=b.y=other-origin.y;
+                }
+                var c=b;var d=a;c.y=d.y=floor-origin.y;
+                AddQuad(v,t,a,b,c,d);AddQuad(v,t,d,c,b,a);
+            }
+            Side(cell+Vector2Int.left,cell,cell+Vector2Int.up);
+            Side(cell+Vector2Int.up,cell+Vector2Int.up,cell+Vector2Int.one);
+            Side(cell+Vector2Int.right,cell+Vector2Int.one,cell+Vector2Int.right);
+            Side(cell+Vector2Int.down,cell+Vector2Int.right,cell);
         }
         public static void AddQuad(List<Vector3> v,List<int> t,Vector3 a,Vector3 b,Vector3 c,Vector3 d)
         {int i=v.Count;v.Add(a);v.Add(b);v.Add(c);v.Add(d);t.AddRange(new[]{i,i+1,i+2,i,i+2,i+3});}
@@ -88,6 +113,7 @@ namespace Mythologicum
         private readonly List<RuntimeGroundMesh> chunks=new List<RuntimeGroundMesh>();
         private readonly bool separateSkirts;
         private readonly bool naturalSoil;
+        private int floorRevision;
         public GameObject Root=>root;
         public ParkTerrainSurface(SquareBuildGrid grid,Material material,Material cliff=null,Material soil=null)
         {
@@ -101,9 +127,12 @@ namespace Mythologicum
                 chunk.Set(GroundMeshBuilder.Surface(grid,x,z,Mathf.Min(16,grid.Width-x),Mathf.Min(16,grid.Depth-z),Vector3.zero,skirts:true,separateSkirts:separateSkirts,naturalSoil:naturalSoil));
             }
             grid.Terrain.Changed+=Rebuild;
+            floorRevision=grid.Habitat.FloorRevision;grid.Habitat.Changed+=RefreshFloors;
         }
+        private void RefreshFloors(){if(floorRevision!=grid.Habitat.FloorRevision)Rebuild();}
         private void Rebuild()
         {
+            floorRevision=grid.Habitat.FloorRevision;
             int index=0;
             for(int z=0;z<grid.Depth;z+=16)for(int x=0;x<grid.Width;x+=16)
                 chunks[index++].Set(GroundMeshBuilder.Surface(grid,x,z,Mathf.Min(16,grid.Width-x),Mathf.Min(16,grid.Depth-z),Vector3.zero,skirts:true,separateSkirts:separateSkirts,naturalSoil:naturalSoil));
@@ -115,6 +144,6 @@ namespace Mythologicum
             {hit=candidate;found=true;}
             return found;
         }
-        public void Dispose(){grid.Terrain.Changed-=Rebuild;if(root!=null)Object.Destroy(root);}
+        public void Dispose(){grid.Terrain.Changed-=Rebuild;grid.Habitat.Changed-=RefreshFloors;if(root!=null)Object.Destroy(root);}
     }
 }

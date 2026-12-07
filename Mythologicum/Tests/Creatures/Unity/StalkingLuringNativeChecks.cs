@@ -61,7 +61,8 @@ public static class StalkingLuringNativeChecks
             PreyProfile.minimumSpace = 0;
             if (aquatic)
             {
-                for (int x = 5; x <= 9; x++) for (int z = 4; z <= 8; z++) Grid.Habitat.TrySetWater(new Vector2Int(x, z), 1);
+                for (int x = 5; x <= 9; x++) for (int z = 4; z <= 8; z++)
+                    Grid.Habitat.TryApplyTankWaterSurfaces(new[] { new WaterSurfaceEdit(new Vector2Int(x,z),true,1) }, out _);
                 for (int x = 10; x < 20; x++) Grid.TryOccupy(new Vector2Int(x, 6), BuildCellContent.Path);
             }
             var buildings = new ParkBuildingNetwork(Grid, Fences);

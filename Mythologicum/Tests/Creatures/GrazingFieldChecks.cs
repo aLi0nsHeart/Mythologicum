@@ -13,9 +13,10 @@ public static class GrazingFieldChecks
     public static void Main()
     {
         var grid = new SquareBuildGrid(Vector3.zero, 2f, 6, 6);
-        var grass = new GrazingField(grid, 20f);
+        var grass = new GrazingField(grid, 20f, cell=>cell==new Vector2Int(1,1)||cell==new Vector2Int(2,2)||cell==new Vector2Int(3,3)||cell==new Vector2Int(4,4));
         var grazed = new Vector2Int(1, 1);
-        Check(grass.HasFood(grazed, 0f), "New natural ground feeds herbivores");
+        Check(!new GrazingField(grid).HasFood(grazed,0),"Natural grass alone cannot feed herbivores");
+        Check(grass.HasFood(grazed, 0f), "Explicit edible plants feed herbivores");
         Check(grass.TryConsume(grazed, 2f), "Available patch consumed");
         Check(!grass.HasFood(grazed, 2f), "Consumed patch depleted immediately");
         Check(!grass.TryConsume(grazed, 3f), "Depleted patch cannot feed twice");

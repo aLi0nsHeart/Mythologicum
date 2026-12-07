@@ -21,6 +21,10 @@ MonoBehaviour:
   pettable: 0
   rating: 3
   origin: creature.origin.nordic
+  mythology: 6
+  territory: expedition.region.northern_europe
+  territoryRegion: northern-europe
+  habitatCategory: 0
   maximumHealth: 180
   damage: 65
   threat: 70
@@ -50,6 +54,13 @@ MonoBehaviour:
     preferences: []
   aquatic:
     canSwim: 1
+    requiresLand: 1
+    minimumDryLandArea: 16
+    maximumAquariumSeconds: 90
+    seekLandAtFraction: 0.5
+    drowningDamagePerSecond: 6
+    landRecoveryPerSecond: 4
+    landSearchRetrySeconds: 3
     canWadeShallows: 1
     minimumSwimDepth: 0.65
     swimSpeed: 4.8
@@ -57,6 +68,16 @@ MonoBehaviour:
     preferredWaterArea: 96
     preferWater: 1
     dragPreyToWater: 1
+    ambushFromWater: 1
+    ambushStrikeRange: 3.5
+    ambushChaseDistance: 6
+    ambushChaseSeconds: 5
+    ambushSettleSeconds: 1.5
+    ambushSiteRetrySeconds: 5
+    ambushCoverPreference: 12
+    ambushFoodPreference: 8
+    ambushOpenDetectionRange: 1.5
+    ambushCoverDetectionRange: 0.75
     preferredPreyTags: 12
     captureSeconds: 0.8
     dragSpeedMultiplier: 0.7

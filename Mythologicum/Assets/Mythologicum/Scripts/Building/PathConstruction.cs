@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Mythologicum
 {
     /// <summary>One-cell path tiles share the construction grid with buildings.</summary>
-    public sealed class PathConstruction
+    public sealed partial class PathConstruction
     {
         public const float Height = 0.08f;
         private readonly SquareBuildGrid grid;
@@ -19,6 +19,7 @@ namespace Mythologicum
             this.parent = parent;
             this.material = material;
             this.tilePrefab = tilePrefab;
+            grid.Tunnels.MinimumWaterDepth=AquariumAttractionDefinition.Current.tunnelHeight+.3f;
         }
 
         public bool TryPlace(Vector2Int cell)
@@ -100,6 +101,7 @@ namespace Mythologicum
 
         public bool TryRemove(Vector2Int cell)
         {
+            if(grid.Tunnels.Contains(cell))return TryRemoveTunnel(grid.Tunnels.At(cell));
             return tiles.TryGetValue(cell, out GameObject tile) && tile.GetComponent<DemolitionTarget>().Demolish();
         }
     }

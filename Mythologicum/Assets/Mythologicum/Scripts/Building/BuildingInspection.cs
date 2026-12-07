@@ -265,7 +265,7 @@ namespace Mythologicum
                 ((RectTransform)visiblePreviews[i].Preview.transform).anchoredPosition = new Vector2(340 - visiblePreviews.Count * 100 + i * 200 + 10, 0);
             buildingIcon.gameObject.SetActive(visiblePreviews.Count == 0); buildingIconCaption.gameObject.SetActive(visiblePreviews.Count == 0);
             frame.ShowEmblem(visiblePreviews.Count == 0);
-            buildingIcon.sprite = UITheme.Current.Icon(Kind == BuildingKind.Kiosk || Kind == BuildingKind.GoatDispenser ? UIIconKind.Food
+            buildingIcon.sprite = UITheme.Current.Icon(Kind == BuildingKind.Kiosk || selected != null && selected.Footprint.Definition.IsCreatureDispenser ? UIIconKind.Food
                 : selectedTrough != null || Kind == BuildingKind.RestArea ? UIIconKind.Rest
                 : selected != null && selected.Footprint.Definition.IsEmployeeBuilding ? UIIconKind.Visitors : UIIconKind.Building)?.normal;
             bool open = selected != null ? selected.IsOpen : selectedWindow != null
@@ -400,7 +400,7 @@ namespace Mythologicum
                 Loc.Text(selected.IsOpen ? "park.building_inspection.open" : "park.building_inspection.closed_reconnect_its_entrance_path"),
                 definition.operatingCostPerSecond * 60, selected.HiredCount * definition.staffSalaryPerSecond * 60,
                 selected.UpkeepPerSecond * 60, selected.Revenue, selected.Expenses, selected.Profit));
-            if (Kind == BuildingKind.GoatDispenser)
+            if (selected.Footprint.Definition.IsCreatureDispenser)
                 text.Append(Loc.Format("park.building_inspection.feed_stock_restock_delivery", selected.FeedStock, definition.feederCapacity, definition.restockCost));
             if (definition.IsEmployeeBuilding)
             {

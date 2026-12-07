@@ -7,6 +7,7 @@ namespace Mythologicum
         private Renderer originalGroundRenderer;
         private bool originalGroundColliderEnabled,originalGroundRendererEnabled;
         private int attachmentRevision=-1;
+        private int floorAttachmentRevision=-1;
         private TerrainArtDefinition terrainArt;
         private RockConstruction rocks;
         private MapGenerationOptions mapOptions;
@@ -32,6 +33,7 @@ namespace Mythologicum
         }
         public GridHeightField Terrain=>grid?.Terrain;
         public float GroundElevation(Vector3 point)=>grid?.GroundHeight(point)??point.y;
+        public float CameraElevation(Vector3 point)=>grid?.CameraSurfaceHeight(point)??point.y;
         private GridHeightField CreateTerrain(int width,int depth)
         {
             var asset=Resources.Load<TerrainDefinition>("Terrain/DefaultTerrain");var settings=asset!=null?asset.settings:new TerrainSettings();
@@ -73,7 +75,8 @@ namespace Mythologicum
         {
             if(grid!=null&&habitatAttachmentRevision!=grid.Habitat.Revision)
             {habitatAttachmentRevision=grid.Habitat.Revision;habitatSurface?.Refresh();}
-            if(grid.Terrain==null||attachmentRevision==grid.Terrain.Revision)return;attachmentRevision=grid.Terrain.Revision;
+            if(grid.Terrain==null||attachmentRevision==grid.Terrain.Revision&&floorAttachmentRevision==grid.Habitat.FloorRevision)return;
+            attachmentRevision=grid.Terrain.Revision;floorAttachmentRevision=grid.Habitat.FloorRevision;
             if(gridMesh!=null)Destroy(gridMesh);gridMesh=BuildGridVisual.CreateMesh(grid);gridObject.GetComponent<MeshFilter>().sharedMesh=gridMesh;
             paths.RefreshTerrain();fences.RefreshTerrain();trees.RefreshTerrain();graves.RefreshTerrain();scarecrows?.RefreshTerrain();rocks?.RefreshTerrain();creatureWorld.RefreshGroundPositions();
             waterTroughs?.RefreshTerrain();shelters?.RefreshTerrain();

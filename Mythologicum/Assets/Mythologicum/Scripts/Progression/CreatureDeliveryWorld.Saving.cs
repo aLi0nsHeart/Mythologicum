@@ -10,6 +10,7 @@ namespace Mythologicum
     {
         public int id, building = -1;
         public string species;
+        public string captureRegion;
         public Vector2Int destination, approach;
         public CreatureDeliveryPhase phase;
         // Unity serializes missing nested reference objects as empty objects in
@@ -34,6 +35,7 @@ namespace Mythologicum
                 var saved = new SavedCreatureDelivery
                 {
                     id = order.Id, building = home, species = order.Definition.name,
+                    captureRegion=order.CaptureRegion,
                     destination = order.Destination, approach = order.ApproachCell, phase = order.Phase,
                     hasCourier = order.Carrier != null && order.Carrier.Alive,
                     hasCargo = order.Phase == CreatureDeliveryPhase.Outbound && order.Cargo != null && order.Cargo.Alive
@@ -70,6 +72,7 @@ namespace Mythologicum
             foreach (var item in saved)
             {
                 if (item == null || item.id <= 0 || item.id > savedNextId || !ids.Add(item.id)
+                    || !CreatureTaxonomy.ValidCaptureRegion(item.captureRegion)
                     || item.building < -1 || item.building >= records.Count
                     || item.building >= 0 && records[item.building].Footprint.Definition.kind != BuildingKind.ExpeditionCentre
                     || string.IsNullOrEmpty(item.species) || !knownSpecies(item.species)
@@ -94,6 +97,7 @@ namespace Mythologicum
                         throw InvalidDelivery();
                 }
                 if (item.hasCargo && (item.cargo == null || item.cargo.species != item.species || !validCargo(item.cargo) || item.cargo.sedation <= 0
+                    || CreatureTaxonomy.CanonicalCaptureRegion(item.cargo.captureRegion)!=CreatureTaxonomy.CanonicalCaptureRegion(item.captureRegion)
                     || item.cargo.cell != item.courier.cell || item.cargo.retire || item.cargo.sedate || item.cargo.capturedByAquatic
                     || item.cargo.hasAquaticHunt || item.cargo.hasShelterHome || item.cargo.shelterSleeping || item.cargo.shelterRetreat))
                     throw InvalidDelivery();
@@ -113,6 +117,7 @@ namespace Mythologicum
                 {
                     Id = item.id, Home = item.building >= 0 ? records[item.building] : null,
                     Definition = species[item.species], Destination = item.destination,
+                    CaptureRegion=CreatureTaxonomy.CanonicalCaptureRegion(item.captureRegion),
                     ApproachCell = item.approach, Phase = item.phase
                 };
                 if (item.hasCourier)

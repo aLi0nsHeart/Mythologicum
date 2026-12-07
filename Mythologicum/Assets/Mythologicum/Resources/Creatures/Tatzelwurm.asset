@@ -26,6 +26,10 @@ MonoBehaviour:
   pettable: 0
   rating: 2
   origin: creature.origin.central_europe
+  mythology: 5
+  territory: creature.territory.alps
+  territoryRegion: western-europe
+  habitatCategory: 0
   maximumHealth: 120
   damage: 28
   threat: 35

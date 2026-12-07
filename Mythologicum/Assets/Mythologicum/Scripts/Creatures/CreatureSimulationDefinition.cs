@@ -28,8 +28,7 @@ namespace Mythologicum
         [Min(0f), Tooltip("Minimum separation from another living actor when spawning or relocating, as a fraction of a grid tile.")]
         public float placementSpacingTiles = .7f;
 
-        [Header("Natural food")]
-        [Min(0f), Tooltip("Simulation seconds before grass in a grazed tile can be eaten again.")]
+        [HideInInspector, Min(0f), Tooltip("Legacy value. Food-plant regrowth is now configured per item in DefaultDecorations.")]
         public float grassRegrowthSeconds = 20f;
 
         [Header("Transport and removal")]

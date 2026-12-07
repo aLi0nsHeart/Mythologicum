@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Mythologicum
 {
-    public enum BuildCellContent { Empty, Building, Path }
+    public enum BuildCellContent { Empty, Building, Path, AquariumDecoration, ForagePlant }
 
     /// <summary>Cell coordinates and occupancy, independent of camera and presentation.</summary>
     public sealed class SquareBuildGrid
@@ -15,12 +15,14 @@ namespace Mythologicum
         public int Revision { get; private set; }
         public GridHeightField Terrain { get; }
         public HabitatTerrain Habitat { get; }
+        public AquariumTunnelLayout Tunnels {get;}
         public void NotifyPhysicalChange()=>Revision++;
         // Map bounds are fixed. Direct indexing avoids hashing coordinates on every
         // movement, sight, construction and path-search occupancy lookup.
         private readonly BuildCellContent[] occupied;
         private readonly float[] centerHeights;
         private readonly int[] centerHeightRevisions;
+        private readonly int[] centerFloorRevisions;
 
         public SquareBuildGrid(Vector3 origin, float cellSize, int width, int depth, GridHeightField terrain = null)
         {
@@ -33,11 +35,13 @@ namespace Mythologicum
             occupied = new BuildCellContent[checked(width * depth)];
             Terrain=terrain;
             Habitat = new HabitatTerrain(this);
+            Tunnels = new AquariumTunnelLayout(this);
             Habitat.Changed += () => Revision++;
             if(terrain!=null)
             {
                 centerHeights = new float[occupied.Length];
                 centerHeightRevisions = new int[occupied.Length];
+                centerFloorRevisions = new int[occupied.Length];
                 // Terrain starts at revision zero; reserve -1 for an unsampled cell.
                 for (int i = 0; i < centerHeightRevisions.Length; i++) centerHeightRevisions[i] = -1;
                 terrain.Changed+=()=>Revision++;
@@ -56,21 +60,52 @@ namespace Mythologicum
                 // Sample lazily after edits, foundations, regeneration or save restore.
                 // Exact centre positions are fixed until the terrain revision changes.
                 int index = cell.y * Width + cell.x;
-                if (centerHeightRevisions[index] != Terrain.Revision)
+                if (centerHeightRevisions[index] != Terrain.Revision || centerFloorRevisions[index] != Habitat.FloorRevision)
                 {
                     centerHeights[index] = GroundHeight(point);
                     centerHeightRevisions[index] = Terrain.Revision;
+                    centerFloorRevisions[index] = Habitat.FloorRevision;
                 }
                 point.y = centerHeights[index];
             }
             else point.y=GroundHeight(point);
             return point;
         }
-        public float GroundHeight(Vector3 point)=>Origin.y+(Terrain?.Sample((point.x-Origin.x)/CellSize,(point.z-Origin.z)/CellSize)??0f);
+        public float GroundHeight(Vector3 point) => GroundHeightInCell(WorldToCell(point), (point.x-Origin.x)/CellSize, (point.z-Origin.z)/CellSize);
+        /// <summary>Visible surface for the flying camera; actors and construction still use the real tank floor.</summary>
+        public float CameraSurfaceHeight(Vector3 point)
+        {
+            float ground=GroundHeight(point);var cell=WorldToCell(point);
+            return Habitat.HasWaterSurface(cell)?Mathf.Max(ground,Habitat.WaterLevel(cell)):ground;
+        }
+        public float NaturalGroundHeight(Vector3 point) => Origin.y + (Terrain?.Sample((point.x-Origin.x)/CellSize, (point.z-Origin.z)/CellSize) ?? 0f);
+        /// <summary>A shared fence stands on the higher side of a cut, never on an arbitrarily selected tank floor.</summary>
+        public float FenceSupportHeight(FenceEdge edge, Vector3 point, FenceKind kind)
+        {
+            float x=(point.x-Origin.x)/CellSize,z=(point.z-Origin.z)/CellSize;
+            float first=Contains(edge.CellA)?GroundHeightInCell(edge.CellA,x,z):NaturalGroundHeight(point);
+            float second=Contains(edge.CellB)?GroundHeightInCell(edge.CellB,x,z):NaturalGroundHeight(point);
+            float level=Mathf.Max(first,second);
+            if(kind==FenceKind.Aquarium)
+            {
+                if(Habitat.HasWaterSurface(edge.CellA))level=Mathf.Max(level,Habitat.WaterLevel(edge.CellA));
+                if(Habitat.HasWaterSurface(edge.CellB))level=Mathf.Max(level,Habitat.WaterLevel(edge.CellB));
+            }
+            return level;
+        }
+        public float GroundHeightInCell(Vector2Int cell, float gridX, float gridZ) => Habitat.HasTankFloor(cell)
+            ? Habitat.TankFloor(cell) : Origin.y + (Terrain?.Sample(gridX, gridZ) ?? 0f);
         public Vector3 NodePosition(Vector2Int node)
-        {var p=Origin+new Vector3(node.x*CellSize,0,node.y*CellSize);p.y=GroundHeight(p);return p;}
-        public bool GroundWalkable(Vector2Int cell,bool path=false)=>Contains(cell)&&!Habitat.IsWater(cell)&&(Terrain?.Walkable(cell,path)??true);
-        public bool CanTraverse(Vector2Int from,Vector2Int to,bool path=false)=>GroundWalkable(from,path)&&GroundWalkable(to,path);
+        {var p=Origin+new Vector3(node.x*CellSize,0,node.y*CellSize);p.y=Origin.y+(Terrain?.Node(node.x,node.y)??0f);return p;}
+        public bool GroundWalkable(Vector2Int cell,bool path=false)=>Contains(cell)&&!Habitat.IsWater(cell)
+            &&(Habitat.HasTankFloor(cell)|| (Terrain?.Walkable(cell,path)??true));
+        public bool CanTraverse(Vector2Int from,Vector2Int to,bool path=false)
+        {
+            if(!GroundWalkable(from,path)||!GroundWalkable(to,path))return false;
+            if(!Habitat.HasTankFloor(from)&&!Habitat.HasTankFloor(to))return true;
+            float slope=Mathf.Atan2(Mathf.Abs(CellCenter(from).y-CellCenter(to).y),CellSize)*Mathf.Rad2Deg;
+            return slope <= (path ? Terrain?.MaximumPathSlope ?? 28f : Terrain?.MaximumWalkSlope ?? 45f);
+        }
         public float MovementCost(Vector2Int from,Vector2Int to)
         {
             float rise=CellCenter(to).y-CellCenter(from).y;
@@ -101,11 +136,12 @@ namespace Mythologicum
         public BuildCellContent ContentAt(Vector2Int cell) => Contains(cell)
             ? occupied[cell.y * Width + cell.x] : BuildCellContent.Empty;
 
-        public bool IsAvailable(Vector2Int cell) => Contains(cell) && occupied[cell.y * Width + cell.x] == BuildCellContent.Empty && !Habitat.IsWater(cell);
+        public bool IsAvailable(Vector2Int cell) => IsAvailable(cell, false);
+        public bool IsAvailable(Vector2Int cell, bool inWater) => Contains(cell) && occupied[cell.y * Width + cell.x] == BuildCellContent.Empty && (inWater ? Habitat.IsWater(cell) : !Habitat.IsWater(cell));
 
-        public bool TryOccupy(Vector2Int cell, BuildCellContent content = BuildCellContent.Building)
+        public bool TryOccupy(Vector2Int cell, BuildCellContent content = BuildCellContent.Building, bool inWater = false)
         {
-            if (content == BuildCellContent.Empty || !IsAvailable(cell)) return false;
+            if (content == BuildCellContent.Empty || !IsAvailable(cell, inWater)) return false;
             occupied[cell.y * Width + cell.x] = content;
             Revision++;
             return true;

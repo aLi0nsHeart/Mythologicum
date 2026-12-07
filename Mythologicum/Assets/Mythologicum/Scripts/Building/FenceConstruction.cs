@@ -27,6 +27,7 @@ namespace Mythologicum
         private readonly HashSet<FenceEdge> viewingBuildings = new HashSet<FenceEdge>();
         private readonly Dictionary<FenceEdge, bool> visualGates = new Dictionary<FenceEdge, bool>();
         private readonly List<FenceEdge> removedObjects = new List<FenceEdge>(), changedObjects = new List<FenceEdge>();
+        private int supportFloorRevision=-1,supportWaterRevision=-1;
         public void ConfigurePettingEntrances(System.Func<IEnumerable<ParkBuildingRecord>> records) => pettingBuildings = records;
         public static float HeightFor(FenceKind kind) => kind == FenceKind.Heavy ? HeavyHeight
             : kind == FenceKind.Spiked || kind == FenceKind.Sanctified ? SpikedHeight : Height;
@@ -69,8 +70,8 @@ namespace Mythologicum
             return true;
         }
 
-        public bool CanPlaceGate(FenceEdge edge) => Layout.HasFence(edge) && !Layout.IsGate(edge) && !Layout.HasWindow(edge) && !pettingPortals.Contains(edge) && !viewingBuildings.Contains(edge);
-        public bool CanPlaceWindow(FenceEdge edge) => Layout.HasFence(edge) && !Layout.IsGate(edge) && !Layout.HasWindow(edge) && !pettingPortals.Contains(edge) && !viewingBuildings.Contains(edge);
+        public bool CanPlaceGate(FenceEdge edge) => !grid.Tunnels.Uses(edge) && Layout.HasFence(edge) && !Layout.IsGate(edge) && !Layout.HasWindow(edge) && !pettingPortals.Contains(edge) && !viewingBuildings.Contains(edge);
+        public bool CanPlaceWindow(FenceEdge edge) => !grid.Tunnels.Uses(edge) && Layout.HasFence(edge) && !Layout.IsGate(edge) && !Layout.HasWindow(edge) && !pettingPortals.Contains(edge) && !viewingBuildings.Contains(edge);
 
         public bool TryPlaceWindow(FenceEdge edge, float price)
         {
@@ -108,6 +109,7 @@ namespace Mythologicum
         /// <summary>Synchronizes simulation damage with visuals; partial damage does not rebuild imported models.</summary>
         public void Refresh(Camera camera = null)
         {
+            if(supportFloorRevision!=grid.Habitat.FloorRevision||supportWaterRevision!=grid.Habitat.WaterRevision)RefreshTerrain();
             pettingPortals.Clear();
             viewingBuildings.Clear();
             if (pettingBuildings != null)
@@ -115,12 +117,12 @@ namespace Mythologicum
                 {
                     if (record.Footprint.Definition.kind == BuildingKind.PettingZoo && Layout.HasFence(record.Footprint.RearEdge)
                         && !Layout.HasWindow(record.Footprint.RearEdge)) pettingPortals.Add(record.Footprint.RearEdge);
-                    if (record.Footprint.IsFenceMounted && record.Footprint.Definition.kind == BuildingKind.ViewingWindow)
+                    if (record.Footprint.IsFenceMounted && record.Footprint.Definition.HasFenceRoom)
                     {
                         foreach (var edge in record.Footprint.AttachmentEdges()) viewingBuildings.Add(edge);
                         // The doorway needs a visible opening, while the logical fence
                         // remains closed to animals and ordinary navigation.
-                        if (Layout.HasFence(record.Footprint.RearEdge) && !Layout.HasWindow(record.Footprint.RearEdge))
+                        if (record.Footprint.Definition.kind==BuildingKind.ViewingWindow && Layout.HasFence(record.Footprint.RearEdge) && !Layout.HasWindow(record.Footprint.RearEdge))
                             pettingPortals.Add(record.Footprint.RearEdge);
                     }
                 }
@@ -144,8 +146,8 @@ namespace Mythologicum
             root.transform.SetParent(parent);
             root.transform.position = Layout.Center(edge);
             root.transform.rotation = Quaternion.Euler(0f, edge.AlongX ? 0f : 90f, 0f);
-            if (Layout.HasWindow(edge)) CreateWindowVisual(root.transform, kind);
-            else CreateVisual(root.transform, kind, gate);
+            if (Layout.HasWindow(edge)) CreateWindowVisual(root.transform, kind, edge);
+            else CreateVisual(root.transform, kind, gate, edge);
             var collider = root.AddComponent<BoxCollider>();
             collider.center = Vector3.up * height / 2f;
             collider.size = new Vector3(grid.CellSize, height, Thickness);
@@ -162,6 +164,7 @@ namespace Mythologicum
                 FitTerrain(edge,root);
             }
             objects[edge] = root;
+            RefreshLadder(edge, root);
             visualGates[edge] = gate;
             root.AddComponent<FenceSegment>().Initialize(edge);
             root.AddComponent<DemolitionTarget>().Initialize(() =>
@@ -172,7 +175,7 @@ namespace Mythologicum
             });
         }
 
-        public void CreateVisual(Transform parent, FenceKind kind, bool gate = false)
+        public void CreateVisual(Transform parent, FenceKind kind, bool gate = false, FenceEdge? edge = null)
         {
             if (kind == FenceKind.Aquarium && (grid.Terrain != null || visuals == null || visuals.aquarium == null))
             {
@@ -181,11 +184,11 @@ namespace Mythologicum
                 {
                     var glassWall = new GameObject(gate ? "Conforming aquarium gate" : "Conforming aquarium wall");
                     glassWall.transform.SetParent(parent, false);
-                    glassWall.AddComponent<GroundConformingVisual>().Initialize(grid, windowFrameMaterial, true, kind, gate, true, windowGlassMaterial);
+                    glassWall.AddComponent<GroundConformingVisual>().Initialize(grid, windowFrameMaterial, true, kind, gate, true, windowGlassMaterial, edge: edge);
                 }
                 else
                 {
-                    CreateWindowVisual(parent, kind);
+                    CreateWindowVisual(parent, kind, edge);
                     if (gate)
                         AddPart(parent, new Vector3(0, HeightFor(kind) * .5f, .06f), new Vector3(grid.CellSize * .8f, .08f, .08f));
                 }
@@ -200,7 +203,7 @@ namespace Mythologicum
                 }
                 var visual=new GameObject(gate?"Conforming gate":"Conforming fence");visual.transform.SetParent(parent,false);
                 visual.AddComponent<GroundConformingVisual>().Initialize(grid,shared,true,kind,gate,
-                    foundationMaterial:kind==FenceKind.Deep?DeepFoundationMaterial():null,foundation:deepFoundation);return;
+                    foundationMaterial:kind==FenceKind.Deep?DeepFoundationMaterial():null,foundation:deepFoundation,edge:edge);return;
             }
             bool spiked = !gate && kind == FenceKind.Spiked;
             float height = HeightFor(kind);
@@ -255,14 +258,14 @@ namespace Mythologicum
             if (kind == FenceKind.Deep) CreateFoundationVisual(parent);
         }
 
-        public void CreateWindowVisual(Transform parent, FenceKind kind)
+        public void CreateWindowVisual(Transform parent, FenceKind kind, FenceEdge? edge = null)
         {
             EnsureWindowMaterials();
             if(grid.Terrain!=null)
             {
                 var visual=new GameObject("Conforming viewing window");visual.transform.SetParent(parent,false);
                 visual.AddComponent<GroundConformingVisual>().Initialize(grid,windowFrameMaterial,true,kind,false,true,windowGlassMaterial,
-                    kind==FenceKind.Deep?DeepFoundationMaterial():null,deepFoundation);
+                    kind==FenceKind.Deep?DeepFoundationMaterial():null,deepFoundation,edge);
                 return;
             }
             float height=HeightFor(kind),post=kind==FenceKind.Heavy?.24f:.14f,half=grid.CellSize/2f;
@@ -341,7 +344,7 @@ namespace Mythologicum
             root.GetComponentInChildren<GroundConformingVisual>().Refresh();
             float h=HeightFor(Layout.KindAt(edge)),half=grid.CellSize/2;
             Vector3 Point(float x,float z,float height)
-            {var p=root.transform.TransformPoint(new Vector3(x,0,z));p.y=grid.GroundHeight(p)+height;return root.transform.InverseTransformPoint(p);}
+            {var p=root.transform.TransformPoint(new Vector3(x,0,z));p.y=grid.FenceSupportHeight(edge,p,Layout.KindAt(edge))+height;return root.transform.InverseTransformPoint(p);}
             var v=new List<Vector3>();var t=new List<int>();float d=Thickness/2;
             var a=Point(-half,-d,0);var b=Point(-half,d,0);var c=Point(half,d,0);var e=Point(half,-d,0);
             GroundMeshBuilder.AddQuad(v,t,e,c,b,a);GroundMeshBuilder.AddQuad(v,t,b+Vector3.up*h,c+Vector3.up*h,e+Vector3.up*h,a+Vector3.up*h);
@@ -352,7 +355,42 @@ namespace Mythologicum
             var collider=root.GetComponent<BoxCollider>();collider.center=Vector3.up*((low+high)/2);collider.size=new Vector3(grid.CellSize,high-low,Thickness);
         }
         public void RefreshTerrain()
-        {if(grid.Terrain!=null)foreach(var pair in objects)if(Layout.HasFence(pair.Key))FitTerrain(pair.Key,pair.Value);}
+        {
+            if(grid.Terrain!=null)foreach(var pair in objects)if(Layout.HasFence(pair.Key))FitTerrain(pair.Key,pair.Value);
+            foreach(var pair in objects) RefreshLadder(pair.Key,pair.Value);
+            supportFloorRevision=grid.Habitat.FloorRevision;supportWaterRevision=grid.Habitat.WaterRevision;
+        }
+        private void RefreshLadder(FenceEdge edge, GameObject root)
+        {
+            const string label = "Aquarium staff ladder";
+            var old = root.transform.Find(label);
+            if(old != null) { old.gameObject.SetActive(false); old.name = "Old ladder"; Object.Destroy(old.gameObject); }
+            if(!Layout.HasFence(edge) || !Layout.IsGate(edge) || Layout.KindAt(edge)!=FenceKind.Aquarium) return;
+            bool a=grid.Habitat.IsWater(edge.CellA), b=grid.Habitat.IsWater(edge.CellB);
+            if(a==b) return;
+            var rules=SpecialEnclosureDefinition.Current.rules;
+            var waterCell=a?edge.CellA:edge.CellB;
+            var centre=Layout.Center(edge);
+            var inward=grid.CellCenter(waterCell)-centre;inward.y=0;inward.Normalize();
+            centre+=inward*rules.ladderInset;
+            float top=grid.FenceSupportHeight(edge,centre,FenceKind.Aquarium)+rules.ladderHandrailHeight;
+            float bottom=grid.CellCenter(waterCell).y+.15f;
+            var ladder=new GameObject(label);ladder.transform.SetParent(root.transform,false);
+            var across=Vector3.Cross(Vector3.up,inward);
+            void Part(string name,Vector3 position,Vector3 scale)
+            {
+                var part=GameObject.CreatePrimitive(PrimitiveType.Cube);part.name=name;
+                part.GetComponent<Collider>().enabled=false;part.transform.SetParent(ladder.transform,false);
+                part.transform.position=position;part.transform.rotation=root.transform.rotation;part.transform.localScale=scale;
+                part.GetComponent<MeshRenderer>().sharedMaterial=gateMaterial;
+            }
+            for(int side=-1;side<=1;side+=2)
+            {var point=centre+across*(rules.ladderWidth*.5f*side);point.y=(top+bottom)*.5f;
+                Part("Ladder rail",point,new Vector3(.06f,top-bottom,.06f));}
+            int rungs=Mathf.Clamp(Mathf.CeilToInt((top-bottom)/Mathf.Max(.1f,rules.ladderRungSpacing)),1,256);
+            for(int i=0;i<rungs;i++)
+            {var point=centre;point.y=Mathf.Lerp(bottom,top,(i+.5f)/rungs);Part("Ladder rung",point,new Vector3(rules.ladderWidth,.045f,.06f));}
+        }
         public void Dispose()
         {
             foreach(var m in terrainMaterials.Values)Object.Destroy(m);terrainMaterials.Clear();

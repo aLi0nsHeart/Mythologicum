@@ -15,6 +15,8 @@ namespace Mythologicum
             decorations = new DecorationConstruction(grid, root.transform, buildingMaterial,
                 occupied: cell => trees.Occupies(cell) || graves.Occupies(cell) || scarecrows.Occupies(cell)
                     || rocks.Occupies(cell) || HabitatFeatureAt(cell) || ReservedBuildingAccess(cell) || HabitatActorAt(cell));
+            visitorWorld.ConfigureScenery(decorations);
+            creatureWorld.ConfigureForagePlants(decorations);
         }
 
         private void SelectDecoration(DecorationItemDefinition definition)
@@ -37,7 +39,7 @@ namespace Mythologicum
             previewMaterial.color = valid && affordable ? ValidPreviewColor : new Color(.95f, .15f, .12f);
             ShowModelPreview(grid.CellCenter(cell), Quaternion.Euler(0, -90 * buildingRotation, 0),
                 parent => decorations.CreateVisual(parent, selectedDecoration));
-            status.text = !valid ? Loc.Text("decoration.blocked") : !affordable
+            status.text = !valid ? Loc.Text(selectedDecoration.swampOnly ? "habitat.reeds.blocked" : selectedDecoration.aquariumOnly ? "decoration.aquarium.blocked" : "decoration.blocked") : !affordable
                 ? Loc.Format("decoration.insufficient_funds", selectedDecoration.constructionCost) : DecorationControls();
             if (mouse.leftButton.wasPressedThisFrame) PlaceDecoration(cell);
         }

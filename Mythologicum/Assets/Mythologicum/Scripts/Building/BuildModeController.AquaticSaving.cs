@@ -46,7 +46,7 @@ namespace Mythologicum
                 var species = Species(actor.species);
                 bool feeding = hunt.phase == CreatureActivity.Feeding;
                 if (species == null || !species.Aquatic.canSwim || !species.Aquatic.dragPreyToWater
-                    || species.diet != CreatureDiet.Carnivore || actor.capturedByAquatic || actor.sedation > 0 || actor.shelterSleeping
+                    || !species.HuntsPrey || actor.capturedByAquatic || actor.sedation > 0 || actor.shelterSleeping
                     || !Finite(hunt.remaining) || hunt.remaining < 0 || !checkGrid.Contains(hunt.waterCell)
                     || !species.Aquatic.IsSwimmable(checkGrid,hunt.waterCell)
                     || !checkGrid.GroundWalkable(hunt.releaseCell) || checkGrid.ContentAt(hunt.releaseCell) == BuildCellContent.Building

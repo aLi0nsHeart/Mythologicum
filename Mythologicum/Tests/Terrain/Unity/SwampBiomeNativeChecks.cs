@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
@@ -64,7 +64,7 @@ public static class SwampBiomeNativeChecks
         Check(Mathf.Approximately(state.Radius, 2) && state.Mode == TerrainBrushMode.Swamp, "Unity imports the fixed two-metre brush");
         Check(SceneTransition.GameplayCanvas.GetComponentsInChildren<Text>(true).All(t => t.text != "Radius: 3 tiles"), "No obsolete terrain tuning panel is generated");
         var before = grid.Terrain.Capture().heights;
-        var biomes = (HabitatBiome[])Enum.GetValues(typeof(HabitatBiome));
+        var biomes = ((HabitatBiome[])Enum.GetValues(typeof(HabitatBiome))).Where(b=>b!=HabitatBiome.Aquarium).ToArray();
         for (int i = 0; i < biomes.Length; i++) {
             Check(grid.Habitat.PaintBiome(new Vector2(10.5f+i*3, 17.5f), 1.4f, biomes[i], _=>true, out _), "Real brush paints " + biomes[i]);
             Check(grid.Habitat.BiomeAt(new Vector2Int(10+i*3,17)) == biomes[i], "Exactly one biome is stored for " + biomes[i]);
@@ -96,7 +96,7 @@ public static class SwampBiomeNativeChecks
         Check(actor.transform.position.y<ordinary.y-.5f, "Swamp actually lowers the creature's visible body pose");
         Check(new CreatureNavigation(grid,Field<FenceConstruction>(park,"fences").Layout).IsWalkable(wet), "Land animals and staff can still walk into swamp");
         var saved=park.CapturePark();park.ValidateSave(saved);
-        Check(saved.habitat.version==2&&saved.habitat.water.Count==0&&saved.creatures.Single().shelterSleeping, "Production save contains exclusive biomes and submerged sleep");
+        Check(saved.habitat.version==4&&saved.habitat.water.Count==0&&saved.creatures.Single().shelterSleeping, "Production save contains exclusive biomes and submerged sleep");
         // Emulate an older park with an overlapping underwater ground biome and water layer.
         saved.habitat.version=1;
         saved.habitat.biomes.RemoveAll(b=>b.cell==wet);
@@ -109,7 +109,7 @@ public static class SwampBiomeNativeChecks
         park=Object.FindFirstObjectByType<BuildModeController>();park.enabled=false;Time.timeScale=0;
         grid=Field<SquareBuildGrid>(park,"grid");world=Field<CreatureWorld>(park,"creatureWorld");
         var loaded=park.CapturePark();park.ValidateSave(loaded);
-        Check(grid.Habitat.IsSwamp(wet)&&loaded.habitat.version==2&&loaded.habitat.water.Count==0,"Real scene load migrates old water to exclusive swamp");
+        Check(grid.Habitat.IsSwamp(wet)&&loaded.habitat.version==4&&loaded.habitat.water.Count==0,"Real scene load migrates old water to exclusive swamp");
         Check(world.Agents.Single().Activity==CreatureActivity.Sleeping&&world.IsSwimming(world.Agents.Single()),"Kappa retains its swamp shelter after loading");
         var restoredHunter=world.Agents.Single();
         typeof(CreatureAgent).GetProperty("Energy").SetValue(restoredHunter,new CreatureEnergy(100));
@@ -135,10 +135,10 @@ public static class SwampBiomeNativeChecks
         }
         var original=small.Terrain.Capture().heights;
         using(var special=new SpecialEnclosureConstruction(small,map,null,null)) {
-            special.Refresh();Check(small.Habitat.SwampCells.Count()==25,"Completed aquarium becomes swamp habitat");
-            Check(original.SequenceEqual(small.Terrain.Capture().heights),"Aquarium conversion performs no excavation");
+            special.Refresh();Check(small.Habitat.WaterCells.Count()==25 && !small.Habitat.SwampCells.Any(),"Completed aquarium contains physical water independently of swamp");
+            Check(original.SequenceEqual(small.Terrain.Capture().heights) && small.Habitat.Capture().floors.Count==25,"Aquarium floors cut down without altering shared terrain nodes");
             fence.TryRemove(new FenceEdge(new Vector2Int(3,3),true));special.Refresh();
-            Check(small.Habitat.SwampCells.Count()==25,"Breach preserves swamp biome");
+            Check(small.Habitat.WaterCells.Count()==25,"Breach preserves pool water");
             small.Habitat.PaintBiome(new Vector2(5.5f,5.5f),.49f,HabitatBiome.Sand,null,out _);
             fence.TryAdd(new FenceEdge(new Vector2Int(3,3),true),FenceKind.Aquarium);special.Refresh();
             Check(small.Habitat.BiomeAt(new Vector2Int(5,5))==HabitatBiome.Sand,"Repair does not overwrite later painting");

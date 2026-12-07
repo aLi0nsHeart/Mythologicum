@@ -13,6 +13,22 @@ MonoBehaviour:
   m_Name: DefaultBuildings
   m_EditorClassIdentifier: 
   buildings:
+  - kind: 17
+    displayName: building.fish_dispenser
+    width: 1
+    depth: 1
+    height: .8
+    openColor: {r: .35, g: .6, b: .65, a: 1}
+    requiresWater: 1
+    useVisualCatalogFallback: 0
+    constructionCost: 180
+    operatingCostPerSecond: .04
+    dispensedCreature: {fileID: 11400000, guid: c91d6040de8c4d29b357a7a22cf0b239, type: 2}
+    dispenseInterval: 35
+    maximumDispensed: 4
+    dispenseSearchSteps: 3
+    feederCapacity: 6
+    restockCost: 15
   - kind: 0
     displayName: park.building_definition.park_entrance
     width: 5
@@ -717,3 +733,120 @@ MonoBehaviour:
     hireCost: 50
     feederCapacity: 6
     restockCost: 12
+  - kind: 18
+    displayName: aquarium.gallery.name
+    width: 2
+    depth: 1
+    height: 2
+    openColor: {r: .2, g: .45, b: .5, a: 1}
+    visualPrefab: {fileID: 0}
+    useVisualCatalogFallback: 0
+    entranceColumn: 0
+    requiresWater: 0
+    constructionCost: 450
+    operatingCostPerSecond: .04
+    staffCapacity: 0
+    serviceCapacity: 4
+    serviceSeconds: 12
+    attractionPrice: 7
+    attraction:
+      kind: 10
+      appeal: {thrill: .55, wonder: 1, adventure: .85, children: .7}
+      satisfactionReward: 16
+      revisitSeconds: 75
+      exhibitRadius: 18
+      exhibitBonus: 1
+      noveltyBonus: .5
+      feedingBonus: .75
+      requiresCreatures: 1
+      requiresAquaticCreatures: 1
+      minimumWaterDepth: 2.8
+      requiresDangerousCreatures: 0
+      minimumInterest: .15
+      decisionWeight: 18
+      maximumPrice: 32
+      rideHeight: 0
+      rideRadius: 0
+      entrySeconds: 4
+      exitSeconds: 4
+      boardingWindowSeconds: 5
+      passengerSpacing: .65
+      balloonAscentFraction: .2
+  - kind: 19
+    displayName: aquarium.feeding.name
+    width: 2
+    depth: 1
+    height: 2
+    openColor: {r: .2, g: .45, b: .5, a: 1}
+    visualPrefab: {fileID: 0}
+    useVisualCatalogFallback: 0
+    entranceColumn: 0
+    requiresWater: 0
+    constructionCost: 650
+    operatingCostPerSecond: .08
+    staffCapacity: 0
+    serviceCapacity: 6
+    serviceSeconds: 20
+    attractionPrice: 12
+    attraction:
+      kind: 11
+      appeal: {thrill: 1, wonder: .55, adventure: .75, children: .5}
+      satisfactionReward: 16
+      revisitSeconds: 75
+      exhibitRadius: 18
+      exhibitBonus: 1
+      noveltyBonus: .5
+      feedingBonus: .75
+      requiresCreatures: 1
+      requiresAquaticCreatures: 1
+      minimumWaterDepth: 2.8
+      requiresDangerousCreatures: 0
+      minimumInterest: .15
+      decisionWeight: 18
+      maximumPrice: 32
+      rideHeight: 0
+      rideRadius: 0
+      entrySeconds: 4
+      exitSeconds: 4
+      boardingWindowSeconds: 5
+      passengerSpacing: .65
+      balloonAscentFraction: .2
+  - kind: 20
+    displayName: aquarium.bell.name
+    width: 2
+    depth: 1
+    height: 2
+    openColor: {r: .2, g: .45, b: .5, a: 1}
+    visualPrefab: {fileID: 0}
+    useVisualCatalogFallback: 0
+    entranceColumn: 0
+    requiresWater: 0
+    constructionCost: 1200
+    operatingCostPerSecond: .14
+    staffCapacity: 0
+    serviceCapacity: 6
+    serviceSeconds: 30
+    attractionPrice: 18
+    attraction:
+      kind: 12
+      appeal: {thrill: .7, wonder: .9, adventure: 1, children: .55}
+      satisfactionReward: 16
+      revisitSeconds: 75
+      exhibitRadius: 18
+      exhibitBonus: 1
+      noveltyBonus: .5
+      feedingBonus: .75
+      requiresCreatures: 1
+      requiresAquaticCreatures: 1
+      minimumWaterDepth: 2.8
+      requiresDangerousCreatures: 0
+      minimumInterest: .15
+      decisionWeight: 18
+      maximumPrice: 32
+      rideHeight: 3.2
+      rideRadius: 0
+      entrySeconds: 4
+      exitSeconds: 4
+      boardingWindowSeconds: 5
+      passengerSpacing: .65
+      balloonAscentFraction: .2

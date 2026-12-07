@@ -26,6 +26,14 @@ MonoBehaviour:
     accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
     panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
     emissionIntensity: 1.2
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    aquariumOnly: 0
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
   - id: streetlamp
     displayName: decoration.streetlamp.name
     constructionCost: 45
@@ -39,3 +47,183 @@ MonoBehaviour:
     accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
     panelColor: {r: 1, g: 0.8, b: 0.36, a: 1}
     emissionIntensity: 1.2
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    aquariumOnly: 0
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+  - id: fountain
+    displayName: decoration.fountain.name
+    constructionCost: 100
+    visualKind: 2
+    visualPrefab: {fileID: 0}
+    height: 1.6
+    visualScale: {x: 1, y: 1, z: 1}
+    visualYaw: 0
+    colliderSize: {x: 1.7, y: 1.6, z: 1.7}
+    frameColor: {r: 0.6, g: 0.57, b: 0.44, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.16, g: 0.6, b: 0.67, a: 1}
+    emissionIntensity: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    aquariumOnly: 0
+    minimumWaterDepth: 2
+    scenicValue: 3
+    viewRadius: 10
+  - id: winged-statue
+    displayName: decoration.statue.name
+    constructionCost: 125
+    visualKind: 3
+    visualPrefab: {fileID: 0}
+    height: 2.2
+    visualScale: {x: 1, y: 1, z: 1}
+    visualYaw: 0
+    colliderSize: {x: 1.5, y: 2.2, z: 1.2}
+    frameColor: {r: 0.38, g: 0.4, b: 0.37, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.72, g: 0.5, b: 0.19, a: 1}
+    emissionIntensity: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    aquariumOnly: 0
+    minimumWaterDepth: 2
+    scenicValue: 3
+    viewRadius: 10
+  - id: flowerbed
+    displayName: decoration.flowerbed.name
+    constructionCost: 35
+    visualKind: 4
+    visualPrefab: {fileID: 0}
+    height: 0.6
+    visualScale: {x: 1, y: 1, z: 1}
+    visualYaw: 0
+    colliderSize: {x: 1.6, y: 0.6, z: 1.6}
+    frameColor: {r: 0.32, g: 0.25, b: 0.18, a: 1}
+    accentColor: {r: 0.24, g: 0.46, b: 0.19, a: 1}
+    panelColor: {r: 0.8, g: 0.3, b: 0.53, a: 1}
+    emissionIntensity: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    aquariumOnly: 0
+    minimumWaterDepth: 2
+    scenicValue: 2
+    viewRadius: 10
+  - id: coral
+    displayName: decoration.coral.name
+    constructionCost: 45
+    visualKind: 5
+    visualPrefab: {fileID: 0}
+    height: 1.1
+    visualScale: {x: 1, y: 1, z: 1}
+    visualYaw: 0
+    colliderSize: {x: 1.5, y: 1.1, z: 1.4}
+    frameColor: {r: 0.42, g: 0.42, b: 0.34, a: 1}
+    accentColor: {r: 0.94, g: 0.49, b: 0.24, a: 1}
+    panelColor: {r: 0.76, g: 0.23, b: 0.42, a: 1}
+    emissionIntensity: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    aquariumOnly: 1
+    minimumWaterDepth: 2
+    scenicValue: 2
+    viewRadius: 10
+  - id: seaweed
+    displayName: decoration.seaweed.name
+    constructionCost: 25
+    visualKind: 6
+    visualPrefab: {fileID: 0}
+    height: 1.5
+    visualScale: {x: 1, y: 1, z: 1}
+    visualYaw: 0
+    colliderSize: {x: 1.2, y: 1.5, z: 1.2}
+    frameColor: {r: 0.38, g: 0.38, b: 0.3, a: 1}
+    accentColor: {r: 0.17, g: 0.42, b: 0.25, a: 1}
+    panelColor: {r: 0.42, g: 0.57, b: 0.19, a: 1}
+    emissionIntensity: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    aquariumOnly: 1
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+  - id: sunken-boat
+    displayName: decoration.boat.name
+    constructionCost: 150
+    visualKind: 7
+    visualPrefab: {fileID: 0}
+    height: 1.3
+    visualScale: {x: 1, y: 1, z: 1}
+    visualYaw: 0
+    colliderSize: {x: 1.8, y: 1.3, z: 1.6}
+    frameColor: {r: 0.25, g: 0.16, b: 0.1, a: 1}
+    accentColor: {r: 0.53, g: 0.36, b: 0.18, a: 1}
+    panelColor: {r: 0.18, g: 0.31, b: 0.25, a: 1}
+    emissionIntensity: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    aquariumOnly: 1
+    minimumWaterDepth: 2
+    scenicValue: 4
+    viewRadius: 10
+  - id: food-bush
+    displayName: habitat.food_bush.name
+    constructionCost: 25
+    visualKind: 8
+    visualPrefab: {fileID: 0}
+    isFoodPlant: 1
+    swampOnly: 0
+    providesAmbushCover: 1
+    plantRegrowthSeconds: 30
+    aquariumOnly: 0
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.2
+    visualScale: {x: 1, y: 1, z: 1}
+    visualYaw: 0
+    colliderSize: {x: 1.5, y: 1.2, z: 1.5}
+    frameColor: {r: 0.3, g: 0.2, b: 0.12, a: 1}
+    accentColor: {r: 0.22, g: 0.42, b: 0.15, a: 1}
+    panelColor: {r: 0.39, g: 0.56, b: 0.2, a: 1}
+    emissionIntensity: 0
+  - id: reeds
+    displayName: habitat.reeds.name
+    constructionCost: 20
+    visualKind: 9
+    visualPrefab: {fileID: 0}
+    isFoodPlant: 1
+    swampOnly: 1
+    providesAmbushCover: 1
+    plantRegrowthSeconds: 25
+    aquariumOnly: 0
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.8
+    visualScale: {x: 1, y: 1, z: 1}
+    visualYaw: 0
+    colliderSize: {x: 1.5, y: 1.8, z: 1.5}
+    frameColor: {r: 0.34, g: 0.23, b: 0.12, a: 1}
+    accentColor: {r: 0.38, g: 0.49, b: 0.2, a: 1}
+    panelColor: {r: 0.52, g: 0.59, b: 0.24, a: 1}
+    emissionIntensity: 0
+  scenerySampleInterval: 3
+  scenerySamplesPerFrame: 8
+  sceneryScoreForMaximum: 8
+  scenerySatisfactionPerSecond: 0.12

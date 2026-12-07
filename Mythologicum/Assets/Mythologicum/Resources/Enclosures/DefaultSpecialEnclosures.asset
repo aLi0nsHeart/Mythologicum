@@ -17,10 +17,14 @@ MonoBehaviour:
     cageBarWidth: 0.045
     cageMeshSpacing: 1
     cageColor: {r: 0.32, g: 0.36, b: 0.32, a: 0.75}
-    aquariumDepth: 1.2
+    aquariumDepth: 4
     aquariumWaterLift: 0.08
     minimumPoolDepth: 0.15
     minimumPoolCells: 4
     blockedPoolRetrySeconds: 1
     aquariumWallFreeboard: 0.2
     aquariumWallColor: {r: 0.36, g: 0.71, b: 0.78, a: 0.28}
+    ladderWidth: .55
+    ladderRungSpacing: .3
+    ladderInset: .25
+    ladderHandrailHeight: 1

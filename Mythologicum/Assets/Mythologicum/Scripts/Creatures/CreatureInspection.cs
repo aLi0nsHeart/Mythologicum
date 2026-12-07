@@ -108,9 +108,8 @@ namespace Mythologicum
             bool show = inspecting && selected != null && selected.Alive; panel.SetActive(show); if (!show) return;
             frame.RefreshLayout(); if (!DeveloperMode.Enabled) developerView = false;
             title.text = selected.Definition.DisplayName;
-            info.text = Loc.Text("creature.inspection.origin") + ": " + selected.Definition.Origin
-                + "\n\n" + Loc.Text("creature.inspection.species") + ": " + selected.Definition.DisplayName
-                + "\n\n" + Loc.Text("creature.inspection.activity") + ": " + Loc.Enum(selected.Activity);
+            info.text = Loc.Format("creature.inspection.taxonomy",selected.Territory,selected.Definition.Origin,
+                Loc.Enum(selected.Definition.DietCategory),Loc.Enum(selected.Definition.HabitatCategory),Loc.Enum(selected.Activity));
             DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
             DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");
             normalRoot.SetActive(!developerView); developerDetailsRoot.SetActive(developerView);

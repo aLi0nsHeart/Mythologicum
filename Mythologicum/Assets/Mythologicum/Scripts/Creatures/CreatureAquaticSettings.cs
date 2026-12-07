@@ -8,13 +8,28 @@ namespace Mythologicum
     public sealed class CreatureAquaticSettings
     {
         public bool canSwim;
+        [Tooltip("Fully aquatic species can occupy actual water only, never dry land or swamp.")]
+        public bool waterOnly;
+        [Tooltip("Amphibious creature needs reachable dry ground, even when it has plenty of water.")]
+        public bool requiresLand;
+        [Min(0)] public float minimumDryLandArea = 16;
+        [Min(1), Tooltip("Deep-aquarium immersion time before drowning damage begins. Swamp is shallow wetland.")]
+        public float maximumAquariumSeconds = 90;
+        [Range(.1f,.9f)] public float seekLandAtFraction = .5f;
+        [Min(.1f)] public float drowningDamagePerSecond = 6;
+        [Min(.1f)] public float landRecoveryPerSecond = 4;
+        [Min(.1f)] public float landSearchRetrySeconds = 3;
+        [Min(0)] public float invalidHabitatGraceSeconds = 15;
+        [Min(.1f)] public float invalidHabitatDamagePerSecond = 10;
+        [Tooltip("Amphibious creatures can submerge in swamp. Disable for staff who walk normally across swamp.")]
+        public bool swimInSwamp = true;
         [HideInInspector]
         public bool canWadeShallows = true;
         public bool preferWater = true;
         [HideInInspector, Min(.05f)] public float minimumSwimDepth = .3f;
         [Min(.1f)] public float swimSpeed = 3f;
         [Min(.1f)] public float waterSearchRadius = 40f;
-        [Min(0f), Tooltip("Nearby reachable swamp area in square metres needed for habitat satisfaction.")]
+        [Min(0f), Tooltip("Nearby reachable swamp or aquarium water area in square metres needed for habitat satisfaction.")]
         public float preferredWaterArea = 48f;
         [Tooltip("Offset from the ordinary body-height origin while swimming, relative to the water surface.")]
         public float swimmingBodyOffset = -.5f;
@@ -22,21 +37,57 @@ namespace Mythologicum
         [Tooltip("Extra body submersion in swamp, in metres. Applies only to swimming species.")]
         [Min(0f)] public float swampSubmersion = .7f;
         public bool dragPreyToWater;
+        [Header("Shoreline ambush hunting")]
+        public bool ambushFromWater;
+        [Min(.1f)] public float ambushStrikeRange = 3.5f;
+        [Min(.1f)] public float ambushChaseDistance = 6;
+        [Min(.1f)] public float ambushChaseSeconds = 5;
+        [Min(0)] public float ambushSettleSeconds = 1.5f;
+        [Min(.1f)] public float ambushSiteRetrySeconds = 5;
+        [Min(0)] public float ambushCoverPreference = 12;
+        [Min(0)] public float ambushFoodPreference = 8;
+        [Min(.1f)] public float ambushOpenDetectionRange = 1.5f;
+        [Min(.1f)] public float ambushCoverDetectionRange = .75f;
         public CreatureTags preferredPreyTags = CreatureTags.Visitor | CreatureTags.Staff;
         [Min(.1f)] public float captureSeconds = .8f;
         [Min(.1f)] public float drowningSeconds = 3f;
         [Min(.05f)] public float dragSpeedMultiplier = .65f;
 
         public bool IsSwimmable(SquareBuildGrid grid, Vector2Int cell) => grid != null && grid.Contains(cell)
-            && canSwim && grid.Habitat.IsSwamp(cell);
+            && canSwim && (waterOnly || !swimInSwamp ? grid.Habitat.IsWater(cell) : grid.Habitat.IsAquaticHabitat(cell));
+
+        public float SwimmingHeight(SquareBuildGrid grid, Vector3 point, float bodyHeight, bool resting = false)
+        {
+            var cell = grid.WorldToCell(point); float offset = resting ? restingBodyOffset : swimmingBodyOffset;
+            float ground = grid.GroundHeight(point);
+            return grid.Habitat.IsWater(cell)
+                ? Math.Max(ground + bodyHeight, grid.Habitat.WaterLevel(cell) + bodyHeight + offset)
+                : ground + bodyHeight - swampSubmersion + offset;
+        }
 
         public bool CanOccupy(SquareBuildGrid grid, Vector2Int cell) => grid != null && grid.Contains(cell)
             && grid.ContentAt(cell) != BuildCellContent.Building
-            && (IsSwimmable(grid, cell) || grid.GroundWalkable(cell));
+            && (IsSwimmable(grid, cell) || !waterOnly && grid.GroundWalkable(cell));
 
         public void Validate()
         {
             swampSubmersion = Amount(swampSubmersion);
+            minimumDryLandArea = Amount(minimumDryLandArea);
+            maximumAquariumSeconds = Mathf.Max(1,Amount(maximumAquariumSeconds));
+            seekLandAtFraction = Mathf.Clamp(Amount(seekLandAtFraction),.1f,.9f);
+            drowningDamagePerSecond = Mathf.Max(.1f,Amount(drowningDamagePerSecond));
+            landRecoveryPerSecond = Mathf.Max(.1f,Amount(landRecoveryPerSecond));
+            landSearchRetrySeconds = Mathf.Max(.1f,Amount(landSearchRetrySeconds));
+            invalidHabitatGraceSeconds = Amount(invalidHabitatGraceSeconds);
+            invalidHabitatDamagePerSecond = Mathf.Max(.1f,Amount(invalidHabitatDamagePerSecond));
+            ambushStrikeRange = Mathf.Max(.1f,Amount(ambushStrikeRange));
+            ambushChaseDistance = Mathf.Max(.1f,Amount(ambushChaseDistance));
+            ambushChaseSeconds = Mathf.Max(.1f,Amount(ambushChaseSeconds));
+            ambushSettleSeconds = Amount(ambushSettleSeconds);
+            ambushSiteRetrySeconds = Mathf.Max(.1f,Amount(ambushSiteRetrySeconds));
+            ambushCoverPreference = Amount(ambushCoverPreference); ambushFoodPreference = Amount(ambushFoodPreference);
+            ambushOpenDetectionRange = Mathf.Max(.1f,Amount(ambushOpenDetectionRange));
+            ambushCoverDetectionRange = Mathf.Max(.1f,Amount(ambushCoverDetectionRange));
             minimumSwimDepth = Mathf.Max(.05f, Amount(minimumSwimDepth));
             swimSpeed = Mathf.Max(.1f, Amount(swimSpeed)); waterSearchRadius = Mathf.Max(.1f, Amount(waterSearchRadius));
             preferredWaterArea = Amount(preferredWaterArea);

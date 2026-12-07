@@ -13,17 +13,21 @@ namespace Mythologicum
         private readonly FenceLayout fences;
         private readonly Predicate<Vector2Int> clear;
         private readonly CreatureNavigation sight;
+        private readonly Func<bool> swimmingUnlocked;
+        private readonly bool waterOnly;
 
-        public StaffNavigation(SquareBuildGrid grid, FenceLayout fences, Predicate<Vector2Int> clear = null)
+        public StaffNavigation(SquareBuildGrid grid, FenceLayout fences, Predicate<Vector2Int> clear = null, Func<bool> swimmingUnlocked = null, bool waterOnly = false)
         {
             this.grid = grid ?? throw new ArgumentNullException(nameof(grid));
             this.fences = fences ?? throw new ArgumentNullException(nameof(fences));
             this.clear = clear;
+            this.swimmingUnlocked = swimmingUnlocked;
+            this.waterOnly = waterOnly;
             sight = new CreatureNavigation(grid, fences, clear);
         }
 
         public bool IsWalkable(Vector2Int cell, bool pathsOnly = false) => grid.Contains(cell)
-            && grid.GroundWalkable(cell,pathsOnly)
+            && (!waterOnly && grid.GroundWalkable(cell,pathsOnly) || !pathsOnly && swimmingUnlocked?.Invoke() == true && grid.Habitat.IsWater(cell))
             && grid.ContentAt(cell) != BuildCellContent.Building
             && (!pathsOnly || grid.ContentAt(cell) == BuildCellContent.Path)
             && (clear == null || clear(cell));
@@ -34,12 +38,18 @@ namespace Mythologicum
             FenceEdge edge = from.x != to.x
                 ? new FenceEdge(new Vector2Int(Math.Max(from.x,to.x),from.y),false)
                 : new FenceEdge(new Vector2Int(from.x,Math.Max(from.y,to.y)),true);
+            bool fromWater = grid.Habitat.IsWater(from), toWater = grid.Habitat.IsWater(to);
+            // Crossing a tank bank uses the ladder at a staff gate, never a glass wall or cliff.
+            if (fromWater != toWater) return swimmingUnlocked?.Invoke() == true
+                && fences.HasFence(edge) && fences.IsGate(edge) && fences.KindAt(edge) == FenceKind.Aquarium;
+            if (!fromWater && !grid.CanTraverse(from,to,pathsOnly)) return false;
             return !fences.HasFence(edge) || fences.IsGate(edge);
         }
 
         public List<Vector2Int> FindPath(Vector2Int start, Vector2Int goal, bool pathsOnly = false) =>
             ConstructionRouteFinder.Find(start,goal,cell => Neighbors(cell,pathsOnly),
-                cell => IsWalkable(cell,pathsOnly),Distance,grid.MovementCost);
+                cell => IsWalkable(cell,pathsOnly),Distance,
+                (from,to) => grid.Habitat.IsWater(from) || grid.Habitat.IsWater(to) ? 1f : grid.MovementCost(from,to));
 
         public List<Vector2Int> Reachable(Vector2Int start, bool pathsOnly = false)
         {

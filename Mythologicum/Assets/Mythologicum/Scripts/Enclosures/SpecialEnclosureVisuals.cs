@@ -52,7 +52,8 @@ namespace Mythologicum
                 {
                     foreach (var record in map.Records) if (record.Kind == FenceKind.Aquarium)
                         foreach (var cell in record.Cells) if (grid.Habitat.HasWaterSurface(cell))
-                        { signature = signature * 31 + cell.GetHashCode(); signature = signature * 31 + grid.Habitat.WaterLevel(cell).GetHashCode(); }
+                        { signature = signature * 31 + cell.GetHashCode(); signature = signature * 31 + grid.Habitat.WaterLevel(cell).GetHashCode();
+                            signature = signature * 31 + grid.Habitat.TankFloor(cell).GetHashCode(); }
                 }
                 habitatRevision = grid.Habitat.Revision;
             }
@@ -130,8 +131,10 @@ namespace Mythologicum
             {
                 var a = grid.NodePosition(edge.Start); var b = grid.NodePosition(edge.End);
                 var c = b; var d = a;
-                a.y = b.y = Math.Min(Math.Min(a.y, b.y), surface - rules.aquariumDepth);
-                c.y = d.y = surface + rules.aquariumWallFreeboard;
+                var cell = record.Contains(edge.CellA) ? edge.CellA : edge.CellB;
+                a.y = b.y = grid.Habitat.HasTankFloor(cell) ? grid.Habitat.TankFloor(cell) : surface - rules.aquariumDepth;
+                c.y = Math.Max(c.y, surface + rules.aquariumWallFreeboard);
+                d.y = Math.Max(d.y, surface + rules.aquariumWallFreeboard);
                 GroundMeshBuilder.AddQuad(vertices, triangles, a, b, c, d);
                 GroundMeshBuilder.AddQuad(vertices, triangles, d, c, b, a);
             }

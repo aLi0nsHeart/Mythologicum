@@ -11,6 +11,7 @@ namespace Mythologicum
         public string id;
         public Vector2Int cell;
         public int rotation;
+        public float foodRecoveryRemaining;
     }
 
     public sealed class DecorationRecord
@@ -19,10 +20,11 @@ namespace Mythologicum
         public Vector2Int Cell { get; internal set; }
         public int Rotation { get; internal set; }
         public GameObject Root { get; internal set; }
+        public float FoodRecoveryRemaining { get; internal set; }
     }
 
-    /// <summary>One-square ground decorations with shared demolition, occupancy and terrain support.</summary>
-    public sealed class DecorationConstruction : IDisposable
+    /// <summary>One-square park and tank-floor scenery with shared construction and saving.</summary>
+    public sealed partial class DecorationConstruction : IDisposable
     {
         private readonly SquareBuildGrid grid;
         private readonly Transform parent;
@@ -31,6 +33,8 @@ namespace Mythologicum
         private readonly Dictionary<string, DecorationItemDefinition> definitions = new Dictionary<string, DecorationItemDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, Material[]> materials = new Dictionary<string, Material[]>(StringComparer.Ordinal);
         private readonly List<DecorationRecord> records = new List<DecorationRecord>();
+        private readonly List<DecorationRecord> foodPlants = new List<DecorationRecord>();
+        public IReadOnlyList<DecorationRecord> FoodPlants => foodPlants;
         private readonly Dictionary<Vector2Int, DecorationRecord> cells = new Dictionary<Vector2Int, DecorationRecord>();
         private bool disposed;
         public DecorationDefinition Settings { get; }
@@ -50,11 +54,20 @@ namespace Mythologicum
         public DecorationItemDefinition Get(string id) => id != null && definitions.TryGetValue(id, out var item) ? item : null;
         public bool Occupies(Vector2Int cell) => cells.ContainsKey(cell);
         public DecorationRecord RecordAt(Vector2Int cell) => cells.TryGetValue(cell, out var record) ? record : null;
+        public static BuildCellContent Content(DecorationItemDefinition item)
+            => item.aquariumOnly ? BuildCellContent.AquariumDecoration : item.isFoodPlant ? BuildCellContent.ForagePlant : BuildCellContent.Building;
+        public static bool SuitableGround(SquareBuildGrid grid, DecorationItemDefinition item, Vector2Int cell)
+            => item != null && grid.Contains(cell) && (item.aquariumOnly
+                ? grid.Habitat.IsWater(cell) && grid.Habitat.HasTankFloor(cell)
+                    && grid.Habitat.WaterDepth(cell) >= Mathf.Max(item.minimumWaterDepth, Mathf.Max(item.height * item.visualScale.y, item.colliderSize.y) + .4f)
+                : grid.GroundWalkable(cell) && !grid.Habitat.IsWater(cell)
+                    && (!item.isFoodPlant || !grid.Habitat.IsAquariumFloor(cell)) && (!item.swampOnly || grid.Habitat.IsSwamp(cell)));
         public bool CanPlace(DecorationItemDefinition definition, Vector2Int cell)
         {
             var actual = definition != null ? Get(definition.id) : null;
-            if (disposed || actual == null || !grid.IsAvailable(cell)
-                || !grid.GroundWalkable(cell) || Occupies(cell) || (occupied?.Invoke(cell) ?? false)) return false;
+            if (disposed || actual == null || !grid.IsAvailable(cell, actual.aquariumOnly)
+                || !SuitableGround(grid, actual, cell) || grid.Tunnels.BankReserved(cell)
+                || Occupies(cell) || (occupied?.Invoke(cell) ?? false)) return false;
             float radius = Mathf.Max(.01f, grid.CellSize * .5f - .08f);
             float height = actual.colliderSize.y;
             // ParkTerrainSurface puts only its terrain chunks on layer 2, which
@@ -66,24 +79,29 @@ namespace Mythologicum
 
         public bool TryPlace(DecorationItemDefinition definition, Vector2Int cell, int rotation = 0)
         {
+            if (definition == null) return false;
             Physics.SyncTransforms();
-            if (!CanPlace(definition, cell) || !grid.TryOccupy(cell)) return false;
             var actual = Get(definition.id);
+            if (!CanPlace(definition, cell) || !grid.TryOccupy(cell, Content(actual), actual.aquariumOnly)) return false;
             rotation = NormalizeRotation(rotation);
             var root = new GameObject("Decoration " + actual.id + " [" + cell.x + ", " + cell.y + "]");
             root.transform.SetParent(parent, false); root.transform.position = grid.CellCenter(cell);
             root.transform.rotation = Quaternion.Euler(0, -90 * rotation, 0);
             CreateVisual(root.transform, actual);
             var collider = root.AddComponent<BoxCollider>();
+            // Reserve the floor for construction, but allow swimming in the water column above.
+            // Trigger picking keeps the shared demolition tool working without blocking aquatic navigation.
+            collider.isTrigger = actual.aquariumOnly || actual.isFoodPlant;
             float maximumWidth = Mathf.Max(.01f, grid.CellSize - .1f);
             collider.size = new Vector3(Mathf.Min(actual.colliderSize.x, maximumWidth), actual.colliderSize.y,
                 Mathf.Min(actual.colliderSize.z, maximumWidth));
             collider.center = Vector3.up * collider.size.y * .5f;
             var record = new DecorationRecord { Definition = actual, Cell = cell, Rotation = rotation, Root = root };
             records.Add(record); cells.Add(cell, record);
+            if(actual.isFoodPlant) foodPlants.Add(record);
             root.AddComponent<DemolitionTarget>().Initialize(() =>
             {
-                cells.Remove(cell); records.Remove(record); grid.TryRemove(cell, BuildCellContent.Building);
+                cells.Remove(cell); records.Remove(record); foodPlants.Remove(record); grid.TryRemove(cell, Content(actual));
             });
             return true;
         }
@@ -96,7 +114,8 @@ namespace Mythologicum
         public List<SavedDecoration> Capture()
         {
             var result = new List<SavedDecoration>(records.Count);
-            foreach (var item in records) result.Add(new SavedDecoration { id = item.Definition.id, cell = item.Cell, rotation = item.Rotation });
+            foreach (var item in records) result.Add(new SavedDecoration { id = item.Definition.id, cell = item.Cell, rotation = item.Rotation,
+                foodRecoveryRemaining = item.FoodRecoveryRemaining });
             return result;
         }
 
@@ -115,8 +134,13 @@ namespace Mythologicum
             else
             {
                 var palette = Palette(item);
-                if (item.visualKind == DecorationVisualKind.Streetlamp) Lamp(visual.transform, item.height, palette);
-                else Sign(visual.transform, item.height, palette);
+                switch (item.visualKind)
+                {
+                    case DecorationVisualKind.Streetlamp: Lamp(visual.transform, item.height, palette); break;
+                    case DecorationVisualKind.WoodenSign: Sign(visual.transform, item.height, palette); break;
+                    default: Scenery(visual.transform, item, palette); break;
+                }
+                CombineArtwork(visual.transform, palette);
             }
             visual.transform.localScale = item.visualScale;
             visual.transform.localRotation = Quaternion.Euler(0, item.visualYaw, 0);
@@ -129,6 +153,11 @@ namespace Mythologicum
             var frame = new Material(sourceMaterial) { name = "Decoration " + item.id + " frame", color = item.frameColor };
             var accent = new Material(sourceMaterial) { name = "Decoration " + item.id + " trim", color = item.accentColor };
             var panel = new Material(sourceMaterial) { name = "Decoration " + item.id + " panel", color = item.panelColor };
+            foreach (var material in new[] { frame, accent, panel })
+            {
+                material.DisableKeyword("_EMISSION");
+                if (material.HasProperty("_EmissionColor")) material.SetColor("_EmissionColor", Color.black);
+            }
             if (item.visualKind == DecorationVisualKind.Streetlamp && panel.HasProperty("_EmissionColor"))
             { panel.EnableKeyword("_EMISSION"); panel.SetColor("_EmissionColor", item.panelColor * item.emissionIntensity); }
             value = new[] { frame, accent, panel }; materials.Add(item.id, value); return value;
@@ -173,12 +202,12 @@ namespace Mythologicum
             if (disposed) return; disposed = true;
             foreach (var item in records)
             {
-                grid.TryRemove(item.Cell, BuildCellContent.Building);
+                grid.TryRemove(item.Cell, Content(item.Definition));
                 if (item.Root == null) continue;
                 foreach (var collider in item.Root.GetComponentsInChildren<Collider>()) collider.enabled = false;
                 Object.Destroy(item.Root);
             }
-            records.Clear(); cells.Clear();
+            records.Clear(); cells.Clear(); foodPlants.Clear();
             foreach (var palette in materials.Values) foreach (var material in palette) Object.Destroy(material);
             materials.Clear();
         }

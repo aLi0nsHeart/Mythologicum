@@ -4,20 +4,29 @@ namespace Mythologicum
 {
     public sealed partial class CreatureWorld
     {
+        private DecorationConstruction foragePlants;
+        public void ConfigureForagePlants(DecorationConstruction value) => foragePlants=value;
         private bool TrySeekFood(CreatureAgent actor)
         {
             var definition = actor.Definition;
             if (!definition.needsFood || actor.Vitals.Hunger < definition.huntThreshold) return false;
             if (definition.feedsOnFear && SeekScare(actor)) return true;
-            if (definition.diet == CreatureDiet.Carnivore) return Hunt(actor);
+            if (definition.HuntsPrey) return Hunt(actor);
             if (definition.diet != CreatureDiet.Herbivore) return false;
-            if (grass.HasFood(actor.Cell, time) && actor.Route.Count == 0)
+            if (foragePlants?.HasPlantFood(actor.Cell) == true && actor.Route.Count == 0)
             { actor.Activity = CreatureActivity.Grazing; actor.Goal = null; return true; }
             if (actor.Activity == CreatureActivity.Searching && actor.Route.Count > 0 && actor.Goal.HasValue
-                && grass.HasFood(actor.Goal.Value, time)) return true;
-            foreach (var candidate in StrictNavigation(actor).Reachable(actor.Cell, definition.Behaviour.grazingSearchSteps))
-                if (grass.HasFood(candidate, time) && SetGoal(actor, candidate))
-                { actor.Activity = CreatureActivity.Searching; return true; }
+                && foragePlants?.HasPlantFood(actor.Goal.Value) == true) return true;
+            if(foragePlants==null)return false;
+            var reachable=StrictRegion(actor);Vector2Int? best=null;int distance=int.MaxValue;
+            foreach(var plant in foragePlants.FoodPlants)
+            {
+                int steps=ConstructionRouteGraph.CellDistance(actor.Cell,plant.Cell);
+                if(steps>=distance || steps>definition.Behaviour.grazingSearchSteps || !reachable.Contains(plant.Cell)
+                    || !foragePlants.HasPlantFood(plant.Cell))continue;
+                distance=steps;best=plant.Cell;
+            }
+            if(best.HasValue && SetGoal(actor,best.Value)) { actor.Activity=CreatureActivity.Searching;return true; }
             return false;
         }
 

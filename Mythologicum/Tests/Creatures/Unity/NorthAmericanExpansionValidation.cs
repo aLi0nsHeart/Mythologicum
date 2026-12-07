@@ -130,6 +130,7 @@ public static class NorthAmericanExpansionValidation
             && ParkSaveStore.SavePath.Contains("NorthAmericanExpansionValidation"), "the fixture has an isolated save and settings identity");
         checks += NorthAmericanSpeciesNativeChecks.RunChecks();
         checks += SpecialEnclosureNativeChecks.RunChecks();
+        checks += AquariumFeedingNativeChecks.RunChecks();
         checks += FlightNativeChecks.RunChecks();
         checks += StalkingLuringNativeChecks.RunChecks();
         foreach (string name in new[] { "Enrichment trees", "Natural rocks" })
@@ -145,8 +146,8 @@ public static class NorthAmericanExpansionValidation
         var buildings = Field<BuildingConstruction>(park, "buildingConstruction"); var paths = Field<PathConstruction>(park, "paths");
         var definitions = Field<BuildingDefinition[]>(park, "buildingCatalog");
         var catalog = Field<CreatureDefinition[]>(park, "creatureCatalog");
-        Check(grid.Width == 50 && grid.Depth == 50 && catalog.Length == 25 && Ids.All(id => catalog.Any(profile => profile.name == id)),
-            "the real park imports all twenty-four mythological species plus the goat");
+        Check(grid.Width == 50 && grid.Depth == 50 && catalog.Length == 27 && Ids.All(id => catalog.Any(profile => profile.name == id)),
+            "the real park imports twenty-five mythological species plus the goat and fish school");
         ParkBuildingRecord Place(BuildingKind kind, int x)
         {
             var definition = definitions.Single(item => item.kind == kind).Copy();
@@ -187,12 +188,13 @@ public static class NorthAmericanExpansionValidation
         Check(fences.TryPlace(tankGap, FenceKind.Aquarium), "the final aquarium wall closes the real pool boundary");
         Call(park, "CommitConstructionAction", 0f); Refresh(park);
         Check(map.IsAquarium(C(24, 18)) && poolCells.All(grid.Habitat.IsWater) && structures.HasCompletedPool(C(24, 18))
-            && grid.Terrain.Capture().heights.Where((height, index) => height < beforePoolHeights[index] - .1f).Any(),
+            && poolCells.All(grid.Habitat.HasTankFloor) && grid.CellCenter(C(24,18)).y < grid.Origin.y-3
+            && grid.Terrain.Capture().heights.SequenceEqual(beforePoolHeights),
             "the final construction stroke excavates and fills an actual completed pool");
         Check(park.UndoCount > 0 && park.UndoLastConstruction(), "the completed aquarium's closing stroke can be undone through the player's real Undo action");
         Refresh(park);
         Check(!fences.Layout.HasFence(tankGap) && !poolCells.Any(grid.Habitat.HasWaterSurface)
-            && grid.Terrain.Capture().heights.SequenceEqual(beforePoolHeights) && !structures.HasCompletedPool(C(24, 18)),
+            && !poolCells.Any(grid.Habitat.HasTankFloor) && grid.Terrain.Capture().heights.SequenceEqual(beforePoolHeights) && !structures.HasCompletedPool(C(24, 18)),
             "Undo restores original terrain, water, final fence and completion receipts together");
         Call(park, "BeginConstructionAction", "construction.aquarium_wall");
         Check(fences.TryPlace(tankGap, FenceKind.Aquarium), "the undone final wall can be placed again");
@@ -202,7 +204,7 @@ public static class NorthAmericanExpansionValidation
         Check(!map.IsAquarium(C(24, 18)) && poolCells.All(grid.Habitat.IsWater)
             && grid.Terrain.Capture().heights.SequenceEqual(poolHeights), "a breach loses containment while retaining the entire excavated pool and water");
         var editCell = C(24, 18); float requestedWater = grid.Habitat.WaterLevel(editCell) + .15f;
-        Check(grid.Habitat.TrySetWater(editCell, requestedWater), "the ordinary habitat API can edit an existing pool's water level");
+        Check(grid.Habitat.TryApplyTankWaterSurfaces(new[] { new WaterSurfaceEdit(editCell, true, requestedWater) }, out _), "the tank API can edit an existing pool's water level");
         float authoredWater = grid.Habitat.WaterLevel(editCell);
         Check(Mathf.Approximately(authoredWater, requestedWater), "the pool stores the later authored water level");
         Check(fences.TryPlace(tankGap, FenceKind.Aquarium), "the aquarium can be repaired"); Refresh(park);
@@ -266,11 +268,38 @@ public static class NorthAmericanExpansionValidation
         world.RestoreLureCooldown(actors["Kalupelik"], 12.5f);
         string activeTier = progression.Rules.difficulties.First(item => progression.Eligible("north-america", item.id).Contains("Wendigo")).id;
         Check(progression.Launch(expedition, "north-america", activeTier, 1), "the snapshot retains a real active North American mission");
+        // Include an aquatic feeder, its prey, whale and a keeper saved while swimming.
+        for(int x=11;x<=14;x++) Check(paths.TryPlace(C(x,2)),"Keeper station public path connects");
+        var keeperHome=Place(BuildingKind.ZookeeperHut,13);
+        Research(park,lab,"keeper-swimming");
+        Check(progression.Region("northern-europe").species.Contains("Illhveli")&&progression.Eligible("northern-europe","dangerous").Contains("Illhveli"),"Real expedition catalogue offers Illhveli in Northern Europe");
+        var fishFeederDefinition=definitions.Single(d=>d.kind==BuildingKind.FishDispenser);
+        Check(buildings.TryPlace(new BuildingFootprint(fishFeederDefinition,C(22,16),0)),"Production fish feeder places above pool floor");
+        var fishFeeder=buildings.Network.Records.Last();fishFeeder.ConsumeFeed();fishFeeder.ConsumeFeed();
+        foreach(var id in new[]{"FishSchool","Illhveli"})
+        {
+            var profile=Quiet(catalog.Single(d=>d.name==id),false);
+            var cell=id=="Illhveli"?C(26,16):C(26,19);
+            Check(world.TrySpawn(profile,cell,id=="FishSchool"?fishFeeder:null),"Production save includes "+id);
+        }
+        Check(park.Personnel.TryHire(keeperHome),"Swimming keeper hired for save round trip");
+        var swimmingKeeper=park.Personnel.Staff.Single(s=>s.Home==keeperHome);
+        Set(swimmingKeeper.Actor,"<Cell>k__BackingField",C(25,16));
+        swimmingKeeper.Actor.transform.position=world.ProjectAquaticPosition(swimmingKeeper.Actor,grid.CellCenter(C(25,16)));
+        Check(world.IsSwimming(swimmingKeeper.Actor),"Snapshot keeper is genuinely swimming in the pool");
         var saved = park.CapturePark(); park.ValidateSave(saved);
+        var invalidSwimming=JsonUtility.FromJson<ParkSaveData>(JsonUtility.ToJson(saved));
+        invalidSwimming.progression.technologies.Remove("keeper-swimming");bool rejectedSwimming=false;
+        try { park.ValidateSave(invalidSwimming); } catch(InvalidDataException) { rejectedSwimming=true; }
+        Check(rejectedSwimming,"Save validation rejects a swimming keeper without researched permission");
+        var strandedWhale=JsonUtility.FromJson<ParkSaveData>(JsonUtility.ToJson(saved));
+        strandedWhale.creatures.Single(a=>a.species=="Illhveli").cell=C(35,35);bool rejectedWhale=false;
+        try { park.ValidateSave(strandedWhale); } catch(InvalidDataException) { rejectedWhale=true; }
+        Check(rejectedWhale,"Save validation rejects a water-only whale stranded on land");
         var savedSpecial = Field<SavedSpecialEnclosures>(saved, "specialEnclosures");
-        Check(saved.creatures.Count == 3 && Ids.All(id => saved.creatures.Count(actor => actor.species == id) == 1), "the ordinary park snapshot contains every new species exactly once");
+        Check(saved.creatures.Count == 5 && Ids.All(id => saved.creatures.Count(actor => actor.species == id) == 1), "the ordinary park snapshot contains all test creatures exactly once");
         Check(savedSpecial != null && savedSpecial.completedPoolCells.Count >= poolCells.Count
-            && savedSpecial.terrain.Count > 0 && savedSpecial.water.Count >= poolCells.Count,
+            && saved.habitat.floors.Count >= poolCells.Count && savedSpecial.water.Count >= poolCells.Count,
             "the production snapshot retains sparse pool completion and original earthwork metadata");
         Check(Mathf.Approximately(SavedFloat(saved.creatures.Single(actor => actor.species == "Thunderbird"), "flightAltitude"), 2.75f)
             && Mathf.Approximately(SavedFloat(saved.creatures.Single(actor => actor.species == "Kalupelik"), "lureCooldown"), 12.5f),
@@ -284,6 +313,14 @@ public static class NorthAmericanExpansionValidation
         fences = Field<FenceConstruction>(park, "fences"); map = Field<SpecialEnclosureMap>(park, "specialEnclosureMap");
         structures = Field<SpecialEnclosureConstruction>(park, "specialEnclosures");
         var restored = park.CapturePark(); park.ValidateSave(restored);
+        Check(park.Progression.KeepersCanSwim&&restored.staff.Any(s=>s.cell==C(25,16))&&park.Personnel.Staff.Any(s=>world.IsSwimming(s.Actor)),"Swimming upgrade and keeper in water survive full disk and scene loading");
+        foreach(var id in new[]{"FishSchool","Illhveli"})
+        {
+            var actor=world.Agents.Single(a=>a.Definition.name==id);
+            Check(actor.Definition==Resources.Load<CreatureDefinition>("Creatures/"+id)&&world.IsSwimming(actor),id+" restores its imported water-only profile and pool position");
+        }
+        var restoredFeeder=Field<BuildingConstruction>(park,"buildingConstruction").Network.Records.Single(r=>r.Footprint.Definition.kind==BuildingKind.FishDispenser);
+        Check(restoredFeeder.FeedStock==fishFeederDefinition.feederCapacity-2&&Field<ParkBuildingRecord>(world.Agents.Single(a=>a.Definition.name=="FishSchool"),"SourceDispenser")==restoredFeeder,"Fish stock and school ownership survive full save restoration");
         Check(ParkSaveStore.Pending == null && GameSaveMenu.IsOpen && Time.timeScale == 0, "the restored park remains paused after consuming its disk-load request");
         Check(map.IsAviary(C(7, 18)) && RoofVisible() && map.IsAquarium(editCell)
             && structures.HasCompletedPool(editCell), "real special roofs and pool containment reconstruct from saved fences and receipts");

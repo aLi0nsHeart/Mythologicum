@@ -40,7 +40,7 @@ namespace Mythologicum
             if(grid.Terrain!=null&&footprint.RequiresFoundation&&!Network.RestoringSave&&!grid.Terrain.TryPlanFoundation(footprint,grid,out _))return false;
             Vector3 half = new Vector3(footprint.Width * grid.CellSize / 2f - 0.05f,
                 footprint.Definition.height / 2f - 0.01f, footprint.Depth * grid.CellSize / 2f - 0.05f);
-            if (footprint.IsFenceMounted && !footprint.RequiresFoundation)
+            if (footprint.IsFenceMounted && !footprint.Definition.HasFenceRoom)
                 half = footprint.RearEdge.AlongX ? new Vector3(grid.CellSize / 2f - .05f, half.y, FenceConstruction.Thickness / 2f)
                     : new Vector3(FenceConstruction.Thickness / 2f, half.y, grid.CellSize / 2f - .05f);
             Vector3 center = PreviewPosition(footprint) + Vector3.up * footprint.Definition.height / 2f;
@@ -58,7 +58,7 @@ namespace Mythologicum
                 if (blocked) return false;
             }
             else if (Physics.CheckBox(center, half, Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
-            return !Physics.CheckBox(grid.CellCenter(footprint.AccessCell) + Vector3.up * 0.5f,
+            return !Physics.CheckBox(AccessPosition(footprint) + Vector3.up * 0.5f,
                 new Vector3(grid.CellSize / 2f - 0.05f, 0.49f, grid.CellSize / 2f - 0.05f),
                 Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
@@ -82,15 +82,15 @@ namespace Mythologicum
             var root = new GameObject(Loc.InternalName(definition.displayName));
             root.AddComponent<BuildingSelection>().Initialize(record);
             root.transform.SetParent(parent);
-            root.transform.position = footprint.Center(grid);
+            root.transform.position = PreviewPosition(footprint);
             root.transform.rotation = Quaternion.Euler(0f, -90f * footprint.Rotation, 0f);
             Vector3 size = new Vector3(definition.width * grid.CellSize - 0.16f,
                 definition.height, definition.depth * grid.CellSize - 0.16f);
             var collider = root.AddComponent<BoxCollider>();
-            collider.size = footprint.IsFenceMounted && !footprint.RequiresFoundation ? new Vector3(grid.CellSize - .1f, definition.height, FenceConstruction.Thickness) : size;
-            collider.isTrigger = footprint.IsFenceMounted && !footprint.RequiresFoundation;
+            collider.size = footprint.IsFenceMounted && !definition.HasFenceRoom ? new Vector3(grid.CellSize - .1f, definition.height, FenceConstruction.Thickness) : size;
+            collider.isTrigger = footprint.IsFenceMounted && !definition.HasFenceRoom;
             collider.center = Vector3.up * definition.height / 2f;
-            GameObject body = CreateVisual(root.transform, definition);
+            GameObject body = CreateVisual(root.transform, definition, footprint);
             var ride = body.GetComponent<AttractionVisualAnimator>();
             if (ride == null && definition.IsAttraction)
             { ride = body.AddComponent<AttractionVisualAnimator>(); ride.Initialize(definition); }
@@ -110,6 +110,9 @@ namespace Mythologicum
             }, () => CanDemolish?.Invoke(record) ?? true);
             return true;
         }
+        private Vector3 AccessPosition(BuildingFootprint footprint)
+        { var p = grid.CellCenter(footprint.AccessCell); if (footprint.Definition.requiresWater) p.y = grid.Habitat.WaterLevel(footprint.AccessCell); return p; }
+
         public Vector3 PreviewPosition(BuildingFootprint footprint)
         {
             var position=footprint.Center(grid);
@@ -129,8 +132,9 @@ namespace Mythologicum
         public AttractionVisualAnimator AttractionVisualFor(ParkBuildingRecord record) => views.TryGetValue(record, out var view) ? view.Ride : null;
 
         // Shared by placement and its ghost; creates no occupancy, labels or gameplay components.
-        public GameObject CreateVisual(Transform parent, BuildingDefinition definition)
+        public GameObject CreateVisual(Transform parent, BuildingDefinition definition, BuildingFootprint? footprint = null)
         {
+            if(definition.IsAquariumAttraction&&footprint.HasValue)return AquariumAttractionVisuals.Create(parent,definition,grid,footprint.Value,material);
             Vector3 size = new Vector3(definition.width * grid.CellSize - 0.16f,
                 definition.height, definition.depth * grid.CellSize - 0.16f);
             bool resting = definition.kind == BuildingKind.RestArea;
@@ -139,6 +143,14 @@ namespace Mythologicum
                 body = CreateModel(parent, definition, size);
             else if (definition.IsAttraction)
                 return AttractionVisuals.Create(parent, definition, size, material);
+            else if (definition.kind == BuildingKind.FishDispenser)
+            {
+                body = Part(parent, "Floating fish feeder", Vector3.up * .08f,
+                    new Vector3(size.x, .16f, size.z), material);
+                Part(parent, "Fish supply hopper", Vector3.up * .45f, new Vector3(size.x*.55f, .65f, size.z*.55f), entranceMaterial);
+                Part(parent, "Fish release chute", new Vector3(0,-.18f,-size.z*.4f), new Vector3(.3f,.6f,.3f), material);
+                return body;
+            }
             else if (resting)
             {
                 float benchWidth = size.x * 0.8f;
@@ -213,10 +225,10 @@ namespace Mythologicum
             {
                 ParkBuildingRecord record = pair.Key;
                 View view = pair.Value;
-                if (record.Footprint.IsFenceMounted)
+                if (record.Footprint.IsFenceMounted || record.Footprint.Definition.requiresWater)
                 {
                     view.Root.position = record.Footprint.Center(grid);
-                    view.Marker.transform.position = grid.CellCenter(record.Footprint.AccessCell) + Vector3.up * .14f;
+                    view.Marker.transform.position = AccessPosition(record.Footprint) + Vector3.up * .14f;
                 }
                 if (view.LastOpen == record.IsOpen) continue;
                 view.LastOpen = record.IsOpen;

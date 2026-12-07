@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -73,7 +74,7 @@ namespace Mythologicum
         public EnvironmentGrid Environment { get; private set; }
         public EnclosureMap Enclosures => enclosureMap;
         public FenceLayout Barriers => fences?.Layout;
-        private enum Tool { None, Building, Path, Fence, Gate, Demolish, Creature, Tree, Gravestone, MoveCreature, Terraform, Scarecrow, ViewingWindow, WaterTrough, Cave, DeliverCreature, Decoration }
+        private enum Tool { None, Building, Path, Fence, Gate, Demolish, Creature, Tree, Gravestone, MoveCreature, Terraform, Scarecrow, ViewingWindow, WaterTrough, Cave, DeliverCreature, Decoration, AquariumTunnel }
         private Tool tool;
         private bool dragging;
         private readonly ConstructionRouteSelection<Vector2Int> pathSelection = new ConstructionRouteSelection<Vector2Int>();
@@ -270,6 +271,8 @@ namespace Mythologicum
                 creatureCatalog, SelectCreature, () => SelectTool(Tool.Tree), () => SelectTool(Tool.Gravestone),
                 SelectTerrainBrush,OpenParkManagement,OpenEncyclopedia,OpenPauseMenu,() => SelectTool(Tool.Scarecrow),externalDock:true);
             palette.ConfigureWindowTool(SelectViewingWindow);
+            palette.ConfigureAquariumTunnel(()=>SelectTool(Tool.AquariumTunnel));
+            paths.CanRemoveTunnel=record=>!creatureWorld.Agents.Any(a=>a.Alive&&a.ExternallyControlled&&!a.Definition.Aquatic.canSwim&&(record.cells.Contains(a.Cell)||a.Route.Any(record.cells.Contains)));
             palette.ConfigureHabitatTools(() => SelectTool(Tool.WaterTrough), () => SelectTool(Tool.Cave));
             palette.ConfigureCreatureHolding(OpenCreatureHolding);
             palette.ConfigureDecorations(decorations.Settings, SelectDecoration);
@@ -308,7 +311,7 @@ namespace Mythologicum
             if (terrainStroke) ResetTerrainStroke();
             if (selected != Tool.MoveCreature) movingCreature = null;
             if (selected != Tool.DeliverCreature) deliveryHome = null;
-            if ((selected == Tool.Path || selected == Tool.Fence || selected == Tool.Gate || selected == Tool.ViewingWindow || selected == Tool.Creature || selected == Tool.DeliverCreature || selected == Tool.Tree || selected == Tool.Gravestone || selected == Tool.Scarecrow || selected == Tool.WaterTrough || selected == Tool.Cave || selected == Tool.Decoration)
+            if ((selected == Tool.AquariumTunnel || selected == Tool.Path || selected == Tool.Fence || selected == Tool.Gate || selected == Tool.ViewingWindow || selected == Tool.Creature || selected == Tool.DeliverCreature || selected == Tool.Tree || selected == Tool.Gravestone || selected == Tool.Scarecrow || selected == Tool.WaterTrough || selected == Tool.Cave || selected == Tool.Decoration)
                 && !buildingConstruction.Network.HasEntrance) return;
             tool = selected;
             GetComponent<IsometricCameraController>()?.StopFollowing();
@@ -440,6 +443,8 @@ namespace Mythologicum
             Ray ray = view.ScreenPointToRay(pointer);
             // Hit only the ground: buildings must not shift the cursor onto their roofs.
             if (!GroundHit(ray, out RaycastHit hit, view.farClipPlane)) { ResetStroke(); return; }
+            if(tool==Tool.AquariumTunnel){ApplyAquariumTunnel(mouse,hit.point);return;}
+            if(tool==Tool.Building&&selectedBuilding.IsAquariumAttraction){ApplyAquariumAttraction(mouse,hit.point);return;}
             if (tool == Tool.Fence) { ApplyFenceRoute(mouse, hit.point); return; }
             if (tool == Tool.Gate) { ApplyGate(mouse, hit.point); return; }
             if (tool == Tool.ViewingWindow) { ApplyViewingWindow(mouse, hit.point); return; }
@@ -547,7 +552,7 @@ namespace Mythologicum
             previewMaterial.color = valid ? ValidPreviewColor : new Color(0.95f, 0.15f, 0.12f);
             var previewPoint = grid.CellCenter(cell);
             if (selectedCreature.Aquatic.IsSwimmable(grid,cell))
-                previewPoint.y = grid.Habitat.HabitatSurfaceHeight(cell) + selectedCreature.Aquatic.swimmingBodyOffset - selectedCreature.Aquatic.swampSubmersion;
+                previewPoint.y = selectedCreature.Aquatic.SwimmingHeight(grid, previewPoint, selectedCreature.bodyScale.y) - selectedCreature.bodyScale.y;
             ShowModelPreview(previewPoint + Vector3.up * selectedCreature.bodyScale.y, Quaternion.identity,
                 parent => creatureWorld.CreateVisual(parent, selectedCreature, selectedCreature.visualPrefab, out _));
             if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_walkable_ground_away_from_other_creatures_or");
@@ -822,7 +827,7 @@ namespace Mythologicum
 
         private void ShowFencePreview(FenceEdge edge) => ShowRoutePreview(
             fences.Layout.Center(edge), Quaternion.Euler(0f, edge.AlongX ? 0f : 90f, 0f),
-            parent => fences.CreateVisual(parent, tool == Tool.Gate ? fences.Layout.KindAt(edge) : selectedFenceKind, tool == Tool.Gate));
+            parent => fences.CreateVisual(parent, tool == Tool.Gate ? fences.Layout.KindAt(edge) : selectedFenceKind, tool == Tool.Gate, edge));
 
         private DemolitionTarget TargetAt(Vector2 pointer)
         {

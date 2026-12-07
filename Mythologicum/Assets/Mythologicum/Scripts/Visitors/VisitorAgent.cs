@@ -9,6 +9,7 @@ namespace Mythologicum
     /// <summary>A guest's decisions; the shared actor supplies hunger, energy, fear and predator interactions.</summary>
     public sealed class VisitorAgent : MonoBehaviour
     {
+        internal bool TunnelTransit;
         public CreatureAgent Actor { get; internal set; }
         public VisitorMood Mood { get; internal set; } = new VisitorMood();
         public VisitorActivity Activity { get; internal set; }
@@ -44,6 +45,7 @@ namespace Mythologicum
         internal CreatureAgent Watching;
         internal VisitorAttractionVisit Attraction;
         internal float NextAttractionDecision;
+        internal float NextSceneryCheck, VisibleScenery;
         internal readonly Dictionary<string, float> AttractionHistory = new Dictionary<string, float>(System.StringComparer.Ordinal);
         public string AttractionName => Attraction == null ? "" : Attraction.Building != null
             ? Attraction.Building.Footprint.Definition.DisplayName : Loc.Text(Attraction.HasPettingPortal ? "attraction.petting_zoo.name" : "attraction.viewing_window.name");

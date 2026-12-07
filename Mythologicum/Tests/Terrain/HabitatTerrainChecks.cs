@@ -17,9 +17,10 @@ public static class HabitatTerrainChecks
     {
         var grid=new SquareBuildGrid(new Vector3(20,7,-30),2,12,12,new GridHeightField(12,12,2));
         var habitat=grid.Habitat;var cell=C(5,5);int revision=grid.Revision;
-        Check(Enum.GetValues(typeof(HabitatBiome)).Length==6,"Six exclusive biomes include swamp");
+        Check(Enum.GetValues(typeof(HabitatBiome)).Length==7,"Exclusive biomes include swamp and a fixed aquarium floor");
         foreach(HabitatBiome biome in Enum.GetValues(typeof(HabitatBiome)))
         {
+            if(biome==HabitatBiome.Aquarium){Check(!habitat.PaintBiome(new Vector2(5.5f,5.5f),.49f,biome,null,out _),"Aquarium cannot be painted onto land");continue;}
             Check(habitat.PaintBiome(new Vector2(5.5f,5.5f),.49f,biome,null,out _),"Paint "+biome);
             Check(habitat.BiomeAt(cell)==biome&&habitat.Capture().biomes.Count==1,"Repainting replaces rather than layers "+biome);
             Check(habitat.Capture().water.Count==0,"No physical water layer remains");
@@ -38,7 +39,7 @@ public static class HabitatTerrainChecks
         Check(heights.SequenceEqual(grid.Terrain.Capture().heights),"Swamp painting never digs or flattens");
         Paint(grid,3,3,HabitatBiome.Stone);
         Check(!habitat.IsSwamp(C(3,3)),"Repainting removes swamp habitat immediately");
-        var all=Enum.GetValues(typeof(HabitatBiome)).Cast<HabitatBiome>().ToArray();
+        var all=Enum.GetValues(typeof(HabitatBiome)).Cast<HabitatBiome>().Where(b=>b!=HabitatBiome.Aquarium).ToArray();
         for(int i=0;i<all.Length;i++)Paint(grid,i,8,all[i]);
         var stats=new EnvironmentGrid(grid).SampleEnclosure(Enumerable.Range(0,6).Select(i=>C(i,8)));
         Check(Math.Abs(all.Sum(b=>stats.BiomePercent(b))-100)<.001f,"All biome percentages total exactly 100");
@@ -51,7 +52,7 @@ public static class HabitatTerrainChecks
         var legacy=new SavedHabitatTerrain{version=1};legacy.biomes.Add(new SavedBiomeCell{cell=cell,biome=HabitatBiome.Sand});
         legacy.water.Add(new SavedWaterCell{cell=cell,level=22});habitat.Restore(legacy);
         Check(habitat.IsSwamp(cell)&&habitat.Capture().biomes.Count==1&&habitat.Capture().water.Count==0,"Old overlapping water/ground normalizes to one swamp tile");
-        Check(habitat.Capture().version==2&&heights.SequenceEqual(grid.Terrain.Capture().heights),"Migration records schema two and preserves terrain");
+        Check(habitat.Capture().version==4&&heights.SequenceEqual(grid.Terrain.Capture().heights),"Migration records schema four and preserves terrain");
         var snapshot=habitat.Capture();habitat.Restore(snapshot);Check(habitat.IsSwamp(cell),"Swamp round-trips");
         legacy.water.Add(legacy.water[0]);Reject(()=>habitat.Restore(legacy),"Duplicate legacy water must reject");
         Check(habitat.IsSwamp(cell),"Invalid save cannot partially clear current state");

@@ -13,6 +13,12 @@ namespace Mythologicum
         private readonly ParkEconomy economy;
         private readonly PeopleDefinition people;
         private readonly StaffNavigation navigation;
+        private readonly StaffNavigation swimmingNavigation;
+        private readonly StaffNavigation aquaticCarryNavigation;
+        private bool swimmingEnabled;
+        private int waterRevision = -1, floorRevision = -1;
+        private StaffNavigation NavigationFor(StaffAgent worker) => worker?.Role != StaffRole.Zookeeper ? navigation
+            : worker.Target != null && worker.Target.CarriedBy == worker.Actor && worker.Target.Definition.Aquatic.waterOnly ? aquaticCarryNavigation : swimmingNavigation;
         private readonly List<Vector2Int> workCells;
         private readonly Queue<Vector2Int> workPending;
         private readonly HashSet<Vector2Int> workVisited;
@@ -45,6 +51,8 @@ namespace Mythologicum
             this.tuning = tuning ?? Resources.Load<StaffDefinition>("Staff/DefaultStaff");
             if (this.tuning == null) { this.tuning = ScriptableObject.CreateInstance<StaffDefinition>(); ownsTuning = true; }
             navigation = new StaffNavigation(grid, fences, creatures.IsClear);
+            swimmingNavigation = new StaffNavigation(grid, fences, creatures.IsStaffCellClear, () => swimmingEnabled);
+            aquaticCarryNavigation = new StaffNavigation(grid, fences, creatures.IsStaffCellClear, () => swimmingEnabled, waterOnly: true);
             int capacity = checked(grid.Width * grid.Depth);
             workCells = new List<Vector2Int>(capacity);
             workPending = new Queue<Vector2Int>(capacity);
@@ -140,7 +148,13 @@ namespace Mythologicum
         }
         public bool CanMoveTo(CreatureAgent target, Vector2Int destination) => ValidCreature(target) && target.IsSedated
             && target.CarriedBy == null && !target.RetirementRequested && creatures.CanRelocate(target,destination)
-            && navigation.FindPath(target.Cell,destination).Count > 0;
+            && MoveRouteAvailable(target,destination);
+        private bool MoveRouteAvailable(CreatureAgent target, Vector2Int destination)
+        {
+            RefreshRoutes();
+            return (target.Definition.Aquatic.waterOnly ? aquaticCarryNavigation : swimmingEnabled ? swimmingNavigation : navigation)
+                .FindPath(target.Cell,destination).Count > 0;
+        }
 
         public void Tick(float dt)
         {
@@ -197,6 +211,7 @@ namespace Mythologicum
             result.minimumSpace = 0f; result.bodyScale = new Vector3(.5f,.85f,.5f);
             result.color = role == StaffRole.Mercenary ? new Color(.2f,.25f,.7f) : new Color(.9f,.8f,.3f);
             result.manuallyPlaceable = false;
+            if (role == StaffRole.Zookeeper) { result.Aquatic.canSwim = true; result.Aquatic.swimInSwamp = false; result.Aquatic.preferWater = false; result.Aquatic.swimmingBodyOffset = tuning.swimmingBodyOffset; }
             profiles[role] = result; return result;
         }
         private void UseLocomotionController(CreatureAgent actor)
@@ -227,6 +242,7 @@ namespace Mythologicum
         private void ClearJob(StaffAgent worker)
         {
             workApproaches.Remove(worker);
+            StopLadder(worker);
             if (worker.Target != null && worker.Target.CarriedBy == worker.Actor) creatures.CancelCarry(worker.Target);
             worker.Target = null; worker.Fence = null; worker.Feeder = null; worker.Destination = null; worker.MeetingPoint = null;
             worker.WaterTrough = null;
@@ -247,24 +263,28 @@ namespace Mythologicum
         { foreach (StaffAgent other in workers) if (other != except && other.Target == target && other.Role == StaffRole.Zookeeper) return true; return false; }
         private void RefreshRoutes()
         {
-            if (gridRevision == grid.Revision && fenceRevision == fences.Revision) return;
+            if (gridRevision == grid.Revision && fenceRevision == fences.Revision && waterRevision == grid.Habitat.WaterRevision
+                && floorRevision == grid.Habitat.FloorRevision && swimmingEnabled == (Progression?.KeepersCanSwim == true)) return;
+            waterRevision = grid.Habitat.WaterRevision; floorRevision = grid.Habitat.FloorRevision;
+            swimmingEnabled = Progression?.KeepersCanSwim == true; workApproaches.Clear();
             gridRevision = grid.Revision; fenceRevision = fences.Revision; groundRegions.Clear();
             foreach (StaffAgent worker in workers)
             {
                 worker.DecisionTimer = 0f;
-                if (worker.Actor.Route.Count > 0 && !navigation.CanCross(worker.Actor.Cell, worker.Actor.Route[0]))
-                { worker.Actor.Route.Clear(); worker.Actor.Goal = null; worker.Actor.transform.position = Position(worker.Actor, worker.Actor.Cell); }
+                if (worker.Actor.Route.Count > 0 && !NavigationFor(worker).CanCross(worker.Actor.Cell, worker.Actor.Route[0]))
+                { StopLadder(worker); worker.Actor.Route.Clear(); worker.Actor.Goal = null; worker.Actor.transform.position = Position(worker.Actor, worker.Actor.Cell); }
             }
         }
         // Staff queries consume this list synchronously; no worker retains it.
-        private List<Vector2Int> ReachableWorkCells(Vector2Int start, bool pathsOnly = false)
+        private List<Vector2Int> ReachableWorkCells(Vector2Int start, bool pathsOnly = false, StaffAgent worker = null)
         {
-            navigation.FillReachable(start, pathsOnly, workCells, workPending, workVisited);
+            NavigationFor(worker).FillReachable(start, pathsOnly, workCells, workPending, workVisited);
             return workCells;
         }
         private bool SetGoal(StaffAgent worker, Vector2Int target, bool pathsOnly = false)
         {
             CreatureAgent actor = worker.Actor;
+            var navigation = NavigationFor(worker);
             if (actor.Goal == target && actor.Route.Count > 0) return true;
             bool moving = actor.Route.Count > 0 && navigation.CanCross(actor.Cell, actor.Route[0], pathsOnly);
             Vector2Int from = moving ? actor.Route[0] : actor.Cell;
@@ -277,18 +297,21 @@ namespace Mythologicum
         private void Move(StaffAgent worker, float dt)
         {
             CreatureAgent actor = worker.Actor;
-            if (actor.Route.Count == 0) return;
+            var navigation = NavigationFor(worker);
+            if (actor.Route.Count == 0) { StopLadder(worker); return; }
             Vector2Int next = actor.Route[0];
             if (!navigation.CanCross(actor.Cell, next)) { actor.Route.Clear(); actor.Goal = null; worker.DecisionTimer = 0f; return; }
+            if (MoveOnLadder(worker, next, dt)) return;
             Vector3 goal = Position(actor,next), direction = goal - actor.transform.position; direction.y = 0f;
             if (direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.LookRotation(direction);
             float speed = worker.Task == StaffTask.Fleeing || worker.Task == StaffTask.Hunting || worker.Task == StaffTask.Retiring
                 ? tuning.runSpeed : tuning.walkSpeed;
+            if (grid.Habitat.IsWater(actor.Cell) || grid.Habitat.IsWater(next)) speed = tuning.swimSpeed;
             actor.transform.position = Vector3.MoveTowards(actor.transform.position, goal, Mathf.Max(.1f,speed)*dt);
-            if(grid.Terrain!=null)actor.transform.position=grid.ProjectToGround(actor.transform.position,actor.Definition.bodyScale.y);
+            actor.transform.position = creatures.ProjectAquaticPosition(actor, actor.transform.position);
             if ((actor.transform.position-goal).sqrMagnitude < .0001f) { actor.Cell=next; actor.Route.RemoveAt(0); }
         }
-        private Vector3 Position(CreatureAgent actor, Vector2Int cell) => grid.ActorPosition(cell,actor.Definition.bodyScale.y);
+        private Vector3 Position(CreatureAgent actor, Vector2Int cell) => creatures.ProjectAquaticPosition(actor,grid.CellCenter(cell));
         private static float Distance(Vector3 a, Vector3 b) => new Vector2(a.x-b.x,a.z-b.z).magnitude;
         public void Dispose()
         {

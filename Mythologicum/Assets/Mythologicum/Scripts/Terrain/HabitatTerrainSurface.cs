@@ -15,6 +15,10 @@ namespace Mythologicum
         private readonly Texture2D biomeMap;
         private readonly Color32[] pixels;
         private int habitatRevision = -1, terrainRevision = -1;
+        private readonly Material waterMaterial;
+        private readonly Dictionary<Vector2Int, RuntimeGroundMesh> waterChunks = new Dictionary<Vector2Int, RuntimeGroundMesh>();
+        private int waterRevision = -1;
+        private int floorRevision = -1;
         public GameObject Root => root;
 
         public HabitatTerrainSurface(SquareBuildGrid grid, TerrainArtDefinition art, Transform parent = null)
@@ -22,6 +26,16 @@ namespace Mythologicum
             this.grid = grid ?? throw new ArgumentNullException(nameof(grid));
             root = new GameObject("Habitat terrain surfaces");
             if (parent != null) root.transform.SetParent(parent, true);
+            var waterShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            waterMaterial = art != null && art.water != null ? new Material(art.water) : new Material(waterShader);
+            waterMaterial.name = "Aquarium pool water";
+            waterMaterial.color = art != null ? art.waterTint : new Color(.13f, .47f, .61f, .7f);
+            waterMaterial.renderQueue = 3000; waterMaterial.SetOverrideTag("RenderType", "Transparent");
+            if (waterMaterial.HasProperty("_Surface")) waterMaterial.SetFloat("_Surface", 1);
+            if (waterMaterial.HasProperty("_ZWrite")) waterMaterial.SetFloat("_ZWrite", 0);
+            if (waterMaterial.HasProperty("_SrcBlend")) waterMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            if (waterMaterial.HasProperty("_DstBlend")) waterMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            waterMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); waterMaterial.EnableKeyword("_ALPHABLEND_ON");
             var shader = Resources.Load<Shader>("Terrain/BiomeGround");
             if (shader == null) throw new InvalidOperationException("Missing terrain biome shader.");
             material = new Material(shader) { name = "Blended tile biomes" };
@@ -54,6 +68,8 @@ namespace Mythologicum
             Set(4, sand != null ? sand : grass, Tint(sand, art != null ? art.sandTint : new Color(.82f,.72f,.44f)));
             material.SetVector("_Greyscale",new Vector4(soil == null ? 1 : 0, stone == null ? 1 : 0, sand == null ? 1 : 0, swamp == null ? 1 : 0));
             Set(5, swamp != null ? swamp : grass, Tint(swamp, art != null ? art.swampTint : new Color(.2f,.29f,.15f)));
+            var floor = art != null ? art.aquariumFloor : null;
+            Set(6, floor != null ? floor : sand, Tint(floor, art != null ? art.aquariumFloorTint : new Color(.63f,.65f,.56f)));
             for (int z = 0; z < grid.Depth; z += 16) for (int x = 0; x < grid.Width; x += 16)
             {
                 var child = new GameObject("Blended biomes [" + x + ", " + z + "]", typeof(MeshFilter), typeof(MeshRenderer), typeof(RuntimeGroundMesh)) { layer = 2 };
@@ -68,6 +84,7 @@ namespace Mythologicum
         {
             int currentTerrain = grid.Terrain?.Revision ?? 0;
             if (habitatRevision == grid.Habitat.Revision && terrainRevision == currentTerrain) return;
+            if (waterRevision != grid.Habitat.WaterRevision) RefreshWater();
             // One byte per tile is the only biome authority sent to the GPU. The shader blends
             // neighbours visually; no fractional biome state enters ecology or saved data.
             if (habitatRevision != grid.Habitat.Revision)
@@ -78,18 +95,53 @@ namespace Mythologicum
                 habitatRevision = grid.Habitat.Revision;
             }
             // Painting updates only the small ID texture: no collider cooking or mesh allocation.
-            if (terrainRevision != currentTerrain)
+            if (terrainRevision != currentTerrain || floorRevision != grid.Habitat.FloorRevision)
             {
                 int index = 0;
                 for (int z = 0; z < grid.Depth; z += 16) for (int x = 0; x < grid.Width; x += 16)
                     chunks[index++].Set(GroundMeshBuilder.Surface(grid, x, z, Math.Min(16, grid.Width-x), Math.Min(16, grid.Depth-z), Vector3.zero, .012f));
                 terrainRevision = currentTerrain;
+                floorRevision = grid.Habitat.FloorRevision;
             }
+        }
+        private void RefreshWater()
+        {
+            var groups = new Dictionary<Vector2Int, List<Vector2Int>>();
+            foreach (var cell in grid.Habitat.WaterSurfaceCells)
+            {
+                var key = new Vector2Int(cell.x / 16, cell.y / 16);
+                if (!groups.TryGetValue(key, out var cells)) groups.Add(key, cells = new List<Vector2Int>());
+                cells.Add(cell);
+            }
+            foreach (var pair in waterChunks) if (!groups.ContainsKey(pair.Key)) pair.Value.gameObject.SetActive(false);
+            foreach (var group in groups)
+            {
+                if (!waterChunks.TryGetValue(group.Key, out var chunk))
+                {
+                    var item = new GameObject("Pond water [" + group.Key.x + ", " + group.Key.y + "]",
+                        typeof(MeshFilter), typeof(MeshRenderer), typeof(RuntimeGroundMesh)) { layer = 2 };
+                    item.transform.SetParent(root.transform, false);
+                    var renderer = item.GetComponent<MeshRenderer>(); renderer.sharedMaterial = waterMaterial;
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    waterChunks.Add(group.Key, chunk = item.GetComponent<RuntimeGroundMesh>());
+                }
+                var vertices = new List<Vector3>(); var triangles = new List<int>();
+                foreach (var cell in group.Value)
+                {
+                    var a = grid.Origin + new Vector3(cell.x * grid.CellSize, 0, cell.y * grid.CellSize);
+                    a.y = grid.Habitat.WaterLevel(cell);
+                    GroundMeshBuilder.AddQuad(vertices, triangles, a, a + Vector3.forward * grid.CellSize,
+                        a + new Vector3(grid.CellSize, 0, grid.CellSize), a + Vector3.right * grid.CellSize);
+                }
+                chunk.gameObject.SetActive(true); chunk.Set(GroundMeshBuilder.Finish(chunk.name, vertices, triangles));
+            }
+            waterRevision = grid.Habitat.WaterRevision;
         }
         public void Dispose()
         {
             if (root != null) UnityEngine.Object.Destroy(root);
             UnityEngine.Object.Destroy(material); UnityEngine.Object.Destroy(biomeMap);
+            UnityEngine.Object.Destroy(waterMaterial);
         }
     }
 }

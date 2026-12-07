@@ -6,7 +6,8 @@ namespace Mythologicum
 {
     public enum BuildingKind { ParkEntrance, ExpeditionCentre, Kiosk, GoatDispenser, RestArea,
         ResearchCentre, MercenaryHQ, ZookeeperHut, PettingZoo, ViewingTower, BalloonRide, PredatorFeedingGallery,
-        TricksterTheatre, CabinetOfCuriosities, ExpeditionPavilion, ClockworkCarousel, ViewingWindow }
+        TricksterTheatre, CabinetOfCuriosities, ExpeditionPavilion, ClockworkCarousel, ViewingWindow, FishDispenser,
+        UnderwaterGallery, AquaticFeedingPlatform, DivingBell }
 
     [Serializable]
     public sealed class BuildingDefinition
@@ -72,7 +73,12 @@ namespace Mythologicum
         [Min(1)] public int feederCapacity = 6;
         [Tooltip("Cost of one keeper supply delivery, regardless of how many supply units were missing.")]
         [Min(0f)] public float restockCost = 12f;
-        public bool RequiresPathConnection => kind != BuildingKind.GoatDispenser;
+        public bool IsCreatureDispenser => kind == BuildingKind.GoatDispenser || kind == BuildingKind.FishDispenser;
+        [Tooltip("Place inside actual aquarium water, without flattening the pool floor. The release/access cell must also be water.")]
+        public bool requiresWater;
+        public bool IsAquariumAttraction=>kind==BuildingKind.UnderwaterGallery||kind==BuildingKind.AquaticFeedingPlatform||kind==BuildingKind.DivingBell;
+        public bool HasFenceRoom=>kind==BuildingKind.ViewingWindow||IsAquariumAttraction;
+        public bool RequiresPathConnection => !IsCreatureDispenser;
         public bool IsEmployeeBuilding => kind == BuildingKind.ResearchCentre || kind == BuildingKind.MercenaryHQ
             || kind == BuildingKind.ZookeeperHut;
         public bool CanSetPrice => kind == BuildingKind.ParkEntrance || kind == BuildingKind.Kiosk || kind == BuildingKind.RestArea || IsAttraction;
@@ -137,7 +143,13 @@ namespace Mythologicum
             AttractionDefinition.Building(BuildingKind.CabinetOfCuriosities),
             AttractionDefinition.Building(BuildingKind.ExpeditionPavilion),
             AttractionDefinition.Building(BuildingKind.ClockworkCarousel),
-            AttractionDefinition.Building(BuildingKind.ViewingWindow)
+            AttractionDefinition.Building(BuildingKind.ViewingWindow),
+            AttractionDefinition.Building(BuildingKind.UnderwaterGallery),
+            AttractionDefinition.Building(BuildingKind.AquaticFeedingPlatform),
+            AttractionDefinition.Building(BuildingKind.DivingBell),
+            new BuildingDefinition { kind = BuildingKind.FishDispenser, displayName = "building.fish_dispenser", width = 1, depth = 1, height = .8f,
+                requiresWater = true, constructionCost = 180, operatingCostPerSecond = .04f, dispenseInterval = 35, maximumDispensed = 4,
+                dispenseSearchSteps = 3, feederCapacity = 6, restockCost = 15 }
         };
     }
 
@@ -147,12 +159,12 @@ namespace Mythologicum
         public Vector2Int Anchor { get; }
         public int Rotation { get; }
         public bool IsFenceMounted { get; }
-        public bool RequiresFoundation => !IsFenceMounted || Definition.kind == BuildingKind.ViewingWindow;
+        public bool RequiresFoundation => !Definition.requiresWater && !Definition.IsAquariumAttraction && (!IsFenceMounted || Definition.kind == BuildingKind.ViewingWindow);
         public int Width => Rotation % 2 == 0 ? Definition.width : Definition.depth;
         public int Depth => Rotation % 2 == 0 ? Definition.depth : Definition.width;
         // One exterior path cell, immediately in front of the dedicated door.
         public Vector2Int AccessCell => IsFenceMounted ? Anchor : Anchor + Rotate(new Vector2Int(Definition.DoorColumn, -1));
-        public Vector2Int DoorCell => IsFenceMounted ? Anchor : Anchor + Rotate(new Vector2Int(Definition.DoorColumn, 0));
+        public Vector2Int DoorCell => IsFenceMounted ? Definition.IsAquariumAttraction?RearAccessCell:Anchor : Anchor + Rotate(new Vector2Int(Definition.DoorColumn, 0));
         // The petting entrance is a two-sided portal: public paths use the front,
         // while authorized visitors step onto clear enclosure ground at the rear.
         public Vector2Int RearAccessCell => IsFenceMounted ? Anchor + InwardDirection : Anchor + Rotate(new Vector2Int(Definition.DoorColumn, Definition.depth));
@@ -173,7 +185,7 @@ namespace Mythologicum
         /// <summary>Boundary segments occupied by this entrance or enclosed viewing bay.</summary>
         public IEnumerable<FenceEdge> AttachmentEdges()
         {
-            int count = IsFenceMounted && Definition.kind == BuildingKind.ViewingWindow ? Definition.width : 1;
+            int count = IsFenceMounted && Definition.HasFenceRoom ? Definition.width : 1;
             var first = RearEdge;
             for (int column = 0; column < count; column++)
                 yield return new FenceEdge(first.Start + AlongFenceDirection * column, first.AlongX);
@@ -183,7 +195,7 @@ namespace Mythologicum
         {
             if (definition == null || definition.width < 1 || definition.depth < 1)
                 throw new ArgumentException("Building dimensions must be positive.");
-            if (fenceMounted && definition.kind != BuildingKind.PettingZoo && definition.kind != BuildingKind.ViewingWindow)
+            if (fenceMounted && definition.kind != BuildingKind.PettingZoo && !definition.HasFenceRoom)
                 throw new ArgumentException("Only a petting-zoo entrance or viewing window can be mounted on a fence.");
             Definition = definition;
             Anchor = anchor;
@@ -206,7 +218,7 @@ namespace Mythologicum
         {
             if (!IsFenceMounted) return cell.x >= Anchor.x && cell.x < Anchor.x + Width
                 && cell.y >= Anchor.y && cell.y < Anchor.y + Depth;
-            if (Definition.kind != BuildingKind.ViewingWindow) return false;
+            if (!Definition.HasFenceRoom) return false;
             var delta = cell - Anchor;
             int column = delta.x * AlongFenceDirection.x + delta.y * AlongFenceDirection.y;
             int row = delta.x * InwardDirection.x + delta.y * InwardDirection.y;
@@ -217,7 +229,7 @@ namespace Mythologicum
         {
             if (IsFenceMounted)
             {
-                if (Definition.kind == BuildingKind.ViewingWindow)
+                if (Definition.HasFenceRoom)
                     for (int column = 0; column < Definition.width; column++)
                     for (int row = 1; row <= Definition.depth; row++)
                         yield return Anchor + AlongFenceDirection * column + InwardDirection * row;
@@ -231,12 +243,12 @@ namespace Mythologicum
         {
             if (IsFenceMounted)
             {
-                if (Definition.kind == BuildingKind.ViewingWindow)
+                if (Definition.HasFenceRoom)
                 {
                     var bayCenter = grid.CellCenter(RearAccessCell)
                         + new Vector3(AlongFenceDirection.x, 0, AlongFenceDirection.y) * ((Definition.width - 1) * grid.CellSize / 2f)
                         + new Vector3(InwardDirection.x, 0, InwardDirection.y) * ((Definition.depth - 1) * grid.CellSize / 2f);
-                    bayCenter.y = grid.GroundHeight(bayCenter);
+                    bayCenter.y = Definition.IsAquariumAttraction?grid.Habitat.WaterLevel(RearAccessCell):grid.GroundHeight(bayCenter);
                     return bayCenter;
                 }
                 var edgeCenter = (grid.CellCenter(AccessCell) + grid.CellCenter(RearAccessCell)) * .5f;
@@ -244,7 +256,7 @@ namespace Mythologicum
                 return edgeCenter;
             }
             var p=grid.Origin+new Vector3((Anchor.x+Width/2f)*grid.CellSize,0,(Anchor.y+Depth/2f)*grid.CellSize);
-            p.y=grid.GroundHeight(p);return p;
+            p.y=Definition.requiresWater && grid.Habitat.IsWater(Anchor) ? grid.Habitat.WaterLevel(Anchor) : grid.GroundHeight(p);return p;
         }
     }
 }

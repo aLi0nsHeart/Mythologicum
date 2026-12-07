@@ -9,12 +9,14 @@ Shader "Mythologicum/Blended Tile Biomes"
         [NoScaleOffset] _Biome3("Stone", 2D) = "white" {}
         [NoScaleOffset] _Biome4("Sand", 2D) = "white" {}
         [NoScaleOffset] _Biome5("Swamp", 2D) = "white" {}
+        [NoScaleOffset] _Biome6("Aquarium floor", 2D) = "white" {}
         _Tint0("Grass tint", Color) = (1,1,1,1)
         _Tint1("Dirt tint", Color) = (1,1,1,1)
         _Tint2("Thicket tint", Color) = (1,1,1,1)
         _Tint3("Stone tint", Color) = (1,1,1,1)
         _Tint4("Sand tint", Color) = (1,1,1,1)
         _Tint5("Swamp tint", Color) = (1,1,1,1)
+        _Tint6("Aquarium floor tint", Color) = (1,1,1,1)
         _BorderBlend("Border blend", Range(.02,.8)) = .28
     }
     SubShader
@@ -38,10 +40,11 @@ Shader "Mythologicum/Blended Tile Biomes"
             TEXTURE2D(_Biome3); SAMPLER(sampler_Biome3);
             TEXTURE2D(_Biome4); SAMPLER(sampler_Biome4);
             TEXTURE2D(_Biome5); SAMPLER(sampler_Biome5);
+            TEXTURE2D(_Biome6); SAMPLER(sampler_Biome6);
             CBUFFER_START(UnityPerMaterial)
             float4 _Grid, _MapSize, _Greyscale;
-            float4 _UV0, _UV1, _UV2, _UV3, _UV4, _UV5;
-            half4 _Tint0, _Tint1, _Tint2, _Tint3, _Tint4, _Tint5;
+            float4 _UV0, _UV1, _UV2, _UV3, _UV4, _UV5, _UV6;
+            half4 _Tint0, _Tint1, _Tint2, _Tint3, _Tint4, _Tint5, _Tint6;
             float _BorderBlend;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
@@ -74,7 +77,8 @@ Shader "Mythologicum/Blended Tile Biomes"
                     + SAMPLE_TEXTURE2D(_Biome2,sampler_Biome2,i.world.xz*_UV2.xy+_UV2.zw).rgb*_Tint2.rgb*Weight(2,ids,w)
                     + Tone(SAMPLE_TEXTURE2D(_Biome3,sampler_Biome3,i.world.xz*_UV3.xy+_UV3.zw).rgb,_Greyscale.y)*_Tint3.rgb*Weight(3,ids,w)
                     + Tone(SAMPLE_TEXTURE2D(_Biome4,sampler_Biome4,i.world.xz*_UV4.xy+_UV4.zw).rgb,_Greyscale.z)*_Tint4.rgb*Weight(4,ids,w)
-                    + Tone(SAMPLE_TEXTURE2D(_Biome5,sampler_Biome5,i.world.xz*_UV5.xy+_UV5.zw).rgb,_Greyscale.w)*_Tint5.rgb*Weight(5,ids,w);
+                    + Tone(SAMPLE_TEXTURE2D(_Biome5,sampler_Biome5,i.world.xz*_UV5.xy+_UV5.zw).rgb,_Greyscale.w)*_Tint5.rgb*Weight(5,ids,w)
+                    + SAMPLE_TEXTURE2D(_Biome6,sampler_Biome6,i.world.xz*_UV6.xy+_UV6.zw).rgb*_Tint6.rgb*Weight(6,ids,w);
                 half3 normal = normalize(i.normal);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.world));
                 half3 lighting = SampleSH(normal) + light.color * saturate(dot(normal,light.direction)) * light.shadowAttenuation;
