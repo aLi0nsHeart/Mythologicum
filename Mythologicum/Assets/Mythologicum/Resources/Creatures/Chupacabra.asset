@@ -48,7 +48,7 @@ MonoBehaviour:
   fearRecoveryPerSecond: 15
   fleeThreshold: 20
   walkSpeed: 1.8
-  runSpeed: 5.5
+  runSpeed: 6.2
   visionRange: 14
   fearRange: 14
   interactionRange: 1.2
@@ -120,3 +120,30 @@ MonoBehaviour:
     treeHeight: 1.8
     calmFearThreshold: 10
     fearRecoveryMultiplier: 3
+  stalking:
+    enabled: 1
+    waitInCover: 1
+    useTrees: 1
+    useBushes: 1
+    perchInTrees: 1
+    coverSearchRadiusMetres: 20
+    coverSearchRetrySeconds: 2
+    treeCoverPreference: 3
+    perchHeight: 1.8
+    hiddenDetectionRange: 1.25
+    ambushChaseSeconds: 10
+    ambushRange: 6
+    maximumStalkSeconds: 9
+    coverWaitSeconds: 1.2
+  pounce:
+    enabled: 1
+    fromAmbush: 1
+    duringChase: 1
+    maximumDistance: 7
+    minimumChaseDistance: 2.5
+    speed: 12
+    arcHeight: 1.2
+    energyCost: 12
+    minimumEnergyReserve: 10
+    cooldownSeconds: 7
+    blockedLandingSeconds: 0.25

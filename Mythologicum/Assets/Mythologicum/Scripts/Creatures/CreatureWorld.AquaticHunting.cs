@@ -90,6 +90,7 @@ namespace Mythologicum
                 if (!found) return true;
             }
             actor.WaterHuntActive = true; actor.WaterHuntWaterCell = water; actor.WaterHuntReleaseCell = release;
+            actor.Motion.Velocity = prey.Motion.Velocity = Vector3.zero;
             actor.ClearMovementPath(); actor.Goal = null; actor.ShelterRetreat = false; actor.SleepTree = null;
             actor.Activity = CreatureActivity.Attacking; actor.StateTimer = Mathf.Max(.1f, actor.Definition.Aquatic.captureSeconds);
             ReleaseClaim(prey);

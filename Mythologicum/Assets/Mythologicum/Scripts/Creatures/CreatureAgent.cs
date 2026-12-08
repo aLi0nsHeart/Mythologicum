@@ -6,7 +6,7 @@ namespace Mythologicum
         SeekingSleep, ClimbingTree, Sleeping, DescendingTree, ClimbingFence, FailedClimb, Socializing, Escaping,
         AttackingFence, PhasingFence, Scaring, EnteringGrave, LeavingGrave, Sedated, Carried, FailedPhase,
         EnteringBurrow, LeavingBurrow, BurrowingFence, FailedBurrow, SeekingWater, Drinking, DraggingPrey, DrowningPrey,
-        Stalking, Luring, FailedFlight, Ambushing, SeekingLand }
+        Stalking, Luring, FailedFlight, Ambushing, SeekingLand, Pouncing, Circling, BuildingNest, CarryingPrey, Swooping }
 
     /// <summary>Individual runtime state. Species rules live in the shared profile asset.</summary>
     public sealed class CreatureAgent : MonoBehaviour
@@ -37,6 +37,7 @@ namespace Mythologicum
         internal float LandSearchAfter;
         internal Vector2Int? AmbushCell;
         internal float AmbushReadyAt, AmbushChaseUntil, AmbushRetryAt;
+        internal float AmbushCoverSearchAfter;
         internal bool WaterHuntActive;
         internal Vector2Int WaterHuntWaterCell, WaterHuntReleaseCell;
         public bool InBurrow { get; internal set; }
@@ -107,7 +108,10 @@ namespace Mythologicum
         internal Vector2Int? SleepTree;
         internal float Elevation, TraversalDuration, TraversalStartElevation, AttemptAfter;
         internal CreatureFlightRuntime FlightState;
-        public bool IsAirborne => FlightState != null && FlightState.Altitude > .05f;
+        internal readonly CreaturePounceRuntime PounceState = new CreaturePounceRuntime();
+        internal float HuntingPerchHeight, HuntingPerchTarget;
+        internal float GroundCoverSearchAfter;
+        public bool IsAirborne => FlightState != null && !FlightState.Landed && FlightState.Altitude > .05f;
         internal Vector2Int TraversalFrom, TraversalTo;
         internal FenceEdge? AttemptFence;
         internal CreatureAgent SocialPartner;

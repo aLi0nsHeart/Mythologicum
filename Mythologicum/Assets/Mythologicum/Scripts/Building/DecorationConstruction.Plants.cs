@@ -7,7 +7,7 @@ namespace Mythologicum
         public bool HasPlantFood(Vector2Int cell) => cells.TryGetValue(cell,out var plant)
             && plant.Root!=null && plant.Definition.isFoodPlant && plant.FoodRecoveryRemaining<=0;
         public bool HasAmbushCover(Vector2Int cell) => cells.TryGetValue(cell,out var plant)
-            && plant.Root!=null && plant.Definition.providesAmbushCover && plant.FoodRecoveryRemaining<=0;
+            && plant.Root!=null && plant.Definition.providesAmbushCover;
         public bool TryEatPlant(Vector2Int cell)
         {
             if(!HasPlantFood(cell))return false;

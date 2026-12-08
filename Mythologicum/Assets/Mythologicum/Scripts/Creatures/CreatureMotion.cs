@@ -52,11 +52,26 @@ namespace Mythologicum
         public void Clear() { points.Clear(); cursor = 0; }
         public void Replace(IReadOnlyList<CreatureWaypoint> route)
         { Clear(); for (int i = 0; i < route.Count; i++) points.Add(route[i]); }
+        public void Append(IReadOnlyList<CreatureWaypoint> route)
+        { for (int i = 1; i < route.Count; i++) points.Add(route[i]); }
         public void Advance()
         { if (Count > 0) cursor++; if (cursor == points.Count) Clear(); }
     }
     public sealed class CreatureMotion
     {
+        public Vector3 Velocity { get; internal set; }
+        public float Speed => Velocity.magnitude;
+        public Vector3 SteeringTarget { get; internal set; }
+        public float DesiredSpeed { get; internal set; }
+        internal float RequestedSpeed;
+        internal float ImpactRemaining, VisualImpactRemaining;
+        internal Vector3 ImpactNormal, OriginalVisualScale;
+        internal bool ImpactVisualApplied;
+        internal int WanderContinuations;
+        internal bool ContinuationChecked;
+        internal CreatureAgent TrackedPrey;
+        internal bool PursuitActive;
+        internal float PursuitAfter;
         public readonly CreatureMotionPath Path = new CreatureMotionPath();
         public Vector3? Destination { get; internal set; }
         public CreaturePathResult Result { get; internal set; }
@@ -67,7 +82,7 @@ namespace Mythologicum
         public Vector3 TraversalStart, TraversalEnd;
         public CreaturePassageLink ActivePassage { get; internal set; }
         public void Clear()
-        { Path.Clear(); Destination = null; ActivePassage = null; }
+        { Path.Clear(); Destination = null; ActivePassage = null; PursuitActive = false; TrackedPrey = null; }
     }
 
     public interface ICreaturePathfinder

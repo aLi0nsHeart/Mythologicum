@@ -11,6 +11,7 @@ namespace Mythologicum
             RefreshSpecialEnclosures();
             Deliveries?.PrepareSnapshot();
             creatureWorld.PrepareAquaticSnapshot();
+            creatureWorld.PrepareAerialSnapshot();
             var actorSaves = new Dictionary<CreatureAgent, SavedActor>();
             var savedCreatures = new List<CreatureAgent>();
             var data = new ParkSaveData { width = grid.Width, depth = grid.Depth, cellSize = grid.CellSize,
@@ -65,6 +66,8 @@ namespace Mythologicum
                 saved.retire = actor.RetirementRequested; saved.sedate = actor.SedationRequested;
                 saved.aquaticHunt = creatureWorld.CaptureAquaticHunt(actor);
                 saved.hasAquaticHunt = saved.aquaticHunt != null;
+                saved.aerialHunt = creatureWorld.CaptureAerialHunt(actor);
+                saved.hasAerialHunt = saved.aerialHunt != null;
                 actorSaves.Add(actor, saved); savedCreatures.Add(actor);
                 data.creatures.Add(saved);
             }
@@ -84,6 +87,7 @@ namespace Mythologicum
                     actorSaves.Add(guest.Actor,saved);
                 }
             CaptureAquaticLinks(actorSaves,savedCreatures);
+            CaptureAerialLinks(actorSaves,savedCreatures);
             foreach (var species in creatureCatalog) data.research.Add(new SavedResearch { species = species.name, progress = staffWorld.Research.Progress(species) });
             return data;
         }
@@ -124,6 +128,11 @@ namespace Mythologicum
                 : Mathf.Max(0f, actor.EscapeAfter - creatureWorld.SimulationTime),
             fenceRetryCooldown = Mathf.Max(0f, actor.AttemptAfter - creatureWorld.SimulationTime),
             flightAltitude = creatureWorld.FlightAltitude(actor), lureCooldown = creatureWorld.CaptureLureCooldown(actor),
+            pounceCooldown = creatureWorld.CapturePounceCooldown(actor),
+            hasFlightNest = creatureWorld.CaptureFlightNest(actor).HasValue,
+            flightNest = creatureWorld.CaptureFlightNest(actor) ?? default,
+            flightSleeping = creatureWorld.CaptureFlightNest(actor).HasValue && actor.Activity == CreatureActivity.Sleeping,
+            flightVelocity = actor.Definition.Flight.canFly ? actor.Motion.Velocity : Vector3.zero,
             scareCooldown = Mathf.Max(actor.Activity == CreatureActivity.Scaring ? actor.Definition.scareCooldownSeconds : 0f,
                 actor.ScareAfter - creatureWorld.SimulationTime) };
         private static bool CaptureWorldPose(CreatureAgent actor) => !actor.ExternallyControlled
@@ -151,6 +160,9 @@ namespace Mythologicum
             actor.ScareAfter = creatureWorld.SimulationTime + Mathf.Max(0f, saved.scareCooldown);
             creatureWorld.RestoreFlightAltitude(actor, saved.flightAltitude);
             creatureWorld.RestoreLureCooldown(actor, saved.lureCooldown);
+            creatureWorld.RestorePounceCooldown(actor, saved.pounceCooldown);
+            if (saved.hasFlightNest && !creatureWorld.RestoreFlightNest(actor, saved.flightNest, saved.flightSleeping)) throw new InvalidDataException(Loc.Text("flight.save.invalid"));
+            creatureWorld.RestoreFlightVelocity(actor, saved.flightVelocity);
         }
         public void ValidateSave(ParkSaveData data)
         {
@@ -253,7 +265,8 @@ namespace Mythologicum
             var shelterKinds = new Dictionary<Vector2Int, ConstructedShelterKind>();
             if (data.shelters != null) foreach (var shelter in data.shelters)
             {
-                if (!enrichment.Add(shelter.cell) || SavedAccessReserved(network.Records, shelter.cell))
+                bool treeNest = shelter.kind == ConstructedShelterKind.Nest && data.trees.Contains(shelter.cell);
+                if ((!treeNest && !enrichment.Add(shelter.cell)) || shelter.height > 0 && !treeNest || SavedAccessReserved(network.Records, shelter.cell))
                     throw new InvalidDataException(Loc.Text("habitat.shelter.invalid_save"));
                 shelterKinds.Add(shelter.cell, shelter.kind);
             }
@@ -274,9 +287,9 @@ namespace Mythologicum
             foreach (var saved in data.creatures)
             {
                 var species = saved == null ? null : Species(saved.species);
-                if (species == null || !ValidActor(saved, checkGrid, allowWater: saved.capturedByAquatic || species.Aquatic.canSwim || species.Flight.canFly)
-                    || !saved.capturedByAquatic && (checkGrid.Habitat.IsWater(saved.cell) || species.Aquatic.waterOnly) && !species.Flight.canFly && !species.Aquatic.CanOccupy(checkGrid,saved.cell)
-                    || rockCells.Contains(saved.cell) || troughCells.Contains(saved.cell) || decorationCells.Contains(saved.cell))
+                if (species == null || !ValidActor(saved, checkGrid, allowBuilding: species.Flight.canFly || saved.capturedByAerial, allowWater: saved.capturedByAquatic || saved.capturedByAerial || species.Aquatic.canSwim || species.Flight.canFly)
+                    || !saved.capturedByAquatic && !saved.capturedByAerial && (checkGrid.Habitat.IsWater(saved.cell) || species.Aquatic.waterOnly) && !species.Flight.canFly && !species.Aquatic.CanOccupy(checkGrid,saved.cell)
+                    || !species.Flight.canFly && !saved.capturedByAerial && (rockCells.Contains(saved.cell) || troughCells.Contains(saved.cell) || decorationCells.Contains(saved.cell)))
                     throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.a_saved_creature_is_unavailable_or_invalid"));
                 ValidateShelterHome(saved, species, checkGrid, shelterKinds, data.trees, data.graves);
             }
@@ -287,8 +300,8 @@ namespace Mythologicum
                     && SavedDefinition(data.buildings[saved.building],data.width,data.depth).kind == BuildingKind.ZookeeperHut
                     && data.progression?.technologies != null && Array.Exists(Progression.Rules.technologies,
                         technology => technology.keepersCanSwim && data.progression.technologies.Contains(technology.id));
-                if (!ValidActor(saved, checkGrid, allowWater: saved?.capturedByAquatic == true || swimmingKeeper) || saved.building < 0 || saved.building >= data.buildings.Count
-                    ||rockCells.Contains(saved.cell)||troughCells.Contains(saved.cell)||decorationCells.Contains(saved.cell)|| saved.hasShelterHome || saved.shelterSleeping || saved.shelterRetreat
+                if (!ValidActor(saved, checkGrid, allowBuilding: saved?.capturedByAerial == true, allowWater: saved?.capturedByAquatic == true || saved?.capturedByAerial == true || swimmingKeeper) || saved.building < 0 || saved.building >= data.buildings.Count
+                    || !saved.capturedByAerial && (rockCells.Contains(saved.cell)||troughCells.Contains(saved.cell)||decorationCells.Contains(saved.cell)) || saved.hasShelterHome || saved.shelterSleeping || saved.shelterRetreat
                     || !SavedDefinition(data.buildings[saved.building],data.width,data.depth).IsEmployeeBuilding) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_staff_home_or_employee"));
                 hired.TryGetValue(saved.building, out int count); hired[saved.building] = count + 1;
                 // A lowered hiring limit must not discard employees already hired in an older balance.
@@ -302,7 +315,7 @@ namespace Mythologicum
                 VisitorWorld.ValidateAttractionSave(saved.attraction, network.Records, checkGrid, checkFences);
                 bool insideRoom = (saved.attraction?.insideViewingRoom == true || saved.attraction?.insideInterior == true) && saved.attraction.building >= 0;
                 if (insideRoom && saved.cell != saved.attraction.interior
-                    || !ValidActor(saved, checkGrid, insideRoom, saved.capturedByAquatic || checkGrid.Tunnels.Contains(saved.cell) || insideRoom && saved.attraction?.insideInterior == true && saved.attraction.building>=0 && network.Records[saved.attraction.building].Footprint.Definition.IsAquariumAttraction) || rockCells.Contains(saved.cell) || troughCells.Contains(saved.cell) || decorationCells.Contains(saved.cell)
+                    || !ValidActor(saved, checkGrid, insideRoom || saved.capturedByAerial, saved.capturedByAquatic || saved.capturedByAerial || checkGrid.Tunnels.Contains(saved.cell) || insideRoom && saved.attraction?.insideInterior == true && saved.attraction.building>=0 && network.Records[saved.attraction.building].Footprint.Definition.IsAquariumAttraction) || !saved.capturedByAerial && (rockCells.Contains(saved.cell) || troughCells.Contains(saved.cell) || decorationCells.Contains(saved.cell))
                     || saved.hasShelterHome || saved.shelterSleeping || saved.shelterRetreat
                     || !Enum.IsDefined(typeof(VisitorType), saved.visitorType)
                     || !ValidInterestHistory(saved.observedSpecies) || !ValidInterestHistory(saved.observedOrigins))
@@ -318,6 +331,7 @@ namespace Mythologicum
                 actor => ValidActor(actor, checkGrid, allowWater: true) && !rockCells.Contains(actor.cell) && !troughCells.Contains(actor.cell) && !decorationCells.Contains(actor.cell));
             foreach (var saved in data.research) if (Species(saved.species) == null || !Finite(saved.progress)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_species_research"));
             ValidateAquaticLinks(data,checkGrid,checkFences);
+            ValidateAerialLinks(data,checkGrid);
             if (!Finite(data.balance) || !Finite(data.income) || !Finite(data.expenses) || !Finite(data.zoom) || !Finite(data.yaw)
                 || !Finite(data.focus.x) || !Finite(data.focus.y) || !Finite(data.focus.z)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_finances_or_camera"));
             if(data.version>=2)Progression.Validate(data.progression,network.Records);
@@ -379,7 +393,9 @@ namespace Mythologicum
             && Finite(saved.fenceRetryCooldown) && saved.fenceRetryCooldown >= 0f
             && Finite(saved.scareCooldown) && saved.scareCooldown >= 0f
             && Finite(saved.flightAltitude) && saved.flightAltitude >= 0f
-            && Finite(saved.lureCooldown) && saved.lureCooldown >= 0f;
+            && Finite(saved.lureCooldown) && saved.lureCooldown >= 0f
+            && Finite(saved.pounceCooldown) && saved.pounceCooldown >= 0f
+            && Finite(saved.flightVelocity.x) && Finite(saved.flightVelocity.y) && Finite(saved.flightVelocity.z) && saved.flightVelocity.sqrMagnitude <= 1000000;
         private CreatureDefinition Species(string name) => Array.Find(creatureCatalog, d => d.name == name);
         private BuildingDefinition SavedDefinition(SavedBuilding saved,int mapWidth=-1,int mapDepth=-1)
         {
@@ -490,6 +506,7 @@ namespace Mythologicum
                     restoredActors.Add(saved,guest.Actor);
                 }
                 RestoreAquaticLinks(data,restoredActors,restoredCreatures);
+                RestoreAerialLinks(data,restoredActors,restoredCreatures);
                 foreach (var saved in data.research) staffWorld.Research.Study(Species(saved.species), saved.progress);
                 for (int i = 0; i < restored.Count; i++)
                 {

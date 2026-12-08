@@ -83,6 +83,11 @@ namespace Mythologicum
         public Vector2Int shelterHome;
         public float escapeCooldown, fenceRetryCooldown, scareCooldown;
         public float flightAltitude, lureCooldown;
+        public float pounceCooldown;
+        public bool hasFlightNest, flightSleeping, capturedByAerial, hasAerialHunt;
+        public Vector2Int flightNest;
+        public Vector3 flightVelocity;
+        public AerialHuntSave aerialHunt;
         public int building = -1;
         public bool retire, sedate, leaving;
         // Optional visitor-only data. Missing fields in older saves remain general visitors.

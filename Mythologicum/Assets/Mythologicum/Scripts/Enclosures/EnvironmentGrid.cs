@@ -53,6 +53,11 @@ namespace Mythologicum
         private readonly float forestCoveragePerTree;
         private readonly Dictionary<Vector2Int, float> forest = new Dictionary<Vector2Int, float>();
         private readonly HashSet<Vector2Int> trees = new HashSet<Vector2Int>();
+        private readonly Dictionary<Vector2Int, float> treeHeights = new Dictionary<Vector2Int, float>();
+        public IEnumerable<Vector2Int> TreeCells => trees;
+        public float TreeHeightAt(Vector2Int cell) => trees.Contains(cell) ? treeHeights.TryGetValue(cell, out float value) ? value : 3.4f : 0;
+        public void SetTreeHeight(Vector2Int cell, float height)
+        { if (trees.Contains(cell) && !float.IsNaN(height) && !float.IsInfinity(height)) { treeHeights[cell] = Math.Max(.1f, height); Revision++; } }
         private readonly HashSet<Vector2Int> gravestones = new HashSet<Vector2Int>();
         private readonly HashSet<Vector2Int> scarecrows = new HashSet<Vector2Int>();
         public IReadOnlyCollection<Vector2Int> ScarecrowCells => scarecrows;
@@ -115,6 +120,7 @@ namespace Mythologicum
         public bool RemoveTree(Vector2Int cell)
         {
             if (!trees.Remove(cell)) return false;
+            treeHeights.Remove(cell);
             Revision++;
             return true;
         }

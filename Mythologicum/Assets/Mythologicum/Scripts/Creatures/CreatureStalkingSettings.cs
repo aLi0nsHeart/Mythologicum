@@ -7,6 +7,15 @@ namespace Mythologicum
     public sealed class CreatureStalkingSettings
     {
         public bool enabled;
+        [Tooltip("Wait in actual cover even before prey is visible, rather than only approaching an already selected victim.")]
+        public bool waitInCover;
+        public bool useTrees = true, useBushes = true, perchInTrees;
+        [Min(.1f)] public float coverSearchRadiusMetres = 20;
+        [Min(.1f)] public float coverSearchRetrySeconds = 2;
+        [Min(0)] public float treeCoverPreference = 3;
+        [Min(.1f)] public float perchHeight = 1.8f;
+        [Min(.1f)] public float hiddenDetectionRange = 1.25f;
+        [Min(.1f)] public float ambushChaseSeconds = 10;
         [Min(1)] public int coverSearchSteps = 10;
         [Min(0)] public int coverTreeRadius = 1;
         [Min(1)] public int minimumCoverTrees = 1;
@@ -27,6 +36,10 @@ namespace Mythologicum
             maximumStalkSeconds = Mathf.Max(.1f, minimumStalkSeconds, Amount(maximumStalkSeconds));
             ambushRange = Mathf.Max(.1f, Amount(ambushRange)); preferredCoverDistance = Mathf.Max(.1f, Amount(preferredCoverDistance));
             coverWaitSeconds = Amount(coverWaitSeconds); crouchOffset = Amount(crouchOffset);
+            coverSearchRadiusMetres = Mathf.Max(.1f, Amount(coverSearchRadiusMetres));
+            coverSearchRetrySeconds = Mathf.Max(.1f, Amount(coverSearchRetrySeconds));
+            treeCoverPreference = Amount(treeCoverPreference); perchHeight = Mathf.Max(.1f, Amount(perchHeight));
+            hiddenDetectionRange = Mathf.Max(.1f, Amount(hiddenDetectionRange)); ambushChaseSeconds = Mathf.Max(.1f, Amount(ambushChaseSeconds));
         }
         private static float Amount(float value) => float.IsNaN(value) || float.IsInfinity(value) ? 0 : Math.Max(0, value);
     }

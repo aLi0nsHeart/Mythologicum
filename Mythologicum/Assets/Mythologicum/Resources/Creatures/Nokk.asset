@@ -69,6 +69,7 @@ MonoBehaviour:
     preferWater: 1
     dragPreyToWater: 1
     ambushFromWater: 1
+    preferAmbushCover: 1
     ambushStrikeRange: 3.5
     ambushChaseDistance: 6
     ambushChaseSeconds: 5

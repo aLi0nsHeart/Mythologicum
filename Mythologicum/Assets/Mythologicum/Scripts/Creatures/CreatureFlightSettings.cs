@@ -3,11 +3,36 @@ using UnityEngine;
 
 namespace Mythologicum
 {
-    /// <summary>Optional airborne locomotion and attack presentation; disabled on existing species.</summary>
+    /// <summary>Per-species airborne locomotion, hunting and automatic nest construction.</summary>
     [Serializable]
     public sealed class CreatureFlightSettings
     {
         public bool canFly;
+        [Header("Continuous flight")]
+        public bool canHover;
+        [Min(.1f)] public float minimumAirSpeed = 2;
+        [Min(.1f)] public float minimumCruiseHeight = 2.5f;
+        [Min(0)] public float heightVariation = 3;
+        [Min(.1f)] public float orbitRadius = 6;
+        [Min(.1f)] public float arrivalDistance = .3f;
+        [Min(.05f)] public float verticalAcceleration = 5;
+        [Range(0, 60)] public float bankDegrees = 30;
+        [Min(.1f)] public float navigationDetourMargin = 6;
+        [Range(12, 96)] public int navigationMaximumNodes = 48;
+        [Header("Swooping and nests")]
+        public bool swoopHunting = true, buildsNest = true;
+        [Range(0, 1)] public float carryPreyChance = .65f;
+        [Min(.1f)] public float maximumCarryVolume = 8;
+        [Min(.1f)] public float nestSearchRadius = 32;
+        [Min(.1f)] public float nestBuildSeconds = 3;
+        [Min(.1f)] public float nestSearchRetrySeconds = 5;
+        [Min(0)] public float cliffPreference = 3;
+        [Min(0)] public float treePreference = 6;
+        [Min(.05f)] public float carryingSpeedMultiplier = .7f;
+        [Min(0)] public float flightEnergyMultiplier = 1.5f;
+        [Min(0)] public float climbingEnergyMultiplier = 2;
+        [Min(.1f)] public float lightningRange = 6;
+        [Min(1)] public float carryingCarcassSeconds = 120;
         [Min(0), Tooltip("Desired altitude above the creature's ordinary body-height origin.")]
         public float cruiseHeight = 5f;
         [Min(0), Tooltip("Maximum free-flight altitude when clearing tall walls. A completed aviary ceiling still takes priority.")]
@@ -32,6 +57,19 @@ namespace Mythologicum
 
         public void Validate()
         {
+            minimumAirSpeed = Mathf.Max(.1f, Amount(minimumAirSpeed)); minimumCruiseHeight = Mathf.Max(.1f, Amount(minimumCruiseHeight));
+            heightVariation = Amount(heightVariation); orbitRadius = Mathf.Max(.1f, Amount(orbitRadius));
+            arrivalDistance = Mathf.Max(.05f, Amount(arrivalDistance)); verticalAcceleration = Mathf.Max(.1f, Amount(verticalAcceleration));
+            bankDegrees = Mathf.Clamp(Amount(bankDegrees), 0, 60); navigationDetourMargin = Mathf.Max(.1f, Amount(navigationDetourMargin));
+            navigationMaximumNodes = Mathf.Clamp(navigationMaximumNodes, 12, 96);
+            carryPreyChance = Mathf.Clamp01(Amount(carryPreyChance)); maximumCarryVolume = Mathf.Max(.1f, Amount(maximumCarryVolume));
+            nestSearchRadius = Mathf.Max(.1f, Amount(nestSearchRadius)); nestBuildSeconds = Mathf.Max(.1f, Amount(nestBuildSeconds));
+            nestSearchRetrySeconds = Mathf.Max(.1f, Amount(nestSearchRetrySeconds));
+            cliffPreference = Amount(cliffPreference); treePreference = Amount(treePreference);
+            carryingSpeedMultiplier = Mathf.Max(.05f, Amount(carryingSpeedMultiplier));
+            flightEnergyMultiplier = Amount(flightEnergyMultiplier); climbingEnergyMultiplier = Amount(climbingEnergyMultiplier);
+            lightningRange = Mathf.Max(.1f, Amount(lightningRange));
+            carryingCarcassSeconds = Mathf.Max(1, Amount(carryingCarcassSeconds));
             cruiseHeight = Amount(cruiseHeight); maximumHeight = Mathf.Max(cruiseHeight, Amount(maximumHeight));
             flightSpeed = Mathf.Max(.1f, Amount(flightSpeed));
             pursuitSpeed = Mathf.Max(flightSpeed, Amount(pursuitSpeed));

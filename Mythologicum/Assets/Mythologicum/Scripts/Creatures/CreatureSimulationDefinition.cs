@@ -48,6 +48,14 @@ namespace Mythologicum
         [Min(.1f), Tooltip("Maximum distance in metres to project an interaction destination onto its reachable navigation surface.")]
         public float navigationProjectionDistance = .6f;
 
+        [Header("Developer movement display (Editor only)")]
+        [Min(1)] public int movementDebugMaximumActors = 24;
+        [Min(5)] public float movementDebugDistance = 80;
+        [Min(.05f)] public float movementDebugRefreshSeconds = .15f;
+        [Min(.005f)] public float movementDebugLineWidth = .045f;
+        public Color movementDebugCurveColor = new Color(.15f, .9f, 1);
+        public Color movementDebugGoalColor = new Color(1, .7f, .1f);
+
         [HideInInspector, Min(0f), Tooltip("Legacy value. Food-plant regrowth is now configured per item in DefaultDecorations.")]
         public float grassRegrowthSeconds = 20f;
 
@@ -71,6 +79,10 @@ namespace Mythologicum
             navigationSightSpacing = Mathf.Max(.05f, navigationSightSpacing);
             navigationDestinationTolerance = Mathf.Max(.01f, navigationDestinationTolerance);
             navigationProjectionDistance = Mathf.Max(.1f, navigationProjectionDistance);
+            movementDebugMaximumActors = Mathf.Clamp(movementDebugMaximumActors, 1, 200);
+            movementDebugDistance = Mathf.Max(5, movementDebugDistance);
+            movementDebugRefreshSeconds = Mathf.Max(.05f, movementDebugRefreshSeconds);
+            movementDebugLineWidth = Mathf.Max(.005f, movementDebugLineWidth);
             placementSpacingTiles = Mathf.Max(0, placementSpacingTiles);
             grassRegrowthSeconds = Mathf.Max(0, grassRegrowthSeconds);
             carryPickupRange = Mathf.Max(.1f, carryPickupRange);

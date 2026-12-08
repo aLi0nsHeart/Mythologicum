@@ -16,8 +16,10 @@ namespace Mythologicum
         private readonly Func<CreatureDefinition, Vector2Int, Vector2Int, bool> flightAllowed;
         private readonly Func<int> roofRevision;
         private readonly Func<CreatureDefinition, Vector2Int, float> maximumFlightAltitude;
+        private readonly Func<Vector2Int, float> physicalFlightRoof;
         private readonly List<NavMeshBuildSource> obstacles = new List<NavMeshBuildSource>();
         private readonly List<FenceEdge> boundaryEdges = new List<FenceEdge>();
+        private readonly RaycastHit[] motionHits = new RaycastHit[16];
         private int gridRevision = -1, fenceRevision = -1, ceilingRevision = -1;
         private int surfaceHash;
         public int Revision { get; private set; }
@@ -26,10 +28,11 @@ namespace Mythologicum
         public float MaximumWalkSlope => grid.Terrain?.MaximumWalkSlope ?? 45;
         public CreatureNavigationGeometry(SquareBuildGrid grid, FenceLayout fences,
             Func<CreatureDefinition, Vector2Int, Vector2Int, bool> flightAllowed, Func<int> roofRevision,
-            Func<CreatureDefinition, Vector2Int, float> maximumFlightAltitude)
+            Func<CreatureDefinition, Vector2Int, float> maximumFlightAltitude, Func<Vector2Int, float> physicalFlightRoof = null)
         {
             this.grid = grid; this.fences = fences; this.flightAllowed = flightAllowed;
             this.roofRevision = roofRevision; this.maximumFlightAltitude = maximumFlightAltitude;
+            this.physicalFlightRoof = physicalFlightRoof;
         }
 
         public bool Refresh()
@@ -87,8 +90,9 @@ namespace Mythologicum
         public bool CanStand(CreatureTravelProfile profile, Vector3 point)
         {
             var cell = grid.WorldToCell(point);
-            if (!grid.Contains(cell) || grid.ContentAt(cell) == BuildCellContent.Building) return false;
+            if (!grid.Contains(cell)) return false;
             if (profile.Medium == CreatureTravelMedium.Air) return true;
+            if (grid.ContentAt(cell) == BuildCellContent.Building) return false;
             if (grid.Habitat.IsWater(cell)) return profile.Medium != CreatureTravelMedium.Ground
                 && grid.Habitat.WaterDepth(cell) >= profile.MinimumWaterDepth;
             return profile.Medium != CreatureTravelMedium.Water;
@@ -180,6 +184,78 @@ namespace Mythologicum
                     yield return new CreaturePassageLink(edge, a, b, CreaturePassage.Burrow);
                 if (fences.CanBreak(edge)) yield return new CreaturePassageLink(edge, a, b, CreaturePassage.Break);
             }
+        }
+
+        // Physical movement can enter the planner's clearance margin when inertia
+        // carries an actor wide. It still cannot enter solids or cross a habitat boundary.
+        public bool ClearMotion(CreatureTravelProfile profile, Vector3 from, Vector3 to, float radius, bool airborne = false)
+        {
+            float distance = Vector3.Distance(from, to);
+            int samples = Mathf.Max(1, Mathf.CeilToInt(distance / Mathf.Max(.05f, radius * .5f)));
+            for (int i = 1; i <= samples; i++)
+            {
+                Vector3 p = Vector3.Lerp(from, to, (float)i / samples);
+                if (!CanStand(profile, p)) return false;
+                if (!airborne && profile.Medium != CreatureTravelMedium.Air)
+                {
+                    float a = Surface(profile, from).y, b = Surface(profile, p).y;
+                    float horizontal = new Vector2(p.x - from.x, p.z - from.z).magnitude;
+                    if (Mathf.Abs(b - a) > .3f + Mathf.Tan(MaximumWalkSlope * Mathf.Deg2Rad) * horizontal) return false;
+                }
+            }
+            Vector3 delta = to - from;
+            // Actual actor height is used for flying/swimming, not the planning plane.
+            if (distance < .00001f) return true;
+            Vector3 start = from + Vector3.up * .05f;
+            if (!airborne && profile.Medium != CreatureTravelMedium.Air && !grid.Habitat.IsWater(grid.WorldToCell(from)))
+                start.y = Surface(profile, from).y + radius + .05f;
+            int hits = Physics.SphereCastNonAlloc(start, radius, delta / distance, motionHits, distance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (hits == motionHits.Length) return false;
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = motionHits[i];
+                if (hit.distance <= .005f)
+                {
+                    // PhysX can report a zero-distance hit when a sphere merely
+                    // touches a wall. Permit tangential/outward escape, while
+                    // still rejecting motion farther into the actual solid.
+                    Vector3 outward = start - hit.collider.ClosestPoint(start);
+                    if (outward.sqrMagnitude > .000001f && Vector3.Dot(delta, outward.normalized) >= -.00001f) continue;
+                }
+                // Terrain height/slope is sampled above. A horizontal body sweep
+                // must not mistake the ground under a low-bodied worm for a wall.
+                if (motionHits[i].collider.GetComponentInParent<RuntimeGroundMesh>() == null) return false;
+            }
+            return true;
+        }
+
+        public bool SweepFence(CreatureTravelProfile profile, Vector3 from, Vector3 to, float radius,
+            out FenceEdge edge, out float fraction, out Vector3 normal)
+        {
+            edge = default; fraction = 1; normal = Vector3.zero; bool found = false;
+            var min = grid.WorldToCell(Vector3.Min(from, to) - new Vector3(radius, 0, radius));
+            var max = grid.WorldToCell(Vector3.Max(from, to) + new Vector3(radius, 0, radius));
+            for (int x = Mathf.Max(0, min.x); x <= Mathf.Min(grid.Width, max.x + 1); x++)
+                for (int z = Mathf.Max(0, min.y); z <= Mathf.Min(grid.Depth, max.y + 1); z++)
+                    for (int orientation = 0; orientation < 2; orientation++)
+                    {
+                        var candidate = new FenceEdge(new Vector2Int(x, z), orientation == 0);
+                        if (!fences.HasFence(candidate)) continue;
+                        if (profile.Medium == CreatureTravelMedium.Air && Blocks(profile, candidate) && physicalFlightRoof != null)
+                        {
+                            float roof = Mathf.Min(physicalFlightRoof(candidate.CellA), physicalFlightRoof(candidate.CellB));
+                            if (!float.IsInfinity(roof) && Mathf.Min(from.y, to.y) - profile.Species.bodyScale.y > roof + profile.Species.Flight.roofClearance) continue;
+                        }
+                        if (profile.Medium == CreatureTravelMedium.Air && !Blocks(profile, candidate)
+                            && Mathf.Min(from.y, to.y) - radius > fences.Center(candidate).y + FenceConstruction.HeightFor(fences.KindAt(candidate))) continue;
+                        Vector3 center = fences.Center(candidate);
+                        var axis = candidate.AlongX ? Vector3.right : Vector3.forward;
+                        if (!CreatureLocomotion.SweepFence(from, to, center - axis * grid.CellSize * .5f,
+                            center + axis * grid.CellSize * .5f, radius + .06f, out float t, out var n) || t > fraction) continue;
+                        edge = candidate; fraction = t; normal = n; found = true;
+                    }
+            return found;
         }
 
         // Spatial lookup against authored fence segments, not a route search. Handles

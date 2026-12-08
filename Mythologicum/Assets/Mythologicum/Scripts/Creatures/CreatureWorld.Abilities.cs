@@ -58,6 +58,8 @@ namespace Mythologicum
         }
         private bool HasSleepSite(CreatureAgent agent)
         {
+            if (FlightEnabled(agent) && agent.Definition.Flight.buildsNest && FlightAltitude(agent) > .05f)
+                return HasFlightNest(agent) && Vector3.Distance(agent.transform.position, NestPosition(agent, agent.FlightState.Nest.Value)) <= agent.Definition.Flight.arrivalDistance;
             var settings = agent.Definition.Shelter;
             if (settings.mode == CreatureShelterMode.Ground) return true;
             if (settings.mode == CreatureShelterMode.Burrow)

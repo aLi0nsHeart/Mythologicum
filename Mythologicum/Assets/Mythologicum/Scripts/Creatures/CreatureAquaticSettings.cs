@@ -39,9 +39,13 @@ namespace Mythologicum
         public bool dragPreyToWater;
         [Header("Shoreline ambush hunting")]
         public bool ambushFromWater;
+        [Tooltip("Prefer reachable reed/bush cover over open banks. An open bank remains usable when no cover exists.")]
+        public bool preferAmbushCover;
         [Min(.1f)] public float ambushStrikeRange = 3.5f;
         [Min(.1f)] public float ambushChaseDistance = 6;
         [Min(.1f)] public float ambushChaseSeconds = 5;
+        [Min(1), Tooltip("Short attack burst during the existing shoreline chase window only. Applies to land and swimming speed; does not increase cruising or dragging speed.")]
+        public float ambushRushMultiplier = 1.6f;
         [Min(0)] public float ambushSettleSeconds = 1.5f;
         [Min(.1f)] public float ambushSiteRetrySeconds = 5;
         [Min(0)] public float ambushCoverPreference = 12;
@@ -83,6 +87,7 @@ namespace Mythologicum
             ambushStrikeRange = Mathf.Max(.1f,Amount(ambushStrikeRange));
             ambushChaseDistance = Mathf.Max(.1f,Amount(ambushChaseDistance));
             ambushChaseSeconds = Mathf.Max(.1f,Amount(ambushChaseSeconds));
+            ambushRushMultiplier = Mathf.Max(1,Amount(ambushRushMultiplier));
             ambushSettleSeconds = Amount(ambushSettleSeconds);
             ambushSiteRetrySeconds = Mathf.Max(.1f,Amount(ambushSiteRetrySeconds));
             ambushCoverPreference = Amount(ambushCoverPreference); ambushFoodPreference = Amount(ambushFoodPreference);

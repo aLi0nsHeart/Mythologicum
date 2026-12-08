@@ -24,6 +24,15 @@ namespace Mythologicum
         private bool HuntAquaticAmbush(CreatureAgent actor)
         {
             var tuning=actor.Definition.Aquatic;
+            if(tuning.preferAmbushCover && actor.Activity!=CreatureActivity.Hunting && actor.AmbushCell.HasValue
+                && !AmbushCover(actor.AmbushCell.Value) && foragePlants!=null && time>=actor.AmbushCoverSearchAfter)
+            {
+                actor.AmbushCoverSearchAfter=time+tuning.ambushSiteRetrySeconds;
+                foreach(var plant in foragePlants.FoodPlants)
+                    if(AmbushCover(plant.Cell) && HuntingWaterValid(actor,plant.Cell)
+                        && HorizontalDistance(actor.transform.position,grid.CellCenter(plant.Cell))<=tuning.waterSearchRadius
+                        && StrictRegion(actor).Contains(plant.Cell)) { actor.AmbushCell=null;break; }
+            }
             // A strike permits only a short pursuit near the chosen shoreline.
             if(actor.Activity==CreatureActivity.Hunting && actor.AmbushCell.HasValue)
             {
@@ -41,7 +50,7 @@ namespace Mythologicum
                 actor.AmbushCell=null;
                 if(time<actor.AmbushRetryAt)return false;
                 actor.AmbushRetryAt=time+tuning.ambushSiteRetrySeconds;
-                var reachable=StrictRegion(actor);float best=float.MaxValue;Vector2Int? site=null;
+                var reachable=StrictRegion(actor);float best=float.MaxValue;Vector2Int? site=null;bool coveredSite=false;
                 TryLocalSampleBounds(grid,actor.transform.position,tuning.waterSearchRadius,out var min,out var max);
                 for(int y=min.y;y<=max.y;y++)for(int x=min.x;x<=max.x;x++)
                 {
@@ -49,10 +58,13 @@ namespace Mythologicum
                     if(!reachable.Contains(cell) || !AmbushSite(actor,cell))continue;
                     float distance=HorizontalDistance(grid.CellCenter(cell),actor.transform.position);
                     if(distance>tuning.waterSearchRadius)continue;
+                    bool covered=AmbushCover(cell);
+                    if(tuning.preferAmbushCover && coveredSite && !covered)continue;
                     bool food=foragePlants?.HasPlantFood(cell)==true;
                     if(!food)foreach(var d in ShelterDirections)if(foragePlants?.HasPlantFood(cell+d)==true){food=true;break;}
                     float score=distance-(AmbushCover(cell)?tuning.ambushCoverPreference:0)-(food?tuning.ambushFoodPreference:0);
-                    if(score>=best)continue;best=score;site=cell;
+                    if(tuning.preferAmbushCover && covered && !coveredSite)best=float.MaxValue;
+                    if(score>=best)continue;best=score;site=cell;coveredSite=covered;
                 }
                 if(!site.HasValue)return false;
                 actor.AmbushCell=site;actor.AmbushReadyAt=0;

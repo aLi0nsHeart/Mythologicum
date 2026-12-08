@@ -37,6 +37,7 @@ namespace Mythologicum
         private readonly CreatureNavigationGeometry movementGeometry;
         private readonly CreatureNavMeshPathfinder movementNavigation;
         private readonly ICreaturePathfinder pathfinder;
+        private readonly CreatureAirNavigation airNavigation;
         private int gridRevision = -1, fenceRevision = -1;
         private float time;
         public int PopulationLimit { get; set; }
@@ -54,11 +55,15 @@ namespace Mythologicum
             this.environment = environment ?? new EnvironmentGrid(grid);
             simulation = simulationSettings != null ? simulationSettings : CreatureSimulationDefinition.Current;
             movementGeometry = new CreatureNavigationGeometry(grid, fences, FlightCrossingAllowed,
-                () => flightContainmentRevision?.Invoke() ?? 0, MaximumFlightAltitude);
+                () => flightContainmentRevision?.Invoke() ?? 0, MaximumFlightAltitude, cell => flightCeiling?.Invoke(cell) ?? float.PositiveInfinity);
             movementNavigation = pathfinder == null ? new CreatureNavMeshPathfinder(movementGeometry, simulation) : null;
-            this.pathfinder = pathfinder ?? movementNavigation;
+            airNavigation = new CreatureAirNavigation(grid, this.environment, movementGeometry, cell => flightCeiling?.Invoke(cell) ?? float.PositiveInfinity);
+            this.pathfinder = pathfinder ?? new CreaturePathfinderRouter(movementNavigation, airNavigation);
             PopulationLimit = simulation.populationLimit;
             root = new GameObject("Creatures");
+#if UNITY_EDITOR
+            root.AddComponent<CreatureMotionDebug>().Initialize(this, camera, simulation);
+#endif
             navigation = new CreatureNavigation(grid, fences, IsPhysicallyClear);
             climbingNavigation = new CreatureNavigation(grid, fences, IsPhysicallyClear, true);
             foreach (CreatureDefinition profile in profiles)
@@ -126,12 +131,13 @@ namespace Mythologicum
             if (observer == null || target == null || !observer.Alive || !target.Alive || range < 0f) return false;
             if (observer.CarriedBy != null || target.CarriedBy != null || AquariumProtected(target)) return false;
             if (observer.IsUnderground || target.IsUnderground || IsHiddenInShelter(observer) || IsHiddenInShelter(target)) return false;
-            if (IsConcealedPredator(target)) return false;
+            if (IsConcealedPredator(target) && !(target.Definition.Stalking.waitInCover && target.Activity == CreatureActivity.Ambushing
+                && HorizontalDistance(observer.transform.position, target.transform.position) <= target.Definition.Stalking.hiddenDetectionRange)) return false;
             if (AquaticAmbushConceals(target,observer.transform.position)) return false;
             RefreshNavigation();
             return HorizontalDistance(observer.transform.position, target.transform.position) <= range
-                && WorldLineClear(observer.transform.position + Vector3.up * (observer.Definition.bodyScale.y * .5f),
-                    target.transform.position + Vector3.up * (target.Definition.bodyScale.y * .5f));
+                && WorldLineClear(InteractionPosition(observer) + Vector3.up * (observer.Definition.bodyScale.y * .5f),
+                    InteractionPosition(target) + Vector3.up * (target.Definition.bodyScale.y * .5f));
         }
 
         /// <summary>Registers a visible, huntable actor whose decisions and movement belong to another controller.</summary>
@@ -162,6 +168,8 @@ namespace Mythologicum
             actor.CapturedBy = null;
             foreach (CreatureAgent other in agents)
             {
+                if (other.FlightState?.Cargo == actor && actor.Health != null && !actor.Health.Alive)
+                { other.FlightState.Cargo = null; other.FlightState.MealReady = true; other.Prey = null; }
                 if (other.Prey == actor)
                 {
                     if (other.WaterHuntActive) StopAquaticHunt(other);
@@ -274,10 +282,14 @@ namespace Mythologicum
             TickPredatorIntents();
             RefreshNavigation();
             TickDispensers(dt);
+            RefreshFlightNests();
             // Consumption marks prey dead immediately; cleanup happens after this stable iteration.
             foreach (CreatureAgent agent in agents)
             {
                 TickFlightMotion(agent, dt);
+                agent.Motion.VisualImpactRemaining = Mathf.Max(0, agent.Motion.VisualImpactRemaining - dt);
+                if (!agent.Alive || agent.IsSedated || agent.CarriedBy != null || agent.CapturedBy != null)
+                { agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
                 if (!agent.Alive)
                 { agent.CorpseTimer -= dt; RefreshVisual(agent); continue; }
                 if (!agent.ExternallyControlled && !TickAquaticSurvival(agent,dt)) continue;
@@ -304,8 +316,10 @@ namespace Mythologicum
                 if (agent.Activity != CreatureActivity.Sleeping) agent.Exploration.Tick(dt);
                 agent.DecisionTimer -= dt;
                 agent.WanderTimer -= dt;
-                bool traversing = TickAquaticHunt(agent, dt) || TickTraversal(agent, dt);
-                if (!traversing && agent.DecisionTimer <= 0f)
+                bool traversing = TickPounce(agent, dt) || TickHuntingPerch(agent, dt) || TickAquaticHunt(agent, dt) || TickTraversal(agent, dt);
+                if (traversing && agent.Activity != CreatureActivity.DraggingPrey && agent.Activity != CreatureActivity.Pouncing)
+                { agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
+                if (!traversing && agent.Motion.ImpactRemaining <= 0 && agent.DecisionTimer <= 0f)
                 {
                     agent.DecisionTimer = agent.Definition.decisionInterval;
                     Think(agent);
@@ -323,9 +337,12 @@ namespace Mythologicum
                         || agent.Activity == CreatureActivity.ClimbingTree || agent.Activity == CreatureActivity.FailedClimb
                         || agent.Activity == CreatureActivity.FailedFlight
                         || agent.Activity == CreatureActivity.FailedPhase
+                        || agent.Activity == CreatureActivity.Pouncing
                         || BurrowTraversal(agent.Activity)
                         || agent.Activity == CreatureActivity.AttackingFence || agent.Activity == CreatureActivity.PhasingFence
                         ? definition.strenuousEnergyMultiplier : 1f;
+                if (FlightEnabled(agent) && agent.IsAirborne)
+                    energyMultiplier = Mathf.Max(energyMultiplier, agent.Motion.Velocity.y > .1f ? definition.Flight.climbingEnergyMultiplier : definition.Flight.flightEnergyMultiplier);
                 agent.Energy.Tick(dt, definition.energyDrainPerSecond, energyMultiplier, sleeping, definition.sleepRecoveryPerSecond);
                 if (!traversing) { Move(agent, dt); Feed(agent, dt); TickDrinking(agent, dt); }
                 UpdateWellbeing(agent, dt);
@@ -359,6 +376,7 @@ namespace Mythologicum
                 return;
             }
             if (agent.Activity == CreatureActivity.Attacking || agent.Activity == CreatureActivity.Feeding) return;
+            if (agent.FlightState != null && (agent.FlightState.HuntPhase != AerialHuntPhase.None || agent.FlightState.BuildingNest.HasValue)) return;
             if (agent.Activity == CreatureActivity.Scaring && TickScare(agent)) return;
             if ((agent.Vitals.Thirst >= definition.Thirst.criticalThirst || HasWaterJourney(agent)) && TrySeekWater(agent)) return;
             if (agent.Energy.Energy <= definition.sleepThreshold) agent.WantsSleep = true;
@@ -525,6 +543,7 @@ namespace Mythologicum
 
         private void SeekSleep(CreatureAgent agent)
         {
+            if (SeekFlightRest(agent)) return;
             if (TryLandBeforeSleep(agent)) return;
             if (agent.Definition.shelter != null && agent.Definition.shelter.mode != CreatureShelterMode.Legacy)
             { SeekShelterSleep(agent); return; }
@@ -758,6 +777,7 @@ namespace Mythologicum
 
         private void ReleaseClaim(CreatureAgent agent)
         {
+            ReleaseAerialCargo(agent);
             ClearStalking(agent); CancelLureFor(agent);
             ReleaseAquaticCapture(agent);
             if (agent.Prey != null && agent.Prey.CapturedBy == agent) agent.Prey.CapturedBy = null;
@@ -848,6 +868,7 @@ namespace Mythologicum
 
         private void Feed(CreatureAgent agent, float dt)
         {
+            if (FeedFlyingHunter(agent, dt)) return;
             if (FeedAquaticHunter(agent)) return;
             if (agent.Threat != null || agent.Activity == CreatureActivity.Fleeing) return;
             CreatureAgent prey = agent.Prey;
@@ -886,6 +907,9 @@ namespace Mythologicum
                 && prey.CapturedBy == null && CanInteract(agent, prey))
             {
                 prey.CapturedBy = agent; prey.GrazeTimer = 0f;
+                // Physical contact starts a grapple. Leaving cruising momentum
+                // active here would carry the attacker out of its own attack range.
+                agent.Motion.Velocity = prey.Motion.Velocity = Vector3.zero;
                 agent.ClearMovementPath(); agent.Goal = null;
                 agent.Activity = CreatureActivity.Attacking; agent.StateTimer = agent.Definition.attackSeconds;
                 return;
@@ -909,9 +933,32 @@ namespace Mythologicum
             && target.Activity != CreatureActivity.PhasingFence && agent.Activity != CreatureActivity.PhasingFence
             && !target.IsUnderground && !agent.IsUnderground && !IsHiddenInShelter(target) && !IsHiddenInShelter(agent)
             && !movementGeometry.FirstFence(agent.transform.position, target.transform.position, out _, out _)
-            && WorldLineClear(agent.transform.position, target.transform.position);
+            && WorldLineClear(InteractionPosition(agent), InteractionPosition(target));
+        private Vector3 InteractionPosition(CreatureAgent actor)
+        {
+            Vector3 point = actor.transform.position;
+            // Swamp submersion is a visual pose beneath the terrain, not a solid
+            // wall between the waiting predator and prey at the water's edge.
+            if (IsSwimming(actor) && !grid.Habitat.IsWater(grid.WorldToCell(point)))
+                point.y = Mathf.Max(point.y, grid.GroundHeight(point) + .1f);
+            return point;
+        }
 
-        private void RefreshVisual(CreatureAgent agent) { Animate(agent); AnimateFlight(agent); AnimatePredatorIntent(agent); }
+        private void RefreshVisual(CreatureAgent agent)
+        {
+            var motion = agent.Motion;
+            if (motion.ImpactVisualApplied)
+            { agent.Body.localScale = motion.OriginalVisualScale; motion.ImpactVisualApplied = false; }
+            Animate(agent); AnimateFlight(agent); AnimatePredatorIntent(agent);
+            if (agent.Alive && !agent.IsSedated && agent.CarriedBy == null && motion.VisualImpactRemaining > 0)
+            {
+                float phase = motion.VisualImpactRemaining / Mathf.Max(.05f, agent.Definition.Locomotion.splatRecoverySeconds);
+                float squash = agent.Definition.Locomotion.splatSquash * Mathf.Sin(phase * Mathf.PI * .5f);
+                motion.OriginalVisualScale = agent.Body.localScale; motion.ImpactVisualApplied = true;
+                agent.Body.localScale = Vector3.Scale(motion.OriginalVisualScale, new Vector3(1 + squash, 1 + squash * .3f, 1 - squash));
+                agent.Body.localPosition += agent.transform.InverseTransformDirection(motion.ImpactNormal) * (squash * .4f);
+            }
+        }
 
         private void Animate(CreatureAgent agent)
         {
@@ -988,7 +1035,7 @@ namespace Mythologicum
                 rotation = Quaternion.Euler(0f, wave * 12f, 0f);
                 offset = Vector3.up * Mathf.Abs(wave) * 0.06f;
             }
-            else if (agent.MovementWaypointCount > 0) offset = Vector3.up * Mathf.Abs(wave) * 0.06f;
+            else if (LocomotionVisible(agent)) offset = Vector3.up * Mathf.Abs(wave) * 0.06f;
             if (!agent.Alive) offset = Vector3.down * agent.Definition.bodyScale.y * 0.5f;
             agent.Body.localPosition = offset; agent.Body.localRotation = rotation;
             Color color = Color.Lerp(agent.Definition.color, new Color(0.9f, 0.15f, 0.1f), agent.Wellbeing.Agitation * 0.7f);
@@ -997,6 +1044,9 @@ namespace Mythologicum
             bodyProperties.SetColor("_BaseColor", color); bodyProperties.SetColor("_Color", color);
             agent.BodyRenderer.SetPropertyBlock(bodyProperties);
         }
+
+        private static bool LocomotionVisible(CreatureAgent agent) => agent.ExternallyControlled
+            ? agent.MovementWaypointCount > 0 : agent.Motion.Speed > agent.Definition.Locomotion.stoppedSpeed;
 
         private void AnimateModel(CreatureAgent agent)
         {
@@ -1024,7 +1074,7 @@ namespace Mythologicum
                 : agent.Activity == CreatureActivity.Sleeping || agent.IsSedated ? "stand_to_sit"
                 : agent.Activity == CreatureActivity.Grazing || agent.Activity == CreatureActivity.Feeding || agent.Activity == CreatureActivity.Drinking ? "eating"
                 : agent.Activity == CreatureActivity.Attacking || agent.Activity == CreatureActivity.AttackingFence ? "attack"
-                : agent.MovementWaypointCount > 0 || agent.AttractionWalking ? (agent.Activity == CreatureActivity.Fleeing
+                : LocomotionVisible(agent) || agent.AttractionWalking ? (agent.Activity == CreatureActivity.Fleeing
                     || agent.Activity == CreatureActivity.Hunting ? "run_forward" : "walk_forward")
                 : "idle";
             if (!agent.Alive && !agent.BodyAnimator.HasState(0, Animator.StringToHash("Base Layer.death")))
@@ -1094,6 +1144,7 @@ namespace Mythologicum
             ProjectAquaticPosition(agent,grid.CellCenter(cell));
         private void GroundActor(CreatureAgent actor)
         {
+            if (FlightEnabled(actor) && actor.IsAirborne && !FlightControlled(actor)) { actor.Cell = grid.WorldToCell(actor.transform.position); return; }
             if(actor.AttractionPoseControlled||actor.CarriedBy!=null||actor.CapturedBy!=null||actor.Activity==CreatureActivity.ClimbingFence||actor.Activity==CreatureActivity.PhasingFence
                 || actor.Activity == CreatureActivity.BurrowingFence)return;
             actor.transform.position=ProjectAquaticPosition(actor,actor.transform.position)+Vector3.up*actor.Elevation;

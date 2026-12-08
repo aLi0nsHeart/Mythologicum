@@ -121,7 +121,8 @@ public static class CreatureWorldNavigationValidation
                 int frames = 0;
                 while ((actor.Motion.Result == CreaturePathResult.Pending || actor.Motion.Path.Count > 0) && frames++ < 600)
                 { Advance(world, actor); yield return null; }
-                Check(actor.Motion.Result == CreaturePathResult.Complete && Horizontal(actor.transform.position, target) < .08f,
+                float tolerance = definition.Flight.canFly ? definition.Flight.arrivalDistance + definition.Flight.flightSpeed * .05f + .05f : .08f;
+                Check(actor.Motion.Result == CreaturePathResult.Complete && Horizontal(actor.transform.position, target) < tolerance,
                     "world-space travel succeeds for " + source.name + "; result=" + actor.Motion.Result + "; position=" + actor.transform.position);
             }
             finally { world.Dispose(); Object.Destroy(definition); }
@@ -266,7 +267,8 @@ public static class CreatureWorldNavigationValidation
                     flying ? "flying route passes over a low obstacle" : "ground route detours around an obstacle outside grid occupancy");
                 frames = 0;
                 while ((actor.Motion.Path.Count > 0 || actor.Motion.Result == CreaturePathResult.Pending) && frames++ < 500) { Advance(world, actor); yield return null; }
-                Check(Horizontal(actor.transform.position, target) < .08f,
+                float tolerance = flying ? definition.Flight.arrivalDistance + definition.Flight.flightSpeed * .05f + .05f : .08f;
+                Check(Horizontal(actor.transform.position, target) < tolerance,
                     "world obstacle route reaches its arbitrary destination; position=" + actor.transform.position
                     + "; result=" + actor.Motion.Result + "; points=" + actor.Motion.Path.Count + "; frames=" + frames);
             }

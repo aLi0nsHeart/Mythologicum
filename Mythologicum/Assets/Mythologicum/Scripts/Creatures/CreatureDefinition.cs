@@ -108,9 +108,15 @@ namespace Mythologicum
         [Header("Flight and sky abilities")]
         public CreatureFlightSettings flight = new CreatureFlightSettings();
         public CreatureFlightSettings Flight => flight ?? (flight = new CreatureFlightSettings());
+        [Header("Momentum and turning")]
+        public CreatureLocomotionSettings locomotion = new CreatureLocomotionSettings();
+        public CreatureLocomotionSettings Locomotion => locomotion ?? (locomotion = new CreatureLocomotionSettings());
         [Header("Stalking and ambush")]
         public CreatureStalkingSettings stalking = new CreatureStalkingSettings();
         public CreatureStalkingSettings Stalking => stalking ?? (stalking = new CreatureStalkingSettings());
+        [Header("Predator attack leap")]
+        public CreaturePounceSettings pounce = new CreaturePounceSettings();
+        public CreaturePounceSettings Pounce => pounce ?? (pounce = new CreaturePounceSettings());
         [Header("Shoreline luring")]
         public CreatureLureSettings lure = new CreatureLureSettings();
         public CreatureLureSettings Lure => lure ?? (lure = new CreatureLureSettings());
@@ -244,6 +250,8 @@ namespace Mythologicum
             Habitat.Validate();
             Thirst.Validate(); shelter?.Validate(); Aquatic.Validate();
             Flight.Validate(); Stalking.Validate(); Lure.Validate();
+            Locomotion.Validate();
+            Pounce.Validate();
             scareApproachDistance = Mathf.Max(.1f, scareApproachDistance);
             scareJumpHeight = Mathf.Max(0f, scareJumpHeight); scareJumpForward = Mathf.Max(0f, scareJumpForward);
             scareJumpSquash = Mathf.Clamp(scareJumpSquash, 0f, .8f);

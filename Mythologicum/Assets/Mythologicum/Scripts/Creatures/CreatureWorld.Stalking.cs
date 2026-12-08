@@ -11,16 +11,23 @@ namespace Mythologicum
             internal Vector2Int? Cover;
             internal float Began, ReachedCover = -1;
             internal bool Rushing;
+            internal float ChaseUntil;
         }
         private readonly Dictionary<CreatureAgent, StalkingIntent> stalkingIntents = new Dictionary<CreatureAgent, StalkingIntent>();
         private readonly List<CreatureAgent> expiredPredatorIntents = new List<CreatureAgent>();
 
-        private void ClearStalking(CreatureAgent actor) => stalkingIntents.Remove(actor);
+        private void ClearStalking(CreatureAgent actor)
+        {
+            if (actor.Definition.Stalking.waitInCover && !actor.WantsSleep && !actor.ShelterRetreat
+                && stalkingIntents.TryGetValue(actor, out var intent) && actor.SleepTree == intent.Cover) actor.SleepTree = null;
+            stalkingIntents.Remove(actor); actor.HuntingPerchTarget = 0;
+        }
 
         private bool HuntStalking(CreatureAgent actor)
         {
             var settings = actor.Definition.Stalking;
             if (!settings.enabled) return false;
+            if (settings.waitInCover) return HuntCoverAmbush(actor);
             stalkingIntents.TryGetValue(actor, out var intention);
             var prey = intention?.Target;
             if (prey == null || !prey.Alive || prey.IsSedated || prey.CarriedBy != null || prey.IsUnderground
@@ -90,6 +97,7 @@ namespace Mythologicum
 
         private bool HasStalkingCover(Vector2Int cell, CreatureStalkingSettings settings)
         {
+            if (foragePlants?.HasAmbushCover(cell) == true) return true;
             if (grid.Habitat.BiomeAt(cell) == HabitatBiome.Thicket) return true;
             int trees = 0;
             for (int x = -settings.coverTreeRadius; x <= settings.coverTreeRadius; x++)
@@ -105,6 +113,9 @@ namespace Mythologicum
         {
             if (actor == null || !actor.Alive || actor.IsSedated || actor.CarriedBy != null) return false;
             if (IsConcealedLure(actor)) return true;
+            if (actor.Definition.Stalking.waitInCover && actor.Activity == CreatureActivity.Ambushing
+                && stalkingIntents.TryGetValue(actor, out var cover) && cover.Cover.HasValue
+                && GroundAmbushCover(actor, cover.Cover.Value, out _)) return true;
             return actor.Definition.Stalking.enabled && actor.Activity == CreatureActivity.Stalking
                 && HasStalkingCover(actor.Cell, actor.Definition.Stalking)
                 && (actor.Prey == null || HorizontalDistance(actor.transform.position, actor.Prey.transform.position) > actor.Definition.Stalking.ambushRange);
@@ -115,8 +126,9 @@ namespace Mythologicum
             expiredPredatorIntents.Clear();
             foreach (var pair in stalkingIntents)
                 if (pair.Key == null || !pair.Key.Alive || pair.Key.IsSedated || pair.Key.CarriedBy != null
-                    || pair.Value.Target == null || !pair.Value.Target.Alive) expiredPredatorIntents.Add(pair.Key);
-            foreach (var actor in expiredPredatorIntents) stalkingIntents.Remove(actor);
+                    || (pair.Value.Target == null ? !pair.Key.Definition.Stalking.waitInCover : !pair.Value.Target.Alive)) expiredPredatorIntents.Add(pair.Key);
+            foreach (var actor in expiredPredatorIntents)
+                if (actor != null) ClearStalking(actor); else stalkingIntents.Remove(actor);
             TickLureIntents();
         }
 
@@ -127,6 +139,12 @@ namespace Mythologicum
             {
                 actor.Body.localPosition += Vector3.down * actor.Definition.Stalking.crouchOffset;
                 actor.Body.localRotation *= Quaternion.Euler(14f, 0, 0);
+            }
+            if (actor.HuntingPerchHeight > 0) actor.Body.localPosition += Vector3.right * .5f;
+            if (actor.PounceState.Active)
+            {
+                float phase = actor.PounceState.Elapsed / Mathf.Max(.1f, actor.PounceState.Duration);
+                actor.Body.localRotation *= Quaternion.Euler(Mathf.Lerp(-20, 20, phase), 0, 0);
             }
             if (IsConcealedLure(actor))
                 actor.Body.localPosition += Vector3.down * (actor.Definition.bodyScale.y + actor.Definition.Lure.submergeOffset);

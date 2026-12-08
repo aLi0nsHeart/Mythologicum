@@ -37,11 +37,14 @@ namespace Mythologicum
             => SetDestination(actor, position, grid.WorldToCell(position), walkingOnly);
         private bool SetDestination(CreatureAgent actor, Vector3 destination, Vector2Int resource, bool walkingOnly)
         {
+            if (FlightEnabled(actor)) destination = PrepareFlightTarget(actor, destination);
             var motion = actor.Motion;
             var permissions = PassagePermissions(actor, walkingOnly);
-            bool near = motion.Destination.HasValue && HorizontalDistance(motion.Destination.Value, destination) <= simulation.navigationDestinationTolerance;
+            bool near = motion.Destination.HasValue && (FlightEnabled(actor) ? Vector3.Distance(motion.Destination.Value, destination) : HorizontalDistance(motion.Destination.Value, destination)) <= simulation.navigationDestinationTolerance;
             if (motion.Path.Count > 0 && motion.Permissions == permissions && near) return true;
             motion.RequestWalkingOnly = walkingOnly; motion.Permissions = permissions;
+            motion.ContinuationChecked = false;
+            motion.WanderContinuations = 0;
             motion.Destination = destination; actor.Goal = resource;
             var profile = TravelProfile(actor);
             using var routeProfile = Profiles.Route.Auto();
@@ -64,27 +67,59 @@ namespace Mythologicum
         private void SkipReachedWaypoints(CreatureAgent actor)
         {
             while (actor.Motion.Path.Count > 0 && actor.Motion.Path[0].Passage == null
-                && HorizontalDistance(actor.transform.position, actor.Motion.Path[0].Position) <= WaypointTolerance(actor)) actor.Motion.Path.Advance();
+                && (FlightEnabled(actor) ? Vector3.Distance(actor.transform.position, actor.Motion.Path[0].Position) : HorizontalDistance(actor.transform.position, actor.Motion.Path[0].Position)) <= WaypointTolerance(actor)) actor.Motion.Path.Advance();
         }
-        private float WaypointTolerance(CreatureAgent actor) => actor.Motion.Path.Count == 1
-            ? Mathf.Max(.005f, simulation.navigationArrivalDistance) : .0001f;
+        private float WaypointTolerance(CreatureAgent actor) => Mathf.Max(.005f, simulation.navigationArrivalDistance);
+        private CreatureLocomotionProfile LocomotionProfile(CreatureAgent actor)
+        {
+            var settings = actor.Definition.Locomotion;
+            return FlightEnabled(actor) ? settings.flying : IsSwimming(actor) ? settings.swimming : settings.ground;
+        }
         private void Move(CreatureAgent actor, float dt)
         {
-            if (actor.Activity == CreatureActivity.Attacking || actor.Activity == CreatureActivity.Feeding
-                || actor.Activity == CreatureActivity.Grazing || actor.Activity == CreatureActivity.Sleeping
-                || actor.Activity == CreatureActivity.ClimbingTree || actor.Activity == CreatureActivity.DescendingTree
+            if (FlightEnabled(actor)) { MoveFlying(actor, dt); return; }
+            RefreshPursuit(actor);
+            if (actor.Activity == CreatureActivity.Hunting && actor.HuntingPerchHeight <= 0 && TryBeginPounce(actor, false)) return;
+            if (actor.HuntingPerchHeight > 0) return;
+            bool posing = actor.Activity == CreatureActivity.ClimbingTree || actor.Activity == CreatureActivity.DescendingTree
                 || actor.Activity == CreatureActivity.ClimbingFence || actor.Activity == CreatureActivity.FailedClimb
                 || actor.Activity == CreatureActivity.FailedFlight || actor.Activity == CreatureActivity.FailedPhase
                 || BurrowTraversal(actor.Activity) || actor.Activity == CreatureActivity.AttackingFence
                 || actor.Activity == CreatureActivity.PhasingFence || actor.Activity == CreatureActivity.EnteringGrave
-                || actor.Activity == CreatureActivity.LeavingGrave || actor.Activity == CreatureActivity.Scaring
-                || actor.Activity == CreatureActivity.Socializing) return;
+                || actor.Activity == CreatureActivity.LeavingGrave || actor.Activity == CreatureActivity.Sleeping;
+            if (posing) { actor.Motion.Velocity = Vector3.zero; actor.Motion.DesiredSpeed = actor.Motion.RequestedSpeed = 0; return; }
+            bool stopped = actor.Activity == CreatureActivity.Attacking || actor.Activity == CreatureActivity.Feeding
+                || actor.Activity == CreatureActivity.Grazing || actor.Activity == CreatureActivity.Scaring
+                || actor.Activity == CreatureActivity.Socializing || actor.Activity == CreatureActivity.Drinking;
+            stopped |= actor.Activity == CreatureActivity.Ambushing;
             bool running = actor.Activity == CreatureActivity.Fleeing || actor.Activity == CreatureActivity.Hunting;
             float speed = running ? actor.Definition.runSpeed : actor.Definition.walkSpeed
                 * Mathf.Lerp(1, actor.Definition.agitatedSpeedMultiplier, actor.Wellbeing.Agitation);
             if (actor.Definition.Aquatic.canSwim && IsSwimming(actor)) speed = actor.Definition.Aquatic.swimSpeed;
             speed = StalkingSpeed(actor, FlightSpeed(actor, running, speed));
-            FollowWorldPath(actor, speed, dt, true);
+            if (actor.Activity == CreatureActivity.Hunting && actor.Definition.Aquatic.ambushFromWater
+                && actor.AmbushCell.HasValue && time < actor.AmbushChaseUntil)
+                speed *= actor.Definition.Aquatic.ambushRushMultiplier;
+            FollowWorldPath(actor, stopped ? 0 : speed, dt, true);
+        }
+        private void RefreshPursuit(CreatureAgent actor)
+        {
+            var motion = actor.Motion; var prey = actor.Prey;
+            if (actor.Activity != CreatureActivity.Hunting || prey == null || !prey.Alive || prey.CapturedBy != null
+                || !actor.Definition.HuntsPrey || actor.Definition.feedsOnFear
+                || actor.Definition.Aquatic.ambushFromWater && actor.AmbushCell.HasValue && time >= actor.AmbushChaseUntil)
+            { motion.PursuitActive = false; motion.TrackedPrey = null; return; }
+            if (motion.TrackedPrey == prey && time < motion.PursuitAfter) return;
+            motion.TrackedPrey = prey;
+            motion.PursuitAfter = time + actor.Definition.Locomotion.pursuitRefreshSeconds;
+            motion.PursuitActive = CanSee(actor, prey, actor.Definition.visionRange);
+            if (!motion.PursuitActive) return;
+            actor.PreyLastSeen = time; actor.LastSeenPreyPosition = prey.transform.position; actor.LastSeenPreyCell = prey.Cell;
+            Vector3 target = prey.transform.position + prey.Motion.Velocity * actor.Definition.Locomotion.pursuitLeadSeconds;
+            var profile = TravelProfile(actor);
+            if (!movementGeometry.CanStand(profile, target) || !pathfinder.CanTravel(profile, prey.transform.position, target))
+                target = prey.transform.position;
+            SetGoal(actor, target, motion.RequestWalkingOnly);
         }
         private void FollowWorldPath(CreatureAgent actor, float speed, float dt, bool allowPassages)
         {
@@ -94,47 +129,185 @@ namespace Mythologicum
                 Vector3 destination = motion.Destination.Value;
                 SetDestination(actor, destination, actor.Goal ?? grid.WorldToCell(destination), motion.RequestWalkingOnly);
             }
-            if (motion.Path.Count == 0 || PauseForFlightTakeoff(actor)) return;
-            float distance = Mathf.Max(0, speed * dt);
-            int budget = motion.Path.Count + 1;
-            while (motion.Path.Count > 0 && budget-- > 0)
+            if (PauseForFlightTakeoff(actor)) speed = 0;
+            motion.RequestedSpeed = speed;
+            if (speed > 0) ExtendWander(actor);
+            // Bound integration steps at every simulation speed, including accelerated time.
+            float remainingTime = dt;
+            while (remainingTime > .000001f)
             {
-                var next = motion.Path[0];
-                if (next.Passage != null && next.Passage.Identity is FenceEdge edge && fences.HasFence(edge))
+                float step = Mathf.Min(CreatureLocomotion.MaximumStep, remainingTime); remainingTime -= step;
+                if (motion.ImpactRemaining > 0)
+                { motion.ImpactRemaining = Mathf.Max(0, motion.ImpactRemaining - step); motion.DesiredSpeed = 0; continue; }
+                SkipReachedWaypoints(actor);
+                if (speed > 0 && motion.Path.Count > 0 && motion.Path[0].Passage != null
+                    && motion.Path[0].Passage.Identity is FenceEdge edge && fences.HasFence(edge))
                 {
-                    if (!allowPassages || (PassagePermissions(actor, false) & next.Passage.Passage) == 0)
+                    if (!allowPassages || (PassagePermissions(actor, false) & motion.Path[0].Passage.Passage) == 0)
                     { FinishFenceAttempt(actor, "creature.escape.blocked_by_a_fence"); return; }
-                    motion.ActivePassage = next.Passage;
+                    // Deliberate traversal is a stopped interaction, not a ballistic collision.
+                    motion.Velocity = Vector3.MoveTowards(motion.Velocity, Vector3.zero, LocomotionProfile(actor).braking * step);
+                    if (motion.Speed > actor.Definition.Locomotion.stoppedSpeed) continue;
+                    motion.Velocity = Vector3.zero;
+                    motion.ActivePassage = motion.Path[0].Passage;
                     motion.TraversalStart = actor.transform.position;
-                    motion.TraversalEnd = ProjectAquaticPosition(actor, next.Position);
+                    motion.TraversalEnd = ProjectAquaticPosition(actor, motion.Path[0].Position);
                     Vector3 middle = fences.Center(edge);
                     bool fromA = edge.AlongX ? actor.transform.position.z >= middle.z : actor.transform.position.x >= middle.x;
                     actor.Cell = fromA ? edge.CellA : edge.CellB;
                     BeginBarrierAttempt(actor, edge, fromA ? edge.CellB : edge.CellA);
                     return;
                 }
-                Vector3 target = ProjectAquaticPosition(actor, next.Position);
-                float remaining = Vector3.Distance(actor.transform.position, target);
-                // Corridor corners are geometric constraints. Consuming one early
-                // cuts through an obstacle, causing an endless corner/replan loop.
-                float tolerance = WaypointTolerance(actor);
-                if (remaining <= tolerance) { motion.Path.Advance(); continue; }
-                if (distance <= 0) break;
-                Vector3 proposed = Vector3.MoveTowards(actor.transform.position, target, distance);
-                proposed = ProjectAquaticPosition(actor, proposed);
-                if (!pathfinder.CanTravel(TravelProfile(actor), actor.transform.position, proposed))
+                SelectSteering(actor, speed);
+                Vector3 oldPosition = actor.transform.position;
+                var profile = LocomotionProfile(actor);
+                Vector3 velocity = CreatureLocomotion.VelocityStep(motion.Velocity, actor.transform.forward,
+                    motion.SteeringTarget - oldPosition, motion.DesiredSpeed, profile, step);
+                Vector3 proposed = ProjectAquaticPosition(actor, oldPosition + velocity * step);
+                if (ResolveMotion(actor, oldPosition, ref proposed, ref velocity, out Vector3 impact))
                 {
-                    // Keep the exact world position. Never snap backwards to a tile centre.
-                    motion.Path.Clear(); motion.Result = CreaturePathResult.Pending;
-                    motion.ReplanAfter = time + Mathf.Max(.05f, simulation.navigationReplanSeconds);
-                    return;
+                    float normalSpeed = -Vector3.Dot(motion.Velocity, impact);
+                    var settings = actor.Definition.Locomotion;
+                    if (normalSpeed >= settings.splatSpeed && normalSpeed >= motion.Speed * settings.splatHeadOnFraction)
+                    {
+                        motion.ImpactRemaining = motion.VisualImpactRemaining = settings.splatRecoverySeconds;
+                        motion.ImpactNormal = impact; velocity = Vector3.zero;
+                        // One collision, then a fresh route; this never performs an escape strike.
+                        ReplanMotion(actor);
+                    }
                 }
-                Vector3 direction = proposed - actor.transform.position; direction.y = 0;
-                if (direction.sqrMagnitude > .000001f) actor.transform.rotation = Quaternion.LookRotation(direction);
-                float travelled = Vector3.Distance(actor.transform.position, proposed);
                 actor.transform.position = proposed; actor.Cell = grid.WorldToCell(proposed);
-                distance = Mathf.Max(0, distance - travelled);
-                if (HorizontalDistance(proposed, target) <= tolerance) motion.Path.Advance(); else break;
+                motion.Velocity = velocity;
+                if (velocity.sqrMagnitude > .0001f) actor.transform.rotation = Quaternion.LookRotation(velocity);
+                if (motion.Path.Count == 1 && motion.Path[0].Passage == null
+                    && HorizontalDistance(proposed, motion.Path[0].Position) <= simulation.navigationArrivalDistance
+                    && motion.Speed <= Mathf.Max(.2f, profile.braking * step))
+                { motion.Path.Advance(); motion.Velocity = Vector3.zero; }
+            }
+        }
+        private void SelectSteering(CreatureAgent actor, float speed)
+        {
+            var motion = actor.Motion; int cursor = 0;
+            SteeringSample(actor, actor.transform.position, motion.Velocity, speed, ref cursor,
+                out Vector3 target, out float desiredSpeed);
+            while (cursor-- > 0) motion.Path.Advance();
+            motion.SteeringTarget = target; motion.DesiredSpeed = desiredSpeed;
+        }
+        private void SteeringSample(CreatureAgent actor, Vector3 position, Vector3 velocity, float speed,
+            ref int cursor, out Vector3 target, out float desiredSpeed)
+        {
+            var path = actor.Motion.Path; var profile = LocomotionProfile(actor);
+            float lookAhead = Mathf.Max(TravelProfile(actor).Radius, velocity.magnitude * profile.lookAheadSeconds);
+            // Only shortcut a corner when the complete replacement segment is clear.
+            // A corner beside an obstacle remains a real constraint and is approached slowly.
+            while (path.Count - cursor > 1 && path[cursor].Passage == null && path[cursor + 1].Passage == null
+                && HorizontalDistance(position, path[cursor].Position) < lookAhead
+                && pathfinder.CanTravel(TravelProfile(actor), position, path[cursor + 1].Position)) cursor++;
+            target = path.Count > cursor ? ProjectAquaticPosition(actor, path[cursor].Position) : position + velocity;
+            desiredSpeed = path.Count <= cursor || path[cursor].Passage != null ? 0 : speed;
+            if (desiredSpeed > 0 && !(actor.Motion.PursuitActive && path.Count - cursor == 1))
+            {
+                float distance = HorizontalDistance(position, target);
+                desiredSpeed = Mathf.Min(speed, Mathf.Sqrt(2 * Mathf.Max(.1f, profile.braking)
+                    * Mathf.Max(0, distance - simulation.navigationArrivalDistance * .5f)));
+                if (velocity.sqrMagnitude > .0001f)
+                {
+                    float bearing = Vector3.Angle(velocity, new Vector3(target.x - position.x, 0, target.z - position.z));
+                    if (bearing > 30)
+                    {
+                        // A circle that reaches the goal needs R <= d/(2*sin(bearing)).
+                        // Respect BOTH yaw and lateral-acceleration limits; braking by
+                        // distance alone can create a stable orbit at low transport speeds.
+                        float radius = distance / (2 * Mathf.Sin(Mathf.Min(90, bearing) * Mathf.Deg2Rad));
+                        float turnSpeed = Mathf.Min(Mathf.Max(1, profile.maximumTurnDegrees) * Mathf.Deg2Rad * radius,
+                            Mathf.Sqrt(Mathf.Max(.1f, profile.nimbleness) * radius));
+                        desiredSpeed = Mathf.Min(desiredSpeed, turnSpeed * profile.arrivalTurnMargin);
+                    }
+                }
+            }
+        }
+        private bool ResolveMotion(CreatureAgent actor, Vector3 from, ref Vector3 proposed,
+            ref Vector3 velocity, out Vector3 normal, bool preview = false)
+        {
+            var travel = TravelProfile(actor);
+            float radius = Mathf.Max(.05f, Mathf.Max(actor.Definition.bodyScale.x, actor.Definition.bodyScale.z) * .5f);
+            normal = Vector3.zero;
+            if (movementGeometry.SweepFence(travel, from, proposed, radius, out _, out float fraction, out normal))
+            {
+                Vector3 contact = Vector3.Lerp(from, proposed, Mathf.Max(0, fraction - .001f));
+                Vector3 slide = ProjectAquaticPosition(actor, contact + Vector3.ProjectOnPlane(proposed - contact, normal));
+                proposed = !movementGeometry.SweepFence(travel, contact, slide, radius, out _, out _, out _)
+                    && movementGeometry.ClearMotion(travel, contact, slide, radius) ? slide : ProjectAquaticPosition(actor, contact);
+                velocity = Vector3.ProjectOnPlane(velocity, normal) * actor.Definition.Locomotion.glancingSpeedRetention;
+                if (!preview) ReplanMotion(actor);
+                return true;
+            }
+            if (!movementGeometry.ClearMotion(travel, from, proposed, radius))
+            {
+                proposed = from; velocity = Vector3.zero;
+                // Keep the destination and current world pose. Replan is throttled and
+                // changing route never resets momentum on an otherwise clear segment.
+                if (!preview) ReplanMotion(actor);
+            }
+            return false;
+        }
+        private void ReplanMotion(CreatureAgent actor)
+        {
+            actor.Motion.Path.Clear(); actor.Motion.Result = CreaturePathResult.Pending;
+            actor.Motion.ReplanAfter = time + Mathf.Max(.05f, simulation.navigationReplanSeconds);
+        }
+#if UNITY_EDITOR
+        // Same integration and sweeps, with private prediction state: no AI decisions,
+        // waypoint consumption, escape strikes or target selection happen in the preview.
+        internal int PredictMotion(CreatureAgent actor, Vector3[] points)
+        {
+            if (FlightEnabled(actor)) return PredictFlight(actor, points);
+            if (actor.PounceState.Active) return PredictPounce(actor, points);
+            Vector3 position = actor.transform.position, velocity = actor.Motion.Velocity;
+            Vector3 forward = actor.transform.forward; int cursor = 0, count = 0;
+            var profile = LocomotionProfile(actor); points[count++] = position;
+            if (actor.Motion.ImpactRemaining > 0) return count;
+            for (int i = 1; i < points.Length * 3 && count < points.Length; i++)
+            {
+                while (cursor < actor.Motion.Path.Count && actor.Motion.Path[cursor].Passage == null
+                    && HorizontalDistance(position, actor.Motion.Path[cursor].Position) <= simulation.navigationArrivalDistance) cursor++;
+                SteeringSample(actor, position, velocity, actor.Motion.RequestedSpeed, ref cursor, out var target, out float speed);
+                velocity = CreatureLocomotion.VelocityStep(velocity, forward, target - position, speed, profile, CreatureLocomotion.MaximumStep);
+                Vector3 proposed = ProjectAquaticPosition(actor, position + velocity * CreatureLocomotion.MaximumStep);
+                bool hit = ResolveMotion(actor, position, ref proposed, ref velocity, out var normal, true);
+                // Contact schedules a new route. Do not invent that future route
+                // in the preview: end the currently predictable curve at contact.
+                if (hit)
+                { points[count++] = proposed; break; }
+                position = proposed; if (velocity.sqrMagnitude > .0001f) forward = velocity.normalized;
+                if (i % 3 == 0) points[count++] = position;
+                if (speed == 0 && velocity.sqrMagnitude < .00001f) break;
+            }
+            return count;
+        }
+#endif
+        private void ExtendWander(CreatureAgent actor)
+        {
+            var motion = actor.Motion;
+            if (actor.Activity != CreatureActivity.Wandering || motion.ContinuationChecked
+                || motion.WanderContinuations <= 0 || motion.Path.Count == 0 || !motion.Destination.HasValue) return;
+            var settings = LocomotionProfile(actor);
+            float anticipation = Mathf.Max(1, motion.Speed * settings.lookAheadSeconds
+                + motion.Speed * motion.Speed / (2 * Mathf.Max(.1f, settings.braking)));
+            if (HorizontalDistance(actor.transform.position, motion.Destination.Value) > anticipation) return;
+            motion.ContinuationChecked = true;
+            Vector3 end = motion.Destination.Value;
+            float radius = Mathf.Max(anticipation * 2, actor.Definition.Behaviour.wanderRadiusMetres);
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                Vector3 heading = motion.Velocity.sqrMagnitude > .01f ? motion.Velocity.normalized : actor.transform.forward;
+                var target = end + Quaternion.Euler(0, UnityEngine.Random.Range(-85f, 85f), 0) * heading
+                    * UnityEngine.Random.Range(radius * .5f, radius);
+                if (!movementGeometry.CanStand(TravelProfile(actor), target)) continue;
+                if (pathfinder.FindPath(TravelProfile(actor), end, target, CreaturePassage.None, movementScratch) != CreaturePathResult.Complete
+                    || movementScratch.Count < 2) continue;
+                motion.Path.Append(movementScratch); motion.Destination = target; actor.Goal = grid.WorldToCell(target);
+                motion.WanderContinuations--; motion.ContinuationChecked = false; return;
             }
         }
         private void CompleteWorldPassage(CreatureAgent actor)
@@ -211,10 +384,17 @@ namespace Mythologicum
             {
                 var offset = UnityEngine.Random.insideUnitCircle * radius;
                 var target = actor.transform.position + new Vector3(offset.x, 0, offset.y);
+                if (FlightEnabled(actor)) target.y = airNavigation.Floor(actor.Definition, target)
+                    + UnityEngine.Random.Range(actor.Definition.Flight.minimumCruiseHeight,
+                        Mathf.Max(actor.Definition.Flight.minimumCruiseHeight, actor.Definition.Flight.cruiseHeight + actor.Definition.Flight.heightVariation));
                 if (offset.sqrMagnitude < simulation.navigationDestinationTolerance * simulation.navigationDestinationTolerance) continue;
                 if (stayInWater && !actor.Definition.Aquatic.IsSwimmable(grid, grid.WorldToCell(target))) continue;
                 if (!movementGeometry.CanStand(TravelProfile(actor), target)) continue;
-                if (SetGoal(actor, target, true)) return true;
+                if (SetGoal(actor, target, true))
+                {
+                    actor.Motion.WanderContinuations = LocomotionProfile(actor).wanderContinuations;
+                    actor.Motion.ContinuationChecked = false; return true;
+                }
             }
             return false;
         }
