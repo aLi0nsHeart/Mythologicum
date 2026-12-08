@@ -1,0 +1,10 @@
+Full creature roster consistency sweep; Unity 6000.0.74f1.
+Scope: 28 imported creature profiles; 19 food-hunting predators.
+PASS: 193 native predator feeding checks.
+PASS: 176 native full-roster care checks.
+PASS: all 19 predators kill moving suitable prey and receive hunger relief.
+PASS: all 11 land/air hunters catch autonomous fleeing goats in seeds 1717 and 31415.
+PASS: shelter recovery, hydration and herbivore/fear/food-free feeding checks across the full roster.
+PASS: Unity imports staff prey eligibility for Chupacabra and Oni.
+PASS: 23 balance, 23 habitat, 26 shelter, 3032 scare, 35 aquarium-feeding and 11 predator-intent logic checks.
+Limits: controlled native scenarios isolate needs; successful feeding is not guaranteed for every park layout.

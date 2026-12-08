@@ -20,7 +20,7 @@ MonoBehaviour:
     children: 0.1
   diet: 0
   tags: 2
-  preyTags: 21
+  preyTags: 29
   fearedTags: 0
   manuallyPlaceable: 1
   pettable: 0

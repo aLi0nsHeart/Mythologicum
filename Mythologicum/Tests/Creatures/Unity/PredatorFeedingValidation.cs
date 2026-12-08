@@ -73,7 +73,21 @@ public static class PredatorFeedingValidation
         var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
         var simulation = Object.Instantiate(CreatureSimulationDefinition.Current); simulation.navigationRebuildDelay = .05f;
         var origin = new Vector3(1000, 0, -1000);
-        var profiles = Resources.LoadAll<CreatureDefinition>("Creatures")
+        var roster = Resources.LoadAll<CreatureDefinition>("Creatures")
+            .Where(d => (d.tags & (CreatureTags.Staff | CreatureTags.Visitor)) == 0).OrderBy(d => d.name).ToArray();
+        Check(roster.Length >= 28, "complete imported roster audited, including herbivores and non-food feeders");
+        foreach (var species in roster)
+        {
+            Check(species.maximumHealth > 0 && species.walkSpeed > 0 && species.runSpeed >= species.walkSpeed
+                && species.interactionRange > 0 && species.visionRange >= species.interactionRange
+                && species.sleepRecoveryPerSecond > 0 && species.wakeThreshold > species.sleepThreshold,
+                "usable health, movement, perception and rest settings: " + species.name);
+            if (!species.needsFood) Check(species.HungerRate == 0 && species.StartingHunger == 0, "food-free exception remains full: " + species.name);
+            else Check(species.foodRelief > 0 && (species.feedsOnFear || species.diet == CreatureDiet.Herbivore
+                    || roster.Any(food => food != species && (food.tags & species.EdiblePreyTags) != 0)),
+                "supported feeding source exists: " + species.name);
+        }
+        var profiles = roster
             .Where(d => d.needsFood && d.HuntsPrey && !d.feedsOnFear && (d.tags & (CreatureTags.Staff | CreatureTags.Visitor)) == 0)
             .OrderBy(d => d.name).ToArray();
         Check(profiles.Length >= 19, "full food-requiring predator roster imported");
@@ -151,10 +165,12 @@ public static class PredatorFeedingValidation
             finally { world.Dispose(); Object.Destroy(hunterProfile); Object.Destroy(preyProfile); }
             yield return null;
         }
-        foreach (var species in new[] { "Chupacabra", "Wendigo" })
+        foreach (var source in profiles.Where(d => !d.Aquatic.waterOnly && !d.Aquatic.ambushFromWater))
+        foreach (int seed in new[] { 1717, 31415 })
         {
-            UnityEngine.Random.InitState(1717);
-            var hunterProfile = Profile(Resources.Load<CreatureDefinition>("Creatures/" + species));
+            string species = source.name;
+            UnityEngine.Random.InitState(seed);
+            var hunterProfile = Profile(source);
             var goatProfile = Profile(Resources.Load<CreatureDefinition>("Creatures/Goat"));
             var grid = new SquareBuildGrid(origin, 2, 40, 40);
             if (species == "Wendigo")
@@ -176,8 +192,12 @@ public static class PredatorFeedingValidation
                 bool stalked = false; frames = 0;
                 while (hunter.Vitals.Hunger >= 100 && frames++ < 900)
                 { world.Tick(.05f); stalked |= hunter.Activity == CreatureActivity.Stalking; yield return null; }
-                Check(!goat.Alive && hunter.Vitals.Hunger < 100, species + " feeds with both predator and goat using their real decisions");
-                if (species == "Wendigo") Check(stalked, "Wendigo uses cover stalking before the successful attack");
+                string details = species + " seed=" + seed + " hunger=" + hunter.Vitals.Hunger + " activity=" + hunter.Activity
+                    + " health=" + goat.Health.Current + " distance=" + Vector3.Distance(hunter.transform.position, goat.transform.position)
+                    + " result=" + hunter.Motion.Result + " route=" + hunter.Motion.Path.Count;
+                if (goat.Alive || hunter.Vitals.Hunger >= 100) { failures.Add(details); Debug.Log("PREDATOR FAILURE: autonomous " + details); }
+                else Check(true, species + " feeds with both predator and goat using their real decisions; seed=" + seed);
+                if (species == "Wendigo" && !goat.Alive) Check(stalked, "Wendigo uses cover stalking before the successful attack");
             }
             finally { world.Dispose(); Object.Destroy(hunterProfile); Object.Destroy(goatProfile); }
             yield return null;

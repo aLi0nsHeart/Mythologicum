@@ -296,3 +296,24 @@ using the same flight steering and obstacle checks as the mover.
 `AerialMovementValidation.Start` and `AerialSaveValidation.Start` exercise the
 native Unity movement and production serialization paths in the disposable
 validation project. They do not modify designer scenes.
+
+## Full-roster consistency checks
+
+`PredatorFeedingValidation.Start` audits the imported roster and tests every
+food-requiring predator against moving goats or fish, using shoreline approaches
+for ambushers. All land/air hunters additionally pursue an autonomous fleeing
+goat with two fixed random seeds. These checks isolate feeding from competing
+needs; they verify a real kill and hunger relief rather than simply reaching
+the prey's tile. They demonstrate that feeding is possible in the tested
+conditions, not that every hunt must succeed in every enclosure.
+
+`CreatureCareRosterValidation.Start` tests all imported species with their
+appropriate shelter and water/food sources. It checks sleep recovery, leaving
+shelter to hydrate, all herbivore profiles eating placed bushes, Hitotsume
+feeding at a scarecrow, and the food-free Yurei/Fish School exceptions. It also
+checks that carnivores recognize both visitors and staff as potential prey,
+and that running the fixture does not change the original species assets.
+
+Chupacabra and Oni now include **Staff** in their editable **Prey Tags**, like
+the other carnivores. This changes prey eligibility; staff still need to be
+visible and physically reachable. Piscivorous Aspidochelone remains fish-only.
