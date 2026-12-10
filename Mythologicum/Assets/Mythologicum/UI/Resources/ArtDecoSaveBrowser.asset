@@ -13,40 +13,40 @@ MonoBehaviour:
   m_Name: ArtDecoSaveBrowser
   m_EditorClassIdentifier: 
   controls: {fileID: 11400000, guid: 6f40dd6e76a84643b11c3a8d1d4cf799, type: 2}
+  referenceSize: {x: 1920, y: 1080}
+  position: {x: 0, y: 0}
+  scale: 1
   frame: {fileID: 21300000, guid: 4939565085877dc459146796ffdb350b, type: 3}
   header: {fileID: 21300000, guid: 108cf3c6636764947a2110d8a5067787, type: 3}
   crest: {fileID: 21300000, guid: 4dd644350f20324419904581dbe757cc, type: 3}
   leftStatue: {fileID: 21300000, guid: 7ce3037ed3871fe45abdc6c546ad29fd, type: 3}
   rightStatue: {fileID: 21300000, guid: 0b7a205fb6822db478729b96d6eab7fc, type: 3}
-  rowPattern: {fileID: 21300000, guid: 108cf3c6636764947a2110d8a5067787, type: 3}
-  selectedRowPattern: {fileID: 21300000, guid: 5838bc7f6ff73ed47abe472b6952046c, type: 3}
-  parkIcon: {fileID: 21300000, guid: b99ca25383c48b049b4aaf25bed8bcb0, type: 3}
-  bodyFont: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
-  titleFont: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
   frameCrop:
     serializedVersion: 2
-    x: .2089844
+    x: 0.2089844
     y: 0
-    width: .5820313
-    height: .7089844
+    width: 0.5820313
+    height: 0.7089844
+  frameBorder: {x: 104, y: 32, z: 104, w: 72}
   headerCrop:
     serializedVersion: 2
-    x: .01953125
+    x: 0.01953125
     y: 0
-    width: .9628906
-    height: .78125
+    width: 0.9628906
+    height: 0.78125
+  headerBorder: {x: 48, y: 4, z: 48, w: 48}
   crestCrop:
     serializedVersion: 2
-    x: .015625
+    x: 0.015625
     y: 0
-    width: .96875
-    height: .8359375
+    width: 0.96875
+    height: 0.8359375
   statueCrop:
     serializedVersion: 2
     x: 0
-    y: .4111328
+    y: 0.4111328
     width: 1
-    height: .5888672
+    height: 0.5888672
   frameRect:
     serializedVersion: 2
     x: 170
@@ -191,12 +191,18 @@ MonoBehaviour:
     y: 360
     width: 880
     height: 330
+  rowHeight: 80
+  rowGap: 12
+  rowRadius: 30
+  rowPattern: {fileID: 21300000, guid: 108cf3c6636764947a2110d8a5067787, type: 3}
+  selectedRowPattern: {fileID: 21300000, guid: 5838bc7f6ff73ed47abe472b6952046c, type: 3}
+  parkIcon: {fileID: 21300000, guid: 6e497bf17651941c9a77ba4f7c12efd5, type: 3}
   rowCrop:
     serializedVersion: 2
-    x: .01953125
+    x: 0.01953125
     y: 0
-    width: .9628906
-    height: .78125
+    width: 0.9628906
+    height: 0.78125
   iconCrop:
     serializedVersion: 2
     x: 0
@@ -233,24 +239,18 @@ MonoBehaviour:
     y: 10
     width: 210
     height: 60
-  frameBorder: {x: 104, y: 32, z: 104, w: 72}
-  headerBorder: {x: 48, y: 4, z: 48, w: 48}
-  referenceSize: {x: 1920, y: 1080}
-  scale: 1
-  rowHeight: 80
-  rowGap: 12
-  rowRadius: 30
+  titleFont: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  bodyFont: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
   titleFontSize: 46
   rowFontSize: 26
   metadataFontSize: 20
   detailFontSize: 22
   actionFontSize: 26
+  textColor: {r: 0.97, g: 0.94, b: 0.86, a: 1}
+  goldColor: {r: 0.89, g: 0.77, b: 0.49, a: 1}
+  backgroundColor: {r: 0.105, g: 0.055, b: 0.05, a: 1}
+  selectedColor: {r: 0.4, g: 0.7, b: 0.65, a: 1}
   paneRadius: 22
   trimThickness: 2
-  darkening: .55
+  darkening: 0.55
   previewWidth: 512
-  textColor: {r: .97, g: .94, b: .86, a: 1}
-  goldColor: {r: .89, g: .77, b: .49, a: 1}
-  backgroundColor: {r: .105, g: .055, b: .05, a: 1}
-  selectedColor: {r: .4, g: .7, b: .65, a: 1}
-  position: {x: 0, y: 0}

@@ -223,4 +223,125 @@ MonoBehaviour:
   tooltipMaximumWidth: 340
   tooltipScreenMargin: 8
   tooltipOffset: {x: 0, y: 10}
-  elementOverrides: []
+  elementOverrides:
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout
+    screenName: 
+    overridePosition: 0
+    position: {x: 0, y: 0}
+    overrideSize: 0
+    size: {x: 1920, y: 1080}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Save browser blue
+      frame
+    screenName: 
+    overridePosition: 1
+    position: {x: 170, y: -170}
+    overrideSize: 1
+    size: {x: 1580, y: 773.4}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Save browser title
+    screenName: 
+    overridePosition: 1
+    position: {x: 650, y: -200.5}
+    overrideSize: 1
+    size: {x: 620, y: 62}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Saved parks panel
+    screenName: 
+    overridePosition: 1
+    position: {x: 256.6, y: -266}
+    overrideSize: 1
+    size: {x: 1046, y: 582}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Saved parks
+    screenName: 
+    overridePosition: 1
+    position: {x: 12.599976, y: 0}
+    overrideSize: 1
+    size: {x: 1276, y: 832}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Save browser interior
+    screenName: 
+    overridePosition: 1
+    position: {x: 252, y: -194}
+    overrideSize: 1
+    size: {x: 1416, y: 745}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Selected park panel/Selected
+      park panel backing
+    screenName: 
+    overridePosition: 1
+    position: {x: 0, y: 0}
+    overrideSize: 1
+    size: {x: 350, y: 655}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Selected park panel/Selected
+      park panel gold trim
+    screenName: 
+    overridePosition: 1
+    position: {x: 0, y: 0}
+    overrideSize: 1
+    size: {x: 350, y: 655}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Selected park panel/Load
+      backup
+    screenName: 
+    overridePosition: 1
+    position: {x: 16, y: -602}
+    overrideSize: 1
+    size: {x: 318, y: 36}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Selected park panel/Selected
+      park statistics
+    screenName: 
+    overridePosition: 1
+    position: {x: 20, y: -387.2}
+    overrideSize: 1
+    size: {x: 310, y: 226}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Save browser patterned
+      header
+    screenName: 
+    overridePosition: 1
+    position: {x: 261.9, y: -174}
+    overrideSize: 1
+    size: {x: 1396.68, y: 100}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Saved parks panel/Saved
+      parks panel gold trim
+    screenName: 
+    overridePosition: 1
+    position: {x: 0, y: 0}
+    overrideSize: 1
+    size: {x: 1046, y: 655}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Saved parks panel/Saved
+      parks panel backing
+    screenName: 
+    overridePosition: 1
+    position: {x: 0, y: 0}
+    overrideSize: 1
+    size: {x: 1046, y: 655}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Saved parks/Options
+      gold scrollbar
+    screenName: 
+    overridePosition: 1
+    position: {x: 1246, y: -282}
+    overrideSize: 1
+    size: {x: 30, y: 618.43}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Left header statue
+    screenName: 
+    overridePosition: 1
+    position: {x: 357.2, y: -105.02}
+    overrideSize: 1
+    size: {x: 86, y: 239}
+  - enabled: 1
+    elementNameOrPath: Save browser/Art Deco save browser layout/Right header statue
+    screenName: 
+    overridePosition: 1
+    position: {x: 1464, y: -106}
+    overrideSize: 1
+    size: {x: 86, y: 239}
