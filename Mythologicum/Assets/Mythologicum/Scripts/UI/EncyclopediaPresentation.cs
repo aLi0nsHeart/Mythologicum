@@ -20,6 +20,7 @@ namespace Mythologicum
         private readonly List<Entry>[] sections = { new List<Entry>(), new List<Entry>(), new List<Entry>() };
         private readonly List<KeyValuePair<Entry, Button>> entryButtons = new List<KeyValuePair<Entry, Button>>();
         private readonly Text articleTitle, articleSummary, article;
+        private readonly WeatherGuidePresentation weatherGuide;
         private int section, lastKnowledge = -1, lastLocalizationRevision = -1;
         private Entry selected;
         public bool IsOpen => root != null && root.activeSelf;
@@ -36,6 +37,7 @@ namespace Mythologicum
             view.Banner(view.Content, new Rect(0, 90, 630, 96));
             articleSummary = view.Label(view.Content, "Encyclopedia article summary", new Rect(12, 208, 606, 100), view.Definition.smallSize);
             article = view.Label(view.Content, "Encyclopedia article", new Rect(12, 330, 606, 480));
+            weatherGuide = new WeatherGuidePresentation(view);
             selected = sections[0].Count > 0 ? sections[0][0] : null; RebuildNavigation(); RefreshArticle(true);
             Loc.Changed += LanguageChanged;
         }
@@ -112,7 +114,10 @@ namespace Mythologicum
                 Loc.Set(articleTitle, selected.Title); Loc.Set(articleSummary, selected.Summary);
                 report = Loc.Format(selected.Article, research.Rules.foodDiscovery, research.Rules.habitatDiscovery, research.Rules.socialDiscovery, research.Rules.containmentDiscovery); lastKnowledge = -1;
             }
-            view.SetReport(article, report, reset);
+            bool weather = selected?.Article == "weather.guide.article";
+            weatherGuide.SetVisible(weather); view.SetReportVisible(article, !weather);
+            if (weather) weatherGuide.Refresh(reset);
+            else view.SetReport(article, report, reset);
         }
         private void AddGuides()
         {
@@ -121,6 +126,7 @@ namespace Mythologicum
             sections[0].Add(new Entry("ui.encyclopedia.guide.terrain_enclosures.title", "ui.encyclopedia.guide.terrain_enclosures.summary", "ui.encyclopedia.guide.terrain_enclosures.article"));
             sections[0].Add(new Entry("ui.encyclopedia.guide.expeditions.title", "ui.encyclopedia.guide.expeditions.summary", "ui.encyclopedia.guide.expeditions.article"));
             sections[0].Add(new Entry("ui.encyclopedia.guide.research.title", "ui.encyclopedia.guide.research.summary", "ui.encyclopedia.guide.research.article"));
+            sections[0].Add(new Entry("weather.guide.title", "weather.guide.summary", "weather.guide.article"));
 
             sections[2].Add(new Entry("ui.encyclopedia.guide.economy_prices.title", "ui.encyclopedia.guide.economy_prices.summary", "ui.encyclopedia.guide.economy_prices.article"));
             sections[2].Add(new Entry("ui.encyclopedia.guide.staff.title", "ui.encyclopedia.guide.staff.summary", "ui.encyclopedia.guide.staff.article"));

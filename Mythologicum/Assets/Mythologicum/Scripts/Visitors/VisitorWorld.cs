@@ -132,6 +132,8 @@ namespace Mythologicum
             profile.maximumHealth = Definition.maximumHealth; profile.damage = 0; profile.threat = Definition.threat; profile.origin = "creature.origin.human";
             profile.fearedTags = CreatureTags.Predator; profile.manuallyPlaceable = false;
             profile.initialHunger = Definition.initialHunger; profile.initialEnergy = Definition.initialEnergy;
+            profile.thirst = new CreatureThirstSettings { initialThirst = Definition.initialThirst,
+                thirstPerSecond = Definition.thirstPerSecond, drinkThreshold = Definition.thirstThreshold };
             profile.hungerPerSecond = Definition.hungerPerSecond * VisitorInterests.Factor(settings.hungerMultiplier);
             profile.energyDrainPerSecond = Definition.energyDrainPerSecond * VisitorInterests.Factor(settings.energyMultiplier);
             profile.fearGainPerSecond = Definition.fearGainPerSecond * VisitorInterests.Factor(settings.fearGainMultiplier);
@@ -193,7 +195,7 @@ namespace Mythologicum
             BeginSceneryTick();
             RefreshNavigation();
             visitorCrowd.Rebuild(creatures.Agents);
-            viewing.BeginTick(Definition.viewRange);
+            viewing.BeginTick(Definition.viewRange * (weather?.SightMultiplier ?? 1));
             Reputation.Tick(dt);
             reputationTimer -= dt;
             RefreshReputationIfNeeded();
@@ -223,10 +225,11 @@ namespace Mythologicum
                     ReleaseService(guest); actor.Route.Clear(); actor.Goal = null;
                     SetActivity(guest, VisitorActivity.Captured, "visitor.status.caught_by_a_predator");
                     guest.Mood.Tick(dt, actor.Vitals.Hunger, actor.Energy.Energy, 100f, false, false,
-                        Definition.minimumStaySeconds, Definition.maximumStaySeconds, fearLossMultiplier: settings.fearLossMultiplier);
+                        Definition.minimumStaySeconds, Definition.maximumStaySeconds, fearLossMultiplier: settings.fearLossMultiplier, thirst: actor.Vitals.Thirst);
                     creatures.RefreshExternal(actor); continue;
                 }
                 guest.StateTimer -= dt; guest.DecisionTimer -= dt;
+                actor.Vitals.TickThirst(dt * (weather?.ThirstMultiplier ?? 1), actor.Definition.Thirst);
                 CreatureAgent threat = FindThreat(guest);
                 actor.Vitals.Tick(dt, Definition.hungerPerSecond * VisitorInterests.Factor(settings.hungerMultiplier),
                     Definition.fearGainPerSecond * VisitorInterests.Factor(settings.fearGainMultiplier),
@@ -234,7 +237,7 @@ namespace Mythologicum
                 bool resting = guest.Activity == VisitorActivity.Resting && ServiceAvailable(guest);
                 float recovery = resting ? guest.Service.Footprint.Definition.restRecoveryPerSecond
                     * (guest.HasServiceQuote ? guest.ServiceQuote.restRecoveryMultiplier : 1f) : 0f;
-                actor.Energy.Tick(dt, Definition.energyDrainPerSecond * VisitorInterests.Factor(settings.energyMultiplier),
+                actor.Energy.Tick(dt, Definition.energyDrainPerSecond * VisitorInterests.Factor(settings.energyMultiplier) * (weather?.ExhaustionMultiplier ?? 1),
                     guest.Activity == VisitorActivity.Fleeing ? Definition.fleeingEnergyMultiplier : 1f, resting, recovery);
                 bool watching = guest.Activity == VisitorActivity.Watching && guest.Watching != null
                     && guest.Watching.Alive && creatures.CanSee(actor, guest.Watching, Definition.viewRange);
@@ -242,7 +245,7 @@ namespace Mythologicum
                     watching, resting || (guest.Activity == VisitorActivity.Eating && ServiceAvailable(guest))
                         || guest.Activity == VisitorActivity.EnjoyingAttraction,
                     Definition.minimumStaySeconds, Definition.maximumStaySeconds,
-                    settings.RewardMultiplier(guest.LastExhibitInterest), settings.fearLossMultiplier);
+                    settings.RewardMultiplier(guest.LastExhibitInterest), settings.fearLossMultiplier, actor.Vitals.Thirst);
                 if (guest.Mood.ShouldLeave) guest.LeavingPark = true;
                 if (threat != null)
                 {
@@ -422,7 +425,8 @@ namespace Mythologicum
             if ((guest.Activity == VisitorActivity.SeekingFood || guest.Activity == VisitorActivity.SeekingRest)
                 && ServiceAvailable(guest)) return;
             if (guest.Service != null) ReleaseService(guest);
-            if (actor.Vitals.Hunger >= Mathf.Clamp(Definition.hungerThreshold * VisitorInterests.Factor(guest.TypeSettings.hungerThresholdMultiplier), 0, 100)
+            if ((actor.Vitals.Hunger >= Mathf.Clamp(Definition.hungerThreshold * VisitorInterests.Factor(guest.TypeSettings.hungerThresholdMultiplier), 0, 100)
+                || actor.Vitals.Thirst >= Definition.thirstThreshold)
                 && TryService(guest, BuildingKind.Kiosk)) return;
             if (actor.Energy.Energy <= Mathf.Clamp(Definition.restThreshold * VisitorInterests.Factor(guest.TypeSettings.restThresholdMultiplier), 0, 100)
                 && TryService(guest, BuildingKind.RestArea)) return;
@@ -649,12 +653,13 @@ namespace Mythologicum
                 guest.ServiceQuote = AmenityServiceQuote.Capture(guest.Service); guest.HasServiceQuote = true;
                 guest.StateTimer = Mathf.Max(.1f, guest.Service.Footprint.Definition.serviceSeconds);
                 SetActivity(guest, food ? VisitorActivity.Eating : VisitorActivity.Resting,
-                    food ? "visitor.status.eating_at_a_kiosk" : "visitor.status.resting_at_a_bench_area");
+                    food ? "weather.visitor.refreshing" : "visitor.status.resting_at_a_bench_area");
             }
             else if (guest.Activity == VisitorActivity.Eating && guest.StateTimer <= 0f && ServiceAvailable(guest))
             {
                 BuildingDefinition service = guest.Service.Footprint.Definition;
                 actor.Vitals.Eat(Mathf.Clamp(service.foodRelief + guest.ServiceQuote.foodReliefBonus, 0, 100)); ChargeService(guest);
+                actor.Vitals.Drink(Definition.refreshmentRelief);
                 guest.Mood.Reward((Definition.mealSatisfactionReward + guest.ServiceQuote.satisfactionBonus)
                     * VisitorInterests.Factor(guest.TypeSettings.serviceRewardMultiplier));
                 ReleaseService(guest); SetActivity(guest, VisitorActivity.Arriving, "visitor.status.finished_eating"); guest.DecisionTimer = 0f;

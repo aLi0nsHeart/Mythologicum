@@ -17,6 +17,7 @@ namespace Mythologicum
         [Header("Geometry in canvas units")]
         public float topBarHeight = 48;
         public float metricsWidth = 1065;
+        [Min(32)] public float weatherCounterWidth = 48;
         public Vector2 leftDockSize = new Vector2(396, 268);
         public Vector2 rightDockSize = new Vector2(350, 265);
         public Vector2 leftDockOffset, rightDockOffset;

@@ -20,8 +20,12 @@ namespace Mythologicum
         private readonly RectTransform priceContent;
         private readonly ScrollRect priceScroll;
         private readonly StarRatingGraphic stars;
-        private readonly Button[] tabs = new Button[4];
-        private readonly string[] names = { "park.park_management_presentation.statistics", "park.park_management_presentation.finances", "park.park_management_presentation.prices_budget", "park.park_management_presentation.star_rating" };
+        private readonly Button[] tabs = new Button[5];
+        private readonly string[] names = { "park.park_management_presentation.statistics", "park.park_management_presentation.finances", "park.park_management_presentation.prices_budget", "park.park_management_presentation.star_rating", "weather.report.title" };
+        private ParkWeather weather;
+        private readonly WeatherReportPresentation weatherReport;
+        private int weatherSeconds = -1, weatherLanguage = -1;
+        private WeatherKind shownWeather = (WeatherKind)(-1);
         private readonly List<KeyValuePair<ParkBuildingRecord, InputField>> prices = new List<KeyValuePair<ParkBuildingRecord, InputField>>();
         private readonly List<ParkBuildingRecord> priceBuildings = new List<ParkBuildingRecord>();
         private readonly int[] visitorTypes = new int[Enum.GetValues(typeof(VisitorType)).Length];
@@ -32,6 +36,8 @@ namespace Mythologicum
         public bool IsOpen => root != null && root.activeSelf;
         public DatabaseScreen View => view;
         public void ConfigureViewingWindows(Func<int> count) => viewingWindowCount = count;
+        public void ConfigureWeather(ParkWeather value) => weather = value;
+        public void OpenWeather() { view.Open(); ShowPage(4); }
         // Compatibility for callers from older integrations. These actions now live on the HUD.
         public void ConfigureOverlays(Action<ParkOverlayMode> choose) { }
         public void ConfigureProgression(Action expeditions, Action research) { }
@@ -44,7 +50,7 @@ namespace Mythologicum
                 int index = i; tabs[i] = view.Button(view.Navigation, Loc.English(names[i]), new Rect(0, i * 58, 250, 52), () => ShowPage(index));
                 Loc.Set(tabs[i].GetComponentInChildren<Text>(true), names[i]);
             }
-            view.NavigationHeight(240);
+            view.NavigationHeight(tabs.Length * 58 + 8);
             heading = view.Label(view.Content, "Park report heading", new Rect(0, 16, 630, 54), view.Definition.headingSize); heading.alignment = TextAnchor.MiddleCenter;
             bannerRoot = ManagementWidgets.Rect(view.Content, "Park report banner", Vector2.zero, new Vector2(630, 200)).gameObject;
             view.Banner(bannerRoot.transform, new Rect(0, 90, 630, 96));
@@ -60,6 +66,7 @@ namespace Mythologicum
             priceMessage = view.Label(pricePageRoot.transform, "Pricing result", new Rect(12, 756, 606, 70), view.Definition.smallSize);
             Loc.Set(priceMessage, "park.park_management_presentation.prices_apply_to_new_admissions_and_new_service_orders");
             stars = ManagementWidgets.Rect(view.Content, "Park stars", new Vector2(160, 240), new Vector2(300, 50)).gameObject.AddComponent<StarRatingGraphic>(); stars.raycastTarget = false;
+            weatherReport = new WeatherReportPresentation(view);
             ShowPage(0);
         }
         private Text Source(string name) => view.Label(sourceRoot.transform, name, new Rect(0, 0, 606, 504));
@@ -67,15 +74,16 @@ namespace Mythologicum
         public void Close() { if (view != null) view.Close(); }
         private void ShowPage(int index)
         {
-            page = Mathf.Clamp(index, 0, 3); buildingSignature = null; resetReport = true;
+            page = Mathf.Clamp(index, 0, tabs.Length - 1); buildingSignature = null; resetReport = true;
             priceScroll.content.anchoredPosition = Vector2.zero;
             for (int i = 0; i < tabs.Length; i++) view.SelectRow(tabs[i], i == page);
             Loc.Set(heading, names[page]); Refresh();
         }
         private void RenderPage()
         {
+            weatherReport.SetVisible(false);
             bool pricing = page == 2;
-            pricePageRoot.SetActive(pricing); bannerRoot.SetActive(!pricing); summary.gameObject.SetActive(!pricing); report.gameObject.SetActive(!pricing);
+            pricePageRoot.SetActive(pricing); bannerRoot.SetActive(!pricing); summary.gameObject.SetActive(!pricing); view.SetReportVisible(report, !pricing);
             stars.gameObject.SetActive(page == 3);
             if (pricing) { visibleBudget.text = budget.text; return; }
             string text = page == 0 ? statistics.text + "\n\n" + parkStatistics.text : page == 1 ? finances.text + "\n\n" + breakdown.text + "\n\n" + financeNotes.text : rating.text + "\n\n" + ratingGuide.text;
@@ -84,6 +92,7 @@ namespace Mythologicum
         public void Refresh()
         {
             if (!IsOpen) return;
+            if (page == 4 && weather != null) { RefreshWeather(); return; }
             var reputation = visitors.Reputation;
             int employees = 0, living = 0; float upkeep = 0;
             foreach (var building in buildings.Records) { employees += building.HiredCount; upkeep += building.UpkeepPerSecond * 60f; }
@@ -129,6 +138,15 @@ namespace Mythologicum
             RenderPage();
         }
         private static void Add(StringBuilder b, string name, float value) => b.Append(Loc.Resolve(name)).Append(": ").Append(value.ToString("0.00", CultureInfo.InvariantCulture)).Append('\n');
+        private void RefreshWeather()
+        {
+            pricePageRoot.SetActive(false); bannerRoot.SetActive(false); summary.gameObject.SetActive(false);
+            view.SetReportVisible(report, false); stars.gameObject.SetActive(false); weatherReport.SetVisible(true);
+            int seconds = (int)Math.Ceiling(weather.Remaining);
+            if (!resetReport && seconds == weatherSeconds && shownWeather == weather.Current && weatherLanguage == Loc.Revision) return;
+            weatherSeconds = seconds; shownWeather = weather.Current; weatherLanguage = Loc.Revision;
+            Loc.Set(heading, "weather.report.title"); weatherReport.Refresh(weather, resetReport); resetReport = false;
+        }
         private void RefreshPrices()
         {
             priceBuildings.Clear(); foreach (var building in buildings.Records) if (building.Footprint.Definition.CanSetPrice) priceBuildings.Add(building);

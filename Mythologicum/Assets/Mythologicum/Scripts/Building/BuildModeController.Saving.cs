@@ -19,6 +19,7 @@ namespace Mythologicum
                 unlimited = economy.UnlimitedFunds, savedAt = DateTime.UtcNow.ToString("O"),
                 departedVisitors = visitorWorld.DepartedCount, lostVisitors = visitorWorld.LostCount };
             data.terrain=grid.Terrain?.Capture();
+            data.hasWeather = true; data.weather = Weather.Capture();
             data.hasHabitat = true; data.habitat = grid.Habitat.Capture();
             data.specialEnclosures = specialEnclosures?.Capture();
             data.aquariumTunnels=grid.Tunnels.Capture();
@@ -172,6 +173,7 @@ namespace Mythologicum
         }
         public void ValidateSave(ParkSaveData data)
         {
+            if (data.hasWeather) ParkWeather.Validate(data.weather);
             ParkEconomy.ValidateSnapshot(data.finance);ParkReputation.ValidateSnapshot(data.reputation);
             if(data.rejectedAdmissions<0||data.expensiveServiceRefusals<0)throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_visitor_pricing_feedback"));
             if(data.width<1||data.depth<1||data.width>128||data.depth>128||!Finite(data.cellSize)||data.cellSize<.25f||data.cellSize>16f)
@@ -424,6 +426,7 @@ namespace Mythologicum
             try
             {
                 ValidateSave(data);
+                if (data.hasWeather) Weather.Restore(data.weather);
                 creatureWorld.RestoringSave = true;
                 buildingConstruction.Network.RestoringSave = true;
                 if(grid.Terrain!=null)

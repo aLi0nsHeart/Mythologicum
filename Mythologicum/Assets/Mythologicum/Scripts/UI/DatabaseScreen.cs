@@ -172,6 +172,11 @@ namespace Mythologicum
             target.text = report ?? ""; target.raycastTarget = true;
             RefreshReport(target, scroll, reset);
         }
+        public void SetReportVisible(Text target, bool visible)
+        {
+            if (reports.TryGetValue(target, out var scroll)) scroll.gameObject.SetActive(visible);
+            target.gameObject.SetActive(visible);
+        }
         private void RefreshReport(Text target, ScrollRect scroll, bool reset)
         {
             target.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, scroll.viewport.rect.width);

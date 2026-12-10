@@ -8,6 +8,8 @@ namespace Mythologicum
     {
         public int version = 3, width, depth, departedVisitors, lostVisitors;
         public SavedTerrain terrain;
+        public bool hasWeather;
+        public WeatherSave weather;
         // Explicit presence avoids Unity JSON's empty-object representation of nullable nested classes.
         public bool hasHabitat;
         public SavedHabitatTerrain habitat;

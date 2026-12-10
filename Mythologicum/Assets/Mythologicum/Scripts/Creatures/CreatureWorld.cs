@@ -131,6 +131,7 @@ namespace Mythologicum
         public bool CanSee(CreatureAgent observer, CreatureAgent target, float range)
         {
             if (observer == null || target == null || !observer.Alive || !target.Alive || range < 0f) return false;
+            range *= weather?.SightMultiplier ?? 1;
             if (observer.CarriedBy != null || target.CarriedBy != null || AquariumProtected(target)) return false;
             if (observer.IsUnderground || target.IsUnderground || IsHiddenInShelter(observer) || IsHiddenInShelter(target)) return false;
             if (IsConcealedPredator(target) && !(target.Definition.Stalking.waitInCover && target.Activity == CreatureActivity.Ambushing
@@ -307,7 +308,7 @@ namespace Mythologicum
                 if (!agent.Definition.needsFood && agent.Vitals.Hunger != 0f)
                     agent.Vitals.Restore(0f, agent.Vitals.Fear);
                 if (!agent.ExternallyControlled)
-                { agent.Vitals.TickThirst(dt, agent.Definition.Thirst); TickAquaticHydration(agent, dt); }
+                { agent.Vitals.TickThirst(dt * (weather?.ThirstMultiplier ?? 1), agent.Definition.Thirst); TickAquaticHydration(agent, dt); }
                 if (TickStaffControl(agent, dt))
                 {
                     if (!agent.ExternallyControlled) UpdateWellbeing(agent, dt);
@@ -317,7 +318,7 @@ namespace Mythologicum
                 {
                     agent.Vitals.Tick(dt, agent.Definition.HungerRate, agent.Definition.fearGainPerSecond,
                         agent.Definition.fearRecoveryPerSecond, true);
-                    agent.Energy.Tick(dt, agent.Definition.energyDrainPerSecond, agent.Definition.strenuousEnergyMultiplier,
+                    agent.Energy.Tick(dt, agent.Definition.energyDrainPerSecond * (weather?.ExhaustionMultiplier ?? 1), agent.Definition.strenuousEnergyMultiplier,
                         false, agent.Definition.sleepRecoveryPerSecond);
                     if (!agent.ExternallyControlled) UpdateWellbeing(agent, dt);
                     RefreshVisual(agent); continue;
@@ -354,7 +355,7 @@ namespace Mythologicum
                         ? definition.strenuousEnergyMultiplier : 1f;
                 if (FlightEnabled(agent) && agent.IsAirborne)
                     energyMultiplier = Mathf.Max(energyMultiplier, agent.Motion.Velocity.y > .1f ? definition.Flight.climbingEnergyMultiplier : definition.Flight.flightEnergyMultiplier);
-                agent.Energy.Tick(dt, definition.energyDrainPerSecond, energyMultiplier, sleeping, definition.sleepRecoveryPerSecond);
+                agent.Energy.Tick(dt, definition.energyDrainPerSecond * (weather?.ExhaustionMultiplier ?? 1), energyMultiplier, sleeping, definition.sleepRecoveryPerSecond);
                 if (!traversing) { Move(agent, dt); Feed(agent, dt); TickDrinking(agent, dt); }
                 UpdateWellbeing(agent, dt);
                 TickEscape(agent, dt);

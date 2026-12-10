@@ -26,7 +26,7 @@ namespace Mythologicum
         }
 
         public void Tick(float dt, float hunger, float energy, float fear, bool watching,
-            bool receivingService, float minStay, float maxStay, float watchingMultiplier = 1f, float fearLossMultiplier = 1f)
+            bool receivingService, float minStay, float maxStay, float watchingMultiplier = 1f, float fearLossMultiplier = 1f, float thirst = 0f)
         {
             if (!Finite(dt) || dt <= 0f) return;
             float maximum = Finite(maxStay) ? Math.Max(0f, maxStay) : 300f;
@@ -34,9 +34,11 @@ namespace Mythologicum
             Age = (float)Math.Min(float.MaxValue, (double)Age + dt);
             float hungry = Math.Max(0f, Score(hunger) - rules.hungerDiscomfortThreshold) / Math.Max(.1f, 100f - rules.hungerDiscomfortThreshold);
             float tired = Math.Max(0f, rules.tiredDiscomfortThreshold - Score(energy)) / Math.Max(.1f, rules.tiredDiscomfortThreshold);
+            float thirsty = Math.Max(0f, Score(thirst) - rules.thirstDiscomfortThreshold) / Math.Max(.1f, 100f - rules.thirstDiscomfortThreshold);
             float scared = Score(fear) / 100f;
             float gain = (watching ? rules.watchingGainPerSecond * Rate(watchingMultiplier) : 0f) + (receivingService ? rules.serviceGainPerSecond : 0f);
             float loss = rules.baselineLossPerSecond + hungry * rules.maximumHungerLossPerSecond
+                + thirsty * rules.maximumThirstLossPerSecond
                 + tired * rules.maximumTiredLossPerSecond + scared * rules.maximumFearLossPerSecond * Rate(fearLossMultiplier);
             Satisfaction = Score(Satisfaction + (double)dt * (gain - loss));
             // Happy guests stay longer; no amount of positive experiences defeats the absolute stay limit.

@@ -171,6 +171,9 @@ namespace Mythologicum
             var vegetation = Resources.Load<VegetationDefinition>("Environment/Vegetation");
             Environment = new EnvironmentGrid(grid, vegetation != null ? vegetation.forestCoveragePerTree : .5f);
             creatureWorld = new CreatureWorld(grid, fences.Layout, buildingConstruction.Network, view, buildingMaterial, creatureCatalog, Environment);
+            Weather = new ParkWeather(WeatherDefinition.Current?.rules,
+                mapOptions?.seed ?? ParkSaveStore.Pending?.terrain?.seed ?? grid.Terrain.Seed);
+            creatureWorld.ConfigureWeather(Weather);
             if (visitorSettings == null) visitorSettings = Resources.Load<VisitorDefinition>("Visitors/DefaultVisitors");
             if (visitorSettings == null)
             { visitorSettings = ScriptableObject.CreateInstance<VisitorDefinition>(); ownsVisitorSettings = true; }
@@ -179,6 +182,7 @@ namespace Mythologicum
             ApplyDeveloperMode(DeveloperMode.Enabled);
             visitorWorld = new VisitorWorld(grid, fences.Layout, buildingConstruction.Network, creatureWorld, visitorSettings, economy,
                 new ParkReputation(parkSettings.reputation));
+            visitorWorld.ConfigureWeather(Weather);
             creatureWorld.ConfigureLuring(visitorWorld);
             buildingConstruction.AttractionOccupancy = visitorWorld.AttractionOccupancy;
             buildingConstruction.CanDemolish = visitorWorld.CanDemolishAttraction;
@@ -351,6 +355,7 @@ namespace Mythologicum
             if (GameSaveMenu.IsOpen) {parkStatus?.Refresh();ResetTerrainStroke();if(terrainCursor!=null)terrainCursor.gameObject.SetActive(false);return;}
             RefreshTerrainAttachments();
             economy.Advance(Time.deltaTime);
+            Weather.Tick(Time.deltaTime);
             groundVegetation?.Refresh();
             buildingConstruction.Refresh(view);
             specialEnclosures?.Tick(Time.deltaTime);

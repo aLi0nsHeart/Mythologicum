@@ -2172,3 +2172,43 @@ Rating: {4}/5 | Research: {5}% | Discoveries: {6}/{7}","","","","","","","","","
 "flight.save.invalid","Invalid saved flight or aerial capture.","","","","","","","","","","",""
 "enum.CreatureActivity.Surfacing","Surfacing to breathe","","","","","","","","","","",""
 "swimming.save.invalid","Invalid saved swimming state.","","","","","","","","","","",""
+"weather.sunny","Sunny","","","","","","","","","","",""
+"weather.rainy","Rainy","","","","","","","","","","",""
+"weather.dry","Dry","","","","","","","","","","",""
+"weather.foggy","Foggy","","","","","","","","","","",""
+"weather.save.invalid","Invalid saved weather schedule.","","","","","","","","","","",""
+"weather.report.title","Weather report","","","","","","","","","","",""
+"weather.report.current","Current weather: {0}
+Next change in {1}","","","","","","","","","","",""
+"weather.report.forecast","Upcoming weather","","","","","","","","","","",""
+"weather.report.next","In {0}: {1}","","","","","","","","","","",""
+"weather.report.effects","Current effects
+Thirst builds at {0:0.##}x normal speed
+Sight range: {1:0.#}% of normal
+Exhaustion builds at {2:0.##}x normal speed","","","","","","","","","","",""
+"weather.report.care","Keep drinking water available for creatures, kiosks for visitor refreshments, and suitable places to rest. Weather advances with simulation time and stops while paused.","","","","","","","","","","",""
+"weather.guide.title","Weather","","","","","","","","","","",""
+"weather.guide.summary","Plan ahead with the weather report in Park Management. Hover over the top-bar weather icon for the current weather, or click it to open the report.","","","","","","","","","","",""
+"weather.guide.article","Weather changes at regular simulation-time intervals. The default interval is ten minutes. Pausing freezes the countdown; faster game speeds advance it faster. Park Management shows the next weather periods and the exact current effect strengths. The forecast and remaining time are kept when saving and loading.
+
+SUNNY
+Neutral conditions with normal thirst, sight and energy use.
+
+DRY
+Creatures and visitors become thirsty faster. Keep creature water sources accessible and water troughs filled. Visitors buy refreshments with their kiosk meals. Unmet thirst reduces creature happiness and visitor satisfaction.
+
+FOGGY
+Creatures, visitors and staff see over shorter distances. Predators notice prey later, prey detect danger later, and visitors need closer viewing spots to enjoy exhibits. Fog does not remove fences or stop staff orders.
+
+RAINY
+Active creatures and visitors use energy faster and need rest sooner. Creatures use their normal suitable sleeping places, and visitors use rest areas. Exhaustion can lower happiness or satisfaction. Sleeping and resting still restore energy normally.
+
+Weather works through existing needs and perception. Prepare water, rest and safe viewing access rather than expecting an immediate arbitrary mood penalty.","","","","","","","","","","",""
+"weather.visitor.refreshments","Thirst: {0:0}/100
+Kiosk orders include refreshments.","","","","","","","","","","",""
+"weather.visitor.refreshing","Eating and drinking at a kiosk","","","","","","","","","","",""
+"weather.guide.overview","Weather changes at regular simulation-time intervals, normally every ten minutes. Pausing freezes the countdown and higher game speeds advance it faster. Park Management shows the next change and an ordered forecast. Your forecast is preserved when saving and loading.","","","","","","","","","","",""
+"weather.guide.sunny","Neutral conditions with normal thirst, sight and energy use.","","","","","","","","","","",""
+"weather.guide.rainy","Active creatures and visitors use energy faster and need rest sooner. Creatures use their suitable sleeping places, and visitors use rest areas. Exhaustion can lower happiness or satisfaction. Sleeping and resting restore energy normally.","","","","","","","","","","",""
+"weather.guide.dry","Creatures and visitors become thirsty faster. Keep creature water sources accessible and water troughs filled. Visitors buy refreshments with their kiosk meals. Unmet thirst reduces creature happiness and visitor satisfaction.","","","","","","","","","","",""
+"weather.guide.foggy","Creatures, visitors and staff see over shorter distances. Predators notice prey later, prey detect danger later, and visitors need closer viewing spots to enjoy exhibits. Fog does not remove fences or stop staff orders.","","","","","","","","","","",""

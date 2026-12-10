@@ -319,7 +319,7 @@ namespace Mythologicum
                 if (settings.requiresPettableCreatures && (!animal.Definition.pettable || animal.Definition.threat > settings.maximumCreatureThreat)) continue;
                 if (settings.requiresDangerousCreatures && animal.Definition.threat <= Definition.threat) continue;
                 if (settings.requiresFearFeeder && (!animal.Definition.feedsOnFear || animal.IsSedated)) continue;
-                if (Distance(point, animal.transform.position) > settings.exhibitRadius) continue;
+                if (Distance(point, animal.transform.position) > settings.exhibitRadius * (weather?.SightMultiplier ?? 1)) continue;
                 if (visit.HasViewingRoom || visit.HasInterior)
                 {
                     if (visit.Building == null || !sight.HasLineOfSightFromRoom(origin, animal.Cell, visit.Building.Footprint)
@@ -343,6 +343,7 @@ namespace Mythologicum
                 : access.x < edge.Start.x ? target.x >= edge.Start.x : target.x < edge.Start.x;
 
         private bool NeedsService(VisitorAgent guest) => guest.LeavingPark
+            || guest.Actor.Vitals.Thirst >= Definition.thirstThreshold
             || guest.Actor.Vitals.Hunger >= Mathf.Clamp(Definition.hungerThreshold * VisitorInterests.Factor(guest.TypeSettings.hungerThresholdMultiplier), 0, 100)
             || guest.Actor.Energy.Energy <= Mathf.Clamp(Definition.restThreshold * VisitorInterests.Factor(guest.TypeSettings.restThresholdMultiplier), 0, 100);
 

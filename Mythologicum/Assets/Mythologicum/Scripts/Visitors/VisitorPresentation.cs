@@ -176,7 +176,7 @@ namespace Mythologicum
                 report += Loc.Format("visitor.info.discoveries", selected.ObservedSpecies.Count, selected.ObservedOrigins.Count);
             if (!string.IsNullOrEmpty(selected.AttractionName))
                 report += Loc.Format("attraction.visitor.info", selected.AttractionName, selected.AttractionInterest * 100f, selected.AttractionSecondsRemaining);
-            return report + Loc.Text("visitor.info.deselect");
+            return report + "\n" + Loc.Format("weather.visitor.refreshments", actor.Vitals.Thirst) + Loc.Text("visitor.info.deselect");
         }
 
         public void Dispose()

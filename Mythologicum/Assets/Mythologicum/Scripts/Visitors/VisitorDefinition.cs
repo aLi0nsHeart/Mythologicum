@@ -17,6 +17,8 @@ namespace Mythologicum
         [Min(0)] public float serviceGainPerSecond = .6f;
         [Min(0)] public float baselineLossPerSecond = .04f;
         [Min(0)] public float maximumHungerLossPerSecond = .9f;
+        [Range(0, 100)] public float thirstDiscomfortThreshold = 55f;
+        [Min(0)] public float maximumThirstLossPerSecond = .9f;
         [Min(0)] public float maximumTiredLossPerSecond = .8f;
         [Min(0)] public float maximumFearLossPerSecond = 2.5f;
         [Tooltip("Patience spent per second by a visitor at zero satisfaction.")]
@@ -58,6 +60,11 @@ namespace Mythologicum
         [Range(0f, 100f)] public float hungerThreshold = 50f;
         [Range(0f, 100f)] public float restThreshold = 30f;
         [Range(0f, 100f)] public float comfortableEnergy = 85f;
+        [Header("Hydration (kiosks include refreshments)")]
+        [Range(0, 100)] public float initialThirst = 15f;
+        [Min(0)] public float thirstPerSecond = .2f;
+        [Range(0, 100)] public float thirstThreshold = 55f;
+        [Range(0, 100)] public float refreshmentRelief = 70f;
 
         [Header("Movement and perception")]
         [Tooltip("Stable per-person walking/standing variation, as a fraction of a tile. Clamped inside walkable tile edges.")]

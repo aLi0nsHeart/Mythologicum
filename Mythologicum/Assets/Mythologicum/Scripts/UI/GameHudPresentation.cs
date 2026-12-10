@@ -74,6 +74,7 @@ namespace Mythologicum
             for (int i = 0; i < icons.Length; i++)
             {
                 bool visitor = i >= 1 && i <= 4;
+                if (i == 1) x += BuildWeatherCounter(x);
                 if (i == 1 || i == 5) x += Definition.visitorGroupGap;
                 float width = i == 0 ? 205 : visitor ? Definition.visitorCounterWidth : 100;
                 var cell = ManagementWidgets.Rect(metrics, "HUD counter " + i, new Vector2(x, 0), new Vector2(width, 40));
@@ -86,6 +87,7 @@ namespace Mythologicum
                 UIHoverTooltip.Attach(hint, names[i]);
                 x += width + (visitor && i < 4 ? Definition.visitorCounterGap : 8);
             }
+            metrics.sizeDelta = new Vector2(Mathf.Max(Definition.metricsWidth, x), metrics.sizeDelta.y);
             // Corners use their actual alpha bounds, not the transparent margins in the source files.
             leftOrnament = Picture(TopBar, "Left top ornament", Rect.zero, Crop(Definition.leftCorner, new Rect(0, 24f / 64, .75f, 40f / 64))).rectTransform;
             rightOrnament = Picture(TopBar, "Right top ornament", Rect.zero, Crop(Definition.rightCorner, new Rect(.25f, 24f / 64, .75f, 40f / 64))).rectTransform;
@@ -335,7 +337,7 @@ namespace Mythologicum
             var ornamentSprite = leftOrnament.GetComponent<Image>().sprite;
             float ornamentWidth = ornamentHeight * ornamentSprite.rect.width / ornamentSprite.rect.height;
             float sideWidth = ornamentWidth + Definition.topOrnamentGap;
-            float headerScale = Mathf.Min(1, canvasRect.rect.width / (Definition.metricsWidth + 2 * sideWidth));
+            float headerScale = Mathf.Min(1, canvasRect.rect.width / (metrics.rect.width + 2 * sideWidth));
             metrics.localScale = Vector3.one * Mathf.Max(.1f, headerScale);
             metrics.anchoredPosition = new Vector2(sideWidth * headerScale, -4 * headerScale);
             leftOrnament.sizeDelta = rightOrnament.sizeDelta = new Vector2(ornamentWidth, ornamentHeight);
@@ -348,6 +350,7 @@ namespace Mythologicum
         {
             controlsReveal = Mathf.MoveTowards(controlsReveal, controlsOpen ? 1 : 0, Time.unscaledDeltaTime / Mathf.Max(.05f, Definition.slideSeconds));
             RefreshLayout(); RefreshControls();
+            RefreshWeather();
         }
         private void OnDestroy() { foreach (var sprite in sprites) if (sprite != null) Destroy(sprite); }
     }
