@@ -58,8 +58,8 @@ namespace Mythologicum
         public CreatureDefinition dispensedCreature;
         [Tooltip("Simulation seconds between dispenser release attempts. One supply unit is consumed by each successful release.")]
         [Min(1f)] public float dispenseInterval = 20f;
-        [Tooltip("Maximum living creatures originating from this individual dispenser. Releases resume when one dies.")]
-        [Min(1)] public int maximumDispensed = 12;
+        [Tooltip("Goat dispensers: maximum living goats of all sources in the same fence area. Fish dispensers: maximum living schools originating from this dispenser. Full dispensers consume no supplies.")]
+        [Min(1)] public int maximumDispensed = 5;
         [Tooltip("Maximum grid steps searched around the dispenser for an available release position.")]
         [Min(1)] public int dispenseSearchSteps = 2;
         [Header("Personnel and supplies")]

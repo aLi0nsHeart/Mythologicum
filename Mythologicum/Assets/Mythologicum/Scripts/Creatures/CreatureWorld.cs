@@ -1148,11 +1148,11 @@ namespace Mythologicum
                 if (building.IsOpen && building.FeedStock > 0) remaining -= dt;
                 if (remaining <= 0f && building.FeedStock > 0)
                 {
-                    int living = 0;
-                    foreach (CreatureAgent agent in agents) if (agent.Alive && agent.SourceDispenser == building) living++;
                     CreatureDefinition goat = definition.dispensedCreature != null ? definition.dispensedCreature : definition.requiresWater ? defaultFish : defaultGoat;
+                    var region = definition.kind == BuildingKind.GoatDispenser ? DispenserRegion(building.Footprint.Anchor) : null;
+                    int living = LivingDispenserStock(building, goat, region);
                     if (living < definition.maximumDispensed && goat != null)
-                        foreach (Vector2Int cell in DispenserNavigation(goat).Reachable(building.Footprint.AccessCell, definition.dispenseSearchSteps))
+                        foreach (Vector2Int cell in DispenserReleaseCells(building, goat, region))
                             if (TrySpawn(goat, cell, building)) { building.ConsumeFeed(); break; }
                     remaining = definition.dispenseInterval;
                 }

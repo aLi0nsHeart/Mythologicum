@@ -134,7 +134,7 @@ MonoBehaviour:
     restRecoveryPerSecond: 10
     dispensedCreature: {fileID: 0}
     dispenseInterval: 20
-    maximumDispensed: 12
+    maximumDispensed: 5
     dispenseSearchSteps: 2
     staffCapacity: 5
     staffSalaryPerSecond: 0.12
