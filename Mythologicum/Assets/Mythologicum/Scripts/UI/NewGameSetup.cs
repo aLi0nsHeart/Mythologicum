@@ -24,7 +24,6 @@ namespace Mythologicum
         public Slider ForestSlider => forest;
         public Button CreateButton => create;
         public Button CancelButton { get; private set; }
-        public Button CloseButton { get; private set; }
         public Button RandomSeedButton { get; private set; }
         public IReadOnlyList<Button> SizeButtons => sizeButtons;
         public IReadOnlyList<Button> StyleButtons => styleButtons;
@@ -46,7 +45,6 @@ namespace Mythologicum
         private Button create;
         private readonly Button[] sizeButtons = new Button[3];
         private readonly List<Button> styleButtons = new List<Button>();
-        private readonly Dictionary<Button, RawImage> buttonPatterns = new Dictionary<Button, RawImage>();
         private readonly Dictionary<string, Sprite> cropped = new Dictionary<string, Sprite>();
         private readonly List<GameObject> underlyingMenus = new List<GameObject>();
         private bool refreshing, previewDirty, submitted;
@@ -137,10 +135,7 @@ namespace Mythologicum
                 { options.relief = preset.relief; options.featureSize = preset.featureSize; Refresh(); }));
             }
             Panel(settings, "Advanced terrain panel", Definition.advancedRect, Definition.paneRadius, Definition.trimThickness * .65f);
-            var headingBacking = ManagementWidgets.Rect(settings, "Advanced terrain heading backing", Definition.advancedHeadingRect.position, Definition.advancedHeadingRect.size);
-            var backing = headingBacking.gameObject.AddComponent<Image>(); backing.raycastTarget = false; backing.color = Definition.recessColor;
-            UIThemeElement.Mark(backing.gameObject, UIThemeRole.Ignore);
-            Label(settings, "Advanced terrain heading", Definition.advancedHeadingRect, Definition.headingFontSize, "ui.new_game_setup.advanced_terrain");
+            Heading(settings, "Advanced terrain", Definition.advancedHeadingRect, "ui.new_game_setup.advanced_terrain");
             hillsLabel = Label(settings, "Hill height", Definition.reliefLabelRect, Definition.bodyFontSize);
             widthLabel = Label(settings, "Hill width", Definition.widthLabelRect, Definition.bodyFontSize);
             forestLabel = Label(settings, "Forest density", Definition.forestLabelRect, Definition.bodyFontSize);
@@ -158,20 +153,36 @@ namespace Mythologicum
             previewSummary = Label(LayoutRoot, "Map preview summary", Definition.previewSummaryRect, Definition.previewFontSize, null, TextAnchor.MiddleCenter);
             errorLabel = Label(LayoutRoot, "Map setup error", Definition.errorRect, Definition.feedbackFontSize, null, TextAnchor.MiddleCenter);
             errorLabel.color = Definition.errorColor;
-            CloseButton = Button(LayoutRoot, "Close", "ui.new_game_setup.close", Definition.closeRect, Close);
             CancelButton = Button(LayoutRoot, "Cancel", "ui.new_game_setup.cancel", Definition.cancelRect, Close);
             create = Button(LayoutRoot, "Create park", "ui.new_game_setup.create_park", Definition.createRect, CreatePark);
-            SetSelected(create, true);
             Label(LayoutRoot, "Entrance placement hint", Definition.entranceHintRect, Definition.bodyFontSize,
                 "ui.new_game_setup.place_the_park_entrance_anywhere_you_choose", TextAnchor.MiddleCenter);
             RefreshLayout();
         }
         private void Heading(Transform parent, string name, Rect rectangle, string key)
         {
-            var label = Label(parent, name + " heading", rectangle, Definition.headingFontSize, key);
-            float start = Mathf.Min(rectangle.width - 8, label.preferredWidth + 18);
-            Shape(parent, name + " divider", new Rect(rectangle.x + start, rectangle.y + rectangle.height * .5f,
-                Mathf.Max(0, rectangle.width - start), 1), Definition.goldColor, 0);
+            var root = ManagementWidgets.Rect(parent, name + " heading line", rectangle.position, rectangle.size);
+            var layout = root.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter; layout.childControlWidth = true;
+            layout.childControlHeight = layout.childForceExpandHeight = layout.childForceExpandWidth = false;
+            Divider("Left divider");
+            var caption = ManagementWidgets.Rect(root, name + " heading backing", Vector2.zero, rectangle.size);
+            var fill = caption.gameObject.AddComponent<Image>(); fill.color = Definition.recessColor; fill.raycastTarget = false;
+            UIThemeElement.Mark(caption.gameObject, UIThemeRole.Ignore);
+            var captionLayout = caption.gameObject.AddComponent<HorizontalLayoutGroup>();
+            int gap = Mathf.RoundToInt(Definition.headingLineGap);
+            captionLayout.padding = new RectOffset(gap, gap, 0, 0);
+            captionLayout.childControlWidth = captionLayout.childControlHeight = true;
+            captionLayout.childForceExpandWidth = captionLayout.childForceExpandHeight = false;
+            captionLayout.childAlignment = TextAnchor.MiddleCenter;
+            var label = Label(caption, name + " heading", new Rect(Vector2.zero, rectangle.size), Definition.headingFontSize, key, TextAnchor.MiddleCenter);
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Divider("Right divider");
+            void Divider(string side)
+            {
+                var line = Shape(root, side, new Rect(0, 0, 0, Definition.headingLineThickness), Definition.goldColor, 0);
+                line.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            }
         }
         private Text Label(Transform parent, string name, Rect rectangle, int size, string key = null, TextAnchor alignment = TextAnchor.MiddleLeft)
         {
@@ -188,33 +199,23 @@ namespace Mythologicum
             var panel = Panel(parent, name, rectangle, Definition.buttonRadius, Definition.trimThickness,
                 Definition.buttonPattern, Definition.buttonCrop, Definition.buttonTint);
             var hit = panel.gameObject.AddComponent<Image>(); hit.color = Color.clear; UIThemeElement.Mark(panel.gameObject, UIThemeRole.Ignore);
-            var result = panel.gameObject.AddComponent<Button>();
+            var result = panel.gameObject.AddComponent<ArtDecoPatternButton>();
             var text = Label(panel, name + " caption", new Rect(8, 3, rectangle.width - 16, rectangle.height - 6), Definition.buttonFontSize, key, TextAnchor.MiddleCenter);
             result.targetGraphic = text; result.navigation = new Navigation { mode = Navigation.Mode.Automatic };
             UIIcon.Attach(result, UIIconKind.None);
             result.onClick.AddListener(() => { if (result.interactable && !submitted) clicked?.Invoke(); });
-            buttonPatterns.Add(result, panel.Find("Pattern mask/Pattern")?.GetComponent<RawImage>());
-            SetSelected(result, false); return result;
+            result.Configure(panel.Find("Pattern mask/Pattern")?.GetComponent<RawImage>(), Definition.buttonPattern,
+                Definition.selectedButtonPattern, Definition.buttonCrop, Definition.buttonTint, Definition.textColor,
+                Definition.selectedTextColor, Definition.disabledColor, Definition.colourFadeSeconds);
+            return result;
         }
         private void SetSelected(Button button, bool selected)
         {
-            var image = buttonPatterns[button]; var sprite = selected ? Definition.selectedButtonPattern : Definition.buttonPattern;
-            if (image != null)
-            {
-                image.texture = sprite != null ? sprite.texture : null; image.color = selected ? Color.white : Definition.buttonTint;
-                Cover(image, sprite != null ? sprite.rect : Rect.zero, Definition.buttonCrop);
-            }
-            var colors = button.colors;
-            colors.normalColor = selected ? Definition.selectedTextColor : Definition.textColor;
-            colors.highlightedColor = colors.selectedColor = selected ? Definition.selectedTextColor : Color.white;
-            colors.pressedColor = selected ? Definition.selectedTextColor : Definition.goldHighlight;
-            colors.disabledColor = Definition.disabledColor; colors.fadeDuration = Definition.colourFadeSeconds; colors.colorMultiplier = 1;
-            button.colors = colors;
+            if (button is ArtDecoPatternButton patterned) patterned.SetChosen(selected);
         }
         private Slider Slider(Transform parent, string name, Rect rect, float minimum, float maximum, Action<float> changed)
         {
             var result = art.Slider(parent, name, rect, minimum, maximum, value => { if (!refreshing) changed(value); });
-            var fill = result.fillRect.GetComponent<Image>(); fill.sprite = null; fill.color = Definition.goldColor;
             return result;
         }
         private RectTransform Panel(Transform parent, string name, Rect rectangle, float radius, float stroke,

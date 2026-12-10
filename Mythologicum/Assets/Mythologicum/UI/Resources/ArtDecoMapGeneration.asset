@@ -99,12 +99,6 @@ MonoBehaviour:
     y: 817
     width: 552
     height: 48
-  closeRect:
-    serializedVersion: 2
-    x: 1540
-    y: 150
-    width: 160
-    height: 50
   cancelRect:
     serializedVersion: 2
     x: 220
@@ -169,7 +163,7 @@ MonoBehaviour:
     serializedVersion: 2
     x: 50
     y: 388
-    width: 310
+    width: 700
     height: 44
   reliefLabelRect:
     serializedVersion: 2
@@ -218,6 +212,8 @@ MonoBehaviour:
   buttonGap: 12
   titleFontSize: 56
   headingFontSize: 36
+  headingLineGap: 18
+  headingLineThickness: 3
   buttonFontSize: 30
   sizeButtonFontSize: 24
   bodyFontSize: 28

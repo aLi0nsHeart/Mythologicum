@@ -38,7 +38,6 @@ namespace Mythologicum
         public Rect previewHeadingRect = new Rect(1180, 239, 390, 60);
         public Rect previewRect = new Rect(1135, 322, 480, 480);
         public Rect previewSummaryRect = new Rect(1099, 817, 552, 48);
-        public Rect closeRect = new Rect(1540, 150, 160, 50);
         public Rect cancelRect = new Rect(220, 920, 300, 64);
         public Rect createRect = new Rect(1380, 920, 320, 64);
         public Rect entranceHintRect = new Rect(584, 926, 700, 54);
@@ -55,7 +54,7 @@ namespace Mythologicum
         public Vector2 styleButtonOrigin = new Vector2(50, 322);
         public Vector2 styleButtonSize = new Vector2(230, 60);
         public Rect advancedRect = new Rect(24, 410, 767, 218);
-        public Rect advancedHeadingRect = new Rect(50, 388, 310, 44);
+        public Rect advancedHeadingRect = new Rect(50, 388, 700, 44);
         public Rect reliefLabelRect = new Rect(50, 450, 240, 40);
         public Rect widthLabelRect = new Rect(50, 504, 240, 40);
         public Rect forestLabelRect = new Rect(50, 558, 240, 40);
@@ -71,6 +70,8 @@ namespace Mythologicum
         [Min(12)] public int bodyFontSize = 28;
         [Min(12)] public int previewFontSize = 20;
         [Min(12)] public int feedbackFontSize = 24;
+        [Min(0)] public float headingLineGap = 18;
+        [Min(1)] public float headingLineThickness = 3;
         [Header("Colours and trim")]
         public Color backgroundColor = new Color(.035f, .11f, .115f, 1);
         public Color backgroundTint = new Color(.4f, .62f, .62f, 1);
