@@ -95,6 +95,7 @@ public static class ArtDecoSaveBrowserChecks
             Check(browser.SelectedSlot == null && !browser.DeleteButton.interactable
                 && !browser.GetComponentsInChildren<Button>(true).Any(button => button.name == "New save"),
                 "Save mode starts with a new slot without the redundant top-left New save button");
+            yield return CheckSlotPointerSelection(browser, owned[1], owned[2]);
             var nameLabel = browser.GetComponentsInChildren<Text>().Single(text => text.name == "Park save name label");
             Check(nameLabel.text == "Park Name" && nameLabel.alignment == TextAnchor.MiddleCenter,
                 "the naming field has a centered Park Name label");
@@ -108,7 +109,12 @@ public static class ArtDecoSaveBrowserChecks
             Check(SaveSlotPaths.IsManual(savedId) && savedName == browser.NameInput.text, "Create new save uses an opaque ID and the entered name");
             browser.SelectSlot(owned[1]); browser.PrimaryButton.onClick.Invoke();
             Check(savedId == owned[1], "selecting an existing save routes the primary action to that slot");
-            browser.SlotButtons.Single(button => button.name == "Save slot " + owned[1]).onClick.Invoke();
+            var selectedButton = browser.SlotButtons.Single(button => button.name == "Save slot " + owned[1]);
+            var repeatedClick = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute(selectedButton.gameObject, repeatedClick, ExecuteEvents.pointerDownHandler);
+            yield return null;
+            ExecuteEvents.Execute(selectedButton.gameObject, repeatedClick, ExecuteEvents.pointerUpHandler);
+            ExecuteEvents.Execute(selectedButton.gameObject, repeatedClick, ExecuteEvents.pointerClickHandler);
             Check(browser.SelectedSlot == null && !browser.DeleteButton.interactable,
                 "clicking the selected save clears overwrite selection for a new save");
             Capture("Save-new-1920x1080", browser, 1920, 1080);
@@ -143,6 +149,31 @@ public static class ArtDecoSaveBrowserChecks
         }
         finally { Loc.SetLanguage(originalLanguage); Cleanup(); }
         yield return null;
+    }
+    private static IEnumerator CheckSlotPointerSelection(SaveBrowserPresentation browser, string firstId, string nextId)
+    {
+        browser.ChooseNewSave(); yield return null;
+        foreach (var id in new[] { firstId, nextId, firstId })
+        {
+            var button = browser.SlotButtons.Single(item => item.name == "Save slot " + id);
+            var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerDownHandler);
+            // Mouse-down focuses a row. A held press lets LateUpdate select it
+            // before mouse-up, which must not turn this first click into deselection.
+            yield return null; yield return null;
+            Check(browser.SelectedSlot?.Id == id, "pointer focus selects the pressed save before release");
+            ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerUpHandler);
+            ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            yield return null;
+            Check(browser.SelectedSlot?.Id == id && browser.DeleteButton.interactable
+                && browser.NameInput.text == browser.SelectedSlot.Name,
+                "switching saves keeps the clicked file, name and overwrite selection after mouse-up");
+        }
+        var selected = browser.SlotButtons.Single(item => item.name == "Save slot " + firstId);
+        ExecuteEvents.Execute(selected.gameObject, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
+        yield return null;
+        Check(browser.SelectedSlot?.Id == firstId, "keyboard submit keeps a focused save selected");
+        browser.ChooseNewSave(); yield return null;
     }
     private static IEnumerator CheckNameEditing(SaveBrowserPresentation browser)
     {

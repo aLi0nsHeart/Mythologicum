@@ -194,14 +194,15 @@ namespace Mythologicum
             rect.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             var image = Picture(rect, "Save row pattern", new Rect(Vector2.zero, rectangle.size),
                 Crop(Definition.rowPattern, Definition.rowCrop, Definition.headerBorder), Color.white, true);
-            var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = image;
+            var button = rect.gameObject.AddComponent<SaveSlotButton>(); button.targetGraphic = image;
+            button.IsSlotSelected = () => SelectedSlot?.Id == slot.Id;
             button.navigation = new Navigation { mode = Navigation.Mode.Automatic };
             UIIcon.Attach(button, UIIconKind.None);
             var colors = button.colors; colors.highlightedColor = colors.selectedColor = new Color(1, 1, .9f); button.colors = colors;
             button.onClick.AddListener(() =>
             {
-                if (saving && SelectedSlot?.Id == slot.Id) ChooseNewSave();
-                else SelectSlot(slot.Id);
+                if (saving && button.RepeatedPointerClick) ChooseNewSave();
+                else if (SelectedSlot?.Id != slot.Id) SelectSlot(slot.Id);
             });
             Picture(rect, "Park icon", Definition.rowIconRect, Crop(Definition.parkIcon, Definition.iconCrop), Definition.goldColor, false, true);
             var name = Label(rect, "Park name", Definition.rowNameRect, Definition.rowFontSize); name.text = slot.Name;
