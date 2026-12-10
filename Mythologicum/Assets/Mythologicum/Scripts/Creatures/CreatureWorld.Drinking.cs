@@ -76,7 +76,7 @@ namespace Mythologicum
             foreach (var bank in waterBanks)
             {
                 var approach = bank.Approach;
-                if (!reachable.Contains(approach) || !WaterSourceAvailable(bank)) continue;
+                if (!reachable.Contains(approach) || !WaterSourceAvailable(bank) || MovementGoalBlocked(actor, GroundPosition(actor, approach))) continue;
                 if (HorizontalDistance(grid.CellCenter(actor.Cell), grid.CellCenter(approach)) > radius) continue;
                 int distance = ConstructionRouteGraph.CellDistance(actor.Cell, approach);
                 if (distance > bestDistance) continue;

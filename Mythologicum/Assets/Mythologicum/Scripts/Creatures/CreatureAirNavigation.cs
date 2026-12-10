@@ -144,11 +144,19 @@ namespace Mythologicum
     internal sealed class CreaturePathfinderRouter : ICreaturePathfinder
     {
         private readonly ICreaturePathfinder ground; private readonly CreatureAirNavigation air;
-        public CreaturePathfinderRouter(ICreaturePathfinder ground, CreatureAirNavigation air) { this.ground = ground; this.air = air; }
+        private readonly CreatureWaterNavigation water;
+        public CreaturePathfinderRouter(ICreaturePathfinder ground, CreatureAirNavigation air, CreatureWaterNavigation water)
+        { this.ground = ground; this.air = air; this.water = water; }
+        private static CreatureTravelProfile GroundProfile(CreatureTravelProfile profile)
+            => profile.Medium == CreatureTravelMedium.Air ? profile : new CreatureTravelProfile(profile.Medium, profile.Radius, profile.MinimumWaterDepth);
         public int Revision => ground.Revision;
         public CreaturePathResult FindPath(CreatureTravelProfile profile, Vector3 start, Vector3 end, CreaturePassage permissions, List<CreatureWaypoint> result)
-            => profile.Medium == CreatureTravelMedium.Air ? air.Find(profile, start, end, result) : ground.FindPath(profile, start, end, permissions, result);
+            => profile.Medium == CreatureTravelMedium.Air ? air.Find(profile, start, end, result)
+                : profile.Species != null && (water.Deep(start) || water.Deep(end)) ? water.Find(profile, start, end, permissions, result)
+                : ground.FindPath(GroundProfile(profile), start, end, permissions, result);
         public bool CanTravel(CreatureTravelProfile profile, Vector3 from, Vector3 to)
-            => profile.Medium == CreatureTravelMedium.Air ? air.Clear(profile, from, to) : ground.CanTravel(profile, from, to);
+            => profile.Medium == CreatureTravelMedium.Air ? air.Clear(profile, from, to)
+                : profile.Species != null && (water.Deep(from) || water.Deep(to)) ? water.Clear(profile, from, to)
+                : ground.CanTravel(GroundProfile(profile), from, to);
     }
 }

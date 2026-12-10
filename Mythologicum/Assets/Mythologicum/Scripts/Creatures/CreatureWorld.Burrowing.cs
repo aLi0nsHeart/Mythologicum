@@ -65,9 +65,7 @@ namespace Mythologicum
             actor.TraversalDuration = Mathf.Max(.1f, actor.Definition.burrowSeconds);
             actor.StateTimer = actor.TraversalDuration;
             actor.Energy.Spend(actor.Definition.burrowEnergyCost);
-            Vector3 direction = PassageEnd(actor) - PassageStart(actor);
-            direction.y = 0f;
-            if (direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.LookRotation(direction);
+            BeginPassageFacing(actor);
         }
 
         private void BeginFailedBurrow(CreatureAgent actor)
@@ -107,11 +105,13 @@ namespace Mythologicum
                 }
                 var a = PassageStart(actor);
                 var b = PassageEnd(actor);
-                actor.transform.position = Vector3.Lerp(a, b, progress)
-                    - Vector3.up * Mathf.Sin(progress * Mathf.PI) * actor.Definition.burrowDepth;
+                BlendPassageFacing(actor, progress);
+                float eased = Mathf.SmoothStep(0, 1, progress);
+                actor.transform.position = Vector3.Lerp(a, b, eased)
+                    - Vector3.up * Mathf.Sin(eased * Mathf.PI) * actor.Definition.burrowDepth;
                 if (grid.Terrain != null)
                     actor.transform.position = grid.ProjectToGround(actor.transform.position,
-                        actor.Definition.bodyScale.y - Mathf.Sin(progress * Mathf.PI) * actor.Definition.burrowDepth);
+                        actor.Definition.bodyScale.y - Mathf.Sin(eased * Mathf.PI) * actor.Definition.burrowDepth);
                 if (actor.StateTimer <= 0f)
                 {
                     CompleteWorldPassage(actor);

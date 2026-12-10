@@ -1,0 +1,32 @@
+Native Unity 6000.0.74f1 validation, 2026-12-10
+Disposable project: LocalCache/SaveValidation. Designer scenes/art unchanged.
+
+PASS: 34 transition assertions plus successful regression callback (35 total):
+- Existing asset defaults expose transition tuning.
+- Bird does not snap its final 0.24-m landing segment.
+- Final approach reaches the landing point, settles and accelerates into takeoff.
+- Swamp entry preserves visible height; reversing blends the remaining offset.
+- Fence climbing blends heading and position and finishes on the valid far side.
+- Ladder cancellation does not move the employee instantly.
+- Retreat follows the travelled segments with bounded steps and releases control.
+- Mid-climb retargeting queues a route from the actual arrival endpoint.
+- Gate removal retreats safely; a new crossing still needs access permissions.
+
+PASS: Full movement regression run:
+- Crowd avoidance, path boundaries, group arrival and attraction transitions.
+- 34 obstacle-recovery checks plus successful flight/swimming callbacks.
+- 339 flight/nest/swoop checks.
+- 61 swimming checks.
+- 176 full-roster care checks.
+- 16 aquatic production-save checks.
+- 193 predator-feeding checks.
+- Attraction passenger/platform/balloon/carousel/safe-exit fixtures.
+
+PASS: Final production aquarium workflow (72 checks): keeper research, physical
+ladder/swimming access, feeder restocking, fish dispensing/feeding, sedation
+and actual whale collection/transport within water. Repeated transition checks
+also pass after the final no-allocation landing calculation and idle-velocity fix.
+
+PASS: Pure staff navigation (33), fence climbing (25), burrowing (61), aquarium
+feeding/permissions (35), developer mode Editor/player checks (8/6), complete
+player runtime C# compile without UnityEditor, and diff whitespace check.

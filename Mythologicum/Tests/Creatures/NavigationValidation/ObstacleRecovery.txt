@@ -1,0 +1,1 @@
+PASS: 34 native obstacle movement checks.

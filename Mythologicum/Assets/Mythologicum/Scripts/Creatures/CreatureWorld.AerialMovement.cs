@@ -57,7 +57,8 @@ namespace Mythologicum
                 float step = Mathf.Min(CreatureLocomotion.MaximumStep, remaining); remaining -= step;
                 Vector3 position = actor.transform.position; var motion = actor.Motion;
                 float arrival = settings.arrivalDistance;
-                while (motion.Path.Count > 0 && Vector3.Distance(position, motion.Path[0].Position) <= arrival) motion.Path.Advance();
+                while (motion.Path.Count > 0 && Vector3.Distance(position, motion.Path[0].Position)
+                    <= (state.Landing && motion.Path.Count == 1 ? Mathf.Min(arrival, simulation.navigationArrivalDistance) : arrival)) motion.Path.Advance();
                 float lookAhead = Mathf.Max(TravelProfile(actor).Radius * 2, motion.Speed * actor.Definition.Locomotion.flying.lookAheadSeconds);
                 while (motion.Path.Count > 1 && Vector3.Distance(position, motion.Path[0].Position) < lookAhead
                     && airNavigation.Clear(TravelProfile(actor), position, motion.Path[1].Position)) motion.Path.Advance();
@@ -65,7 +66,7 @@ namespace Mythologicum
                 {
                     if (state.Landing)
                     {
-                        if (motion.Destination.HasValue && Vector3.Distance(position, motion.Destination.Value) <= arrival)
+                        if (motion.Destination.HasValue && Vector3.Distance(position, motion.Destination.Value) <= Mathf.Min(arrival, simulation.navigationArrivalDistance))
                         {
                             // Touchdown consumes only the final short landing segment.
                             if (airNavigation.Clear(TravelProfile(actor), position, motion.Destination.Value)) actor.transform.position = motion.Destination.Value;
@@ -88,7 +89,7 @@ namespace Mythologicum
                 else target = motion.Path[0].Position;
                 bool landingEnd = state.Landing && motion.Path.Count <= 1;
                 float speed = FlightDesiredSpeed(actor, position, target, motion.Path.Count > 1 ? motion.Path[1].Position : (Vector3?)null, state.Circling, landingEnd);
-                Vector3 velocity = FlightVelocityStep(actor, motion.Velocity, target - position, speed, step, landingEnd);
+                Vector3 velocity = FlightVelocityStep(actor, motion.Velocity, AvoidanceDirection(actor, target - position, speed, true), speed, step, landingEnd);
                 Vector3 proposed = position + velocity * step;
                 if (!airNavigation.Clear(TravelProfile(actor), position, proposed))
                 {
@@ -118,7 +119,11 @@ namespace Mythologicum
             var settings = actor.Definition.Flight; var tuning = actor.Definition.Locomotion.flying;
             float speed = actor.Activity == CreatureActivity.Hunting || actor.Activity == CreatureActivity.Fleeing ? settings.pursuitSpeed : settings.flightSpeed;
             if (actor.FlightState.Cargo != null) speed *= settings.carryingSpeedMultiplier;
-            if (landing) speed = Mathf.Min(speed, Mathf.Sqrt(2 * tuning.braking * Vector3.Distance(position, target)));
+            if (landing)
+            {
+                float distance = Vector3.Distance(position, target);
+                speed = Mathf.Min(speed, Mathf.Min(Mathf.Sqrt(2 * tuning.braking * distance), distance * Mathf.Max(.1f, settings.landingResponse)));
+            }
             else if (!settings.canHover) speed = Mathf.Max(settings.minimumAirSpeed, speed);
             if (!circling && next.HasValue)
             {
@@ -200,7 +205,8 @@ namespace Mythologicum
                     || actor.Activity == CreatureActivity.Drinking)) return count;
             for (int i = 1; i < points.Length * 3 && count < points.Length; i++)
             {
-                while (cursor < actor.Motion.Path.Count && Vector3.Distance(position, actor.Motion.Path[cursor].Position) <= actor.Definition.Flight.arrivalDistance) cursor++;
+                while (cursor < actor.Motion.Path.Count && Vector3.Distance(position, actor.Motion.Path[cursor].Position)
+                    <= (state.Landing && actor.Motion.Path.Count - cursor == 1 ? Mathf.Min(actor.Definition.Flight.arrivalDistance, simulation.navigationArrivalDistance) : actor.Definition.Flight.arrivalDistance)) cursor++;
                 float lookAhead = Mathf.Max(TravelProfile(actor).Radius * 2, velocity.magnitude * actor.Definition.Locomotion.flying.lookAheadSeconds);
                 while (actor.Motion.Path.Count - cursor > 1 && Vector3.Distance(position, actor.Motion.Path[cursor].Position) < lookAhead
                     && airNavigation.Clear(TravelProfile(actor), position, actor.Motion.Path[cursor + 1].Position)) cursor++;
@@ -213,7 +219,7 @@ namespace Mythologicum
                 }
                 bool landing = state.Landing && actor.Motion.Path.Count - cursor <= 1;
                 float speed = FlightDesiredSpeed(actor, position, target, actor.Motion.Path.Count - cursor > 1 ? actor.Motion.Path[cursor + 1].Position : (Vector3?)null, state.Circling, landing);
-                velocity = FlightVelocityStep(actor, velocity, target - position, speed, CreatureLocomotion.MaximumStep, landing);
+                velocity = FlightVelocityStep(actor, velocity, AvoidanceDirection(actor, target - position, speed, true, true), speed, CreatureLocomotion.MaximumStep, landing);
                 Vector3 next = position + velocity * CreatureLocomotion.MaximumStep;
                 if (!airNavigation.Clear(TravelProfile(actor), position, next)) break;
                 position = next; if (i % 3 == 0) points[count++] = position;

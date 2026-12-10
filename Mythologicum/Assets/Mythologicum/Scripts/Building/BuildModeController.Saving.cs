@@ -79,6 +79,7 @@ namespace Mythologicum
                     var saved = CaptureActor(guest.Actor); saved.age = guest.Mood.Age; saved.satisfaction = guest.Mood.Satisfaction;
                     saved.patience = guest.Mood.VisitProgress; saved.leaving = guest.LeavingPark || guest.Mood.ShouldLeave;
                     saved.visitorType = guest.Type;
+                    saved.hasCrowdSeed = true; saved.crowdSeed = guest.CrowdSeed;
                     saved.observedSpecies = new List<string>(guest.ObservedSpecies);
                     saved.observedOrigins = new List<string>(guest.ObservedOrigins);
                     saved.observedSpecies.Sort(StringComparer.Ordinal); saved.observedOrigins.Sort(StringComparer.Ordinal);
@@ -133,6 +134,9 @@ namespace Mythologicum
             flightNest = creatureWorld.CaptureFlightNest(actor) ?? default,
             flightSleeping = creatureWorld.CaptureFlightNest(actor).HasValue && actor.Activity == CreatureActivity.Sleeping,
             flightVelocity = actor.Definition.Flight.canFly ? actor.Motion.Velocity : Vector3.zero,
+            hasSwimmingState = creatureWorld.HasSwimmingState(actor),
+            swimmingBreath = creatureWorld.HasSwimmingState(actor) ? creatureWorld.SwimmingBreath(actor) : 0,
+            swimmingVelocity = creatureWorld.HasSwimmingState(actor) ? actor.Motion.Velocity : Vector3.zero,
             scareCooldown = Mathf.Max(actor.Activity == CreatureActivity.Scaring ? actor.Definition.scareCooldownSeconds : 0f,
                 actor.ScareAfter - creatureWorld.SimulationTime) };
         private static bool CaptureWorldPose(CreatureAgent actor) => !actor.ExternallyControlled
@@ -163,6 +167,8 @@ namespace Mythologicum
             creatureWorld.RestorePounceCooldown(actor, saved.pounceCooldown);
             if (saved.hasFlightNest && !creatureWorld.RestoreFlightNest(actor, saved.flightNest, saved.flightSleeping)) throw new InvalidDataException(Loc.Text("flight.save.invalid"));
             creatureWorld.RestoreFlightVelocity(actor, saved.flightVelocity);
+            if (saved.hasSwimmingState) creatureWorld.RestoreSwimmingPose(actor,
+                saved.hasWorldPosition ? saved.worldPosition : grid.CellCenter(saved.cell), saved.swimmingVelocity, saved.swimmingBreath);
         }
         public void ValidateSave(ParkSaveData data)
         {
@@ -292,6 +298,7 @@ namespace Mythologicum
                     || !species.Flight.canFly && !saved.capturedByAerial && (rockCells.Contains(saved.cell) || troughCells.Contains(saved.cell) || decorationCells.Contains(saved.cell)))
                     throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.a_saved_creature_is_unavailable_or_invalid"));
                 ValidateShelterHome(saved, species, checkGrid, shelterKinds, data.trees, data.graves);
+                if (saved.hasSwimmingState && (!species.Aquatic.canSwim || species.Flight.canFly)) throw new InvalidDataException(Loc.Text("swimming.save.invalid"));
             }
             var hired = new Dictionary<int,int>();
             foreach (var saved in data.staff)
@@ -395,7 +402,9 @@ namespace Mythologicum
             && Finite(saved.flightAltitude) && saved.flightAltitude >= 0f
             && Finite(saved.lureCooldown) && saved.lureCooldown >= 0f
             && Finite(saved.pounceCooldown) && saved.pounceCooldown >= 0f
-            && Finite(saved.flightVelocity.x) && Finite(saved.flightVelocity.y) && Finite(saved.flightVelocity.z) && saved.flightVelocity.sqrMagnitude <= 1000000;
+            && Finite(saved.flightVelocity.x) && Finite(saved.flightVelocity.y) && Finite(saved.flightVelocity.z) && saved.flightVelocity.sqrMagnitude <= 1000000
+            && Finite(saved.swimmingBreath) && saved.swimmingBreath >= 0 && saved.swimmingBreath <= 1000000
+            && Finite(saved.swimmingVelocity.x) && Finite(saved.swimmingVelocity.y) && Finite(saved.swimmingVelocity.z) && saved.swimmingVelocity.sqrMagnitude <= 1000000;
         private CreatureDefinition Species(string name) => Array.Find(creatureCatalog, d => d.name == name);
         private BuildingDefinition SavedDefinition(SavedBuilding saved,int mapWidth=-1,int mapDepth=-1)
         {
@@ -499,6 +508,7 @@ namespace Mythologicum
                         && saved.attraction.building >= 0 ? saved.attraction.access : saved.cell;
                     var guest = visitorWorld.RestoreGuestWithType(spawnCell, saved.visitorType);
                     if (guest == null) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_visitor"));
+                    if (saved.hasCrowdSeed) guest.CrowdSeed = saved.crowdSeed;
                     RestoreActor(guest.Actor, saved); guest.Mood.Restore(saved.satisfaction, saved.age, saved.patience, saved.leaving);
                     guest.LeavingPark = saved.leaving;
                     guest.RestoreInterests(saved.observedSpecies, MigratedObservedOrigins(saved));

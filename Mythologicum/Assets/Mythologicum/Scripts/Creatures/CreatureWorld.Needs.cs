@@ -23,10 +23,11 @@ namespace Mythologicum
             {
                 int steps=ConstructionRouteGraph.CellDistance(actor.Cell,plant.Cell);
                 if(steps>=distance || steps>definition.Behaviour.grazingSearchSteps || !reachable.Contains(plant.Cell)
-                    || !foragePlants.HasPlantFood(plant.Cell))continue;
+                    || !foragePlants.HasPlantFood(plant.Cell) || MovementGoalBlocked(actor, GroundPosition(actor, plant.Cell)))continue;
                 distance=steps;best=plant.Cell;
             }
             if(best.HasValue && SetGoal(actor,best.Value)) { actor.Activity=CreatureActivity.Searching;return true; }
+            if (best.HasValue && actor.Motion.Result == CreaturePathResult.Unreachable) RejectMovementGoal(actor, GroundPosition(actor, best.Value));
             return false;
         }
 

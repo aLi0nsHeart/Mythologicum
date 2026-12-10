@@ -13,7 +13,10 @@ autonomous creature movement routes.
 | `CreatureMotion.cs` | World-space destinations, waypoints, passage permissions and movement state. Defines `ICreaturePathfinder`. |
 | `CreatureNavigationGeometry.cs` | Adapts authored terrain and physical obstacles into world geometry. Construction coordinates stay at this boundary. |
 | `CreatureNavMeshPathfinder.cs` | Runtime NavMesh routing, shared navigation surfaces, background rebuilds and explicit fence passage links. |
+| `CreatureWaterNavigation.cs` | Bounded XYZ routes through aquarium volumes, with ground-planner fallback for winding banks and land passages. |
+| `CreatureWorld.Swimming.cs` | Depth steering, cruising loops, breathing/surfacing, swim poses, persistence and developer prediction. |
 | `CreatureWorld.Movement.cs` | Connects decisions to the navigator, anticipates route corners, brakes for interactions and validates physical movement. |
+| `CreatureWorld.NavigationRecovery.cs` | Detects stalled journeys, replans, performs a collision-checked back-off and temporarily rejects persistently blocked targets. |
 | `CreatureLocomotion.cs` | Shared acceleration and speed-dependent turning integration, independent of behaviours and construction coordinates. |
 | `CreatureMotionDebug.cs` | Editor-only Game-view preview using the same controller integration and collision sweeps. |
 
@@ -42,9 +45,9 @@ do not reposition an animal onto a tile centre.
 - `CreatureNavigation` and the cached cell regions remain for habitat sampling,
   resource/enclosure queries and existing external helpers. Autonomous movement
   does not call their `FindPath`.
-- Ground, amphibious, water and air have separate navigation surfaces.
-  Swimming retains the current depth policy; flying retains its current height
-  and roof limits. True volumetric diving and surfacing belong to phase three.
+- Ground and mixed shore travel share native navigation surfaces. Air and deep
+  water use bounded three-dimensional routes. Swamps retain their shallow
+  submersion pose; aquarium water has an actual navigable depth range.
 
 ## Designer settings
 
@@ -162,8 +165,8 @@ Also test deliberate feeding/sleep, blocked escape methods and saving/loading.
 collision outcomes, continuation and display lifecycle in a disposable project.
 
 Local crowd avoidance and the entrance/gate/ladder overhaul remain further
-phase-two work. Three-dimensional flight is implemented below. Phase three
-still adds three-dimensional swimming, diving towards prey and surfacing.
+phase-two work. Three-dimensional flight and the first phase-three swimming,
+diving and surfacing implementation are described below.
 
 ## Predator feeding balance
 
@@ -317,3 +320,210 @@ and that running the fixture does not change the original species assets.
 Chupacabra and Oni now include **Staff** in their editable **Prey Tags**, like
 the other carnivores. This changes prey eligibility; staff still need to be
 visible and physically reachable. Piscivorous Aspidochelone remains fish-only.
+
+## Swimming depth, underwater hunting and surfacing
+
+Aquarium swimmers follow world-space XYZ destinations between the physical
+bottom and their surface swimming pose. Cruising selects varying depths;
+predators pursue the prey's actual depth. Sight and attacks account for vertical
+distance, so swimming directly underneath an animal does not grant a hit.
+Captured shoreline prey follows its captor below the aquarium surface while
+the existing dragging/drowning sequence completes. Swamp diving remains a
+shallow visual pose and does not create an underground water volume.
+
+Underwater routes can pass above or below obstacles. Tank walls remain barriers
+at every depth, including walls added after a route was planned. Amphibious
+creatures can raise themselves at an open bank and transition to land. Whales
+and fish cannot use that transition, and whales still cannot occupy swamp.
+Staff keep their existing surface routes, gates, swimming research and ladders.
+
+In each species asset, expand **Aquatic > Three-dimensional swimming**:
+
+| Setting | Effect |
+| --- | --- |
+| Swim In Three Dimensions | Enable depth navigation in aquarium water. |
+| Cruise Depth / Depth Variation | Metres below the ordinary surface pose and the variation used for cruise destinations. |
+| Bottom Clearance | Additional distance between the bottom and the creature's ordinary body-height origin. |
+| Rise Speed / Dive Speed / Vertical Acceleration | Limit vertical motion. **Locomotion > Swimming** controls acceleration, braking and nimbleness. |
+| Continuous Swimming / Orbit Radius | Cruise in loops instead of stopping in open water. Enabled for Illhveli and fish schools. |
+| Resting Speed Multiplier | Slow swimming rest for continuous swimmers; rest still replenishes energy. |
+| Breathes Air / Breath Hold Seconds / Surface At Breath Fraction / Surface Seconds | Schedule a surfacing journey and time at the surface. Enabled for Illhveli and Aspidochelone; fish do not need air. |
+| Navigation Detour Margin / Navigation Maximum Nodes | Bound obstacle-detour work. |
+
+Surface breathing is a movement need; it adds no new suffocation damage rule.
+The existing requirement for amphibians to reach dry land remains separate.
+Short grapples and feeding finish before the next breathing journey begins.
+
+Depth, swim velocity and remaining breath persist in saves. Older saves without
+these fields retain their saved surface pose and use the new cruising rules
+after loading. Developer Mode shows the current three-dimensional steering
+curve using the same controller and obstacle sweeps as movement.
+
+`SwimmingMovementValidation.StartWithSave` runs movement, obstacle, containment,
+swamp, bank and all-aquatic-roster checks, followed by production save validation
+and a full scene reload. Copy both `SwimmingMovementValidation.cs` and
+`SwimmingSaveValidation.cs` into the disposable project's `Assets/Editor`.
+
+## Blocked approaches and automatic recovery
+
+An endpoint projected onto a nearby NavMesh polygon is no longer treated as
+exact arrival unless the remaining physical segment is clear. The planner
+includes that final segment, and its baked radius includes a small extra
+clearance margin to compensate for voxel rounding at obstacle corners.
+Bake height also covers the same spherical body clearance used by movement.
+
+Active journeys are checked for progress in simulation time. A stalled creature
+first requests a fresh route from its actual position. If the route still fails,
+it turns and walks a short, collision-checked back-off, then retries the original
+destination. A repeatedly blocked destination is temporarily ignored so the
+creature can choose another food source, water approach or intention. Recovery
+does not teleport the animal, cross barriers or grant fence damage. Normal
+sleep, feeding, ambush waiting, explicit traversals and background NavMesh bakes
+are excluded from the stuck timer. New threats can interrupt the back-off to
+start fleeing. Moving-prey pursuits can continue while
+genuinely moving even if the prey is keeping its distance.
+
+**SimulationSettings > World-space creature navigation** exposes **Navigation
+Clearance Padding**, **Navigation Stuck Seconds**, **Navigation Progress
+Distance**, **Navigation Recovery Check Seconds**, **Navigation Backoff
+Distance**, and **Navigation Blocked Goal Seconds**. Defaults are 0.1 m, 3 s,
+0.15 m, 0.25 s, 2 m and 8 s respectively. Recovery state is temporary and is not
+stored in saves.
+
+`CreatureObstacleRecoveryValidation.Start` reproduces the blocked-endpoint
+failure, tests dispenser-sized corner approaches with four creature sizes,
+forces a stale route to exercise physical recovery, checks alternative food
+selection under an overhang and verifies that deliberate rest and immediate
+fear reactions are preserved. Its `StartWithRegressions` entry point also runs
+the flight, swimming, full-roster care and production save fixtures.
+
+## Local avoidance and visitor spacing
+
+Creatures now anticipate nearby bodies and steer gently around them through
+the existing momentum/turning kernel. This applies to ground movement, flight
+and three-dimensional swimming. Body size and vertical separation matter;
+animals at different depths or on different floors do not repel each other.
+A hunter and its intended prey are exempt, so social separation does not
+prevent attacks, pounces or capture. Stationary animals remain stationary;
+moving animals go around them. Explicit traversals and recovery retain control.
+Static geometry, fences and habitat constraints still validate every step.
+Developer curve previews use the current avoidance steering as well.
+
+Each creature profile exposes **Locomotion > Local avoidance > Avoidance**:
+Enabled, Refresh Seconds, Range, Strength, Padding, Anticipation Seconds and
+Candidate Budget. Range is a minimum; speed and body size extend the local
+look-ahead. Refreshes are staggered to distribute work. This is local steering,
+not a rigid-body crowd simulation or a replacement for route planning.
+
+Visitors retain their existing construction-path graph and arrival caches.
+**Resources/Visitors/DefaultVisitors > Movement and perception** now exposes
+Walking Offset Tiles, Passing Lane Preference, Turning Degrees Per Second,
+Path Edge Margin, Crowd Settling Speed, Crowded Arrival Distance and Avoidance. Visitors prefer the right
+side of travel, have stable varied tile destinations, and gently spread out
+while waiting. A bounded swept-disc check reduces clipping between steering
+refreshes. Both walking and settling remain within the current/next legal
+route tile; avoidance cannot open a fence or invent a new route. Scripted
+attraction entries, seats and tunnel/ladder transitions retain exact poses.
+Visitor offset identity is saved; older saves receive it on restoration.
+Groups can finish arriving near an occupied final slot instead of waiting
+forever for its exact point. Ordinary public-path approaches to attractions use
+avoidance; the final doorway approach returns control to the scripted entry.
+
+Both systems use reusable world-space spatial buckets, independent of the
+construction grid, and hard limits on nearby-body checks. Queries and snapshot
+refreshes reuse buffers after warm-up. Very crowded tiles have finite
+space; gentle separation cannot create unlimited standing room.
+
+To check visually, place several goats together, send creatures towards one
+another, and watch visitors walking in both directions and gathering at an
+exhibit. Check that they spread out without leaving paths, and that predators
+can still catch prey. `CrowdAvoidanceValidation.Start` covers head-on routes,
+height separation, hunting exemptions, single-tile path corners, waiting
+crowds, imported settings, save identity and dense-query allocation budgets.
+`StartWithRegressions` also runs recovery, flight, swimming, predator feeding
+and attraction passenger fixtures in the disposable validation project.
+
+## Movement transition polish
+
+Climbing, phasing and burrowing across fences now ease in and out rather than
+starting/ending at a constant horizontal speed. Heading blends from the
+creature's actual starting rotation. Climbing uses the current fence height,
+plus the species' extra clearance, so a taller climbable fence receives an
+appropriate arc. Permissions, failure attempts, energy costs and fence damage
+rules are unchanged.
+
+**Creature profile > Locomotion > Movement transitions** exposes:
+- **Shoreline Blend Seconds**: visible body-height blend when an amphibian
+  crosses a swamp/shallow-water boundary (default 0.3 s; zero disables it).
+- **Fence Climb Clearance**: extra height above the fence (default 0.65 m).
+- **Traversal Turn Fraction**: fraction of the crossing used to face towards
+  it (default 0.3).
+
+Shoreline blending affects the visible body only. The navigation/physics origin
+continues to use a valid ground or water position. Repeated direction changes
+blend from the remaining visible offset instead of accumulating height errors.
+The short visual blend is transient and does not change saves or habitats.
+
+**Creature profile > Flight > Landing Response** controls the final approach
+rate (default 2 per second). Birds decelerate near touchdown and keep following
+the final segment to the normal precise navigation tolerance. The previous
+up-to-0.3-m landing snap is removed; takeoff continues using the existing
+acceleration and geometry checks. Developer curve previews use the same final
+approach and tolerance as the real motor.
+
+**Resources/Staff/DefaultStaff > Travel** exposes Travel Acceleration, Travel
+Braking, Turning Degrees Per Second, Ladder Acceleration, Ladder Braking and
+Gate Speed Multiplier, alongside the existing walk/run/swim/ladder speeds.
+Staff turn gradually, accelerate into ordinary travel and slow at gates and
+final destinations. Their existing route graph remains in use.
+
+Ladders now own an explicit source/destination until the physical crossing
+finishes. A new destination is queued until the endpoint is reached. Cancelling
+a job, losing workplace access, or invalidating the crossing makes the employee
+retrace the already travelled segments to the original endpoint. It does not
+teleport them back to a tile centre. Jobs resume after the transition releases
+pose control; swimming research and gate access still govern new crossings.
+Captured or removed staff release their ladder state to the owning system.
+
+To inspect this pass, watch a bird land and take off, send an amphibian across
+a swamp edge, observe a fence climb, and watch a trained keeper enter and leave
+a tank. `MovementTransitionValidation.StartWithRegressions` checks transitions
+plus the existing crowd, obstacle, flight, swimming, care, save, hunting and
+attraction suites. `StartWithStaffRegressions` additionally exercises the
+production swimming-training, fish-feeder-restocking and aquatic-relocation
+workflow. Both entry points require the disposable validation project.
+
+## Pre-merge performance pass
+
+Creature and visitor threat queries now group actors by their shared species
+profile, skip nonthreatening groups and avoid expensive visibility/reachability
+checks for candidates that cannot win. Equal-distance choices keep original
+spawn order. Spawn, departure and corpse cleanup maintain these indexes and
+constant-time registration checks. Individual capture provenance is unchanged.
+If future code changes an actor's species profile at runtime, update its
+registration together with that change.
+
+Periodic habitat checks and ordinary visitor decisions are staggered within
+their existing configured intervals. Forced needs refreshes and immediate fear
+responses are preserved. Aquatic shelter searches first check the current
+valid, unreserved water cell, then skip candidates that cannot improve the
+original nearest-site score. Shelter capacities and selection tie order remain
+the same.
+
+Native ground routes reuse a growing corner buffer rather than allocating a
+new corner array on every request. Imported-model animation states use cached
+hashes. Staff reuse exact reachability searches and retain a valid escape route
+when its destination stays the same. **DefaultStaff > Travel > Reachability
+Cache Entries** controls the bounded cache (default 16, range 1–64). Construction,
+water and swimming/access changes invalidate it immediately, including queries
+made before the next simulation tick. Returned search buffers remain owned by
+the staff world and are consumed synchronously.
+
+The [performance audit](../../../Tests/Performance/Baselines/2026-12-10-Navigation/README.md)
+contains before/after timings, reference-equivalence tests, a long maze route,
+750-actor stress testing, construction churn and production-save replay. These
+are CPU simulation measurements; rendering/GPU and cold startup remain separate
+budgets. The current 100-actor runtime limit is unchanged. The Editor's thread
+allocation counter failed its support probe, so recorded zero-byte values must
+not be interpreted as proof of zero allocations. Retained-heap and actor/navmesh
+cleanup were checked separately.

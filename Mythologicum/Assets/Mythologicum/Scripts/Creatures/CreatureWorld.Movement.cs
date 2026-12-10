@@ -17,7 +17,7 @@ namespace Mythologicum
                 Mathf.Max(species.bodyScale.x, species.bodyScale.z) * .5f) / band) * band;
             float depth = medium == CreatureTravelMedium.Amphibious || medium == CreatureTravelMedium.Water
                 ? (species.Aquatic.canWadeShallows && !species.Aquatic.waterOnly ? 0 : Mathf.Ceil(species.Aquatic.minimumSwimDepth * 10) / 10f) : 0;
-            return new CreatureTravelProfile(medium, radius, depth, medium == CreatureTravelMedium.Air ? species : null);
+            return new CreatureTravelProfile(medium, radius, depth, medium == CreatureTravelMedium.Air || SwimmingEnabled(actor) ? species : null);
         }
         private CreaturePassage PassagePermissions(CreatureAgent actor, bool walkingOnly)
         {
@@ -37,10 +37,14 @@ namespace Mythologicum
             => SetDestination(actor, position, grid.WorldToCell(position), walkingOnly);
         private bool SetDestination(CreatureAgent actor, Vector3 destination, Vector2Int resource, bool walkingOnly)
         {
+            if (actor.Motion.Recovering) return true;
             if (FlightEnabled(actor)) destination = PrepareFlightTarget(actor, destination);
+            else if (SwimmingEnabled(actor)) destination = PrepareSwimmingTarget(actor, destination);
             var motion = actor.Motion;
+            if (MovementGoalBlocked(actor, destination)) return false;
+            motion.LastRequestedGoal = destination;
             var permissions = PassagePermissions(actor, walkingOnly);
-            bool near = motion.Destination.HasValue && (FlightEnabled(actor) ? Vector3.Distance(motion.Destination.Value, destination) : HorizontalDistance(motion.Destination.Value, destination)) <= simulation.navigationDestinationTolerance;
+            bool near = motion.Destination.HasValue && (FlightEnabled(actor) || SwimmingEnabled(actor) ? Vector3.Distance(motion.Destination.Value, destination) : HorizontalDistance(motion.Destination.Value, destination)) <= simulation.navigationDestinationTolerance;
             if (motion.Path.Count > 0 && motion.Permissions == permissions && near) return true;
             motion.RequestWalkingOnly = walkingOnly; motion.Permissions = permissions;
             motion.ContinuationChecked = false;
@@ -52,6 +56,7 @@ namespace Mythologicum
             if (result == CreaturePathResult.Unreachable && permissions != CreaturePassage.None)
                 result = pathfinder.FindPath(profile, actor.transform.position, destination, permissions, movementScratch);
             motion.Result = result; motion.Revision = pathfinder.Revision;
+            motion.AwaitingSurface = result == CreaturePathResult.Pending;
             motion.ReplanAfter = time + Mathf.Max(.05f, simulation.navigationReplanSeconds);
             if (result == CreaturePathResult.Complete)
             {
@@ -67,7 +72,8 @@ namespace Mythologicum
         private void SkipReachedWaypoints(CreatureAgent actor)
         {
             while (actor.Motion.Path.Count > 0 && actor.Motion.Path[0].Passage == null
-                && (FlightEnabled(actor) ? Vector3.Distance(actor.transform.position, actor.Motion.Path[0].Position) : HorizontalDistance(actor.transform.position, actor.Motion.Path[0].Position)) <= WaypointTolerance(actor)) actor.Motion.Path.Advance();
+                && (FlightEnabled(actor) || SwimmingEnabled(actor) && waterNavigation.Deep(actor.transform.position)
+                    ? Vector3.Distance(actor.transform.position, actor.Motion.Path[0].Position) : HorizontalDistance(actor.transform.position, actor.Motion.Path[0].Position)) <= WaypointTolerance(actor)) actor.Motion.Path.Advance();
         }
         private float WaypointTolerance(CreatureAgent actor) => Mathf.Max(.005f, simulation.navigationArrivalDistance);
         private CreatureLocomotionProfile LocomotionProfile(CreatureAgent actor)
@@ -78,8 +84,9 @@ namespace Mythologicum
         private void Move(CreatureAgent actor, float dt)
         {
             if (FlightEnabled(actor)) { MoveFlying(actor, dt); return; }
+            if (SwimmingEnabled(actor) && waterNavigation.Deep(actor.transform.position)) { MoveSwimming(actor, dt); return; }
             RefreshPursuit(actor);
-            if (actor.Activity == CreatureActivity.Hunting && actor.HuntingPerchHeight <= 0 && TryBeginPounce(actor, false)) return;
+            if (!actor.Motion.Recovering && actor.Activity == CreatureActivity.Hunting && actor.HuntingPerchHeight <= 0 && TryBeginPounce(actor, false)) return;
             if (actor.HuntingPerchHeight > 0) return;
             bool posing = actor.Activity == CreatureActivity.ClimbingTree || actor.Activity == CreatureActivity.DescendingTree
                 || actor.Activity == CreatureActivity.ClimbingFence || actor.Activity == CreatureActivity.FailedClimb
@@ -104,6 +111,7 @@ namespace Mythologicum
         }
         private void RefreshPursuit(CreatureAgent actor)
         {
+            if (actor.Motion.Recovering) return;
             var motion = actor.Motion; var prey = actor.Prey;
             if (actor.Activity != CreatureActivity.Hunting || prey == null || !prey.Alive || prey.CapturedBy != null
                 || !actor.Definition.HuntsPrey || actor.Definition.feedsOnFear
@@ -130,6 +138,12 @@ namespace Mythologicum
                 SetDestination(actor, destination, actor.Goal ?? grid.WorldToCell(destination), motion.RequestWalkingOnly);
             }
             if (PauseForFlightTakeoff(actor)) speed = 0;
+            if (motion.Recovering && motion.Destination.HasValue && motion.Speed < .1f)
+            {
+                var heading = motion.Destination.Value - actor.transform.position; heading.y = 0;
+                if (heading.sqrMagnitude > .0001f && Vector3.Angle(actor.transform.forward, heading) > 10)
+                { actor.transform.rotation = Quaternion.RotateTowards(actor.transform.rotation, Quaternion.LookRotation(heading), LocomotionProfile(actor).maximumTurnDegrees * dt); return; }
+            }
             motion.RequestedSpeed = speed;
             if (speed > 0) ExtendWander(actor);
             // Bound integration steps at every simulation speed, including accelerated time.
@@ -162,7 +176,7 @@ namespace Mythologicum
                 Vector3 oldPosition = actor.transform.position;
                 var profile = LocomotionProfile(actor);
                 Vector3 velocity = CreatureLocomotion.VelocityStep(motion.Velocity, actor.transform.forward,
-                    motion.SteeringTarget - oldPosition, motion.DesiredSpeed, profile, step);
+                    AvoidanceDirection(actor, motion.SteeringTarget - oldPosition, motion.DesiredSpeed, false), motion.DesiredSpeed, profile, step);
                 Vector3 proposed = ProjectAquaticPosition(actor, oldPosition + velocity * step);
                 if (ResolveMotion(actor, oldPosition, ref proposed, ref velocity, out Vector3 impact))
                 {
@@ -176,6 +190,7 @@ namespace Mythologicum
                         ReplanMotion(actor);
                     }
                 }
+                ObserveShoreline(actor, oldPosition, proposed);
                 actor.transform.position = proposed; actor.Cell = grid.WorldToCell(proposed);
                 motion.Velocity = velocity;
                 if (velocity.sqrMagnitude > .0001f) actor.transform.rotation = Quaternion.LookRotation(velocity);
@@ -253,6 +268,7 @@ namespace Mythologicum
         }
         private void ReplanMotion(CreatureAgent actor)
         {
+            actor.Motion.AwaitingSurface = false;
             actor.Motion.Path.Clear(); actor.Motion.Result = CreaturePathResult.Pending;
             actor.Motion.ReplanAfter = time + Mathf.Max(.05f, simulation.navigationReplanSeconds);
         }
@@ -262,7 +278,11 @@ namespace Mythologicum
         internal int PredictMotion(CreatureAgent actor, Vector3[] points)
         {
             if (FlightEnabled(actor)) return PredictFlight(actor, points);
+            if (SwimmingEnabled(actor) && waterNavigation.Deep(actor.transform.position)) return PredictSwimming(actor, points);
             if (actor.PounceState.Active) return PredictPounce(actor, points);
+            if (actor.Motion.Recovering && actor.Motion.Speed < .1f && actor.Motion.Destination.HasValue
+                && Vector3.Angle(actor.transform.forward, Vector3.ProjectOnPlane(actor.Motion.Destination.Value - actor.transform.position, Vector3.up)) > 10)
+            { points[0] = actor.transform.position; return 1; }
             Vector3 position = actor.transform.position, velocity = actor.Motion.Velocity;
             Vector3 forward = actor.transform.forward; int cursor = 0, count = 0;
             var profile = LocomotionProfile(actor); points[count++] = position;
@@ -272,7 +292,7 @@ namespace Mythologicum
                 while (cursor < actor.Motion.Path.Count && actor.Motion.Path[cursor].Passage == null
                     && HorizontalDistance(position, actor.Motion.Path[cursor].Position) <= simulation.navigationArrivalDistance) cursor++;
                 SteeringSample(actor, position, velocity, actor.Motion.RequestedSpeed, ref cursor, out var target, out float speed);
-                velocity = CreatureLocomotion.VelocityStep(velocity, forward, target - position, speed, profile, CreatureLocomotion.MaximumStep);
+                velocity = CreatureLocomotion.VelocityStep(velocity, forward, AvoidanceDirection(actor, target - position, speed, false, true), speed, profile, CreatureLocomotion.MaximumStep);
                 Vector3 proposed = ProjectAquaticPosition(actor, position + velocity * CreatureLocomotion.MaximumStep);
                 bool hit = ResolveMotion(actor, position, ref proposed, ref velocity, out var normal, true);
                 // Contact schedules a new route. Do not invent that future route
@@ -288,6 +308,8 @@ namespace Mythologicum
 #endif
         private void ExtendWander(CreatureAgent actor)
         {
+            if (actor.Motion.Recovering) return;
+            if (SwimmingEnabled(actor) && waterNavigation.Deep(actor.transform.position)) return;
             var motion = actor.Motion;
             if (actor.Activity != CreatureActivity.Wandering || motion.ContinuationChecked
                 || motion.WanderContinuations <= 0 || motion.Path.Count == 0 || !motion.Destination.HasValue) return;
@@ -364,7 +386,7 @@ namespace Mythologicum
             return best;
         }
         private bool CanReachWorld(CreatureAgent actor, Vector3 point)
-            => pathfinder.FindPath(TravelProfile(actor), actor.transform.position, point,
+            => !MovementGoalBlocked(actor, point) && pathfinder.FindPath(TravelProfile(actor), actor.transform.position, point,
                 CreaturePassage.None, movementScratch) == CreaturePathResult.Complete;
         private bool WorldLineClear(Vector3 from, Vector3 to)
         {
@@ -387,6 +409,7 @@ namespace Mythologicum
                 if (FlightEnabled(actor)) target.y = airNavigation.Floor(actor.Definition, target)
                     + UnityEngine.Random.Range(actor.Definition.Flight.minimumCruiseHeight,
                         Mathf.Max(actor.Definition.Flight.minimumCruiseHeight, actor.Definition.Flight.cruiseHeight + actor.Definition.Flight.heightVariation));
+                else if (SwimmingEnabled(actor)) target = CruiseSwimmingPoint(actor, target);
                 if (offset.sqrMagnitude < simulation.navigationDestinationTolerance * simulation.navigationDestinationTolerance) continue;
                 if (stayInWater && !actor.Definition.Aquatic.IsSwimmable(grid, grid.WorldToCell(target))) continue;
                 if (!movementGeometry.CanStand(TravelProfile(actor), target)) continue;

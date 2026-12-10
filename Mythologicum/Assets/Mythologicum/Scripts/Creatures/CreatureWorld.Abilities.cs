@@ -58,6 +58,8 @@ namespace Mythologicum
         }
         private bool HasSleepSite(CreatureAgent agent)
         {
+            if (agent.Activity == CreatureActivity.Sleeping && SwimmingEnabled(agent) && agent.Definition.Aquatic.continuousSwimming
+                && agent.Definition.Shelter.mode == CreatureShelterMode.Water && IsSwimming(agent)) return true;
             if (FlightEnabled(agent) && agent.Definition.Flight.buildsNest && FlightAltitude(agent) > .05f)
                 return HasFlightNest(agent) && Vector3.Distance(agent.transform.position, NestPosition(agent, agent.FlightState.Nest.Value)) <= agent.Definition.Flight.arrivalDistance;
             var settings = agent.Definition.Shelter;
@@ -74,18 +76,25 @@ namespace Mythologicum
         /// <summary>Threat is independent of damage; physical containment still makes exhibits safe to observe.</summary>
         public CreatureAgent FindThreat(CreatureAgent observer, float range)
         {
-            if (observer == null || !observer.Alive) return null;
+            if (observer == null || !observer.Alive || range < 0) return null;
             CreatureAgent closest = null; float best = float.MaxValue;
-            foreach (CreatureAgent other in agents)
+            foreach (var species in speciesActors)
             {
-                if (other == observer || !other.Alive || other.IsSedated || other.Definition.threat <= observer.Definition.threat
-                    || AuthorizedPettingGuest(observer, other)
-                    || !CanSee(observer, other, range)) continue;
-                bool exposed = observer.Definition.Aquatic.canSwim || other.Definition.Aquatic.canSwim
-                    ? CanReachWorld(other, observer.transform.position) : CanReachWorld(observer, other.transform.position);
-                if (!exposed) continue;
-                float distance = HorizontalDistance(observer.transform.position, other.transform.position);
-                if (distance < best) { best = distance; closest = other; }
+                if (species.Key.threat <= observer.Definition.threat) continue;
+                foreach (CreatureAgent other in species.Value)
+                {
+                    if (other == observer || !other.Alive || other.IsSedated || other.Definition.threat <= observer.Definition.threat
+                        || AuthorizedPettingGuest(observer, other)) continue;
+                    float distance = HorizontalDistance(observer.transform.position, other.transform.position);
+                    if (distance > range || distance > best
+                        || closest != null && distance == best && other.PerceptionOrder > closest.PerceptionOrder
+                        || !CanSee(observer, other, range)) continue;
+                    bool exposed = observer.Definition.Aquatic.canSwim || other.Definition.Aquatic.canSwim
+                        ? CanReachWorld(other, observer.transform.position) : CanReachWorld(observer, other.transform.position);
+                    if (!exposed) continue;
+                    if (distance < best || closest != null && distance == best && other.PerceptionOrder < closest.PerceptionOrder)
+                    { best = distance; closest = other; }
+                }
             }
             return closest;
         }
@@ -152,7 +161,7 @@ namespace Mythologicum
             agent.TraversalFrom = agent.Cell; agent.TraversalTo = next;
             agent.Activity = CreatureActivity.PhasingFence;
             agent.TraversalDuration = Mathf.Max(.1f, agent.Definition.Behaviour.phaseSeconds); agent.StateTimer = agent.TraversalDuration;
-            agent.transform.rotation = Quaternion.LookRotation(PassageEnd(agent) - PassageStart(agent));
+            BeginPassageFacing(agent);
         }
 
         private bool TickSpecialTraversal(CreatureAgent agent)
@@ -190,9 +199,11 @@ namespace Mythologicum
                     agent.transform.position = PassageStart(agent);
                     agent.AttemptFence = edge; BeginFailedClimb(agent); return true;
                 }
-                agent.transform.position = Vector3.Lerp(PassageStart(agent), PassageEnd(agent), progress)
-                    + Vector3.up * Mathf.Sin(progress * Mathf.PI) * .12f;
-                if(grid.Terrain!=null)agent.transform.position=grid.ProjectToGround(agent.transform.position,agent.Definition.bodyScale.y+Mathf.Sin(progress*Mathf.PI)*.12f);
+                BlendPassageFacing(agent, progress);
+                float eased = Mathf.SmoothStep(0, 1, progress);
+                agent.transform.position = Vector3.Lerp(PassageStart(agent), PassageEnd(agent), eased)
+                    + Vector3.up * Mathf.Sin(eased * Mathf.PI) * .12f;
+                if(grid.Terrain!=null)agent.transform.position=grid.ProjectToGround(agent.transform.position,agent.Definition.bodyScale.y+Mathf.Sin(eased*Mathf.PI)*.12f);
                 if (agent.StateTimer <= 0f)
                 {
                     CompleteWorldPassage(agent);

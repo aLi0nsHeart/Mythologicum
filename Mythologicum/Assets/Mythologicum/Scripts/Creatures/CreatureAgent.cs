@@ -6,12 +6,13 @@ namespace Mythologicum
         SeekingSleep, ClimbingTree, Sleeping, DescendingTree, ClimbingFence, FailedClimb, Socializing, Escaping,
         AttackingFence, PhasingFence, Scaring, EnteringGrave, LeavingGrave, Sedated, Carried, FailedPhase,
         EnteringBurrow, LeavingBurrow, BurrowingFence, FailedBurrow, SeekingWater, Drinking, DraggingPrey, DrowningPrey,
-        Stalking, Luring, FailedFlight, Ambushing, SeekingLand, Pouncing, Circling, BuildingNest, CarryingPrey, Swooping }
+        Stalking, Luring, FailedFlight, Ambushing, SeekingLand, Pouncing, Circling, BuildingNest, CarryingPrey, Swooping, Surfacing }
 
     /// <summary>Individual runtime state. Species rules live in the shared profile asset.</summary>
     public sealed class CreatureAgent : MonoBehaviour
     {
         public CreatureDefinition Definition { get; internal set; }
+        internal long PerceptionOrder;
         public string CaptureRegion { get; internal set; }
         public string Territory => CreatureTaxonomy.Territory(Definition,CaptureRegion);
         public CreatureVitals Vitals { get; internal set; }
@@ -108,6 +109,7 @@ namespace Mythologicum
         internal Vector2Int? SleepTree;
         internal float Elevation, TraversalDuration, TraversalStartElevation, AttemptAfter;
         internal CreatureFlightRuntime FlightState;
+        internal CreatureSwimmingRuntime SwimmingState;
         internal readonly CreaturePounceRuntime PounceState = new CreaturePounceRuntime();
         internal float HuntingPerchHeight, HuntingPerchTarget;
         internal float GroundCoverSearchAfter;

@@ -75,7 +75,10 @@ namespace Mythologicum
             }
             actor.SleepTree = actor.ShelterCell = home; actor.HasShelter = true; actor.ShelterRetreat = retreat;
             if (!sleeping) return true;
+            Vector3 swimmingVelocity = mode == CreatureShelterMode.Water && SwimmingEnabled(actor)
+                && actor.Definition.Aquatic.continuousSwimming ? actor.Motion.Velocity : Vector3.zero;
             actor.ClearMovementPath(); actor.Goal = null; actor.WantsSleep = true; actor.Activity = CreatureActivity.Sleeping;
+            actor.Motion.Velocity = swimmingVelocity;
             actor.InBurrow = mode == CreatureShelterMode.Burrow;
             actor.Elevation = mode == CreatureShelterMode.TreeCanopy ? actor.Definition.Shelter.treeHeight
                 : mode == CreatureShelterMode.Gravestone ? -.9f : actor.InBurrow ? -actor.Definition.burrowDepth : 0;
@@ -88,9 +91,13 @@ namespace Mythologicum
             int capacity = mode == CreatureShelterMode.Cave ? ShelterRegistry.CaveCapacity
                 : mode == CreatureShelterMode.Burrow ? ShelterRegistry.BurrowCapacity : mode == CreatureShelterMode.TreeShade ? ShelterDirections.Length : 1;
             int count = 0;
-            foreach (var other in agents)
-                if (other != actor && other.Alive && !other.ExternallyControlled && other.SleepTree == site
-                    && other.Definition.Shelter.mode == mode && ++count >= capacity) return true;
+            foreach (var group in speciesActors)
+            {
+                if (group.Key.Shelter.mode != mode) continue;
+                foreach (var other in group.Value)
+                    if (other != actor && other.Alive && !other.ExternallyControlled && other.SleepTree == site
+                        && ++count >= capacity) return true;
+            }
             return false;
         }
 

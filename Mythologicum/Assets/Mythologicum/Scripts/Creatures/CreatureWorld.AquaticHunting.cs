@@ -105,7 +105,8 @@ namespace Mythologicum
         {
             prey.ClearMovementPath(); prey.Goal = null;
             var target = hunter.transform.position;
-            target.y = grid.Habitat.IsAquaticHabitat(hunter.Cell) ? grid.Habitat.HabitatSurfaceHeight(hunter.Cell) + prey.Definition.bodyScale.y * .15f
+            target.y = SwimmingEnabled(hunter) && waterNavigation.Deep(target) ? hunter.transform.position.y + prey.Definition.bodyScale.y * .15f
+                : grid.Habitat.IsAquaticHabitat(hunter.Cell) ? grid.Habitat.HabitatSurfaceHeight(hunter.Cell) + prey.Definition.bodyScale.y * .15f
                 : grid.ActorPosition(hunter.Cell, prey.Definition.bodyScale.y).y;
             prey.transform.position = Vector3.MoveTowards(prey.transform.position, target,
                 Mathf.Max(hunter.Definition.walkSpeed, hunter.Definition.Aquatic.swimSpeed) * Mathf.Max(.05f, dt) * 2);
@@ -153,7 +154,8 @@ namespace Mythologicum
                 {
                     float speed = (IsSwimming(actor) ? actor.Definition.Aquatic.swimSpeed : actor.Definition.walkSpeed)
                         * Mathf.Max(.05f, actor.Definition.Aquatic.dragSpeedMultiplier);
-                    FollowWorldPath(actor, speed, dt, false);
+                    if (SwimmingEnabled(actor) && waterNavigation.Deep(actor.transform.position)) FollowSwimmingPath(actor, speed, dt);
+                    else FollowWorldPath(actor, speed, dt, false);
                     if (actor.Motion.Result == CreaturePathResult.Unreachable) { StopAquaticHunt(actor); return true; }
                 }
                 FollowAquaticCaptor(prey, actor, dt);
@@ -246,7 +248,8 @@ namespace Mythologicum
             {
                 prey.CapturedBy = hunter; prey.ClearMovementPath(); prey.Goal = null; prey.Cell=hunter.Cell;
                 var position=hunter.transform.position;
-                position.y=grid.Habitat.IsAquaticHabitat(hunter.Cell)
+                position.y=SwimmingEnabled(hunter) && waterNavigation.Deep(position) ? hunter.transform.position.y+prey.Definition.bodyScale.y*.15f
+                    : grid.Habitat.IsAquaticHabitat(hunter.Cell)
                     ? grid.Habitat.HabitatSurfaceHeight(hunter.Cell)+prey.Definition.bodyScale.y*.15f
                     : grid.ActorPosition(hunter.Cell,prey.Definition.bodyScale.y).y;
                 prey.transform.position=position; RefreshVisual(prey);

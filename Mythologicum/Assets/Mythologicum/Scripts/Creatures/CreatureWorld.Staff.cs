@@ -7,7 +7,7 @@ namespace Mythologicum
     {
         private readonly HashSet<CreatureAgent> transportCargo = new HashSet<CreatureAgent>();
         private bool RegisteredLiving(CreatureAgent actor) => actor != null && actor.Alive
-            && actor.Health != null && actor.Health.Alive && agents.Contains(actor);
+            && actor.Health != null && actor.Health.Alive && registeredActors.Contains(actor);
 
         /// <summary>Applies an external strike through the shared health/death pipeline.</summary>
         public float ApplyDamage(CreatureAgent actor, float amount)
@@ -94,7 +94,7 @@ namespace Mythologicum
 
         internal bool ReturnTransportCargo(CreatureAgent actor)
         {
-            if (actor == null || !transportCargo.Remove(actor) || !agents.Contains(actor)) return false;
+            if (actor == null || !transportCargo.Remove(actor) || !registeredActors.Contains(actor)) return false;
             actor.CarriedBy = null; ClearCombatLinks(actor); RemoveActor(actor); return true;
         }
 
@@ -171,7 +171,7 @@ namespace Mythologicum
         {
             if (actor.CarriedBy != null)
             {
-                if (actor.CarriedBy.Alive && agents.Contains(actor.CarriedBy))
+                if (actor.CarriedBy.Alive && registeredActors.Contains(actor.CarriedBy))
                 {
                     FollowCarrier(actor, actor.CarriedBy);
                     actor.Activity = CreatureActivity.Carried;

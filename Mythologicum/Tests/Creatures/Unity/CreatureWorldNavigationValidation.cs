@@ -121,7 +121,8 @@ public static class CreatureWorldNavigationValidation
                 int frames = 0;
                 while ((actor.Motion.Result == CreaturePathResult.Pending || actor.Motion.Path.Count > 0) && frames++ < 600)
                 { Advance(world, actor); yield return null; }
-                float tolerance = definition.Flight.canFly ? definition.Flight.arrivalDistance + definition.Flight.flightSpeed * .05f + .05f : .08f;
+                float tolerance = definition.Flight.canFly ? definition.Flight.arrivalDistance + definition.Flight.flightSpeed * .05f + .05f
+                    : definition.Aquatic.canSwim && definition.Aquatic.swimInThreeDimensions ? definition.Aquatic.arrivalDistance + definition.Aquatic.swimSpeed * .05f + .05f : .08f;
                 Check(actor.Motion.Result == CreaturePathResult.Complete && Horizontal(actor.transform.position, target) < tolerance,
                     "world-space travel succeeds for " + source.name + "; result=" + actor.Motion.Result + "; position=" + actor.transform.position);
             }

@@ -87,11 +87,16 @@ namespace Mythologicum
         public bool hasFlightNest, flightSleeping, capturedByAerial, hasAerialHunt;
         public Vector2Int flightNest;
         public Vector3 flightVelocity;
+        public bool hasSwimmingState;
+        public float swimmingBreath;
+        public Vector3 swimmingVelocity;
         public AerialHuntSave aerialHunt;
         public int building = -1;
         public bool retire, sedate, leaving;
         // Optional visitor-only data. Missing fields in older saves remain general visitors.
         public VisitorType visitorType;
+        public bool hasCrowdSeed;
+        public int crowdSeed;
         public List<string> observedSpecies, observedOrigins;
         public VisitorAttractionSave attraction;
     }

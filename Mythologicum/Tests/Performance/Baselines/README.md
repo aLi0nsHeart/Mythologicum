@@ -1,5 +1,8 @@
 # Park operations baseline: 10 November 2026
 
+The latest navigation-branch audit is in
+[10 December 2026: navigation stress tests](2026-12-10-Navigation/README.md).
+
 Unity 6000.0.74f1, Intel Core i5-10600K. The JSON records the full hardware,
 fixture settings and subsystem timings; the CSV is suitable for comparisons.
 These are measurements from one editor run, not performance targets or game FPS.

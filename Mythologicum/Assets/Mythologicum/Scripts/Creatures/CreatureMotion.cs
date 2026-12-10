@@ -13,7 +13,7 @@ namespace Mythologicum
     {
         public readonly CreatureTravelMedium Medium;
         public readonly float Radius, MinimumWaterDepth;
-        // Air containment depends on the species' flight clearance, not its current decision.
+        // Volumetric travel depends on species clearance and habitat rules, not its current decision.
         public readonly CreatureDefinition Species;
         public CreatureTravelProfile(CreatureTravelMedium medium, float radius, float minimumWaterDepth, CreatureDefinition species = null)
         { Medium = medium; Radius = radius; MinimumWaterDepth = minimumWaterDepth; Species = species; }
@@ -59,6 +59,11 @@ namespace Mythologicum
     }
     public sealed class CreatureMotion
     {
+        internal float AvoidanceAfter;
+        internal Vector3 AvoidanceCorrection;
+        internal Vector3 ShorelineVisualOffset;
+        internal float ShorelineBlendRemaining;
+        internal Quaternion TraversalFacingStart;
         public Vector3 Velocity { get; internal set; }
         public float Speed => Velocity.magnitude;
         public Vector3 SteeringTarget { get; internal set; }
@@ -72,6 +77,17 @@ namespace Mythologicum
         internal CreatureAgent TrackedPrey;
         internal bool PursuitActive;
         internal float PursuitAfter;
+        internal bool ProgressObserved, Recovering, AwaitingSurface;
+        internal float ProgressCheckAt, ProgressAt, ProgressRemaining;
+        internal Vector3 ProgressPosition;
+        internal Vector3? ProgressGoal, LastRequestedGoal, RecoveryGoal;
+        internal Vector2Int RecoveryResource;
+        internal bool RecoveryWalkingOnly;
+        internal float RecoveryUntil;
+        internal float RecoveryBestRemaining;
+        public int RecoveryAttempts { get; internal set; }
+        internal readonly List<Vector3> BlockedGoals = new List<Vector3>();
+        internal readonly List<float> BlockedUntil = new List<float>();
         public readonly CreatureMotionPath Path = new CreatureMotionPath();
         public Vector3? Destination { get; internal set; }
         public CreaturePathResult Result { get; internal set; }
@@ -82,7 +98,9 @@ namespace Mythologicum
         public Vector3 TraversalStart, TraversalEnd;
         public CreaturePassageLink ActivePassage { get; internal set; }
         public void Clear()
-        { Path.Clear(); Destination = null; ActivePassage = null; PursuitActive = false; TrackedPrey = null; }
+        { Path.Clear(); Destination = null; ActivePassage = null; PursuitActive = false; TrackedPrey = null;
+            AvoidanceAfter = 0; AvoidanceCorrection = Vector3.zero;
+            Recovering = ProgressObserved = false; LastRequestedGoal = RecoveryGoal = null; RecoveryAttempts = 0; }
     }
 
     public interface ICreaturePathfinder

@@ -47,6 +47,16 @@ namespace Mythologicum
         public float navigationDestinationTolerance = .25f;
         [Min(.1f), Tooltip("Maximum distance in metres to project an interaction destination onto its reachable navigation surface.")]
         public float navigationProjectionDistance = .6f;
+        [Min(0), Tooltip("Extra baked obstacle clearance in metres, compensating for voxel rounding at corners.")]
+        public float navigationClearancePadding = .1f;
+        [Min(.5f), Tooltip("Simulation seconds without route progress before trying a new approach.")]
+        public float navigationStuckSeconds = 3;
+        [Min(.02f)] public float navigationProgressDistance = .15f;
+        [Min(.1f)] public float navigationRecoveryCheckSeconds = .25f;
+        [Min(.2f), Tooltip("Maximum local back-off distance in metres. Every step still respects obstacles and fences.")]
+        public float navigationBackoffDistance = 2;
+        [Min(1), Tooltip("Temporarily ignore a destination that remains blocked after replanning and backing away.")]
+        public float navigationBlockedGoalSeconds = 8;
 
         [Header("Developer movement display (Editor only)")]
         [Min(1)] public int movementDebugMaximumActors = 24;
@@ -79,6 +89,12 @@ namespace Mythologicum
             navigationSightSpacing = Mathf.Max(.05f, navigationSightSpacing);
             navigationDestinationTolerance = Mathf.Max(.01f, navigationDestinationTolerance);
             navigationProjectionDistance = Mathf.Max(.1f, navigationProjectionDistance);
+            navigationClearancePadding = Mathf.Max(0, navigationClearancePadding);
+            navigationStuckSeconds = Mathf.Max(.5f, navigationStuckSeconds);
+            navigationProgressDistance = Mathf.Max(.02f, navigationProgressDistance);
+            navigationRecoveryCheckSeconds = Mathf.Max(.1f, navigationRecoveryCheckSeconds);
+            navigationBackoffDistance = Mathf.Max(.2f, navigationBackoffDistance);
+            navigationBlockedGoalSeconds = Mathf.Max(1, navigationBlockedGoalSeconds);
             movementDebugMaximumActors = Mathf.Clamp(movementDebugMaximumActors, 1, 200);
             movementDebugDistance = Mathf.Max(5, movementDebugDistance);
             movementDebugRefreshSeconds = Mathf.Max(.05f, movementDebugRefreshSeconds);

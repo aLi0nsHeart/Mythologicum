@@ -13,6 +13,14 @@ namespace Mythologicum
         [Min(.1f)] public float runSpeed = 4f;
         [Min(.1f)] public float swimSpeed = 1.8f;
         [Min(.1f)] public float ladderSpeed = 1.2f;
+        [Min(.1f)] public float travelAcceleration = 5;
+        [Min(.1f)] public float travelBraking = 7;
+        [Min(1)] public float turningDegreesPerSecond = 360;
+        [Min(.1f)] public float ladderAcceleration = 2;
+        [Min(.1f)] public float ladderBraking = 3;
+        [Range(.1f, 1)] public float gateSpeedMultiplier = .7f;
+        [Range(1, 64), Tooltip("Maximum cached exact staff reachability searches. Keeps BFS order and refreshes after construction, water or access changes.")]
+        public int reachabilityCacheEntries = 16;
         [Tooltip("Body origin relative to the water surface while a keeper swims.")]
         public float swimmingBodyOffset = -.55f;
         [Min(.1f)] public float perceptionRange = 14f;

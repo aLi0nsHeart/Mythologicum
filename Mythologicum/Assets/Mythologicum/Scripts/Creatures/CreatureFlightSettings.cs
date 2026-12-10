@@ -15,6 +15,8 @@ namespace Mythologicum
         [Min(0)] public float heightVariation = 3;
         [Min(.1f)] public float orbitRadius = 6;
         [Min(.1f)] public float arrivalDistance = .3f;
+        [Min(.1f), Tooltip("Final landing speed is capped at remaining distance times this response. Lower values ease in more gently.")]
+        public float landingResponse = 2;
         [Min(.05f)] public float verticalAcceleration = 5;
         [Range(0, 60)] public float bankDegrees = 30;
         [Min(.1f)] public float navigationDetourMargin = 6;
@@ -60,6 +62,7 @@ namespace Mythologicum
             minimumAirSpeed = Mathf.Max(.1f, Amount(minimumAirSpeed)); minimumCruiseHeight = Mathf.Max(.1f, Amount(minimumCruiseHeight));
             heightVariation = Amount(heightVariation); orbitRadius = Mathf.Max(.1f, Amount(orbitRadius));
             arrivalDistance = Mathf.Max(.05f, Amount(arrivalDistance)); verticalAcceleration = Mathf.Max(.1f, Amount(verticalAcceleration));
+            landingResponse = Mathf.Max(.1f, Amount(landingResponse));
             bankDegrees = Mathf.Clamp(Amount(bankDegrees), 0, 60); navigationDetourMargin = Mathf.Max(.1f, Amount(navigationDetourMargin));
             navigationMaximumNodes = Mathf.Clamp(navigationMaximumNodes, 12, 96);
             carryPreyChance = Mathf.Clamp01(Amount(carryPreyChance)); maximumCarryVolume = Mathf.Max(.1f, Amount(maximumCarryVolume));

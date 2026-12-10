@@ -83,6 +83,12 @@ namespace Mythologicum
             if (actor.Definition.Aquatic.IsSwimmable(grid, cell))
             {
                 var water = actor.Definition.Aquatic;
+                if (SwimmingEnabled(actor) && !SwimmingControlled(actor) && waterNavigation.Deep(point))
+                {
+                    var state = SwimmingState(actor);
+                    if (!state.Initialized) { point = CruiseSwimmingPoint(actor, point); state.Initialized = true; }
+                    return waterNavigation.Project(actor.Definition, point);
+                }
                 point.y = water.SwimmingHeight(grid, point, actor.Definition.bodyScale.y, actor.Activity == CreatureActivity.Sleeping);
                 return point;
             }
@@ -119,16 +125,22 @@ namespace Mythologicum
             site = default; var settings = actor.Definition.Aquatic;
             if (!settings.canSwim) return false;
             var region = StrictRegion(actor); float best = float.MaxValue;
+            // The current valid, unreserved water cell has distance zero and
+            // cannot be beaten. Avoid checking every other bed in the pool.
+            if (region.Contains(actor.Cell) && settings.IsSwimmable(grid, actor.Cell)
+                && !(HorizontalDistance(grid.CellCenter(actor.Cell), actor.transform.position) > settings.waterSearchRadius)
+                && !(retreat && actor.HasDanger && HorizontalDistance(grid.CellCenter(actor.Cell), actor.LastDanger) < actor.Definition.Shelter.retreatSafeDistance)
+                && !SiteReserved(actor, actor.Cell, CreatureShelterMode.Water))
+            { site = actor.Cell; return true; }
             TryLocalSampleBounds(grid, actor.transform.position, settings.waterSearchRadius, out var minimum, out var maximum);
             for (int x = minimum.x; x <= maximum.x; x++) for (int z = minimum.y; z <= maximum.y; z++)
             {
                 var cell = new Vector2Int(x, z);
-                if (!region.Contains(cell) || !settings.IsSwimmable(grid, cell)
-                    || SiteReserved(actor, cell, CreatureShelterMode.Water)
+                float distance = ConstructionRouteGraph.CellDistance(actor.Cell, cell);
+                if (distance >= best || !region.Contains(cell) || !settings.IsSwimmable(grid, cell)
                     || HorizontalDistance(grid.CellCenter(cell), actor.transform.position) > settings.waterSearchRadius) continue;
                 if (retreat && actor.HasDanger && HorizontalDistance(grid.CellCenter(cell), actor.LastDanger) < actor.Definition.Shelter.retreatSafeDistance) continue;
-                float distance = ConstructionRouteGraph.CellDistance(actor.Cell, cell);
-                if (distance >= best) continue;
+                if (SiteReserved(actor, cell, CreatureShelterMode.Water)) continue;
                 best = distance; site = cell;
             }
             return best < float.MaxValue;

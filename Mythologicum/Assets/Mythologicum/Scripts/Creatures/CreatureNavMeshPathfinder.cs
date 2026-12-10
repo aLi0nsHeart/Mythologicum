@@ -12,6 +12,7 @@ namespace Mythologicum
         private readonly CreatureSimulationDefinition tuning;
         private readonly Dictionary<CreatureTravelProfile, SurfaceData> surfaces = new Dictionary<CreatureTravelProfile, SurfaceData>();
         private readonly NavMeshPath path = new NavMeshPath();
+        private Vector3[] cornerBuffer = new Vector3[32];
         private float changedAt;
         private int lastTickFrame = -1;
         public int Revision => geometry.Revision;
@@ -56,7 +57,8 @@ namespace Mythologicum
         {
             if (surfaces.TryGetValue(profile, out var surface)) return surface;
             var settings = NavMesh.CreateSettings();
-            settings.agentRadius = profile.Radius; settings.agentHeight = .8f;
+            settings.agentRadius = profile.Radius + tuning.navigationClearancePadding;
+            settings.agentHeight = Mathf.Max(.8f, profile.Radius * 2 + .1f);
             settings.agentClimb = .3f; settings.agentSlope = profile.Medium == CreatureTravelMedium.Air ? 89 : geometry.MaximumWalkSlope;
             settings.minRegionArea = 0; settings.overrideVoxelSize = true;
             settings.voxelSize = Mathf.Max(.02f, Mathf.Min(tuning.navigationVoxelSize, profile.Radius * .5f));
@@ -130,12 +132,22 @@ namespace Mythologicum
                 || !NavMesh.SamplePosition(geometry.Surface(profile, destination), out var b, range, filter)
                 || !NavMesh.CalculatePath(a.position, b.position, filter, path)
                 || path.status != NavMeshPathStatus.PathComplete) return CreaturePathResult.Unreachable;
-            var corners = path.corners;
-            if (corners.Length == 0) return CreaturePathResult.Unreachable;
+            int cornerCount = path.GetCornersNonAlloc(cornerBuffer);
+            // A full buffer may mean truncation. Grow and retry rather than
+            // losing the end of a long route through a complicated enclosure.
+            while (cornerCount >= cornerBuffer.Length)
+            { Array.Resize(ref cornerBuffer, cornerBuffer.Length * 2); cornerCount = path.GetCornersNonAlloc(cornerBuffer); }
+            if (cornerCount == 0) return CreaturePathResult.Unreachable;
+            // Sampling can find a nearby free polygon even when the requested point
+            // is inside an obstacle's clearance margin. That is not exact arrival.
+            var endpoint = geometry.Surface(profile, destination);
+            var sampledEnd = geometry.Surface(profile, b.position);
+            if (geometry.FirstFence(sampledEnd, endpoint, out var endFence, out _) && geometry.Blocks(profile, endFence)
+                || !geometry.ClearMotion(profile, sampledEnd, endpoint, profile.Radius)) return CreaturePathResult.Unreachable;
             Vector3 previous = start;
-            for (int i = 0; i < corners.Length; i++)
+            for (int i = 0; i < cornerCount; i++)
             {
-                var corner = corners[i];
+                var corner = cornerBuffer[i];
                 if (geometry.FirstFence(previous, corner, out var edge, out _) && geometry.Blocks(profile, edge))
                 {
                     CreaturePassageLink chosen = null;
@@ -152,6 +164,7 @@ namespace Mythologicum
                 }
                 Add(result, new CreatureWaypoint(corner)); previous = corner;
             }
+            Add(result, new CreatureWaypoint(endpoint));
             return CreaturePathResult.Complete;
         }
         private static int PassagePriority(CreaturePassage passage) => passage == CreaturePassage.Burrow ? 0

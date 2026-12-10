@@ -159,6 +159,7 @@ namespace Mythologicum
             guest.Type = type; guest.TypeSettings = Definition.SettingsFor(type);
             guest.Mood = new VisitorMood(rules: Definition.mood, patienceMultiplier: guest.TypeSettings.patienceMultiplier);
             guest.Actor = actor; guest.Activity = VisitorActivity.Arriving; visitors.Add(guest);
+            guest.CrowdSeed = appearanceRandom.Next();
             return guest;
         }
 
@@ -191,6 +192,7 @@ namespace Mythologicum
             TickRideCycles(dt);
             BeginSceneryTick();
             RefreshNavigation();
+            visitorCrowd.Rebuild(creatures.Agents);
             viewing.BeginTick(Definition.viewRange);
             Reputation.Tick(dt);
             reputationTimer -= dt;
@@ -258,7 +260,7 @@ namespace Mythologicum
                     ReleaseService(guest);
                     if (guest.Activity != VisitorActivity.Fleeing || guest.DecisionTimer <= 0f || actor.Route.Count == 0)
                     {
-                        guest.DecisionTimer = Mathf.Max(.05f, Definition.decisionInterval);
+                        guest.DecisionTimer = NextVisitorDecision(guest);
                         Flee(guest);
                     }
                 }
@@ -366,14 +368,21 @@ namespace Mythologicum
         private CreatureAgent FindThreat(VisitorAgent guest)
         {
             CreatureAgent best = null; float nearest = float.MaxValue;
-            foreach (CreatureAgent other in creatures.Agents)
+            foreach (var species in creatures.PerceptionGroups)
             {
-                if (!other.Alive || other.IsSedated || (other.Definition.tags & CreatureTags.Staff) != 0 || other.Definition.threat <= guest.Actor.Definition.threat
-                    || !creatures.CanSee(guest.Actor, other, Definition.fearRange)) continue;
-                if (!GroundRegion(guest.Actor.Cell).Contains(other.Cell)
-                    && !(other.Definition.Aquatic.canSwim && creatures.CanApproach(other,guest.Actor.Cell))) continue;
-                float distance = Distance(guest.Actor.transform.position, other.transform.position);
-                if (distance < nearest) { nearest = distance; best = other; }
+                if ((species.Key.tags & CreatureTags.Staff) != 0 || species.Key.threat <= guest.Actor.Definition.threat) continue;
+                foreach (CreatureAgent other in species.Value)
+                {
+                    if (!other.Alive || other.IsSedated) continue;
+                    float distance = Distance(guest.Actor.transform.position, other.transform.position);
+                    if (distance > Definition.fearRange || distance > nearest
+                        || best != null && distance == nearest && other.PerceptionOrder > best.PerceptionOrder
+                        || !creatures.CanSee(guest.Actor, other, Definition.fearRange)) continue;
+                    if (!GroundRegion(guest.Actor.Cell).Contains(other.Cell)
+                        && !(other.Definition.Aquatic.canSwim && creatures.CanApproach(other,guest.Actor.Cell))) continue;
+                    if (distance < nearest || best != null && distance == nearest && other.PerceptionOrder < best.PerceptionOrder)
+                    { nearest = distance; best = other; }
+                }
             }
             return best;
         }
@@ -594,7 +603,7 @@ namespace Mythologicum
         {
             if (guest.Attraction?.InsideInterior == true) return;
             CreatureAgent actor = guest.Actor;
-            if (actor.Route.Count == 0) { if(guest.TunnelTransit){guest.TunnelTransit=false;actor.AttractionPoseControlled=false;} return; }
+            if (actor.Route.Count == 0) { if(guest.TunnelTransit){guest.TunnelTransit=false;actor.AttractionPoseControlled=false;} SettleCrowd(guest, dt); return; }
             Vector2Int next = actor.Route[0];
             guest.TunnelTransit=grid.Tunnels.Contains(actor.Cell)!=grid.Tunnels.Contains(next);
             actor.AttractionPoseControlled=guest.TunnelTransit;
@@ -603,15 +612,20 @@ namespace Mythologicum
                 actor.Route.Clear(); actor.Goal = null; guest.DecisionTimer = 0f;
                 actor.transform.position = Position(actor, actor.Cell); return;
             }
-            Vector3 goal = Position(actor, next), direction = goal - actor.transform.position;
+            Vector3 goal = CrowdPosition(guest, next), direction = goal - actor.transform.position;
             direction.y = 0f;
-            if (direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.LookRotation(direction);
+            if (CrowdControlled(guest) && direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.LookRotation(direction);
             float speed = guest.Activity == VisitorActivity.Fleeing
                 ? Definition.runSpeed * VisitorInterests.Factor(guest.TypeSettings.runSpeedMultiplier)
                 : Definition.walkSpeed * VisitorInterests.Factor(guest.TypeSettings.walkSpeedMultiplier);
-            actor.transform.position = Vector3.MoveTowards(actor.transform.position, goal, Mathf.Max(.1f, speed) * dt);
+            MoveInCrowd(guest, goal, Mathf.Max(.1f, speed), dt, next);
             if(grid.Terrain!=null&&!guest.TunnelTransit)actor.transform.position=grid.ProjectToGround(actor.transform.position,actor.Definition.bodyScale.y);
-            if ((actor.transform.position - goal).sqrMagnitude < .0001f)
+            float arrival = CrowdControlled(guest) ? .01f : Mathf.Max(.08f, CrowdAvoidance.Radius(actor) * .5f);
+            var remaining = actor.transform.position - goal;
+            if (!CrowdControlled(guest)) remaining.y = 0;
+            if (!CrowdControlled(guest) && actor.Route.Count == 1 && guest.AvoidanceCorrection.sqrMagnitude > .01f
+                && actor.Motion.Speed < speed * .5f) arrival = Mathf.Max(arrival, Definition.crowdedArrivalDistance);
+            if (grid.WorldToCell(actor.transform.position) == next && remaining.sqrMagnitude < arrival * arrival)
             { actor.Cell = next; actor.Route.RemoveAt(0); if(guest.TunnelTransit){guest.TunnelTransit=false;actor.AttractionPoseControlled=false;} }
         }
 

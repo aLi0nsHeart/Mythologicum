@@ -27,6 +27,15 @@ namespace Mythologicum
     [Serializable]
     public sealed class CreatureLocomotionSettings
     {
+        [Header("Local avoidance")]
+        public CrowdAvoidanceSettings avoidance = new CrowdAvoidanceSettings();
+        [Header("Movement transitions")]
+        [Min(0), Tooltip("Seconds to blend visible body height when crossing a shallow-water or swamp shoreline. Navigation keeps its valid physical pose.")]
+        public float shorelineBlendSeconds = .3f;
+        [Min(0), Tooltip("Extra height above the actual fence when climbing.")]
+        public float fenceClimbClearance = .65f;
+        [Range(.05f, 1), Tooltip("Fraction of a fence crossing spent smoothly turning towards it.")]
+        public float traversalTurnFraction = .3f;
         public CreatureLocomotionProfile ground = new CreatureLocomotionProfile();
         public CreatureLocomotionProfile swimming = new CreatureLocomotionProfile
             { acceleration = 2, braking = 2.5f, nimbleness = 3, maximumTurnDegrees = 120, lookAheadSeconds = .8f, wanderContinuations = 8 };
@@ -50,6 +59,9 @@ namespace Mythologicum
             swimming ??= new CreatureLocomotionProfile { acceleration = 2, braking = 2.5f, nimbleness = 3, maximumTurnDegrees = 120 };
             flying ??= new CreatureLocomotionProfile { acceleration = 2.5f, braking = 3, nimbleness = 4, maximumTurnDegrees = 140 };
             ground.Validate(); swimming.Validate(); flying.Validate();
+            shorelineBlendSeconds = Mathf.Max(0, shorelineBlendSeconds);
+            fenceClimbClearance = Mathf.Max(0, fenceClimbClearance);
+            traversalTurnFraction = Mathf.Clamp(traversalTurnFraction, .05f, 1);
             splatSpeed = Mathf.Max(.1f, splatSpeed); splatHeadOnFraction = Mathf.Clamp01(splatHeadOnFraction);
             splatRecoverySeconds = Mathf.Max(.05f, splatRecoverySeconds); splatSquash = Mathf.Clamp(splatSquash, 0, .8f);
             glancingSpeedRetention = Mathf.Clamp01(glancingSpeedRetention); stoppedSpeed = Mathf.Max(.005f, stoppedSpeed);

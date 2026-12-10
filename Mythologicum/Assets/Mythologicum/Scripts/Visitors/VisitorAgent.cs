@@ -10,6 +10,9 @@ namespace Mythologicum
     public sealed class VisitorAgent : MonoBehaviour
     {
         internal bool TunnelTransit;
+        internal int CrowdSeed;
+        internal float AvoidanceAfter;
+        internal Vector3 AvoidanceCorrection;
         public CreatureAgent Actor { get; internal set; }
         public VisitorMood Mood { get; internal set; } = new VisitorMood();
         public VisitorActivity Activity { get; internal set; }
