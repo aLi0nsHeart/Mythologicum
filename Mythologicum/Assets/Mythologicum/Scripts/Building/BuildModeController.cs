@@ -255,6 +255,7 @@ namespace Mythologicum
                 ParkSaveStore.Pending = null;
                 RestorePark(saved);
             }
+            WeatherVisuals = ParkWeatherVisuals.Attach(Weather, GetComponent<IsometricCameraController>());
         }
 
         private void ApplyDeveloperMode(bool enabled)
@@ -888,6 +889,7 @@ namespace Mythologicum
 
         private void OnDestroy()
         {
+            WeatherVisuals?.Dispose();
             DeveloperMode.Changed -= ApplyDeveloperMode;
             specialEnclosures?.Dispose();DisposeTerrain();fences?.Dispose();
             terrainEditing?.Dispose();rocks?.Dispose();
