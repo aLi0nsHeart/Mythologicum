@@ -850,15 +850,18 @@ namespace Mythologicum
             Physics.SyncTransforms();
             DemolitionTarget target = TargetAt(pointer);
             if (target != null && !target.CanDemolish) status.text = Loc.Text("attraction.demolition.in_use");
-            if (target != null)
+            if (target != null && target.TryGetBounds(out Bounds bounds))
             {
-                Bounds bounds = target.GetComponent<Collider>().bounds;
                 preview.transform.position = bounds.center;
                 preview.transform.localScale = bounds.size + Vector3.one * 0.04f;
                 previewMaterial.color = new Color(0.95f, 0.15f, 0.12f);
                 preview.SetActive(true);
             }
-            else status.text = Loc.Text("park.build_mode_controller.choose_a_path_fence_or_building_esc_finish");
+            else
+            {
+                preview.SetActive(false);
+                if (target == null) status.text = Loc.Text("park.build_mode_controller.choose_a_path_fence_or_building_esc_finish");
+            }
             if (!mouse.leftButton.isPressed) { ResetStroke(); return; }
             if (mouse.leftButton.wasPressedThisFrame)
             {
