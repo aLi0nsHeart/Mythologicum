@@ -18,3 +18,8 @@
   Verify actual imported values in Unity as well as source-file contents.
 - Existing scene and art edits belong to the designer. Keep programming changes
   small and data-driven; do not overwrite scenes or assets without authorization.
+- Autonomous creatures use world-space destinations and routes, independent of
+  construction-grid route finding. Keep grid authoring/habitat queries at the
+  geometry/resource boundary. See `Assets/Mythologicum/Documentation/Creature-Navigation-Guide.md`.
+- The designer has an upcoming natural-walking idea for navigation phase two
+  (turning, gait and avoidance). Three-dimensional aquatic movement is phase three.

@@ -20,7 +20,7 @@ MonoBehaviour:
     children: 0.1
   diet: 0
   tags: 2
-  preyTags: 21
+  preyTags: 29
   fearedTags: 0
   manuallyPlaceable: 1
   pettable: 0
@@ -48,7 +48,7 @@ MonoBehaviour:
   fearRecoveryPerSecond: 15
   fleeThreshold: 20
   walkSpeed: 1.6
-  runSpeed: 4.2
+  runSpeed: 5.4
   visionRange: 14
   fearRange: 14
   interactionRange: 1.2

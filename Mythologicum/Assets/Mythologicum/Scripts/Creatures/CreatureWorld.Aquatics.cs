@@ -57,7 +57,7 @@ namespace Mythologicum
         }
         private CreatureNavigation StrictNavigation(CreatureAgent actor) => actor.Definition.Flight.canFly ? FlyingNavigation(actor)
             : actor.Definition.Aquatic.canSwim ? SwimmingNavigation(actor, false) : navigation;
-        private HashSet<Vector2Int> StrictRegion(CreatureAgent actor) => StrictRegion(actor, actor.Cell);
+        private HashSet<Vector2Int> StrictRegion(CreatureAgent actor) => StrictRegion(actor, HabitatSampleOrigin(actor, StrictNavigation(actor)));
         private HashSet<Vector2Int> StrictRegion(CreatureAgent actor, Vector2Int start)
             => actor.Definition.Flight.canFly ? FlyingRegion(actor, start)
                 : actor.Definition.Aquatic.canSwim ? SwimmingRegion(actor, start, false) : ReachableRegion(start);
@@ -73,7 +73,7 @@ namespace Mythologicum
         public bool CanApproach(CreatureAgent actor, Vector2Int cell)
         {
             if (actor == null || !actor.Alive) return false;
-            RefreshNavigation(); return StrictRegion(actor).Contains(cell);
+            RefreshNavigation(); return CanReachWorld(actor, grid.CellCenter(cell));
         }
         public bool IsSwimming(CreatureAgent actor) => actor != null && actor.Definition.Aquatic.IsSwimmable(grid, grid.WorldToCell(actor.transform.position));
         public Vector3 ProjectAquaticPosition(CreatureAgent actor, Vector3 point)
@@ -83,6 +83,12 @@ namespace Mythologicum
             if (actor.Definition.Aquatic.IsSwimmable(grid, cell))
             {
                 var water = actor.Definition.Aquatic;
+                if (SwimmingEnabled(actor) && !SwimmingControlled(actor) && waterNavigation.Deep(point))
+                {
+                    var state = SwimmingState(actor);
+                    if (!state.Initialized) { point = CruiseSwimmingPoint(actor, point); state.Initialized = true; }
+                    return waterNavigation.Project(actor.Definition, point);
+                }
                 point.y = water.SwimmingHeight(grid, point, actor.Definition.bodyScale.y, actor.Activity == CreatureActivity.Sleeping);
                 return point;
             }
@@ -119,16 +125,22 @@ namespace Mythologicum
             site = default; var settings = actor.Definition.Aquatic;
             if (!settings.canSwim) return false;
             var region = StrictRegion(actor); float best = float.MaxValue;
+            // The current valid, unreserved water cell has distance zero and
+            // cannot be beaten. Avoid checking every other bed in the pool.
+            if (region.Contains(actor.Cell) && settings.IsSwimmable(grid, actor.Cell)
+                && !(HorizontalDistance(grid.CellCenter(actor.Cell), actor.transform.position) > settings.waterSearchRadius)
+                && !(retreat && actor.HasDanger && HorizontalDistance(grid.CellCenter(actor.Cell), actor.LastDanger) < actor.Definition.Shelter.retreatSafeDistance)
+                && !SiteReserved(actor, actor.Cell, CreatureShelterMode.Water))
+            { site = actor.Cell; return true; }
             TryLocalSampleBounds(grid, actor.transform.position, settings.waterSearchRadius, out var minimum, out var maximum);
             for (int x = minimum.x; x <= maximum.x; x++) for (int z = minimum.y; z <= maximum.y; z++)
             {
                 var cell = new Vector2Int(x, z);
-                if (!region.Contains(cell) || !settings.IsSwimmable(grid, cell)
-                    || SiteReserved(actor, cell, CreatureShelterMode.Water)
+                float distance = ConstructionRouteGraph.CellDistance(actor.Cell, cell);
+                if (distance >= best || !region.Contains(cell) || !settings.IsSwimmable(grid, cell)
                     || HorizontalDistance(grid.CellCenter(cell), actor.transform.position) > settings.waterSearchRadius) continue;
                 if (retreat && actor.HasDanger && HorizontalDistance(grid.CellCenter(cell), actor.LastDanger) < actor.Definition.Shelter.retreatSafeDistance) continue;
-                float distance = ConstructionRouteGraph.CellDistance(actor.Cell, cell);
-                if (distance >= best) continue;
+                if (SiteReserved(actor, cell, CreatureShelterMode.Water)) continue;
                 best = distance; site = cell;
             }
             return best < float.MaxValue;
@@ -139,13 +151,7 @@ namespace Mythologicum
             if (IsSwimming(actor))
             {
                 // Idle swimming stays within the pond. Needs and hunting can still choose land routes.
-                var choices = new List<Vector2Int>(4);
-                foreach (var direction in ShelterDirections)
-                {
-                    var next = actor.Cell + direction;
-                    if (actor.Definition.Aquatic.IsSwimmable(grid, next) && StrictNavigation(actor).CanCross(actor.Cell, next)) choices.Add(next);
-                }
-                if (choices.Count > 0 && SetGoal(actor, choices[UnityEngine.Random.Range(0, choices.Count)], true))
+                if (TryWanderWorld(actor, true))
                     actor.Activity = CreatureActivity.Wandering;
                 else { actor.Activity = CreatureActivity.Resting; actor.StateTimer = PauseDuration(actor); }
                 return true;

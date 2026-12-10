@@ -37,7 +37,7 @@ namespace Mythologicum
                 return;
             }
             actor.SleepTree = actor.ShelterCell = site; actor.HasShelter = true;
-            if (actor.Cell == site && actor.Route.Count == 0) BeginSleepingBurrow(actor, true);
+            if (actor.Cell == site && actor.MovementWaypointCount == 0) BeginSleepingBurrow(actor, true);
             else
             {
                 actor.Activity = CreatureActivity.SeekingSleep;
@@ -49,7 +49,7 @@ namespace Mythologicum
         {
             if (entering && !EnsureBurrow(actor.Cell))
             { actor.Activity = CreatureActivity.SeekingSleep; actor.SleepTree = actor.ShelterCell = null; return; }
-            actor.Route.Clear(); actor.Goal = null;
+            actor.ClearMovementPath(); actor.Goal = null;
             actor.TraversalStartElevation = actor.Elevation;
             actor.TraversalDuration = Mathf.Max(.1f, actor.Definition.burrowSeconds);
             actor.StateTimer = actor.TraversalDuration;
@@ -65,14 +65,12 @@ namespace Mythologicum
             actor.TraversalDuration = Mathf.Max(.1f, actor.Definition.burrowSeconds);
             actor.StateTimer = actor.TraversalDuration;
             actor.Energy.Spend(actor.Definition.burrowEnergyCost);
-            Vector3 direction = GroundPosition(actor, next) - GroundPosition(actor, actor.Cell);
-            direction.y = 0f;
-            if (direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.LookRotation(direction);
+            BeginPassageFacing(actor);
         }
 
         private void BeginFailedBurrow(CreatureAgent actor)
         {
-            actor.Route.Clear(); actor.Goal = null;
+            actor.ClearMovementPath(); actor.Goal = null;
             actor.Activity = CreatureActivity.FailedBurrow;
             actor.TraversalDuration = Mathf.Max(.1f, actor.Definition.burrowSeconds);
             actor.StateTimer = actor.TraversalDuration;
@@ -101,21 +99,22 @@ namespace Mythologicum
                     || !grid.CanTraverse(actor.TraversalFrom, actor.TraversalTo)
                     || fences.HasFence(edge) && !fences.CanBurrow(edge))
                 {
-                    actor.transform.position = GroundPosition(actor, actor.TraversalFrom);
+                    actor.transform.position = PassageStart(actor);
                     actor.AttemptFence = edge; BeginFailedBurrow(actor);
                     return true;
                 }
-                var a = GroundPosition(actor, actor.TraversalFrom);
-                var b = GroundPosition(actor, actor.TraversalTo);
-                actor.transform.position = Vector3.Lerp(a, b, progress)
-                    - Vector3.up * Mathf.Sin(progress * Mathf.PI) * actor.Definition.burrowDepth;
+                var a = PassageStart(actor);
+                var b = PassageEnd(actor);
+                BlendPassageFacing(actor, progress);
+                float eased = Mathf.SmoothStep(0, 1, progress);
+                actor.transform.position = Vector3.Lerp(a, b, eased)
+                    - Vector3.up * Mathf.Sin(eased * Mathf.PI) * actor.Definition.burrowDepth;
                 if (grid.Terrain != null)
                     actor.transform.position = grid.ProjectToGround(actor.transform.position,
-                        actor.Definition.bodyScale.y - Mathf.Sin(progress * Mathf.PI) * actor.Definition.burrowDepth);
+                        actor.Definition.bodyScale.y - Mathf.Sin(eased * Mathf.PI) * actor.Definition.burrowDepth);
                 if (actor.StateTimer <= 0f)
                 {
-                    actor.Cell = actor.TraversalTo; actor.transform.position = GroundPosition(actor, actor.Cell);
-                    if (actor.Route.Count > 0 && actor.Route[0] == actor.Cell) actor.Route.RemoveAt(0);
+                    CompleteWorldPassage(actor);
                     actor.Activity = CreatureActivity.Wandering; actor.DecisionTimer = 0f;
                     EndEscape(actor, "creature.escape.reached_new_ground");
                 }
@@ -125,13 +124,13 @@ namespace Mythologicum
             if (entering && (!CanDigAt(actor.Cell) || !ShelterRegistry.Contains(actor.Cell, ConstructedShelterKind.Burrow)))
             {
                 actor.InBurrow = false; actor.Elevation = 0f;
-                actor.transform.position = GroundPosition(actor, actor.Cell);
+                actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position);
                 actor.Activity = CreatureActivity.SeekingSleep; actor.DecisionTimer = 0f;
                 return true;
             }
             actor.Elevation = Mathf.Lerp(actor.TraversalStartElevation, entering ? -actor.Definition.burrowDepth : 0f,
                 Mathf.SmoothStep(0f, 1f, progress));
-            actor.transform.position = GroundPosition(actor, actor.Cell) + Vector3.up * actor.Elevation;
+            actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position) + Vector3.up * actor.Elevation;
             if (actor.StateTimer <= 0f)
             {
                 actor.InBurrow = entering;

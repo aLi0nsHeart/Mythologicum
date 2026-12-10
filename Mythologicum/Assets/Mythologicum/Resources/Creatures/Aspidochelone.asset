@@ -54,6 +54,7 @@ MonoBehaviour:
   habitat:
     preferences: []
   aquatic:
+    breathesAir: 1
     canSwim: 1
     canWadeShallows: 1
     minimumSwimDepth: 0.65

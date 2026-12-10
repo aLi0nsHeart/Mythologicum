@@ -53,6 +53,7 @@ MonoBehaviour:
   habitat:
     preferences: []
   aquatic:
+    continuousSwimming: 1
     canSwim: 1
     canWadeShallows: 1
     minimumSwimDepth: 0.65

@@ -7,7 +7,7 @@ namespace Mythologicum
     {
         private readonly HashSet<CreatureAgent> transportCargo = new HashSet<CreatureAgent>();
         private bool RegisteredLiving(CreatureAgent actor) => actor != null && actor.Alive
-            && actor.Health != null && actor.Health.Alive && agents.Contains(actor);
+            && actor.Health != null && actor.Health.Alive && registeredActors.Contains(actor);
 
         /// <summary>Applies an external strike through the shared health/death pipeline.</summary>
         public float ApplyDamage(CreatureAgent actor, float amount)
@@ -21,9 +21,9 @@ namespace Mythologicum
                 ClearCombatLinks(actor);
                 actor.Alive = false; actor.IsSedated = false; actor.SedationRemaining = 0f;
                 actor.InBurrow = false; actor.Elevation = 0f;
-                actor.transform.position = GroundPosition(actor, actor.Cell);
+                actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position);
                 actor.RetirementRequested = false; actor.SedationRequested = false; actor.MoveRequestedDestination = null;
-                actor.Route.Clear(); actor.Goal = null; actor.AttackedFence = null;
+                actor.ClearMovementPath(); actor.Goal = null; actor.AttackedFence = null;
                 actor.Activity = CreatureActivity.Dying; actor.CorpseTimer = simulation.corpseSeconds;
                 actor.StaffStatus = "creature.staff.deceased";
                 Collider collider = actor.GetComponent<Collider>();
@@ -44,7 +44,7 @@ namespace Mythologicum
             ClearCombatLinks(actor);
             actor.IsSedated = true; actor.SedationRemaining = Mathf.Max(actor.SedationRemaining, seconds);
             actor.SedationRequested = false; actor.StaffStatus = "creature.staff.sedated";
-            actor.Route.Clear(); actor.Goal = null; actor.AttackedFence = null; actor.AttemptFence = null;
+            actor.ClearMovementPath(); actor.Goal = null; actor.AttackedFence = null; actor.AttemptFence = null;
             actor.EscapeIntent = false; actor.EscapeGoal = null; actor.EscapeBarrier = null;
             actor.HasDanger = false; actor.Threat = null; actor.SocialPartner = null;
             actor.WantsSleep = false; actor.SleepTree = null; actor.GrazeTimer = 0f;
@@ -72,7 +72,7 @@ namespace Mythologicum
                 || HorizontalDistance(actor.transform.position, carrier.transform.position) > simulation.carryPickupRange
                 || actor.Cell != carrier.Cell && !navigation.CanCross(carrier.Cell, actor.Cell)) return false;
             ClearCombatLinks(actor);
-            actor.CarriedBy = carrier; actor.Route.Clear(); actor.Goal = null;
+            actor.CarriedBy = carrier; actor.ClearMovementPath(); actor.Goal = null;
             actor.Activity = CreatureActivity.Carried; actor.StaffStatus = "creature.staff.being_carried_by_a_zookeeper";
             FollowCarrier(actor, carrier);
             RefreshVisual(actor);
@@ -94,7 +94,7 @@ namespace Mythologicum
 
         internal bool ReturnTransportCargo(CreatureAgent actor)
         {
-            if (actor == null || !transportCargo.Remove(actor) || !agents.Contains(actor)) return false;
+            if (actor == null || !transportCargo.Remove(actor) || !registeredActors.Contains(actor)) return false;
             actor.CarriedBy = null; ClearCombatLinks(actor); RemoveActor(actor); return true;
         }
 
@@ -133,8 +133,9 @@ namespace Mythologicum
             if (actor == null || actor.CarriedBy == null) return;
             CreatureAgent carrier = actor.CarriedBy;
             actor.Cell = carrier.Cell; actor.CarriedBy = null; actor.Elevation = 0f;
-            actor.transform.position = GroundPosition(actor, actor.Cell);
+            actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position);
             actor.MoveRequestedDestination = null;
+            actor.Cell = grid.WorldToCell(actor.transform.position);
             if (actor.Alive)
             {
                 actor.Activity = actor.IsSedated ? CreatureActivity.Sedated : CreatureActivity.Resting;
@@ -170,7 +171,7 @@ namespace Mythologicum
         {
             if (actor.CarriedBy != null)
             {
-                if (actor.CarriedBy.Alive && agents.Contains(actor.CarriedBy))
+                if (actor.CarriedBy.Alive && registeredActors.Contains(actor.CarriedBy))
                 {
                     FollowCarrier(actor, actor.CarriedBy);
                     actor.Activity = CreatureActivity.Carried;

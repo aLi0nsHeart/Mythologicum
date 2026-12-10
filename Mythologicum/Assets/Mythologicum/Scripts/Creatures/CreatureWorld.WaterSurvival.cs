@@ -38,10 +38,10 @@ namespace Mythologicum
             ReleaseClaim(actor);actor.AmbushCell=null;
             if(DryLand(actor.Cell))
             {
-                actor.Route.Clear();actor.Goal=null;actor.Activity=CreatureActivity.SeekingLand;
+                actor.ClearMovementPath();actor.Goal=null;actor.Activity=CreatureActivity.SeekingLand;
                 return true; // Remain safely ashore until immersion exposure has recovered.
             }
-            if(returning && actor.Route.Count>0 && actor.Goal.HasValue && DryLand(actor.Goal.Value))return true;
+            if(returning && actor.MovementWaypointCount>0 && actor.Goal.HasValue && DryLand(actor.Goal.Value))return true;
             actor.Activity=CreatureActivity.SeekingLand;
             if(time<actor.LandSearchAfter)return true;
             actor.LandSearchAfter=time+water.landSearchRetrySeconds;
@@ -53,7 +53,7 @@ namespace Mythologicum
                 distance=steps;best=cell;
             }
             if(best.HasValue && SetGoal(actor,best.Value,true))actor.Activity=CreatureActivity.SeekingLand;
-            else{actor.Route.Clear();actor.Goal=null;}
+            else{actor.ClearMovementPath();actor.Goal=null;}
             return true;
         }
     }

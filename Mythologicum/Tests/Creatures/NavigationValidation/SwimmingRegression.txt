@@ -1,0 +1,8 @@
+Unity 6000.0.74f1; isolated native regressions after depth-based swimming.
+PASS: 195 native predator feeding checks.
+PASS: 176 full-roster care checks after swimming changes.
+PASS: World navigation; 905 checks.
+PASS: Momentum; 27 checks.
+PASS: 16 aquatic navigation, 14 aquatic capture/save, 35 aquarium feeding and 26 shelter logic checks.
+PASS: 8 localization and 23 habitat logic checks.
+PASS: 8 Editor and 6 player developer-mode checks; complete player runtime compilation.

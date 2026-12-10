@@ -103,7 +103,7 @@ MonoBehaviour:
   fearRecoveryPerSecond: 15
   fleeThreshold: 25
   walkSpeed: 1.7
-  runSpeed: 4.5
+  runSpeed: 5.8
   visionRange: 18
   fearRange: 8
   interactionRange: 1.5

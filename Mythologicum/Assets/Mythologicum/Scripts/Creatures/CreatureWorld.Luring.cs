@@ -64,7 +64,7 @@ namespace Mythologicum
                     source.Prey = intent.Visitor.Actor; source.LastSeenPreyCell = intent.Bank; source.PreyLastSeen = time;
                     return false;
                 }
-                source.Route.Clear(); source.Goal = null; source.Activity = CreatureActivity.Luring;
+                source.ClearMovementPath(); source.Goal = null; source.Activity = CreatureActivity.Luring;
                 return true;
             }
             if (source.WaterHuntActive || source.Prey != null || source.IsSedated || source.CarriedBy != null
@@ -90,7 +90,7 @@ namespace Mythologicum
                 ReleaseClaim(source);
                 lureIntents[source] = new LureIntent { Visitor = guest, Bank = bank, Until = time + settings.durationSeconds };
                 lureAfter[source] = time + settings.cooldownSeconds;
-                source.Route.Clear(); source.Goal = null; source.Activity = CreatureActivity.Luring;
+                source.ClearMovementPath(); source.Goal = null; source.Activity = CreatureActivity.Luring;
                 return true;
             }
             return false;

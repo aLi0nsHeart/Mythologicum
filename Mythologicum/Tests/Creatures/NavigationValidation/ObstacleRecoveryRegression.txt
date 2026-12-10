@@ -1,0 +1,12 @@
+Unity 6000.0.74f1; native obstacle recovery regression checks.
+Reproduced before the fix: a searching goat stopped at a projected polygon endpoint while the obstructed requested destination remained unreached.
+PASS: 34 native obstacle movement checks.
+PASS: Pounce and ambush; 38 checks.
+PASS: Predator feeding; 195 checks.
+PASS: World navigation; 905 checks.
+PASS: Momentum; 27 checks.
+PASS: Flight; 339 checks.
+PASS: Swimming; 61 checks.
+PASS: Full-roster care; 176 checks.
+PASS: Swimming save/load; 16 checks.
+PASS: complete player runtime compilation; 8 Editor and 6 player developer-mode checks.

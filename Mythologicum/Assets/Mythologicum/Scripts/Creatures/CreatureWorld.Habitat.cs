@@ -74,7 +74,7 @@ namespace Mythologicum
                 return false;
             }
             agent.SleepTree = nearest;
-            if (agent.Cell == nearest.Value && agent.Route.Count == 0)
+            if (agent.Cell == nearest.Value && agent.MovementWaypointCount == 0)
             {
                 agent.Activity = CreatureActivity.Sleeping;
                 return true;

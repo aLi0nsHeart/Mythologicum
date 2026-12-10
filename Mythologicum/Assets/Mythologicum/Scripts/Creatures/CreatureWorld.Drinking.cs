@@ -76,7 +76,7 @@ namespace Mythologicum
             foreach (var bank in waterBanks)
             {
                 var approach = bank.Approach;
-                if (!reachable.Contains(approach) || !WaterSourceAvailable(bank)) continue;
+                if (!reachable.Contains(approach) || !WaterSourceAvailable(bank) || MovementGoalBlocked(actor, GroundPosition(actor, approach))) continue;
                 if (HorizontalDistance(grid.CellCenter(actor.Cell), grid.CellCenter(approach)) > radius) continue;
                 int distance = ConstructionRouteGraph.CellDistance(actor.Cell, approach);
                 if (distance > bestDistance) continue;
@@ -108,13 +108,13 @@ namespace Mythologicum
             if (target.ShelterHome.HasValue && SleepSitesAt(actor, target.ShelterHome.Value) > 0)
                 actor.ShelterCell = target.ShelterHome;
             actor.Activity = CreatureActivity.SeekingWater;
-            if (actor.Cell == target.Approach && actor.Route.Count == 0) BeginDrink(actor, target);
+            if (actor.Cell == target.Approach && actor.MovementWaypointCount == 0) BeginDrink(actor, target);
             return true;
         }
 
         private void BeginDrink(CreatureAgent actor, DrinkingTarget target)
         {
-            actor.Route.Clear(); actor.Goal = null; actor.GrazeTimer = 0;
+            actor.ClearMovementPath(); actor.Goal = null; actor.GrazeTimer = 0;
             actor.Activity = CreatureActivity.Drinking; target.Remaining = Mathf.Max(.1f, actor.Definition.Thirst.drinkSeconds);
             actor.StateTimer = target.Remaining;
             var direction = grid.CellCenter(target.Source) - actor.transform.position; direction.y = 0;
@@ -136,7 +136,7 @@ namespace Mythologicum
             if (!WaterSourceAvailable(target)) { StopDrinking(actor); return; }
             if (actor.Activity == CreatureActivity.SeekingWater)
             {
-                if (actor.Cell == target.Approach && actor.Route.Count == 0) BeginDrink(actor, target);
+                if (actor.Cell == target.Approach && actor.MovementWaypointCount == 0) BeginDrink(actor, target);
                 else return;
             }
             if (dt <= 0 || float.IsNaN(dt) || float.IsInfinity(dt)) return;
@@ -154,7 +154,7 @@ namespace Mythologicum
         private void StopDrinking(CreatureAgent actor)
         {
             drinkingTargets.Remove(actor); actor.Activity = CreatureActivity.Resting;
-            actor.Route.Clear(); actor.Goal = null; actor.StateTimer = PauseDuration(actor); actor.GrazeTimer = 0;
+            actor.ClearMovementPath(); actor.Goal = null; actor.StateTimer = PauseDuration(actor); actor.GrazeTimer = 0;
         }
     }
 }

@@ -51,6 +51,7 @@ namespace Mythologicum
             if(prefab!=null){nextPrefab=prefab;nextHeight=height;nextYaw=yaw;}
             CreateVisual(root.transform);
             float treeHeight=nextPrefab!=null?nextHeight:3f;
+            environment.SetTreeHeight(cell, treeHeight);
             appearances[cell]=new SavedTreeVisual{cell=cell,prefab=nextPrefab!=null?nextPrefab.name:null,height=treeHeight,yaw=nextYaw};
             nextPrefab = null;
             var collider = root.AddComponent<BoxCollider>();

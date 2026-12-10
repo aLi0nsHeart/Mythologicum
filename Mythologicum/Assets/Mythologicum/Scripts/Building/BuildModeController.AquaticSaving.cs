@@ -12,7 +12,7 @@ namespace Mythologicum
             foreach (var entry in actors)
             {
                 var hunter = entry.Key.CapturedBy;
-                if (hunter == null || !hunter.Alive || !hunter.Definition.Aquatic.dragPreyToWater) continue;
+                if (hunter == null || !hunter.Alive || !hunter.WaterHuntActive) continue;
                 int index = creatures.IndexOf(hunter);
                 if (index < 0 || !actors.TryGetValue(hunter,out var savedHunter) || !savedHunter.hasAquaticHunt || savedHunter.aquaticHunt == null)
                     throw new InvalidDataException(Loc.Text("aquatic.save.invalid_capture"));

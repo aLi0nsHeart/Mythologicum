@@ -1,0 +1,39 @@
+Native Unity 6000.0.74f1 validation, 2026-12-10
+Disposable project: LocalCache/SaveValidation. Designer scenes/assets unchanged.
+
+PASS: 3647 creature/visitor crowd assertions, including 3600 samples checking
+that opposite visitors remain on an L-shaped single-tile path.
+Covered imported settings, head-on creature routes, predator/prey exemptions,
+3D height separation, visitor passing, groups arriving at one viewing tile,
+waiting crowd distribution, exact attraction doorway control, saved offset
+identity, dense-query budgets and warmed allocation checks.
+
+Representative Editor measurements (not whole-game frame times):
+- Minimum head-on creature centre separation: 0.578 m (0.6 m combined body diameter).
+- Minimum head-on visitor centre separation: 0.851 m.
+- Six waiting visitors' combined X/Z spread: 1.789 m, all within their legal tile.
+- 10,000 budgeted dense queries: 101 ms; reported allocations: 0 bytes.
+- 100 snapshot rebuilds of 1,000 distinct bodies: 31 ms; reported allocations: 0 bytes.
+Avoidance is soft steering; these checks do not claim rigid-body nonpenetration.
+Correction from the pre-merge stress audit: this Editor's per-thread allocation
+counter does not register a known allocation probe. The historical zero-byte
+values above are unavailable measurements, not proof of zero allocations. The
+fixture now checks counter support; see the navigation stress baseline for
+actual retained-heap and actor/navmesh cleanup checks.
+
+PASS: Existing regression fixtures with avoidance enabled:
+- Obstacle recovery: 34 checks plus successful flight/swimming suite callbacks.
+- Flight/nesting/swooping: 339 checks.
+- Swimming: 61 checks.
+- Full-roster creature care: 176 checks.
+- Aquatic production saves: 16 checks.
+- Predator feeding: 193 checks (includes autonomous predator/prey decisions).
+- Actual attraction passenger, platform, balloon, carousel and safe-exit checks.
+
+PASS: Pure visitor navigation (35), bounded arrival cache (3081), attraction
+save validation (119), developer mode Editor/player checks (8/6), complete
+player runtime C# compilation without UnityEditor, and diff whitespace check.
+
+Entry points: CrowdAvoidanceValidation.Start, StartWithRegressions,
+StartWithPassengers. Final doorway/public-approach change rechecked with the
+crowd and actual passenger fixtures after the complete movement regression run.

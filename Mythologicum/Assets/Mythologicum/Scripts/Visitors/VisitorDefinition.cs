@@ -60,6 +60,17 @@ namespace Mythologicum
         [Range(0f, 100f)] public float comfortableEnergy = 85f;
 
         [Header("Movement and perception")]
+        [Tooltip("Stable per-person walking/standing variation, as a fraction of a tile. Clamped inside walkable tile edges.")]
+        [Range(0, .4f)] public float walkingOffsetTiles = .28f;
+        [Range(0, 1), Tooltip("Bias walking offsets to the right of travel so opposing visitors choose different lanes.")]
+        public float passingLanePreference = .75f;
+        [Min(1)] public float turningDegreesPerSecond = 360;
+        [Min(.05f), Tooltip("Metres of space kept between a visitor's body and path edges.")]
+        public float pathEdgeMargin = .08f;
+        [Min(.01f)] public float crowdSettlingSpeed = .45f;
+        [Min(.05f), Tooltip("When the final standing slot is occupied, allow arrival within this distance while already in the destination tile.")]
+        public float crowdedArrivalDistance = .45f;
+        public CrowdAvoidanceSettings avoidance = new CrowdAvoidanceSettings { range = 2, strength = .9f, padding = .1f, anticipationSeconds = .5f };
         [Min(.1f)] public float walkSpeed = 1.6f;
         [Min(.1f)] public float runSpeed = 4.8f;
         [Min(.1f)] public float viewRange = 10f;

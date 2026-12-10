@@ -1,0 +1,389 @@
+{
+    "date":  "2026-12-10",
+    "unity":  "6000.0.74f1",
+    "processor":  "Intel(R) Core(TM) i5-10600K CPU @ 4.10GHz",
+    "scope":  "Real Play-mode CPU simulation with native world-space routes, avoidance and grid visitors/staff; procedural models, rendered frames between batches, 180 warm-up + 600 measured 1/30-s ticks per workload. Needs, threat and damage held to retain populations; normal decisions/movement/avoidance remain active. Unity Random seeded; per-person appearance/offset seeds remain stochastic. Excludes GPU, full UI, imported art, autosave and terrain rendering; not an FPS claim. Per-thread allocation values are unavailable when allocationCounterAvailable is false.",
+    "allocationCounterAvailable":  false,
+    "cases":  [
+                  {
+                      "name":  "Small",
+                      "actors":  86,
+                      "before":  {
+                                     "samples":  600,
+                                     "over16":  16,
+                                     "over33":  0,
+                                     "medianMs":  0.9767,
+                                     "p95Ms":  9.9877,
+                                     "p99Ms":  24.302400000000003,
+                                     "maxMs":  29.223200000000003,
+                                     "meanMs":  2.434811666666667
+                                 },
+                      "after":  {
+                                    "samples":  600,
+                                    "over16":  7,
+                                    "over33":  0,
+                                    "medianMs":  1.0089000000000002,
+                                    "p95Ms":  6.751200000000001,
+                                    "p99Ms":  24.194300000000003,
+                                    "maxMs":  25.715200000000004,
+                                    "meanMs":  2.0519203333333349
+                                },
+                      "afterCreature":  {
+                                            "samples":  600,
+                                            "over16":  0,
+                                            "over33":  0,
+                                            "medianMs":  0.501,
+                                            "p95Ms":  0.7641,
+                                            "p99Ms":  0.9862000000000001,
+                                            "maxMs":  1.2553,
+                                            "meanMs":  0.5351546666666669
+                                        },
+                      "afterVisitor":  {
+                                           "samples":  600,
+                                           "over16":  0,
+                                           "over33":  0,
+                                           "medianMs":  0.4123,
+                                           "p95Ms":  3.3954,
+                                           "p99Ms":  5.8753,
+                                           "maxMs":  7.7922,
+                                           "meanMs":  0.9043468333333332
+                                       },
+                      "afterStaff":  {
+                                         "samples":  600,
+                                         "over16":  6,
+                                         "over33":  0,
+                                         "medianMs":  0.07390000000000001,
+                                         "p95Ms":  0.21530000000000003,
+                                         "p99Ms":  23.0002,
+                                         "maxMs":  24.669,
+                                         "meanMs":  0.6122853333333332
+                                     },
+                      "leakedActors":  0,
+                      "leakedNavigationTypes":  0,
+                      "managedRetainedAfterCleanup":  477065216,
+                      "edits":  0
+                  },
+                  {
+                      "name":  "Busy",
+                      "actors":  318,
+                      "before":  {
+                                     "samples":  600,
+                                     "over16":  91,
+                                     "over33":  10,
+                                     "medianMs":  11.2047,
+                                     "p95Ms":  24.4066,
+                                     "p99Ms":  35.7087,
+                                     "maxMs":  55.6299,
+                                     "meanMs":  11.382624000000002
+                                 },
+                      "after":  {
+                                    "samples":  600,
+                                    "over16":  35,
+                                    "over33":  3,
+                                    "medianMs":  9.6471,
+                                    "p95Ms":  17.441300000000003,
+                                    "p99Ms":  28.1655,
+                                    "maxMs":  57.2027,
+                                    "meanMs":  8.981578500000002
+                                },
+                      "afterCreature":  {
+                                            "samples":  600,
+                                            "over16":  0,
+                                            "over33":  0,
+                                            "medianMs":  2.3333,
+                                            "p95Ms":  3.7156000000000004,
+                                            "p99Ms":  4.9318,
+                                            "maxMs":  10.49,
+                                            "meanMs":  2.4806786666666658
+                                        },
+                      "afterVisitor":  {
+                                           "samples":  600,
+                                           "over16":  7,
+                                           "over33":  2,
+                                           "medianMs":  2.513,
+                                           "p95Ms":  12.7004,
+                                           "p99Ms":  22.341800000000004,
+                                           "maxMs":  54.424600000000008,
+                                           "meanMs":  5.735780666666665
+                                       },
+                      "afterStaff":  {
+                                         "samples":  600,
+                                         "over16":  4,
+                                         "over33":  1,
+                                         "medianMs":  0.3305,
+                                         "p95Ms":  0.6466000000000001,
+                                         "p99Ms":  9.9201,
+                                         "maxMs":  40.386,
+                                         "meanMs":  0.7649276666666668
+                                     },
+                      "leakedActors":  0,
+                      "leakedNavigationTypes":  0,
+                      "managedRetainedAfterCleanup":  477048832,
+                      "edits":  0
+                  },
+                  {
+                      "name":  "Crowded",
+                      "actors":  750,
+                      "before":  {
+                                     "samples":  600,
+                                     "over16":  600,
+                                     "over33":  333,
+                                     "medianMs":  34.4983,
+                                     "p95Ms":  65.26310000000001,
+                                     "p99Ms":  91.64840000000001,
+                                     "maxMs":  218.5283,
+                                     "meanMs":  37.56509849999997
+                                 },
+                      "after":  {
+                                    "samples":  600,
+                                    "over16":  466,
+                                    "over33":  90,
+                                    "medianMs":  24.1672,
+                                    "p95Ms":  40.5929,
+                                    "p99Ms":  53.4405,
+                                    "maxMs":  214.6302,
+                                    "meanMs":  25.431297666666674
+                                },
+                      "afterCreature":  {
+                                            "samples":  600,
+                                            "over16":  0,
+                                            "over33":  0,
+                                            "medianMs":  5.7323,
+                                            "p95Ms":  11.175,
+                                            "p99Ms":  12.2965,
+                                            "maxMs":  14.017800000000002,
+                                            "meanMs":  6.16300433333334
+                                        },
+                      "afterVisitor":  {
+                                           "samples":  600,
+                                           "over16":  316,
+                                           "over33":  24,
+                                           "medianMs":  17.4451,
+                                           "p95Ms":  31.1735,
+                                           "p99Ms":  46.966,
+                                           "maxMs":  207.7374,
+                                           "meanMs":  17.811857333333337
+                                       },
+                      "afterStaff":  {
+                                         "samples":  600,
+                                         "over16":  2,
+                                         "over33":  0,
+                                         "medianMs":  0.861,
+                                         "p95Ms":  9.851,
+                                         "p99Ms":  10.4933,
+                                         "maxMs":  19.4005,
+                                         "meanMs":  1.4562076666666664
+                                     },
+                      "leakedActors":  0,
+                      "leakedNavigationTypes":  0,
+                      "managedRetainedAfterCleanup":  476934144,
+                      "edits":  0
+                  },
+                  {
+                      "name":  "FlightWaterEdits",
+                      "actors":  316,
+                      "before":  {
+                                     "samples":  600,
+                                     "over16":  108,
+                                     "over33":  61,
+                                     "medianMs":  7.9435,
+                                     "p95Ms":  229.8073,
+                                     "p99Ms":  261.3583,
+                                     "maxMs":  343.99760000000006,
+                                     "meanMs":  26.351513500000018
+                                 },
+                      "after":  {
+                                    "samples":  600,
+                                    "over16":  86,
+                                    "over33":  21,
+                                    "medianMs":  9.2433,
+                                    "p95Ms":  28.1142,
+                                    "p99Ms":  99.32480000000001,
+                                    "maxMs":  117.3052,
+                                    "meanMs":  13.54971566666666
+                                },
+                      "afterCreature":  {
+                                            "samples":  600,
+                                            "over16":  15,
+                                            "over33":  0,
+                                            "medianMs":  6.011,
+                                            "p95Ms":  9.541400000000002,
+                                            "p99Ms":  22.3217,
+                                            "maxMs":  24.3608,
+                                            "meanMs":  6.577031833333336
+                                        },
+                      "afterVisitor":  {
+                                           "samples":  600,
+                                           "over16":  27,
+                                           "over33":  2,
+                                           "medianMs":  2.0001,
+                                           "p95Ms":  16.3134,
+                                           "p99Ms":  25.0775,
+                                           "maxMs":  36.174800000000008,
+                                           "meanMs":  4.788909
+                                       },
+                      "afterStaff":  {
+                                         "samples":  600,
+                                         "over16":  20,
+                                         "over33":  15,
+                                         "medianMs":  0.2146,
+                                         "p95Ms":  9.084,
+                                         "p99Ms":  65.75580000000001,
+                                         "maxMs":  80.3114,
+                                         "meanMs":  2.1836168333333334
+                                     },
+                      "leakedActors":  0,
+                      "leakedNavigationTypes":  0,
+                      "managedRetainedAfterCleanup":  476934144,
+                      "edits":  15
+                  }
+              ],
+    "savedParkReplays":  [
+                             {
+                                 "tag":  "NavigationBefore",
+                                 "initialCreatures":  9,
+                                 "initialVisitors":  29,
+                                 "initialStaff":  2,
+                                 "finalCreatures":  9,
+                                 "finalVisitors":  27,
+                                 "finalStaff":  2,
+                                 "fullTimings":  [
+                                                     {
+                                                         "name":  "Total",
+                                                         "samples":  1800,
+                                                         "over16Ms":  13,
+                                                         "over50Ms":  1,
+                                                         "medianMs":  2.3400000000000005,
+                                                         "p95Ms":  4.7024,
+                                                         "p99Ms":  10.890600000000001,
+                                                         "worstMs":  109.2797,
+                                                         "totalMs":  4953.735300000002
+                                                     },
+                                                     {
+                                                         "name":  "Creatures",
+                                                         "samples":  1800,
+                                                         "over16Ms":  5,
+                                                         "over50Ms":  0,
+                                                         "medianMs":  0.2781,
+                                                         "p95Ms":  1.1298000000000002,
+                                                         "p99Ms":  2.9810000000000005,
+                                                         "worstMs":  38.0175,
+                                                         "totalMs":  898.7011000000003
+                                                     },
+                                                     {
+                                                         "name":  "Staff",
+                                                         "samples":  1800,
+                                                         "over16Ms":  3,
+                                                         "over50Ms":  0,
+                                                         "medianMs":  0.0238,
+                                                         "p95Ms":  0.058,
+                                                         "p99Ms":  0.11410000000000001,
+                                                         "worstMs":  18.803900000000004,
+                                                         "totalMs":  117.30230000000008
+                                                     },
+                                                     {
+                                                         "name":  "Visitors",
+                                                         "samples":  1800,
+                                                         "over16Ms":  1,
+                                                         "over50Ms":  1,
+                                                         "medianMs":  0.9665,
+                                                         "p95Ms":  1.6353,
+                                                         "p99Ms":  2.2289000000000005,
+                                                         "worstMs":  50.3414,
+                                                         "totalMs":  1691.0288000000005
+                                                     },
+                                                     {
+                                                         "name":  "Other",
+                                                         "samples":  1800,
+                                                         "over16Ms":  3,
+                                                         "over50Ms":  0,
+                                                         "medianMs":  0.9662000000000001,
+                                                         "p95Ms":  2.4504,
+                                                         "p99Ms":  5.6478,
+                                                         "worstMs":  38.629000000000008,
+                                                         "totalMs":  2244.925300000003
+                                                     }
+                                                 ],
+                                 "afterFirst120Ticks":  {
+                                                            "samples":  1680,
+                                                            "medianMs":  2.3213,
+                                                            "p95Ms":  3.5853,
+                                                            "p99Ms":  8.5442,
+                                                            "maxMs":  27.1605
+                                                        }
+                             },
+                             {
+                                 "tag":  "NavigationFinal",
+                                 "initialCreatures":  9,
+                                 "initialVisitors":  29,
+                                 "initialStaff":  2,
+                                 "finalCreatures":  9,
+                                 "finalVisitors":  26,
+                                 "finalStaff":  1,
+                                 "fullTimings":  [
+                                                     {
+                                                         "name":  "Total",
+                                                         "samples":  1800,
+                                                         "over16Ms":  7,
+                                                         "over50Ms":  1,
+                                                         "medianMs":  2.0676,
+                                                         "p95Ms":  4.474200000000001,
+                                                         "p99Ms":  9.2666,
+                                                         "worstMs":  106.2534,
+                                                         "totalMs":  4489.526300000009
+                                                     },
+                                                     {
+                                                         "name":  "Creatures",
+                                                         "samples":  1800,
+                                                         "over16Ms":  4,
+                                                         "over50Ms":  0,
+                                                         "medianMs":  0.31170000000000006,
+                                                         "p95Ms":  0.8813000000000001,
+                                                         "p99Ms":  2.8173,
+                                                         "worstMs":  44.2183,
+                                                         "totalMs":  850.0145999999997
+                                                     },
+                                                     {
+                                                         "name":  "Staff",
+                                                         "samples":  1800,
+                                                         "over16Ms":  1,
+                                                         "over50Ms":  0,
+                                                         "medianMs":  0.0219,
+                                                         "p95Ms":  0.0999,
+                                                         "p99Ms":  0.1894,
+                                                         "worstMs":  19.4008,
+                                                         "totalMs":  139.59050000000003
+                                                     },
+                                                     {
+                                                         "name":  "Visitors",
+                                                         "samples":  1800,
+                                                         "over16Ms":  2,
+                                                         "over50Ms":  0,
+                                                         "medianMs":  0.4697,
+                                                         "p95Ms":  1.5317,
+                                                         "p99Ms":  2.217,
+                                                         "worstMs":  45.8573,
+                                                         "totalMs":  1352.289499999998
+                                                     },
+                                                     {
+                                                         "name":  "Other",
+                                                         "samples":  1800,
+                                                         "over16Ms":  2,
+                                                         "over50Ms":  0,
+                                                         "medianMs":  0.9769,
+                                                         "p95Ms":  2.577,
+                                                         "p99Ms":  3.9846000000000005,
+                                                         "worstMs":  25.4545,
+                                                         "totalMs":  2145.8644000000004
+                                                     }
+                                                 ],
+                                 "afterFirst120Ticks":  {
+                                                            "samples":  1680,
+                                                            "medianMs":  2.0479,
+                                                            "p95Ms":  3.4232,
+                                                            "p99Ms":  6.6346,
+                                                            "maxMs":  21.4615
+                                                        }
+                             }
+                         ]
+}

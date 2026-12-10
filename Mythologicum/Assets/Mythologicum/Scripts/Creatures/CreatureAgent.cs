@@ -6,12 +6,13 @@ namespace Mythologicum
         SeekingSleep, ClimbingTree, Sleeping, DescendingTree, ClimbingFence, FailedClimb, Socializing, Escaping,
         AttackingFence, PhasingFence, Scaring, EnteringGrave, LeavingGrave, Sedated, Carried, FailedPhase,
         EnteringBurrow, LeavingBurrow, BurrowingFence, FailedBurrow, SeekingWater, Drinking, DraggingPrey, DrowningPrey,
-        Stalking, Luring, FailedFlight, Ambushing, SeekingLand }
+        Stalking, Luring, FailedFlight, Ambushing, SeekingLand, Pouncing, Circling, BuildingNest, CarryingPrey, Swooping, Surfacing }
 
     /// <summary>Individual runtime state. Species rules live in the shared profile asset.</summary>
     public sealed class CreatureAgent : MonoBehaviour
     {
         public CreatureDefinition Definition { get; internal set; }
+        internal long PerceptionOrder;
         public string CaptureRegion { get; internal set; }
         public string Territory => CreatureTaxonomy.Territory(Definition,CaptureRegion);
         public CreatureVitals Vitals { get; internal set; }
@@ -37,6 +38,7 @@ namespace Mythologicum
         internal float LandSearchAfter;
         internal Vector2Int? AmbushCell;
         internal float AmbushReadyAt, AmbushChaseUntil, AmbushRetryAt;
+        internal float AmbushCoverSearchAfter;
         internal bool WaterHuntActive;
         internal Vector2Int WaterHuntWaterCell, WaterHuntReleaseCell;
         public bool InBurrow { get; internal set; }
@@ -73,13 +75,24 @@ namespace Mythologicum
         internal bool AttractionWalking;
         internal float AttractionScareRelief = -1f, AttractionScareCooldown;
         internal bool ExternalResting;
+        // Visitors/staff are external controllers and retain their existing path network for now.
+        // Autonomous creatures exclusively use Motion; Cell remains a derived habitat/placement lookup.
         internal readonly List<Vector2Int> Route = new List<Vector2Int>();
+        public CreatureMotion Motion { get; } = new CreatureMotion();
+        internal int MovementWaypointCount => ExternallyControlled ? Route.Count
+            : Motion.Path.Count > 0 ? Motion.Path.Count : Motion.Result == CreaturePathResult.Pending && Motion.Destination.HasValue ? 1 : 0;
+        internal void ClearMovementPath()
+        {
+            Motion.Clear();
+            if (ExternallyControlled) Route.Clear();
+        }
         internal Vector2Int? Goal;
         internal CreatureAgent Threat, Prey;
         internal float DecisionTimer, WanderTimer, GrazeTimer;
         internal float StateTimer, CorpseTimer, PreyLastSeen;
         internal float NeedsTimer;
         internal Vector2Int? LastSeenPreyCell;
+        internal Vector3? LastSeenPreyPosition;
         internal Vector3 LastDanger;
         internal bool HasDanger;
         internal CreatureAgent CapturedBy;
@@ -96,7 +109,11 @@ namespace Mythologicum
         internal Vector2Int? SleepTree;
         internal float Elevation, TraversalDuration, TraversalStartElevation, AttemptAfter;
         internal CreatureFlightRuntime FlightState;
-        public bool IsAirborne => FlightState != null && FlightState.Altitude > .05f;
+        internal CreatureSwimmingRuntime SwimmingState;
+        internal readonly CreaturePounceRuntime PounceState = new CreaturePounceRuntime();
+        internal float HuntingPerchHeight, HuntingPerchTarget;
+        internal float GroundCoverSearchAfter;
+        public bool IsAirborne => FlightState != null && !FlightState.Landed && FlightState.Altitude > .05f;
         internal Vector2Int TraversalFrom, TraversalTo;
         internal FenceEdge? AttemptFence;
         internal CreatureAgent SocialPartner;

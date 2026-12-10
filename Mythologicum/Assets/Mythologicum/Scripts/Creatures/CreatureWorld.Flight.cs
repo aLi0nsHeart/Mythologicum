@@ -13,6 +13,17 @@ namespace Mythologicum
         internal LineRenderer LeftBeam, RightBeam;
         internal Vector3 BeamTarget;
         internal float BeamUntil;
+        internal bool Circling, ManualTarget, Landing, Landed = true, MealReady;
+        internal float CircleDirection = 1;
+        internal float CircleUntil;
+        internal Vector3 CircleCenter;
+        internal float CircleAngle, VerticalVelocity, Bank, NestAfter, BuildRemaining;
+        internal Vector2Int? Nest, BuildingNest;
+        internal CreatureAgent Cargo;
+        internal AerialHuntPhase HuntPhase;
+        internal bool CarryHome;
+        internal float HuntRemaining;
+        internal Vector3 HuntLanding;
     }
 
     public sealed partial class CreatureWorld
@@ -136,29 +147,19 @@ namespace Mythologicum
         private void TickFlightMotion(CreatureAgent actor, float dt)
         {
             if (!FlightEnabled(actor)) return;
-            var state = FlightState(actor); float desired = 0;
-            bool landed = FlightLandedActivity(actor.Activity) && !(actor.Activity == CreatureActivity.SeekingWater && actor.Route.Count > 0);
-            if (!FlightControlled(actor) && !(state.LandingForSleep && actor.Activity == CreatureActivity.SeekingSleep) && !landed)
+            var state = FlightState(actor);
+            if (FlightControlled(actor))
             {
-                desired = actor.Definition.Flight.cruiseHeight;
-                if (actor.Activity == CreatureActivity.FailedFlight) desired = MaximumFlightAltitude(actor.Definition, actor.Cell);
-                if (actor.Route.Count > 0)
-                {
-                    var edge = CrossingEdge(actor.Cell, actor.Route[0]);
-                    if (fences.HasFence(edge) && FlightCrossingAllowed(actor.Definition, actor.Cell, actor.Route[0]))
-                        desired = Mathf.Max(desired, FenceConstruction.HeightFor(fences.KindAt(edge)) + actor.Definition.Flight.roofClearance);
-                }
-                desired = Mathf.Min(desired, MaximumFlightAltitude(actor.Definition, actor.Cell));
+                state.Altitude = 0; state.VerticalVelocity = 0;
+                ReleaseAerialCargo(actor);
+                return;
             }
-            float speed = desired > state.Altitude ? actor.Definition.Flight.riseSpeed : actor.Definition.Flight.descentSpeed;
-            state.Altitude = FlightControlled(actor) ? 0 : Mathf.MoveTowards(state.Altitude, desired, speed * dt);
-            if (actor.CarriedBy != null || actor.CapturedBy != null || actor.AttractionPoseControlled) return;
-            if (Mathf.Abs(actor.Elevation) > .001f || actor.Activity == CreatureActivity.ClimbingTree || actor.Activity == CreatureActivity.DescendingTree) return;
-            actor.transform.position = ProjectFlightPosition(actor, actor.transform.position);
+            state.Altitude = Mathf.Max(0, actor.transform.position.y - FlightBase(actor.Definition, actor.transform.position).y);
+            FollowAerialCargo(actor);
         }
 
         public float FlightAltitude(CreatureAgent actor) => !FlightEnabled(actor) || FlightControlled(actor) ? 0
-            : Mathf.Min(actor.FlightState?.Altitude ?? 0, MaximumFlightAltitude(actor.Definition, grid.WorldToCell(actor.transform.position)));
+            : Mathf.Max(0, actor.transform.position.y - FlightBase(actor.Definition, actor.transform.position).y);
 
         private bool TryLandBeforeSleep(CreatureAgent actor)
         {
@@ -171,7 +172,7 @@ namespace Mythologicum
                 && FindShelterSite(actor, actor.ShelterRetreat, out var source, out var stand))
             {
                 actor.SleepTree = actor.ShelterCell = source; actor.HasShelter = true;
-                if (actor.Cell != stand || actor.Route.Count > 0)
+                if (actor.Cell != stand || actor.MovementWaypointCount > 0)
                 {
                     state.LandingForSleep = false; actor.Activity = CreatureActivity.SeekingSleep;
                     SetGoal(actor, stand); return true;
@@ -180,7 +181,7 @@ namespace Mythologicum
             if (state.Altitude <= .01f) { state.LandingForSleep = false; return false; }
             state.LandingForSleep = true; actor.WantsSleep = true;
             actor.Activity = CreatureActivity.SeekingSleep;
-            actor.Route.Clear(); actor.Goal = null;
+            actor.ClearMovementPath(); actor.Goal = null;
             return true;
         }
 
@@ -188,7 +189,7 @@ namespace Mythologicum
         {
             if (!FlightEnabled(actor) || FlightControlled(actor) || (actor.FlightState?.Altitude ?? 0) <= .01f) return false;
             FlightState(actor).LandingForSleep = true;
-            actor.Activity = CreatureActivity.SeekingSleep; actor.Route.Clear(); actor.Goal = null;
+            actor.Activity = CreatureActivity.SeekingSleep; actor.ClearMovementPath(); actor.Goal = null;
             return true;
         }
 
@@ -203,9 +204,9 @@ namespace Mythologicum
 
         private bool PauseForFlightTakeoff(CreatureAgent actor)
         {
-            if (!FlightEnabled(actor) || FlightControlled(actor) || actor.Route.Count == 0) return false;
-            var next = actor.Route[0]; var edge = CrossingEdge(actor.Cell, next);
-            if (!fences.HasFence(edge) || !FlightCrossingAllowed(actor.Definition, actor.Cell, next)) return false;
+            if (!FlightEnabled(actor) || FlightControlled(actor) || actor.Motion.Path.Count == 0) return false;
+            if (!movementGeometry.FirstFence(actor.transform.position, actor.Motion.Path[0].Position, out var edge, out _)
+                || !FlightCrossingAllowed(actor.Definition, edge.CellA, edge.CellB)) return false;
             return FlightAltitude(actor) + .02f < FenceConstruction.HeightFor(fences.KindAt(edge)) + actor.Definition.Flight.roofClearance;
         }
 
@@ -225,9 +226,21 @@ namespace Mythologicum
         public void RestoreFlightAltitude(CreatureAgent actor, float altitude)
         {
             if (!FlightEnabled(actor)) return;
+            Vector3 probe = FlightBase(actor.Definition, actor.transform.position) + Vector3.up * altitude;
             FlightState(actor).Altitude = float.IsNaN(altitude) || float.IsInfinity(altitude) || FlightControlled(actor)
-                || FlightLandedActivity(actor.Activity) ? 0 : Mathf.Clamp(altitude, 0, MaximumFlightAltitude(actor.Definition, actor.Cell));
-            if (Mathf.Abs(actor.Elevation) <= .001f) actor.transform.position = ProjectFlightPosition(actor, actor.transform.position);
+                || FlightLandedActivity(actor.Activity) ? 0 : Mathf.Clamp(altitude, 0, Mathf.Max(0, airNavigation.Ceiling(actor.Definition, probe) - airNavigation.Floor(actor.Definition, probe)));
+            actor.FlightState.Landed = actor.FlightState.Altitude <= .05f;
+            if (Mathf.Abs(actor.Elevation) <= .001f) actor.transform.position = FlightBase(actor.Definition, actor.transform.position) + Vector3.up * actor.FlightState.Altitude;
+        }
+        public void RestoreFlightVelocity(CreatureAgent actor, Vector3 velocity)
+        {
+            if (!FlightEnabled(actor) || actor.FlightState == null || actor.FlightState.Landed) return;
+            float limit = Mathf.Max(actor.Definition.Flight.pursuitSpeed, actor.Definition.Flight.flightSpeed)
+                + Mathf.Max(actor.Definition.Flight.riseSpeed, actor.Definition.Flight.descentSpeed);
+            actor.Motion.Velocity = velocity.sqrMagnitude > .0001f ? Vector3.ClampMagnitude(velocity, limit)
+                : actor.transform.forward * actor.Definition.Flight.minimumAirSpeed;
+            Vector3 heading = actor.Motion.Velocity; heading.y = 0;
+            if (heading.sqrMagnitude > .0001f) actor.transform.rotation = Quaternion.LookRotation(heading);
         }
 
         private Vector3 ProjectFlightPosition(CreatureAgent actor, Vector3 point)
@@ -241,7 +254,9 @@ namespace Mythologicum
             && FlightAltitude(actor) > .05f ? running ? actor.Definition.Flight.pursuitSpeed : actor.Definition.Flight.flightSpeed : fallback;
 
         private bool FlightCanInteract(CreatureAgent attacker, CreatureAgent target)
-            => FlightAltitude(target) <= attacker.Definition.interactionRange || FlightEnabled(attacker);
+            => (FlightEnabled(attacker) || FlightEnabled(target))
+                ? Vector3.Distance(attacker.transform.position, target.transform.position) <= attacker.Definition.interactionRange
+                : true;
 
         private void TriggerFlightAttack(CreatureAgent actor, CreatureAgent target)
         {
@@ -278,8 +293,13 @@ namespace Mythologicum
             if (!FlightEnabled(actor) || actor.Body == null) return;
             var state = FlightState(actor); BindFlightVisuals(actor, state);
             var settings = actor.Definition.Flight;
-            bool flying = !FlightControlled(actor) && (FlightAltitude(actor) > .05f && !FlightLandedActivity(actor.Activity)
+            bool flying = !FlightControlled(actor) && (!state.Landed && FlightAltitude(actor) > .05f && !FlightLandedActivity(actor.Activity)
                 || actor.Activity == CreatureActivity.ClimbingTree || actor.Activity == CreatureActivity.DescendingTree);
+            if (flying)
+            {
+                float pitch = -Mathf.Atan2(actor.Motion.Velocity.y, new Vector2(actor.Motion.Velocity.x, actor.Motion.Velocity.z).magnitude) * Mathf.Rad2Deg;
+                actor.Body.localRotation *= Quaternion.Euler(pitch, 0, -state.Bank);
+            }
             float beat = flying ? Mathf.Sin(time * settings.wingBeatFrequency * Mathf.PI * 2f) : 0;
             if (state.LeftWing != null) state.LeftWing.localRotation = state.LeftRest * Quaternion.Euler(0, beat * settings.wingSweepDegrees, beat * settings.wingBeatDegrees);
             if (state.RightWing != null) state.RightWing.localRotation = state.RightRest * Quaternion.Euler(0, -beat * settings.wingSweepDegrees, -beat * settings.wingBeatDegrees);

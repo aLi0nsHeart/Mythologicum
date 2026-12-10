@@ -1,0 +1,8 @@
+Unity 6000.0.74f1: isolated native regression run after 3D flight integration.
+PASS: Pounce and ambush; 38 checks.
+PASS: Predator feeding; 77 checks.
+PASS: World navigation; 929 checks.
+PASS: Momentum; 27 checks.
+PASS: 19 flight settings/containment, 26 shelter and 41 energy logic checks.
+PASS: 8 Editor and 6 player developer-mode checks.
+PASS: complete player runtime compilation without UnityEditor references.

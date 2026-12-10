@@ -5,9 +5,9 @@ using UnityEngine;
 namespace Mythologicum
 {
     /// <summary>
-    /// Animals travel on any clear ground, independently of paths and enclosure identities.
-    /// Fence edges, including closed staff gates, are physical barriers to ordinary movement.
-    /// Climbing route planning can opt into wooden crossings; animation and actual crossing remain the agent's responsibility.
+    /// Legacy cell connectivity for habitat sampling and external-controller helpers.
+    /// Autonomous creature routes are world-space and use ICreaturePathfinder.
+    /// Fence permissions here describe sampled habitat connectivity, not motor waypoints.
     /// </summary>
     public sealed class CreatureNavigation
     {

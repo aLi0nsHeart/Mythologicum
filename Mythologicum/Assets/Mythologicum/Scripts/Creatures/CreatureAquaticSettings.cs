@@ -34,14 +34,40 @@ namespace Mythologicum
         [Tooltip("Offset from the ordinary body-height origin while swimming, relative to the water surface.")]
         public float swimmingBodyOffset = -.5f;
         public float restingBodyOffset = -.65f;
+        [Header("Three-dimensional swimming")]
+        public bool swimInThreeDimensions = true;
+        [Min(0), Tooltip("Cruising depth below the ordinary surface swimming pose, in metres.")]
+        public float cruiseDepth = 2;
+        [Min(0)] public float depthVariation = 1;
+        [Min(0)] public float bottomClearance = .1f;
+        [Min(.1f)] public float riseSpeed = 3;
+        [Min(.1f)] public float diveSpeed = 3;
+        [Min(.1f)] public float verticalAcceleration = 3;
+        [Range(0, 60)] public float maximumPitch = 35;
+        [Tooltip("Cruise in loops instead of stopping in open water. Resting still restores energy.")]
+        public bool continuousSwimming;
+        [Range(.05f, 1)] public float restingSpeedMultiplier = .4f;
+        [Min(.1f)] public float orbitRadius = 4.5f;
+        [Min(.05f)] public float arrivalDistance = .25f;
+        [Min(.1f)] public float navigationDetourMargin = 6;
+        [Range(12, 96)] public int navigationMaximumNodes = 48;
+        [Header("Surfacing")]
+        public bool breathesAir;
+        [Min(1)] public float breathHoldSeconds = 60;
+        [Range(.05f, .9f)] public float surfaceAtBreathFraction = .25f;
+        [Min(.1f)] public float surfaceSeconds = 2;
         [Tooltip("Extra body submersion in swamp, in metres. Applies only to swimming species.")]
         [Min(0f)] public float swampSubmersion = .7f;
         public bool dragPreyToWater;
         [Header("Shoreline ambush hunting")]
         public bool ambushFromWater;
+        [Tooltip("Prefer reachable reed/bush cover over open banks. An open bank remains usable when no cover exists.")]
+        public bool preferAmbushCover;
         [Min(.1f)] public float ambushStrikeRange = 3.5f;
         [Min(.1f)] public float ambushChaseDistance = 6;
         [Min(.1f)] public float ambushChaseSeconds = 5;
+        [Min(1), Tooltip("Short attack burst during the existing shoreline chase window only. Applies to land and swimming speed; does not increase cruising or dragging speed.")]
+        public float ambushRushMultiplier = 1.6f;
         [Min(0)] public float ambushSettleSeconds = 1.5f;
         [Min(.1f)] public float ambushSiteRetrySeconds = 5;
         [Min(0)] public float ambushCoverPreference = 12;
@@ -71,6 +97,14 @@ namespace Mythologicum
 
         public void Validate()
         {
+            cruiseDepth = Amount(cruiseDepth); depthVariation = Amount(depthVariation); bottomClearance = Amount(bottomClearance);
+            riseSpeed = Mathf.Max(.1f, Amount(riseSpeed)); diveSpeed = Mathf.Max(.1f, Amount(diveSpeed));
+            verticalAcceleration = Mathf.Max(.1f, Amount(verticalAcceleration)); maximumPitch = Mathf.Clamp(Amount(maximumPitch), 0, 60);
+            restingSpeedMultiplier = Mathf.Clamp(Amount(restingSpeedMultiplier), .05f, 1);
+            orbitRadius = Mathf.Max(.1f, Amount(orbitRadius)); arrivalDistance = Mathf.Max(.05f, Amount(arrivalDistance));
+            navigationDetourMargin = Mathf.Max(.1f, Amount(navigationDetourMargin)); navigationMaximumNodes = Mathf.Clamp(navigationMaximumNodes, 12, 96);
+            breathHoldSeconds = Mathf.Max(1, Amount(breathHoldSeconds)); surfaceAtBreathFraction = Mathf.Clamp(Amount(surfaceAtBreathFraction), .05f, .9f);
+            surfaceSeconds = Mathf.Max(.1f, Amount(surfaceSeconds));
             swampSubmersion = Amount(swampSubmersion);
             minimumDryLandArea = Amount(minimumDryLandArea);
             maximumAquariumSeconds = Mathf.Max(1,Amount(maximumAquariumSeconds));
@@ -83,6 +117,7 @@ namespace Mythologicum
             ambushStrikeRange = Mathf.Max(.1f,Amount(ambushStrikeRange));
             ambushChaseDistance = Mathf.Max(.1f,Amount(ambushChaseDistance));
             ambushChaseSeconds = Mathf.Max(.1f,Amount(ambushChaseSeconds));
+            ambushRushMultiplier = Mathf.Max(1,Amount(ambushRushMultiplier));
             ambushSettleSeconds = Amount(ambushSettleSeconds);
             ambushSiteRetrySeconds = Mathf.Max(.1f,Amount(ambushSiteRetrySeconds));
             ambushCoverPreference = Amount(ambushCoverPreference); ambushFoodPreference = Amount(ambushFoodPreference);

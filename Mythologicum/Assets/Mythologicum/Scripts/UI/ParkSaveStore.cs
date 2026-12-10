@@ -69,6 +69,9 @@ namespace Mythologicum
         public string species;
         public string captureRegion;
         public Vector2Int cell;
+        // Optional: legacy saves omit these fields and retain their safe-cell restore.
+        public bool hasWorldPosition;
+        public Vector3 worldPosition;
         public float hunger, fear, energy, health, happiness, agitation, sedation, age, satisfaction, patience, explored;
         public float thirst;
         public float aquariumExposure, invalidAquaticExposure;
@@ -80,10 +83,20 @@ namespace Mythologicum
         public Vector2Int shelterHome;
         public float escapeCooldown, fenceRetryCooldown, scareCooldown;
         public float flightAltitude, lureCooldown;
+        public float pounceCooldown;
+        public bool hasFlightNest, flightSleeping, capturedByAerial, hasAerialHunt;
+        public Vector2Int flightNest;
+        public Vector3 flightVelocity;
+        public bool hasSwimmingState;
+        public float swimmingBreath;
+        public Vector3 swimmingVelocity;
+        public AerialHuntSave aerialHunt;
         public int building = -1;
         public bool retire, sedate, leaving;
         // Optional visitor-only data. Missing fields in older saves remain general visitors.
         public VisitorType visitorType;
+        public bool hasCrowdSeed;
+        public int crowdSeed;
         public List<string> observedSpecies, observedOrigins;
         public VisitorAttractionSave attraction;
     }

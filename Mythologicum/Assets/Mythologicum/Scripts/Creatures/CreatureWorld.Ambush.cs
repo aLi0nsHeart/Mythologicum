@@ -24,6 +24,15 @@ namespace Mythologicum
         private bool HuntAquaticAmbush(CreatureAgent actor)
         {
             var tuning=actor.Definition.Aquatic;
+            if(tuning.preferAmbushCover && actor.Activity!=CreatureActivity.Hunting && actor.AmbushCell.HasValue
+                && !AmbushCover(actor.AmbushCell.Value) && foragePlants!=null && time>=actor.AmbushCoverSearchAfter)
+            {
+                actor.AmbushCoverSearchAfter=time+tuning.ambushSiteRetrySeconds;
+                foreach(var plant in foragePlants.FoodPlants)
+                    if(AmbushCover(plant.Cell) && HuntingWaterValid(actor,plant.Cell)
+                        && HorizontalDistance(actor.transform.position,grid.CellCenter(plant.Cell))<=tuning.waterSearchRadius
+                        && StrictRegion(actor).Contains(plant.Cell)) { actor.AmbushCell=null;break; }
+            }
             // A strike permits only a short pursuit near the chosen shoreline.
             if(actor.Activity==CreatureActivity.Hunting && actor.AmbushCell.HasValue)
             {
@@ -31,8 +40,8 @@ namespace Mythologicum
                 if(time<actor.AmbushChaseUntil && AquaticPreyAvailable(actor,prey)
                     && HorizontalDistance(grid.CellCenter(actor.AmbushCell.Value),prey.transform.position)<=tuning.ambushChaseDistance
                     && CanSee(actor,prey,actor.Definition.visionRange) && StrictRegion(actor).Contains(prey.Cell)
-                    && SetGoal(actor,prey.Cell,true))return true;
-                ReleaseClaim(actor);actor.Route.Clear();actor.Goal=null;
+                    && SetGoal(actor,prey.transform.position,true))return true;
+                ReleaseClaim(actor);actor.ClearMovementPath();actor.Goal=null;
                 actor.AmbushReadyAt=0;
             }
             if(!actor.AmbushCell.HasValue || !AmbushSite(actor,actor.AmbushCell.Value)
@@ -41,7 +50,7 @@ namespace Mythologicum
                 actor.AmbushCell=null;
                 if(time<actor.AmbushRetryAt)return false;
                 actor.AmbushRetryAt=time+tuning.ambushSiteRetrySeconds;
-                var reachable=StrictRegion(actor);float best=float.MaxValue;Vector2Int? site=null;
+                var reachable=StrictRegion(actor);float best=float.MaxValue;Vector2Int? site=null;bool coveredSite=false;
                 TryLocalSampleBounds(grid,actor.transform.position,tuning.waterSearchRadius,out var min,out var max);
                 for(int y=min.y;y<=max.y;y++)for(int x=min.x;x<=max.x;x++)
                 {
@@ -49,21 +58,25 @@ namespace Mythologicum
                     if(!reachable.Contains(cell) || !AmbushSite(actor,cell))continue;
                     float distance=HorizontalDistance(grid.CellCenter(cell),actor.transform.position);
                     if(distance>tuning.waterSearchRadius)continue;
+                    bool covered=AmbushCover(cell);
+                    if(tuning.preferAmbushCover && coveredSite && !covered)continue;
                     bool food=foragePlants?.HasPlantFood(cell)==true;
                     if(!food)foreach(var d in ShelterDirections)if(foragePlants?.HasPlantFood(cell+d)==true){food=true;break;}
                     float score=distance-(AmbushCover(cell)?tuning.ambushCoverPreference:0)-(food?tuning.ambushFoodPreference:0);
-                    if(score>=best)continue;best=score;site=cell;
+                    if(tuning.preferAmbushCover && covered && !coveredSite)best=float.MaxValue;
+                    if(score>=best)continue;best=score;site=cell;coveredSite=covered;
                 }
                 if(!site.HasValue)return false;
                 actor.AmbushCell=site;actor.AmbushReadyAt=0;
             }
             var target=actor.AmbushCell.Value;
-            if(actor.Cell!=target || (actor.transform.position-GroundPosition(actor,target)).sqrMagnitude>.01f)
+            if(actor.Cell!=target || HorizontalDistance(actor.transform.position,GroundPosition(actor,target))
+                > Mathf.Max(simulation.navigationArrivalDistance,simulation.navigationProjectionDistance))
             {
-                if(actor.Route.Count==0 && !SetGoal(actor,target,true)){actor.AmbushCell=null;return false;}
+                if(actor.MovementWaypointCount==0 && !SetGoal(actor,target,true)){actor.AmbushCell=null;return false;}
                 actor.Activity=CreatureActivity.Searching;return true;
             }
-            actor.Route.Clear();actor.Goal=null;actor.Activity=CreatureActivity.Ambushing;
+            actor.ClearMovementPath();actor.Goal=null;actor.Activity=CreatureActivity.Ambushing;
             if(actor.AmbushReadyAt<=0)actor.AmbushReadyAt=time+tuning.ambushSettleSeconds;
             if(time<actor.AmbushReadyAt)return true;
             CreatureAgent victim=null;float nearest=float.MaxValue;
@@ -75,7 +88,7 @@ namespace Mythologicum
                     || !StrictRegion(actor).Contains(prey.Cell))continue;
                 nearest=distance;victim=prey;
             }
-            if(victim!=null && SetGoal(actor,victim.Cell,true))
+            if(victim!=null && SetGoal(actor,victim.transform.position,true))
             {
                 actor.Prey=victim;actor.LastSeenPreyCell=victim.Cell;actor.PreyLastSeen=time;
                 actor.AmbushChaseUntil=time+tuning.ambushChaseSeconds;actor.Activity=CreatureActivity.Hunting;

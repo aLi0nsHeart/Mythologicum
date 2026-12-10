@@ -8,7 +8,8 @@ namespace Mythologicum
         Capsule = 0, Wolpertinger = 1, Unicorn = 2, Waldschrat = 3, Kappa = 4, Nokk = 5,
         Tatzelwurm = 6, AllghoiKhorkhoi = 7, MokeleMbembe = 8, NinkiNanka = 9, Abada = 10,
         NandiBear = 11, Dingonek = 12, Marozi = 13, Grootslang = 14, Inkanyamba = 15,
-        Aigamuxa = 16, Manticore = 17, Wendigo = 18, Thunderbird = 19, Kalupelik = 20, FishSchool = 21, Illhveli = 22, Aspidochelone = 23
+        Aigamuxa = 16, Manticore = 17, Wendigo = 18, Thunderbird = 19, Kalupelik = 20, FishSchool = 21, Illhveli = 22, Aspidochelone = 23,
+        Chupacabra = 24
     }
 
     /// <summary>Recognizable temporary bodies using shared materials and collider-free visual parts.</summary>
@@ -20,14 +21,16 @@ namespace Mythologicum
             body = null; renderer = null;
             if (AquariumCreatureVisuals.TryCreate(parent, definition, material, out body, out renderer)) return true;
             if (NorthAmericanCreatureVisuals.TryCreate(parent, definition, material, out body, out renderer)) return true;
-            if (definition.placeholderKind < CreaturePlaceholderKind.Wolpertinger
-                || definition.placeholderKind > CreaturePlaceholderKind.Manticore) return false;
+            if (definition.placeholderKind != CreaturePlaceholderKind.Chupacabra
+                && (definition.placeholderKind < CreaturePlaceholderKind.Wolpertinger
+                    || definition.placeholderKind > CreaturePlaceholderKind.Manticore)) return false;
             body = new GameObject(definition.placeholderKind + " placeholder");
             body.transform.SetParent(parent, false);
             body.transform.localScale = definition.bodyScale;
             var builder = new Builder(body.transform, material, definition);
             switch (definition.placeholderKind)
             {
+                case CreaturePlaceholderKind.Chupacabra: renderer = builder.Chupacabra(); break;
                 case CreaturePlaceholderKind.Wolpertinger: renderer = builder.Rabbit(); break;
                 case CreaturePlaceholderKind.Unicorn: renderer = builder.Horse(); break;
                 case CreaturePlaceholderKind.Waldschrat: renderer = builder.ForestGiant(); break;
@@ -103,6 +106,40 @@ namespace Mythologicum
                 for (int segment = 0; segment < points.Length - 1; segment++)
                     Branch(name + " segment " + segment, points[segment], points[segment + 1],
                         width * (1f - segment / (float)points.Length), color);
+            }
+            public MeshRenderer Chupacabra()
+            {
+                var torso = Part("Chupacabra hunched torso", PrimitiveType.Sphere, new Vector3(0, -.12f, -.13f),
+                    new Vector3(.69f, .98f, .72f), coat, new Vector3(24, 0, 0));
+                Part("Chupacabra shoulders", PrimitiveType.Sphere, new Vector3(0, .18f, .06f), new Vector3(.76f, .55f, .56f), coat);
+                Part("Chupacabra head", PrimitiveType.Sphere, new Vector3(0, .37f, .38f), new Vector3(.5f, .48f, .53f), coat);
+                Part("Chupacabra muzzle", PrimitiveType.Sphere, new Vector3(0, .25f, .64f), new Vector3(.34f, .23f, .46f), accent);
+                Eyes("Chupacabra", new Vector3(0, .43f, .55f), .19f, .11f);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Part("Chupacabra pointed ear", PrimitiveType.Cube, new Vector3(side * .22f, .67f, .22f),
+                        new Vector3(.14f, .36f, .12f), accent, new Vector3(-18, 0, side * -22));
+                    Part("Chupacabra haunch", PrimitiveType.Sphere, new Vector3(side * .27f, -.45f, -.25f), new Vector3(.42f, .55f, .5f), coat);
+                    Branch("Chupacabra bent hind leg", new Vector3(side * .3f, -.5f, -.14f), new Vector3(side * .32f, -.87f, -.32f), .2f, coat);
+                    Part("Chupacabra long foot", PrimitiveType.Sphere, new Vector3(side * .32f, -.92f, -.08f), new Vector3(.28f, .16f, .6f), accent);
+                    Branch("Chupacabra upper arm", new Vector3(side * .34f, .12f, .08f), new Vector3(side * .48f, -.2f, .23f), .17f, coat);
+                    Branch("Chupacabra forearm", new Vector3(side * .48f, -.2f, .23f), new Vector3(side * .39f, -.39f, .44f), .14f, coat);
+                    Part("Chupacabra clawed hand", PrimitiveType.Sphere, new Vector3(side * .39f, -.42f, .47f), new Vector3(.23f, .16f, .25f), accent);
+                    Branch("Chupacabra fang", new Vector3(side * .1f, .23f, .76f), new Vector3(side * .1f, .08f, .8f), .045f, Color.white);
+                    for (int toe = -1; toe <= 1; toe++)
+                    {
+                        Branch("Chupacabra hand claw", new Vector3(side * .39f + toe * .065f, -.44f, .53f),
+                            new Vector3(side * .39f + toe * .08f, -.51f, .7f), .035f, Color.white);
+                        Branch("Chupacabra foot claw", new Vector3(side * .32f + toe * .07f, -.93f, .14f),
+                            new Vector3(side * .32f + toe * .085f, -.97f, .28f), .04f, Color.white);
+                    }
+                }
+                for (int spine = 0; spine < 6; spine++)
+                    Part("Chupacabra back spine", PrimitiveType.Cube, new Vector3(0, .42f - spine * .16f, -.25f - spine * .065f),
+                        new Vector3(.12f, .34f - spine * .025f, .14f), accent, new Vector3(-45, 0, 45));
+                Tail("Chupacabra tail", new[] { new Vector3(0, -.51f, -.44f), new Vector3(0, -.62f, -.76f),
+                    new Vector3(.13f, -.72f, -1.02f), new Vector3(.27f, -.62f, -1.2f) }, .18f, coat);
+                return torso;
             }
             public MeshRenderer Sauropod()
             {

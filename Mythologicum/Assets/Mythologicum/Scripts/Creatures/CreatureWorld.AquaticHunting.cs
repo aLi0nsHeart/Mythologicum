@@ -47,7 +47,7 @@ namespace Mythologicum
             if (actor.Definition.Aquatic.ambushFromWater) return HuntAquaticAmbush(actor);
             if (!TryHuntingWater(actor, actor.Cell, out _)) { ReleaseClaim(actor); return false; }
             if (AquaticPreyAvailable(actor, actor.Prey) && CanSee(actor, actor.Prey, actor.Definition.visionRange)
-                && StrictRegion(actor).Contains(actor.Prey.Cell) && SetGoal(actor, PursuitCell(actor.Prey), true))
+                && StrictRegion(actor).Contains(actor.Prey.Cell) && SetGoal(actor, PursuitPosition(actor.Prey), true))
             { actor.Activity = CreatureActivity.Hunting; return true; }
             ReleaseClaim(actor);
             var candidates = Visible(actor, actor.Definition.EdiblePreyTags, actor.Definition.visionRange);
@@ -62,7 +62,7 @@ namespace Mythologicum
             foreach (var prey in candidates)
             {
                 if (!AquaticPreyAvailable(actor, prey) || !reachable.Contains(prey.Cell)
-                    || !TryHuntingWater(actor, prey.Cell, out _) || !SetGoal(actor, PursuitCell(prey), true)) continue;
+                    || !TryHuntingWater(actor, prey.Cell, out _) || !SetGoal(actor, PursuitPosition(prey), true)) continue;
                 actor.Prey = prey; actor.LastSeenPreyCell = prey.Cell; actor.PreyLastSeen = time;
                 actor.Activity = CreatureActivity.Hunting; return true;
             }
@@ -75,7 +75,6 @@ namespace Mythologicum
             var prey = actor.Prey;
             if (actor.WaterHuntActive || actor.Activity != CreatureActivity.Hunting || actor.Definition.damage <= 0
                 || actor.Threat != null || !AquaticPreyAvailable(actor, prey) || !CanInteract(actor, prey)
-                || (actor.transform.position - GroundPosition(actor, actor.Cell)).sqrMagnitude >= .0025f
                 || !TryHuntingWater(actor, prey.Cell, out var water)) return true;
             Vector2Int release = prey.Cell;
             if (!navigation.IsWalkable(release))
@@ -91,21 +90,23 @@ namespace Mythologicum
                 if (!found) return true;
             }
             actor.WaterHuntActive = true; actor.WaterHuntWaterCell = water; actor.WaterHuntReleaseCell = release;
-            actor.Route.Clear(); actor.Goal = null; actor.ShelterRetreat = false; actor.SleepTree = null;
+            actor.Motion.Velocity = prey.Motion.Velocity = Vector3.zero;
+            actor.ClearMovementPath(); actor.Goal = null; actor.ShelterRetreat = false; actor.SleepTree = null;
             actor.Activity = CreatureActivity.Attacking; actor.StateTimer = Mathf.Max(.1f, actor.Definition.Aquatic.captureSeconds);
             ReleaseClaim(prey);
             prey.SleepTree=null; prey.ShelterCell=null; prey.ShelterRetreat=false; prey.WantsSleep=false;
             prey.Activity=CreatureActivity.Fleeing;
-            prey.CapturedBy = actor; prey.Route.Clear(); prey.Goal = null; prey.GrazeTimer = 0;
+            prey.CapturedBy = actor; prey.ClearMovementPath(); prey.Goal = null; prey.GrazeTimer = 0;
             prey.LastDanger = actor.transform.position; prey.HasDanger = true;
             return true;
         }
 
         private void FollowAquaticCaptor(CreatureAgent prey, CreatureAgent hunter, float dt)
         {
-            prey.Route.Clear(); prey.Goal = null;
+            prey.ClearMovementPath(); prey.Goal = null;
             var target = hunter.transform.position;
-            target.y = grid.Habitat.IsAquaticHabitat(hunter.Cell) ? grid.Habitat.HabitatSurfaceHeight(hunter.Cell) + prey.Definition.bodyScale.y * .15f
+            target.y = SwimmingEnabled(hunter) && waterNavigation.Deep(target) ? hunter.transform.position.y + prey.Definition.bodyScale.y * .15f
+                : grid.Habitat.IsAquaticHabitat(hunter.Cell) ? grid.Habitat.HabitatSurfaceHeight(hunter.Cell) + prey.Definition.bodyScale.y * .15f
                 : grid.ActorPosition(hunter.Cell, prey.Definition.bodyScale.y).y;
             prey.transform.position = Vector3.MoveTowards(prey.transform.position, target,
                 Mathf.Max(hunter.Definition.walkSpeed, hunter.Definition.Aquatic.swimSpeed) * Mathf.Max(.05f, dt) * 2);
@@ -147,22 +148,18 @@ namespace Mythologicum
             }
             if (actor.Activity == CreatureActivity.DraggingPrey)
             {
-                if (actor.Route.Count == 0 && actor.Cell != actor.WaterHuntWaterCell
+                if (actor.MovementWaypointCount == 0 && actor.Cell != actor.WaterHuntWaterCell
                     && !SetGoal(actor, actor.WaterHuntWaterCell, true)) { StopAquaticHunt(actor); return true; }
-                if (actor.Route.Count > 0)
+                if (actor.MovementWaypointCount > 0)
                 {
-                    var next = actor.Route[0]; var nav = StrictNavigation(actor);
-                    if (!nav.CanCross(actor.Cell, next)) { StopAquaticHunt(actor); return true; }
-                    Vector3 goal = GroundPosition(actor, next);
-                    float speed = (grid.Habitat.IsAquaticHabitat(next) ? actor.Definition.Aquatic.swimSpeed : actor.Definition.walkSpeed)
+                    float speed = (IsSwimming(actor) ? actor.Definition.Aquatic.swimSpeed : actor.Definition.walkSpeed)
                         * Mathf.Max(.05f, actor.Definition.Aquatic.dragSpeedMultiplier);
-                    Vector3 direction = goal - actor.transform.position; direction.y = 0;
-                    if (direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.LookRotation(direction);
-                    actor.transform.position = Vector3.MoveTowards(actor.transform.position, goal, speed * dt);
-                    if ((actor.transform.position - goal).sqrMagnitude < .0001f) { actor.Cell = next; actor.Route.RemoveAt(0); }
+                    if (SwimmingEnabled(actor) && waterNavigation.Deep(actor.transform.position)) FollowSwimmingPath(actor, speed, dt);
+                    else FollowWorldPath(actor, speed, dt, false);
+                    if (actor.Motion.Result == CreaturePathResult.Unreachable) { StopAquaticHunt(actor); return true; }
                 }
                 FollowAquaticCaptor(prey, actor, dt);
-                if (actor.Cell == actor.WaterHuntWaterCell && actor.Route.Count == 0)
+                if (actor.Cell == actor.WaterHuntWaterCell && actor.MovementWaypointCount == 0)
                 { actor.Activity = CreatureActivity.DrowningPrey; actor.StateTimer = Mathf.Max(.1f, actor.Definition.Aquatic.drowningSeconds); }
                 return true;
             }
@@ -174,7 +171,7 @@ namespace Mythologicum
                 // The kill happens only after physically reaching water and completing the struggle.
                 prey.Health.Damage(prey.Health.Current); prey.CapturedBy = null;
                 ReleaseClaim(prey); prey.Alive = false; prey.Activity = CreatureActivity.Dying;
-                prey.Route.Clear(); prey.Goal = null;
+                prey.ClearMovementPath(); prey.Goal = null;
                 prey.CorpseTimer = actor.Definition.feedingSeconds + simulation.corpseAfterFeedingSeconds;
                 var collider = prey.GetComponent<Collider>(); if (collider != null) collider.enabled = false;
                 actor.Prey = null; actor.Activity = CreatureActivity.Feeding; actor.StateTimer = actor.Definition.feedingSeconds;
@@ -186,7 +183,7 @@ namespace Mythologicum
         private void StopAquaticHunt(CreatureAgent actor)
         {
             ReleaseAquaticCapture(actor); actor.Prey = null; actor.LastSeenPreyCell = null;
-            actor.Route.Clear(); actor.Goal = null;
+            actor.ClearMovementPath(); actor.Goal = null;
             if (actor.Alive) { actor.Activity = CreatureActivity.Resting; actor.StateTimer = PauseDuration(actor); actor.DecisionTimer = 0; }
         }
 
@@ -215,8 +212,8 @@ namespace Mythologicum
             }
             if (!navigation.IsWalkable(prey.Cell) && navigation.IsWalkable(bank))
             { prey.Cell = bank; prey.transform.position = GroundPosition(prey, bank); }
-            if(navigation.IsWalkable(prey.Cell))prey.transform.position=GroundPosition(prey,prey.Cell);
-            prey.Route.Clear(); prey.Goal = null; prey.DecisionTimer = 0; prey.HasDanger = true;
+            if(navigation.IsWalkable(prey.Cell))prey.transform.position=ProjectAquaticPosition(prey, prey.transform.position);
+            prey.ClearMovementPath(); prey.Goal = null; prey.DecisionTimer = 0; prey.HasDanger = true;
             prey.LastDanger = hunter.transform.position; prey.Activity = prey.IsSedated ? CreatureActivity.Sedated : CreatureActivity.Fleeing;
         }
 
@@ -246,12 +243,13 @@ namespace Mythologicum
                     && (!AquaticPreyAvailable(hunter, prey) || prey.CapturedBy != null)) return false;
             if (saved.phase == CreatureActivity.Feeding && prey != null) return false;
             hunter.WaterHuntActive = true; hunter.WaterHuntWaterCell = saved.waterCell; hunter.WaterHuntReleaseCell = saved.releaseCell;
-            hunter.Activity = saved.phase; hunter.StateTimer = saved.remaining; hunter.Route.Clear(); hunter.Goal = null; hunter.Prey = prey;
+            hunter.Activity = saved.phase; hunter.StateTimer = saved.remaining; hunter.ClearMovementPath(); hunter.Goal = null; hunter.Prey = prey;
             if (prey != null)
             {
-                prey.CapturedBy = hunter; prey.Route.Clear(); prey.Goal = null; prey.Cell=hunter.Cell;
+                prey.CapturedBy = hunter; prey.ClearMovementPath(); prey.Goal = null; prey.Cell=hunter.Cell;
                 var position=hunter.transform.position;
-                position.y=grid.Habitat.IsAquaticHabitat(hunter.Cell)
+                position.y=SwimmingEnabled(hunter) && waterNavigation.Deep(position) ? hunter.transform.position.y+prey.Definition.bodyScale.y*.15f
+                    : grid.Habitat.IsAquaticHabitat(hunter.Cell)
                     ? grid.Habitat.HabitatSurfaceHeight(hunter.Cell)+prey.Definition.bodyScale.y*.15f
                     : grid.ActorPosition(hunter.Cell,prey.Definition.bodyScale.y).y;
                 prey.transform.position=position; RefreshVisual(prey);
