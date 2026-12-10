@@ -45,9 +45,10 @@ namespace Mythologicum
         public Rect selectedKindRect = new Rect(16, 246, 318, 26);
         public Rect selectedStatsRect = new Rect(20, 292, 310, 226);
         public Rect backupButtonRect = new Rect(16, 530, 318, 36);
-        public Rect newSaveRect = new Rect(260, 222, 230, 38);
         public Rect nameLabelRect = new Rect(260, 860, 170, 42);
         public Rect nameInputRect = new Rect(440, 860, 800, 42);
+        [Range(1, 5)] public int nameCaretWidth = 3;
+        [Range(.1f, 4f)] public float nameCaretBlinkRate = .85f;
         public Rect feedbackRect = new Rect(360, 902, 1200, 30);
         public Rect primaryButtonRect = new Rect(460, 944, 330, 48);
         public Rect deleteButtonRect = new Rect(800, 944, 320, 48);
@@ -56,7 +57,7 @@ namespace Mythologicum
         [Header("Save rows")]
         [Min(32)] public float rowHeight = 80;
         [Min(0)] public float rowGap = 12;
-        [Min(0)] public float rowRadius = 30;
+        [Min(0)] public float rowRadius = 40;
         public Sprite rowPattern, selectedRowPattern, parkIcon;
         public Rect rowCrop = new Rect(.01953125f, 0, .9628906f, .78125f);
         public Rect iconCrop = new Rect(0, 0, 1, 1);

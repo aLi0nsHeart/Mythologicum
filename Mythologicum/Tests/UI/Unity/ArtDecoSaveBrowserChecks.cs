@@ -59,6 +59,11 @@ public static class ArtDecoSaveBrowserChecks
             browser.BackupButton.onClick.Invoke(); Check(loaded == owned[0] && backup, "Load backup explicitly requests the selected recovery file");
             var field = browser.GetComponentsInChildren<Text>(true).Single(text => text.name == "Selected park statistics");
             Check(field.text.Contains("32") && field.text.Contains("48") && field.text.Contains("12,100"), "the detail panel shows actual dimensions, funds and population");
+            Check(field.alignment == TextAnchor.UpperCenter, "selected park details are horizontally centered");
+            var row = browser.SlotButtons.First(button => button.name == "Save slot " + owned[0]);
+            Check(row.GetComponent<Mask>().showMaskGraphic && row.GetComponent<LoadingScreenRoundedGraphic>().outline == 0
+                && row.GetComponentInChildren<Image>().sprite.texture == browser.Definition.selectedRowPattern.texture,
+                "selection uses a filled patterned capsule instead of an unrelated gold outline");
             Check(browser.PreviewImage.texture == null && !browser.GetComponentsInChildren<ScrollRect>(true).Any(scroll => scroll != browser.SlotsScroll),
                 "old saves have a labelled preview fallback and the details are never a scrolling text field");
             Capture("Load-1920x1080", browser, 1920, 1080);
@@ -87,8 +92,13 @@ public static class ArtDecoSaveBrowserChecks
             SaveBrowserPresentation.CloseActive(); yield return null;
             Check(main.LayoutRoot.gameObject.activeSelf, "Back restores the main menu");
             browser = SaveBrowserPresentation.Open(canvas, true, null, (id, name) => { savedId = id; savedName = name; });
-            Check(browser.SelectedSlot == null && !browser.DeleteButton.interactable && browser.NewSaveButton.gameObject.activeSelf,
-                "Save mode starts with a new slot and offers a separate New save action");
+            Check(browser.SelectedSlot == null && !browser.DeleteButton.interactable
+                && !browser.GetComponentsInChildren<Button>(true).Any(button => button.name == "New save"),
+                "Save mode starts with a new slot without the redundant top-left New save button");
+            var nameLabel = browser.GetComponentsInChildren<Text>().Single(text => text.name == "Park save name label");
+            Check(nameLabel.text == "Park Name" && nameLabel.alignment == TextAnchor.MiddleCenter,
+                "the naming field has a centered Park Name label");
+            yield return CheckNameEditing(browser);
             browser.NameInput.text = "ui.menu.new_game <b>my park</b>";
             Loc.SetLanguage(GameLanguage.GERMAN); yield return null;
             Check(browser.NameInput.text == "ui.menu.new_game <b>my park</b>" && !browser.NameInput.textComponent.supportRichText,
@@ -98,8 +108,9 @@ public static class ArtDecoSaveBrowserChecks
             Check(SaveSlotPaths.IsManual(savedId) && savedName == browser.NameInput.text, "Create new save uses an opaque ID and the entered name");
             browser.SelectSlot(owned[1]); browser.PrimaryButton.onClick.Invoke();
             Check(savedId == owned[1], "selecting an existing save routes the primary action to that slot");
-            browser.NewSaveButton.onClick.Invoke();
-            Check(browser.SelectedSlot == null && !browser.DeleteButton.interactable, "New save clears overwrite selection");
+            browser.SlotButtons.Single(button => button.name == "Save slot " + owned[1]).onClick.Invoke();
+            Check(browser.SelectedSlot == null && !browser.DeleteButton.interactable,
+                "clicking the selected save clears overwrite selection for a new save");
             Capture("Save-new-1920x1080", browser, 1920, 1080);
             SaveBrowserPresentation.CloseActive();
             var damaged = ParkSaveStore.ReadSlot(owned[2]); repository.WriteManual(damaged, owned[2]);
@@ -132,6 +143,57 @@ public static class ArtDecoSaveBrowserChecks
         }
         finally { Loc.SetLanguage(originalLanguage); Cleanup(); }
         yield return null;
+    }
+    private static IEnumerator CheckNameEditing(SaveBrowserPresentation browser)
+    {
+        // Let the new modal and canvas scaler finish their first normal frame.
+        yield return null; yield return null;
+        browser.RefreshLayout(); Canvas.ForceUpdateCanvases();
+        var field = browser.NameInput;
+        var canvas = browser.GetComponentInParent<Canvas>();
+        var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left,
+            position = RectTransformUtility.WorldToScreenPoint(camera, field.transform.TransformPoint(((RectTransform)field.transform).rect.center)) };
+        var hits = new List<RaycastResult>(); EventSystem.current.RaycastAll(pointer, hits);
+        var target = hits.First(hit => hit.module is GraphicRaycaster).gameObject;
+        Check(target.GetComponentInParent<InputField>() == field,
+            "the naming field receives real pointer input above its artwork (hit " + target.name
+            + "; point " + pointer.position + "; screen " + Screen.width + "x" + Screen.height + ")");
+        ExecuteEvents.Execute(field.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+        field.ActivateInputField(); yield return null; yield return null;
+        field.caretPosition = field.text.Length;
+        string before = field.text;
+        field.ProcessEvent(new Event { type = EventType.KeyDown, character = 'x', keyCode = KeyCode.X });
+        Check(field.isFocused && field.text == before + "x", "focused naming accepts typing at the caret");
+        field.caretPosition = field.text.Length;
+        float oldTimeScale = Time.timeScale; Time.timeScale = 0;
+        bool visible = false, hidden = false, checkedLayer = false;
+        try
+        {
+            float until = Time.realtimeSinceStartup + 1.5f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                Canvas.ForceUpdateCanvases();
+                var caret = field.textComponent.transform.parent.Find("Save name Input Caret");
+                if (caret != null)
+                {
+                    var mesh = caret.GetComponent<CanvasRenderer>().GetMesh();
+                    visible |= mesh != null && mesh.vertexCount > 0; hidden |= mesh == null || mesh.vertexCount == 0;
+                    if (!checkedLayer)
+                    {
+                        Check(caret.parent.GetSiblingIndex() > field.transform.Find("Save name backing").GetSiblingIndex(),
+                            "the caret's text area renders above the opaque name-field backing");
+                        checkedLayer = true;
+                    }
+                }
+                if (visible && hidden) break;
+                yield return null;
+            }
+            Check(visible && hidden, "the caret visibly blinks with paused simulation time");
+            Check(field.textComponent.transform.parent.GetComponent<RectMask2D>() != null,
+                "long names and their caret stay inside the naming field");
+        }
+        finally { Time.timeScale = oldTimeScale; }
     }
     public static IEnumerator InPark(BuildModeController park)
     {
