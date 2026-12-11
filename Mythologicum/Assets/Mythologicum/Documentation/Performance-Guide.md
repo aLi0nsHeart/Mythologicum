@@ -1,5 +1,29 @@
 # Performance
 
+## Live UI adjustments and periodic scans
+
+Saved geometry and typography exceptions retain their normal hierarchy suffix,
+screen scope and last-matching-rule priority. Their path keys are normalized only
+when edited. Matching compares the relevant end of the hierarchy directly instead
+of constructing a complete hierarchy path for every rule and every control.
+Layout discovery also reads each control's name once across all candidate rules.
+No persistent target/hierarchy cache is used, so renaming, reparenting, enabling or
+editing a rule still takes effect during play.
+
+A December 11, 2026 Editor comparison on a copied 50-by-50 park with 1,512 UI
+rectangles and 16 saved geometry exceptions measured the periodic UI scan at
+78.0 ms median before this change and 7.5 ms afterwards. The scan runs every
+0.2 real seconds, including when information panels are closed. Matching alone
+fell from 72.6 ms to 3.1 ms. Weather appearances and all designer exceptions were
+retained. These are isolated callback timings, not a claim about whole-game FPS;
+the benchmark also exercises sunny, rainy and foggy rendering separately.
+
+`Tests/Performance/Unity/BranchPerformanceValidation.cs` captures the callback
+and synchronized rendering comparisons in a disposable project. Supply a copied
+save as `LocalCache/BranchPerformance/Park.json`; reports stay in that disposable
+project. `Tests/UI/Unity/UIOverrideMatchingValidation.cs` checks the matching
+against the previous implementation and exercises live geometry/text editing.
+
 The first optimization pass shares visitor exhibit visibility checks during each
 simulation tick, uses indexed grid occupancy and revision-checked terrain centre
 heights, and removes allocating search-frontier nodes and BFS neighbour iterators.

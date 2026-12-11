@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Mythologicum
@@ -118,9 +117,10 @@ namespace Mythologicum
 
         public UIElementLayoutOverride Element(Transform target)
         {
-            if (elementOverrides == null || target == null) return null;
+            if (elementOverrides == null || elementOverrides.Length == 0 || target == null) return null;
+            string targetName = target.name;
             for (int i = elementOverrides.Length - 1; i >= 0; i--)
-                if (elementOverrides[i] != null && elementOverrides[i].Matches(target)) return elementOverrides[i];
+                if (elementOverrides[i] != null && elementOverrides[i].Matches(target, targetName)) return elementOverrides[i];
             return null;
         }
 
@@ -212,6 +212,7 @@ namespace Mythologicum
     [Serializable]
     public sealed class UIElementLayoutOverride
     {
+        private string cachedSource, cachedPath;
         public bool enabled = true;
         [Tooltip("Exact object name or a hierarchy suffix such as Building information/Panel content/Building name.")]
         public string elementNameOrPath;
@@ -223,8 +224,14 @@ namespace Mythologicum
         public Vector2 size;
 
         public bool Matches(Transform target)
+            => target != null && Matches(target, target.name);
+
+        internal bool Matches(Transform target, string targetName)
         {
             if (!enabled || target == null || string.IsNullOrWhiteSpace(elementNameOrPath)) return false;
+            if (cachedSource != elementNameOrPath)
+            { cachedSource = elementNameOrPath; cachedPath = elementNameOrPath.Trim().Replace('\\', '/').Trim('/'); }
+            if (!UIHierarchyMatch.Matches(target, targetName, cachedPath, StringComparison.OrdinalIgnoreCase)) return false;
             if (!string.IsNullOrWhiteSpace(screenName))
             {
                 bool inScreen = string.Equals(target.gameObject.scene.name, screenName, StringComparison.OrdinalIgnoreCase);
@@ -232,14 +239,7 @@ namespace Mythologicum
                     inScreen = string.Equals(parent.name, screenName, StringComparison.OrdinalIgnoreCase);
                 if (!inScreen) return false;
             }
-            string wanted = elementNameOrPath.Trim().Replace('\\', '/').Trim('/');
-            if (wanted.IndexOf('/') < 0) return string.Equals(target.name, wanted, StringComparison.OrdinalIgnoreCase);
-            var names = new List<string>();
-            for (Transform part = target; part != null; part = part.parent) names.Add(part.name);
-            names.Reverse();
-            string path = string.Join("/", names);
-            return string.Equals(path, wanted, StringComparison.OrdinalIgnoreCase)
-                || path.EndsWith("/" + wanted, StringComparison.OrdinalIgnoreCase);
+            return true;
         }
     }
 }
