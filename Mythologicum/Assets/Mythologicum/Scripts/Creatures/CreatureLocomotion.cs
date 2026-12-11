@@ -109,6 +109,13 @@ namespace Mythologicum
             {
                 Vector3 n = perpendicular * side; float rate = Vector3.Dot(delta, n);
                 if (rate >= -.000001f) continue;
+                // A spawn, tight turn or crowd contact can already overlap the
+                // fence's clearance capsule. Its entry time is then negative;
+                // rejecting that root lets the next step pass through the wall.
+                // Block only deeper penetration, leaving outward/tangent motion free.
+                float clearance = signed * side, startAlong = Vector3.Dot(from - a, axis);
+                if (clearance >= 0 && clearance < radius && startAlong >= 0 && startAlong <= length)
+                { fraction = 0; normal = n; continue; }
                 float t = (radius - signed * side) / rate;
                 float along = Vector3.Dot(from + delta * Mathf.Max(0, t) - a, axis);
                 if (t <= 1 && t >= -.001f && along >= 0 && along <= length && t < fraction)

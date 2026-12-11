@@ -122,6 +122,12 @@ shallow contacts slide along the fence. An impact does **not** damage a fence
 or grant an escape attempt. Deliberate climbing, phasing, digging and the
 agitated single strike still belong to the existing behaviour system.
 
+If an animal starts inside a fence's body-clearance margin, motion farther through
+the fence is blocked immediately. It can still slide along or move away from the
+barrier. This also applies to Deep fences, gates and viewing windows; burrowing
+permissions never bypass the physical motor. `FenceContainmentNativeChecks`
+covers both imported Wolpertinger and Tatzelwurm profiles and live Deep upgrades.
+
 Select a creature species asset in **Assets/Mythologicum/Resources/Creatures**,
 then expand **Momentum and turning > Locomotion**:
 
