@@ -278,3 +278,60 @@ in `ArtDecoGameHud.asset` control their available area. The backing is opaque
 and dark, with gold only on its outer trim. The text keeps its theme typography,
 designer overrides and localization fallbacks, and can fit over two lines.
 Empty instructions hide the backing as well as the text.
+
+## Encyclopedia guides and Park Management reports
+
+The handbook chapters and park reports share centered gold headings with divider
+lines, short introductory paragraphs and outlined metric cards. Creature pages
+retain their research-gated care sections. Park Management separates visitor
+statistics, financial accounts, editable prices, reputation and weather; the
+figures still come from the simulation and its existing accounting window.
+
+Edit `UI/Resources/ArtDecoDatabase.asset` for the shared font, text sizes, colors,
+**Handbook Article Rect**, **Management Article Rect**, section/paragraph spacing
+and card padding. **Report Action Buttons** controls the blue normal pattern and
+gold hover pattern used by the price arrows. Designer text and layout overrides still
+apply. Reports flow to fit their text, with a scrollbar only when needed.
+
+Chapter copy lives in `Resources/Localization/localization.csv`. Guide sections
+use the original article ID followed by `.section.0.heading` and `.section.0.body`,
+then consecutive section numbers. Entries without sections retain the plain
+article fallback. New translations may remain empty to use English.
+
+Visible park metric cards refresh four times per second while open; weather
+refreshes with its next-change countdown. Closed reports do not update their
+cards. Price arrows apply immediately, using the same per-building step and limits
+as building inspection, configured in `AmenityCustomizationDefinition`.
+
+## Research window
+
+Research uses a landscape version of the shared frame. Fixed category buttons
+sit on the left, a three-column icon grid in the middle, and the selected
+technology's description, requirements, cost and Start Research button on the
+right. The bottom strip shows the selected research centre's current project and
+progress; arrows at the top switch workplaces when more than one exists.
+
+There are no scroll views or scrollbars in this menu. All current projects fit
+on one icon page per category. Longer future catalogues, extra categories and
+unusually long descriptions use explicit page arrows; those controls remain
+hidden when only one page is needed. Clicking a category again keeps it open,
+and choosing an icon never purchases research.
+
+Edit `UI/Resources/ResearchPresentation.asset` for the research window geometry,
+grid columns/rows, tile spacing, padding, status colors, category order and unique
+technology icons. Its window layout is independent of the encyclopedia and park
+reports. Existing research costs, prerequisites, effects and work remain in
+`Progression/DefaultProgression`.
+
+The research frame reuses the loading screen's background texture and tint outside
+its opaque cards. Change those in `Resources/Interface/DefaultLoadingScreen` or
+disable **Use Loading Background** in the research window layout. **Icons Card
+Rect** and **Details Card Rect** share aligned lower edges. The selected subject
+title, Overview, Availability and cost/effort facts sit inside the details card.
+Shared blue-and-gold action buttons, including map setup, keep white captions on
+their gold hover and selected states.
+
+Research icon tiles use that same patterned button treatment while keeping square
+shapes. The top strip groups the selected centre, researcher count and funds in
+three columns. Both bottom sections use matching headings; the idle project label
+is centered, and progress is shown by the bar without a percentage label.

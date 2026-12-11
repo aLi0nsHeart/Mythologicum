@@ -137,8 +137,23 @@ MonoBehaviour:
     categoryId: attractions
     icon: {fileID: 21300000, guid: 60e28a09442874ed298add7bd021790a, type: 3}
     fallbackIcon: 1
+  windowLayout:
+    referenceSize: {x: 1480, y: 1000}
+    navigationRect: {serializedVersion: 2, x: 32, y: 252, width: 230, height: 500}
+    contentRect: {serializedVersion: 2, x: 286, y: 208, width: 1162, height: 580}
+    ornamentWidth: 160
+    scrollNavigation: 0
+    useLoadingBackground: 1
+  centreRect: {serializedVersion: 2, x: 32, y: 132, width: 1416, height: 60}
+  gridRect: {serializedVersion: 2, x: 12, y: 8, width: 330, height: 534}
+  iconsCardRect: {serializedVersion: 2, x: 0, y: 0, width: 354, height: 590}
+  detailsCardRect: {serializedVersion: 2, x: 366, y: 0, width: 790, height: 590}
+  descriptionRect: {serializedVersion: 2, x: 384, y: 124, width: 758, height: 204}
+  projectRect: {serializedVersion: 2, x: 32, y: 810, width: 1416, height: 124}
+  categoriesPerPage: 6
+  tileGap: 12
   gridColumns: 3
-  gridRows: 4
+  gridRows: 5
   iconPadding: 8
   selectedColor: {r: 1, g: 0.82, b: 0.36, a: 1}
   lockedColor: {r: 0.47, g: 0.45, b: 0.42, a: 0.75}

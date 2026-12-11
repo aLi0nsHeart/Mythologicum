@@ -59,8 +59,8 @@ public static class DatabaseScreenNativeChecks
             "Unity imports the shared database artwork, banner and BebasNeue");
         Check(screen.Navigation.rect.width > 0 && screen.Content.rect.width > 0, "Unity imports the database navigation and content rectangles");
         Check(!screen.GetComponentsInChildren<Button>(true).Any(b => b.name == "Previous database page" || b.name == "Next database page"), "database footer has no paging buttons");
-        Check(screen.Window.Find("Database footer gold bar").localScale.y == -1, "footer artwork has its rounded edge at the bottom");
-        var footer = (RectTransform)screen.Window.Find("Database footer gold bar");
+        Check(screen.Footer.localScale.y == -1, "footer artwork has its rounded edge at the bottom");
+        var footer = screen.Footer;
         float footerTop = -footer.anchoredPosition.y - footer.rect.height * .5f;
         foreach (string name in new[] { "Left database bird", "Right database bird" })
         {
@@ -72,8 +72,8 @@ public static class DatabaseScreenNativeChecks
                 "side ornament meets the footer without a hole: " + name);
         }
         Check(!screen.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Scroll gold outline"), "catalogue has no hand-drawn legacy scrollbar");
-        Check(Mathf.Abs(((RectTransform)screen.Exit.transform).anchoredPosition.x + 170 - screen.Definition.referenceSize.x * .5f) < .01f, "Exit is centered in the footer");
-        Check(screen.Exit.GetComponent<Image>().sprite.texture == OptionsMenuDefinition.Current.tabMiddle.texture, "Exit uses the Reset defaults button artwork");
+        Check(Mathf.Abs(((RectTransform)screen.Exit.transform).anchoredPosition.x + 170 - screen.ReferenceSize.x * .5f) < .01f, "Close is centered in the footer");
+        Check(screen.Exit is ArtDecoPatternButton && screen.Exit.GetComponentInChildren<Text>().text == Loc.Text("ui.common.close"), "Close uses the shared blue-and-gold action button style");
         foreach (var text in screen.GetComponentsInChildren<Text>(true)) Check(text.font == screen.Definition.font, "database text uses its configured font: " + text.name);
     }
     static DatabaseScreenNativeChecks()
@@ -112,8 +112,8 @@ public static class DatabaseScreenNativeChecks
         Check(ParkSaveStore.SavePath.Contains("DatabaseScreenValidation"), "database checks use an isolated save identity");
         var management = Field<ParkManagementPresentation>(park, "parkManagement"); management.Open(); Shape(management.View);
         var tabs = Field<Button[]>(management, "tabs");
-        Check(tabs.Length == 4 && !management.View.GetComponentsInChildren<Button>(true).Any(b => b.name == "Research" || b.name == "Expeditions" || b.name == "Map overlays"),
-            "management keeps its four reports and removes the redundant research, expedition and overlay shortcuts");
+        Check(tabs.Length == 5 && !management.View.GetComponentsInChildren<Button>(true).Any(b => b.name == "Research" || b.name == "Expeditions" || b.name == "Map overlays"),
+            "management keeps its four reports and weather without redundant research, expedition and overlay shortcuts");
         yield return null;
         // Batch-mode Editor callbacks have no Game view; explicitly initialize the real renderer.
         var warmup = new RenderTexture(64, 64, 24); warmup.Create();
@@ -140,8 +140,12 @@ public static class DatabaseScreenNativeChecks
         Check(encyclopedia.OpenSpecies(species), "the existing creature link opens its exact species biography"); Shape(encyclopedia.View);
         Check(park.Personnel.Research.Progress(species) == knowledge, "browsing a biography does not grant knowledge");
         var article = Field<Text>(encyclopedia, "article");
-        Check(article.text == park.Personnel.Research.Description(species), "the biography uses the actual research-gated description");
+        Check(encyclopedia.CreatureArticle.UnlockedStages == park.Personnel.Research.UnlockedStages(species)
+            && encyclopedia.CreatureArticle.ResearchNotes == string.Join("\n", Enumerable.Range(1, park.Personnel.Research.UnlockedStages(species))
+                .Select(stage => park.Personnel.Research.DiscoveryDescription(species, stage))).Trim(),
+            "the structured biography uses the actual research-gated descriptions");
         yield return null; Capture("Database-Encyclopedia", encyclopedia.View);
+        encyclopedia.CreatureArticle.SetVisible(false); encyclopedia.View.SetReportVisible(article, true);
         string longReport = string.Join("\n", Enumerable.Range(0, 160).Select(i => "Database marker " + i.ToString("D3") + " report continuity."));
         encyclopedia.View.SetReport(article, longReport, true);
         var articleScroll = article.GetComponentInParent<ScrollRect>();
@@ -208,12 +212,13 @@ public static class DatabaseScreenNativeChecks
         for (int x = 4; x <= 20; x++) Check(paths.TryPlace(new Vector2Int(x, 3)), "public access is placed"); buildings.Network.Refresh();
         for (int x = 5; x < 13; x++) Place(BuildingKind.Kiosk, x);
         management.Open(); Click(tabs[2]);
-        var prices = Field<System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<ParkBuildingRecord, InputField>>>(management, "prices");
-        var entry = prices.Single(p => p.Key == entrance); entry.Value.text = "27.5";
-        Click(management.View.GetComponentsInChildren<Button>().Single(b => b.name == "Apply price " + entrance.RuntimeId));
-        Check(Mathf.Abs(entrance.Price - 27.5f) < .001f, "the database applies prices through the real building setter");
+        entrance.SetPrice(26.5f); management.Refresh();
+        var profile = AmenityCustomizationDefinition.Current.Profile(BuildingKind.ParkEntrance);
+        float expectedPrice = profile.AdjustedPrice(entrance.Price, 1);
+        Click(management.View.GetComponentsInChildren<Button>().Single(b => b.name == "Increase price " + entrance.RuntimeId));
+        Check(Mathf.Abs(entrance.Price - expectedPrice) < .001f, "the database price arrow applies the configured step through the real building setter");
         var priceScroll = Field<ScrollRect>(management, "priceScroll");
-        Check(priceScroll.vertical && prices.Count == 9, "all revenue buildings remain in one scrolling price list");
+        Check(priceScroll.vertical && priceScroll.GetComponentsInChildren<Button>().Count(b => b.name.StartsWith("Increase price ")) == 9, "all revenue buildings remain in one scrolling price list");
         priceScroll.verticalNormalizedPosition = 0; management.Refresh();
         Check(priceScroll.content.anchoredPosition.y > 0, "the final building prices can be reached by scrolling");
         yield return null; Capture("Database-Prices", management.View); management.Close();

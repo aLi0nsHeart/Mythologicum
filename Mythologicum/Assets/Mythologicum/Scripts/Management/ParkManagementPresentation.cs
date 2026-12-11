@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Mythologicum
 {
     /// <summary>Park reports and editable prices in the common database frame.</summary>
-    public sealed class ParkManagementPresentation : IDisposable
+    public sealed partial class ParkManagementPresentation : IDisposable
     {
         private readonly GameObject root, pricePageRoot, bannerRoot, sourceRoot;
         private readonly DatabaseScreen view;
@@ -26,7 +26,13 @@ namespace Mythologicum
         private readonly WeatherReportPresentation weatherReport;
         private int weatherSeconds = -1, weatherLanguage = -1;
         private WeatherKind shownWeather = (WeatherKind)(-1);
-        private readonly List<KeyValuePair<ParkBuildingRecord, InputField>> prices = new List<KeyValuePair<ParkBuildingRecord, InputField>>();
+        private sealed class PriceControl
+        {
+            internal ParkBuildingRecord Record;
+            internal Text Value;
+            internal Button Decrease, Increase;
+        }
+        private readonly List<PriceControl> prices = new List<PriceControl>();
         private readonly List<ParkBuildingRecord> priceBuildings = new List<ParkBuildingRecord>();
         private readonly int[] visitorTypes = new int[Enum.GetValues(typeof(VisitorType)).Length];
         private Func<int> viewingWindowCount;
@@ -51,7 +57,7 @@ namespace Mythologicum
                 Loc.Set(tabs[i].GetComponentInChildren<Text>(true), names[i]);
             }
             view.NavigationHeight(tabs.Length * 58 + 8);
-            heading = view.Label(view.Content, "Park report heading", new Rect(0, 16, 630, 54), view.Definition.headingSize); heading.alignment = TextAnchor.MiddleCenter;
+            heading = view.SectionHeading(view.Content, "Park report heading", new Rect(0, 16, 630, 54));
             bannerRoot = ManagementWidgets.Rect(view.Content, "Park report banner", Vector2.zero, new Vector2(630, 200)).gameObject;
             view.Banner(bannerRoot.transform, new Rect(0, 90, 630, 96));
             summary = view.Label(view.Content, "Park management summary", new Rect(12, 208, 606, 72), view.Definition.smallSize);
@@ -60,13 +66,20 @@ namespace Mythologicum
             statistics = Source("Park statistics"); parkStatistics = Source("Exhibition statistics"); finances = Source("Recent finances"); breakdown = Source("Cash flow breakdown");
             budget = Source("Pricing and budget"); rating = Source("Rating explanation"); financeNotes = Source("Finance period"); ratingGuide = Source("Rating guide");
             pricePageRoot = ManagementWidgets.Rect(view.Content, "Price management", Vector2.zero, new Vector2(630, 836)).gameObject;
-            visibleBudget = view.Label(pricePageRoot.transform, "Current pricing budget", new Rect(12, 92, 606, 100), view.Definition.smallSize);
-            priceScroll = view.CreateScrollArea(pricePageRoot.transform, "Revenue building prices", new Rect(12, 214, 606, 510));
+            view.SectionHeading(pricePageRoot.transform, "Pricing guidance heading", new Rect(12, 86, 606, 50), "ui.park.article.pricing_guidance");
+            visibleBudget = view.Label(pricePageRoot.transform, "Current pricing budget", new Rect(28, 152, 574, 140), view.Definition.smallSize);
+            visibleBudget.alignment = TextAnchor.MiddleCenter;
+            view.Card(pricePageRoot.transform, "Pricing guidance card", new Rect(12, 138, 606, 164));
+            visibleBudget.transform.SetAsLastSibling();
+            view.SectionHeading(pricePageRoot.transform, "Building prices heading", new Rect(12, 316, 606, 50), "ui.park.article.building_prices");
+            priceScroll = view.CreateScrollArea(pricePageRoot.transform, "Revenue building prices", new Rect(12, 382, 606, 350));
             priceContent = priceScroll.content;
             priceMessage = view.Label(pricePageRoot.transform, "Pricing result", new Rect(12, 756, 606, 70), view.Definition.smallSize);
+            priceMessage.alignment = TextAnchor.MiddleCenter;
             Loc.Set(priceMessage, "park.park_management_presentation.prices_apply_to_new_admissions_and_new_service_orders");
             stars = ManagementWidgets.Rect(view.Content, "Park stars", new Vector2(160, 240), new Vector2(300, 50)).gameObject.AddComponent<StarRatingGraphic>(); stars.raycastTarget = false;
             weatherReport = new WeatherReportPresentation(view);
+            BuildArticles();
             ShowPage(0);
         }
         private Text Source(string name) => view.Label(sourceRoot.transform, name, new Rect(0, 0, 606, 504));
@@ -77,17 +90,19 @@ namespace Mythologicum
             page = Mathf.Clamp(index, 0, tabs.Length - 1); buildingSignature = null; resetReport = true;
             priceScroll.content.anchoredPosition = Vector2.zero;
             for (int i = 0; i < tabs.Length; i++) view.SelectRow(tabs[i], i == page);
-            Loc.Set(heading, names[page]); Refresh();
+            Loc.Set(heading, names[page]);
+            heading.font = LocalizationFonts.For(view.Definition.font, heading.text); Refresh();
         }
         private void RenderPage()
         {
             weatherReport.SetVisible(false);
             bool pricing = page == 2;
-            pricePageRoot.SetActive(pricing); bannerRoot.SetActive(!pricing); summary.gameObject.SetActive(!pricing); view.SetReportVisible(report, !pricing);
+            pricePageRoot.SetActive(pricing); bannerRoot.SetActive(false); summary.gameObject.SetActive(false); view.SetReportVisible(report, false);
+            for (int i = 0; i < reportArticles.Length; i++)
+                if (reportArticles[i] != null) reportArticles[i].SetVisible(i == page && !pricing);
             stars.gameObject.SetActive(page == 3);
             if (pricing) { visibleBudget.text = budget.text; return; }
-            string text = page == 0 ? statistics.text + "\n\n" + parkStatistics.text : page == 1 ? finances.text + "\n\n" + breakdown.text + "\n\n" + financeNotes.text : rating.text + "\n\n" + ratingGuide.text;
-            view.SetReport(report, text, resetReport); resetReport = false;
+            RenderArticle();
         }
         public void Refresh()
         {
@@ -98,6 +113,7 @@ namespace Mythologicum
             foreach (var building in buildings.Records) { employees += building.HiredCount; upkeep += building.UpkeepPerSecond * 60f; }
             upkeep += (viewingWindowCount?.Invoke() ?? 0) * ViewingWindowDefinition.Current.operatingCostPerSecond * 60f;
             foreach (var creature in creatures.Agents) if (creature.Alive && !creature.ExternallyControlled) living++;
+            reportEmployees = employees; reportLiving = living; reportUpkeep = upkeep;
             summary.text = Loc.Format("park.park_management_presentation.funds_park_rating_5_stars_visitors", economy.Balance, reputation.Stars, visitors.Population);
             statistics.text = Loc.Format("park.park_management_presentation.visitors_in_the_park_current_satisfaction_100_departed_vis", visitors.Population, visitors.Definition.maximumVisitors, visitors.AverageSatisfaction, visitors.DepartedCount, visitors.LostCount, visitors.StrandedCount, visitors.RejectedAdmissions, visitors.ExpensiveServiceRefusals);
             Array.Clear(visitorTypes, 0, visitorTypes.Length);
@@ -141,11 +157,13 @@ namespace Mythologicum
         private void RefreshWeather()
         {
             pricePageRoot.SetActive(false); bannerRoot.SetActive(false); summary.gameObject.SetActive(false);
+            foreach (var article in reportArticles) if (article != null) article.SetVisible(false);
             view.SetReportVisible(report, false); stars.gameObject.SetActive(false); weatherReport.SetVisible(true);
             int seconds = (int)Math.Ceiling(weather.Remaining);
             if (!resetReport && seconds == weatherSeconds && shownWeather == weather.Current && weatherLanguage == Loc.Revision) return;
             weatherSeconds = seconds; shownWeather = weather.Current; weatherLanguage = Loc.Revision;
-            Loc.Set(heading, "weather.report.title"); weatherReport.Refresh(weather, resetReport); resetReport = false;
+            Loc.Set(heading, "weather.report.title"); heading.font = LocalizationFonts.For(view.Definition.font, heading.text);
+            weatherReport.Refresh(weather, resetReport); resetReport = false;
         }
         private void RefreshPrices()
         {
@@ -157,27 +175,43 @@ namespace Mythologicum
                 buildingSignature = signature; prices.Clear(); ManagementWidgets.Clear(priceContent);
                 for (int i = 0; i < priceBuildings.Count; i++)
                 {
-                    var record = priceBuildings[i]; float y = i * 84;
-                    view.Label(priceContent, Loc.Format("park.park_management_presentation.format", record.Footprint.Definition.DisplayName, record.Footprint.Anchor.x, record.Footprint.Anchor.y), new Rect(0, y, 576, 30), 23);
-                    var box = ManagementWidgets.Box(priceContent, "Price input " + record.RuntimeId, new Vector2(0, y + 34), new Vector2(160, 40), view.Definition.background);
-                    UIThemeElement.Mark(box, UIThemeRole.Ignore);
-                    var input = box.AddComponent<InputField>(); input.targetGraphic = box.GetComponent<Image>(); input.contentType = InputField.ContentType.Standard; input.characterLimit = 16;
-                    var label = view.Label(box.transform, "Entered price", new Rect(8, 2, 144, 36), 25); input.textComponent = label; label.alignment = TextAnchor.MiddleLeft;
-                    input.text = record.Price.ToString("0.##", Loc.Culture); prices.Add(new KeyValuePair<ParkBuildingRecord, InputField>(record, input));
-                    var apply = view.Button(priceContent, "Apply price " + record.RuntimeId, new Rect(180, y + 34, 390, 40), () =>
-                    {
-                        bool valid = float.TryParse(input.text, NumberStyles.Float, Loc.Culture, out float value)
-                            || float.TryParse(input.text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-                        priceMessage.text = valid && record.SetPrice(value) ? Loc.Format("park.park_management_presentation.price_updated_for_new_customers", record.Footprint.Definition.DisplayName)
-                            : Loc.Text("park.park_management_presentation.enter_a_finite_price_of_zero_or_higher"); Refresh();
-                    });
-                    Loc.Set(apply.GetComponentInChildren<Text>(true), "park.park_management_presentation.apply_price_2");
+                    var record = priceBuildings[i]; float y = i * 124;
+                    view.Card(priceContent, "Building price card " + record.RuntimeId, new Rect(0, y, 576, 110));
+                    var name = view.Label(priceContent, Loc.Format("park.park_management_presentation.format", record.Footprint.Definition.DisplayName, record.Footprint.Anchor.x, record.Footprint.Anchor.y), new Rect(12, y + 10, 552, 32), 23);
+                    name.alignment = TextAnchor.MiddleCenter;
+                    var control = new PriceControl { Record = record };
+                    control.Decrease = view.ActionButton(priceContent, "Decrease price " + record.RuntimeId, new Rect(16, y + 54, 68, 40), () => ChangePrice(record, -1));
+                    control.Decrease.GetComponentInChildren<Text>(true).text = "<";
+                    control.Value = view.Label(priceContent, "Current price " + record.RuntimeId, new Rect(96, y + 54, 384, 40), 25);
+                    control.Value.alignment = TextAnchor.MiddleCenter;
+                    control.Increase = view.ActionButton(priceContent, "Increase price " + record.RuntimeId, new Rect(492, y + 54, 68, 40), () => ChangePrice(record, 1));
+                    control.Increase.GetComponentInChildren<Text>(true).text = ">";
+                    prices.Add(control);
                 }
                 if (priceBuildings.Count == 0) view.Label(priceContent, "park.park_management_presentation.place_the_park_entrance_to_manage_admission_prices", new Rect(0, 0, 606, 80));
             }
-            foreach (var pair in prices) if (!pair.Value.isFocused) pair.Value.text = pair.Key.Price.ToString("0.##", Loc.Culture);
-            priceContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(510, priceBuildings.Count * 84));
+            foreach (var control in prices)
+            {
+                var profile = AmenityCustomizationDefinition.Current.Profile(control.Record.Footprint.Definition.kind);
+                control.Value.text = Loc.Format("amenity.ui.money", control.Record.Price);
+                control.Value.font = LocalizationFonts.For(view.Definition.font, control.Value.text);
+                control.Decrease.interactable = profile.AdjustedPrice(control.Record.Price, -1) < control.Record.Price;
+                control.Increase.interactable = profile.AdjustedPrice(control.Record.Price, 1) > control.Record.Price;
+            }
+            priceContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(priceScroll.viewport.rect.height, priceBuildings.Count * 124));
             view.UpdateScroll(priceScroll);
+        }
+        private void ChangePrice(ParkBuildingRecord record, int direction)
+        {
+            bool exists = false;
+            foreach (var placed in buildings.Records) if (placed == record) { exists = true; break; }
+            if (!exists) return;
+            var profile = AmenityCustomizationDefinition.Current.Profile(record.Footprint.Definition.kind);
+            float next = profile.AdjustedPrice(record.Price, direction);
+            if (direction > 0 && next <= record.Price || direction < 0 && next >= record.Price) return;
+            if (record.SetPrice(next))
+                priceMessage.text = Loc.Format("park.park_management_presentation.price_updated_for_new_customers", record.Footprint.Definition.DisplayName);
+            Refresh();
         }
         public void Dispose() => UnityEngine.Object.Destroy(root);
     }

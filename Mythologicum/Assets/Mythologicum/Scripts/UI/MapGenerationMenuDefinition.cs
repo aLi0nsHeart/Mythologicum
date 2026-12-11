@@ -81,7 +81,7 @@ namespace Mythologicum
         public Color goldHighlight = new Color(1, .9f, .63f, 1);
         public Color recessColor = new Color(.13f, .045f, .045f, 1);
         public Color textColor = new Color(1, .94f, .79f, 1);
-        public Color selectedTextColor = new Color(.14f, .075f, .025f, 1);
+        public Color selectedTextColor = Color.white;
         public Color disabledColor = new Color(.44f, .42f, .34f, 1);
         public Color errorColor = new Color(1, .6f, .36f, 1);
         [Min(0)] public float frameRadius = 70;

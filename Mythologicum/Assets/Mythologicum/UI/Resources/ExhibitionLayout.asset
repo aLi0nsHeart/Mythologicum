@@ -345,3 +345,25 @@ MonoBehaviour:
     position: {x: 1464, y: -106}
     overrideSize: 1
     size: {x: 86, y: 239}
+  - enabled: 1
+    elementNameOrPath: Park management window/Database frame/Database footer gold
+      bar
+    screenName: 
+    overridePosition: 1
+    position: {x: 500, y: -1005}
+    overrideSize: 1
+    size: {x: 1496.97, y: 50}
+  - enabled: 1
+    elementNameOrPath: Encyclopedia window/Database frame/Database footer gold bar
+    screenName: 
+    overridePosition: 1
+    position: {x: 500, y: -1005}
+    overrideSize: 1
+    size: {x: 1496.97, y: 50}
+  - enabled: 1
+    elementNameOrPath: Technology research/Database frame/Database footer gold bar
+    screenName: 
+    overridePosition: 1
+    position: {x: 500, y: -1005}
+    overrideSize: 1
+    size: {x: 1496.97, y: 50}

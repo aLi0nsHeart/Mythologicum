@@ -318,13 +318,7 @@ namespace Mythologicum
             Refresh();
         }
         private float AdjustedPrice(int direction, AmenityProfile profile)
-        {
-            double next = (double)CurrentPrice + direction * Math.Max(.01f, profile.priceStep);
-            // Preserve legacy high prices while reducing them gradually; a raised
-            // designer minimum takes effect when increasing a legacy low price.
-            return (float)(direction < 0 ? Math.Max(profile.minPrice, next)
-                : Math.Min(profile.maxPrice, Math.Max(profile.minPrice, next)));
-        }
+            => profile.AdjustedPrice(CurrentPrice, direction);
         private void Hire() { if (ValidSelection && selected != null) { staff.TryHire(selected); Refresh(); } }
         private void Fire() { if (ValidSelection && selected != null) { staff.Fire(selected); Refresh(); } }
         private void ChangeSpecies(int direction)

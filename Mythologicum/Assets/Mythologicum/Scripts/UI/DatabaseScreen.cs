@@ -12,17 +12,22 @@ namespace Mythologicum
         public RectTransform Navigation { get; private set; }
         public ScrollRect NavigationScroll { get; private set; }
         public RectTransform Content { get; private set; }
+        public RectTransform Footer { get; private set; }
         public Button Exit { get; private set; }
         private RectTransform canvasRect;
         private readonly Dictionary<Text, ScrollRect> reports = new Dictionary<Text, ScrollRect>();
         private readonly List<Sprite> sprites = new List<Sprite>();
         private ArtDecoSettingsControls footerArt;
-        public static DatabaseScreen Create(Canvas canvas, string name, string title, Action close)
+        private DatabaseWindowLayout layout;
+        public Vector2 ReferenceSize => layout != null ? layout.referenceSize : Definition.referenceSize;
+        private Rect NavigationArea => layout != null ? layout.navigationRect : Definition.navigationRect;
+        private float OrnamentWidth => layout != null ? layout.ornamentWidth : Definition.ornamentWidth;
+        public static DatabaseScreen Create(Canvas canvas, string name, string title, Action close, DatabaseWindowLayout layout = null)
         {
             var root = ManagementWidgets.Modal(canvas, name);
             root.GetComponent<Image>().color = new Color(.015f, .008f, .008f, .64f);
             UIThemeElement.Mark(root, UIThemeRole.Ignore);
-            var view = root.AddComponent<DatabaseScreen>(); view.Build(canvas, title, close); return view;
+            var view = root.AddComponent<DatabaseScreen>(); view.layout = layout; view.Build(canvas, title, close); return view;
         }
         private void Build(Canvas canvas, string title, Action close)
         {
@@ -30,10 +35,31 @@ namespace Mythologicum
             if (Definition == null) throw new InvalidOperationException("The Art Deco database definition is missing.");
             canvasRect = (RectTransform)canvas.transform;
             ModalGameBackdrop.Attach(gameObject, Definition.blurRadius, Definition.backdropDarkening, Definition.backdropRefreshSeconds);
-            Window = ManagementWidgets.Rect(transform, "Database frame", Vector2.zero, Definition.referenceSize);
+            Window = ManagementWidgets.Rect(transform, "Database frame", Vector2.zero, ReferenceSize);
             Window.anchorMin = Window.anchorMax = Window.pivot = new Vector2(.5f, .5f);
-            var size = Definition.referenceSize;
-            Shape(Window, "Database opaque interior", new Rect(Vector2.zero, size), Definition.background, 66, 0).raycastTarget = true;
+            var size = ReferenceSize;
+            bool loadingBackground = layout != null && layout.useLoadingBackground;
+            var lining = Shape(Window, "Database opaque interior", new Rect(Vector2.zero, size),
+                loadingBackground ? LoadingScreenDefinition.Current.backgroundColor : Definition.background, 66, 0);
+            lining.raycastTarget = true;
+            if (loadingBackground)
+            {
+                var settings = LoadingScreenDefinition.Current;
+                var mask = Shape(Window, "Database patterned interior mask", new Rect(Vector2.zero, size), Color.white, 66);
+                mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                var pattern = ManagementWidgets.Rect(mask.transform, "Loading screen background pattern", Vector2.zero, size).gameObject.AddComponent<RawImage>();
+                pattern.texture = settings.backgroundTexture != null ? settings.backgroundTexture
+                    : settings.useThemeBackground ? UITheme.Current?.background : null;
+                var tint = settings.backgroundTextureTint; tint.a *= settings.backgroundTextureOpacity;
+                pattern.color = tint; pattern.raycastTarget = false; UIThemeElement.Mark(pattern.gameObject, UIThemeRole.Ignore);
+                if (pattern.texture != null)
+                {
+                    float displayAspect = size.x / size.y, textureAspect = (float)pattern.texture.width / pattern.texture.height;
+                    pattern.uvRect = displayAspect > textureAspect
+                        ? new Rect(0, (1 - textureAspect / displayAspect) * .5f, 1, textureAspect / displayAspect)
+                        : new Rect((1 - displayAspect / textureAspect) * .5f, 0, displayAspect / textureAspect, 1);
+                }
+            }
             var headerMask = Shape(Window, "Database header mask", new Rect(12, 12, size.x - 24, 100), Color.white, 58, 0);
             headerMask.roundBottom = false; headerMask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             Pattern(headerMask.transform, "Burgundy quilted header", new Rect(0, 0, size.x - 24, 100), Definition.header, new Rect(.08f, .02f, .84f, .60f));
@@ -47,29 +73,38 @@ namespace Mythologicum
             var titleText = Label(Window, title, new Rect(40 + Definition.titleOffset.x, 26 + Definition.titleOffset.y, size.x - 80, 68), Definition.titleSize);
             titleText.alignment = TextAnchor.MiddleCenter;
             Rule(Window, "Header gold rule", new Rect(20, 112, size.x - 40, 2));
-            Rule(Window, "Navigation divider", new Rect(308, 120, 1, size.y - 150));
+            Rule(Window, "Navigation divider", new Rect(NavigationArea.xMax + 26, layout != null ? NavigationArea.y : 120, 1,
+                layout != null ? NavigationArea.height : size.y - 150));
             float footerTop = size.y - Definition.footerOverlap;
             Ornament("Left database bird", Crop(Definition.leftBird, new Rect(.30078125f, 0, .697265625f, .674804688f)),
-                Definition.ornamentOverlap - Definition.ornamentWidth, footerTop);
+                Definition.ornamentOverlap - OrnamentWidth, footerTop);
             Ornament("Right database bird", Crop(Definition.rightBird, new Rect(.001953125f, 0, .697265625f, .674804688f)),
                 size.x - Definition.ornamentOverlap, footerTop);
             BuildNavigation();
-            Content = ManagementWidgets.Rect(Window, "Database content", Definition.contentRect.position, Definition.contentRect.size);
-            var footer = Picture(Window, "Database footer gold bar", new Rect(-26, footerTop, size.x + 52, Definition.footerHeight),
+            var contentArea = layout != null ? layout.contentRect : Definition.contentRect;
+            Content = ManagementWidgets.Rect(Window, "Database content", contentArea.position, contentArea.size);
+            // The landscape frame owns its footer geometry independently of authored
+            // adjustments to the old portrait footer.
+            var footer = Picture(Window, layout != null ? "Landscape footer gold bar" : "Database footer gold bar", new Rect(-26, footerTop, size.x + 52, Definition.footerHeight),
                 Crop(Definition.goldBar, new Rect(428f / 2048, 0, 1191f / 2048, 55f / 64), new Vector4(32, 4, 32, 4)));
+            Footer = footer.rectTransform;
             footer.type = Image.Type.Sliced; footer.preserveAspect = false;
             footer.rectTransform.pivot = new Vector2(.5f, .5f);
             footer.rectTransform.anchoredPosition = new Vector2(size.x * .5f, -(footerTop + Definition.footerHeight * .5f));
             footer.transform.localScale = new Vector3(1, -1, 1);
-            footerArt ??= new ArtDecoSettingsControls(OptionsMenuDefinition.Current);
-            Exit = footerArt.Button(Window, "Database exit", "ui.database.exit", new Rect(size.x * .5f - 170, footerTop + (Definition.footerHeight - 40) * .5f, 340, 40), close, OptionsMenuDefinition.Current.tabMiddle);
-            StyleLabel(Exit.GetComponentInChildren<Text>(true), Definition.navigationSize);
-            Exit.GetComponentInChildren<Text>(true).alignment = TextAnchor.MiddleCenter;
+            Exit = ActionButton(Window, "Database exit", new Rect(size.x * .5f - 170, footerTop + (Definition.footerHeight - 40) * .5f, 340, 40), close);
+            var closeCaption = Exit.GetComponentInChildren<Text>(true);
+            Loc.Set(closeCaption, "ui.common.close"); StyleLabel(closeCaption, Definition.navigationSize);
+            closeCaption.alignment = TextAnchor.MiddleCenter;
             UILayoutElement.Attach(Window).RefreshLayout = RefreshLayout; RefreshLayout();
         }
         private void BuildNavigation()
         {
-            var area = Definition.navigationRect;
+            var area = NavigationArea;
+            if (layout != null && !layout.scrollNavigation)
+            {
+                Navigation = ManagementWidgets.Rect(Window, "Database navigation entries", area.position, area.size); return;
+            }
             footerArt ??= new ArtDecoSettingsControls(OptionsMenuDefinition.Current);
             NavigationScroll = footerArt.Scroll(Window, "Database navigation", new Rect(0, 0, area.width, area.height),
                 new Rect(area.width + 4, 0, 20, area.height), area.width, out var entries);
@@ -82,8 +117,8 @@ namespace Mythologicum
             if (sprite == null) return;
             // Match the native image aspect exactly. A taller rect with preserveAspect leaves
             // invisible space below a top-pivoted Image and detaches its base from the footer.
-            float height = Definition.ornamentWidth * sprite.rect.height / sprite.rect.width;
-            Picture(Window, name, new Rect(x, bottom - height + 1, Definition.ornamentWidth, height), sprite);
+            float height = OrnamentWidth * sprite.rect.height / sprite.rect.width;
+            Picture(Window, name, new Rect(x, bottom - height + 1, OrnamentWidth, height), sprite);
         }
         public void Open() { gameObject.SetActive(true); transform.SetAsLastSibling(); RefreshLayout(); }
         public void Close() => gameObject.SetActive(false);
@@ -136,7 +171,7 @@ namespace Mythologicum
         }
         public void NavigationHeight(float height)
         {
-            Navigation.sizeDelta = new Vector2(Definition.navigationRect.width, height);
+            Navigation.sizeDelta = new Vector2(NavigationArea.width, height);
             UpdateScroll(NavigationScroll);
         }
         public Image Picture(Transform parent, string name, Rect area, Sprite sprite)
@@ -144,7 +179,7 @@ namespace Mythologicum
             var image = ManagementWidgets.Rect(parent, name, area.position, area.size).gameObject.AddComponent<Image>();
             image.sprite = sprite; image.preserveAspect = true; image.raycastTarget = false; UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore); return image;
         }
-        public void Banner(Transform parent, Rect area, Sprite icon = null)
+        public RectTransform Banner(Transform parent, Rect area, Sprite icon = null)
         {
             var mask = Shape(parent, "Database banner mask", area, Color.white, area.height * .5f, 0);
             mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
@@ -156,6 +191,53 @@ namespace Mythologicum
                 picture.uvRect = new Rect(0, (1 - fraction) * .5f, 1, fraction);
             }
             if (icon != null) Picture(mask.transform, "Banner symbol", new Rect(area.width * .5f - 44, 4, 88, area.height - 8), icon).color = Definition.gold;
+            return mask.rectTransform;
+        }
+        public Text SectionHeading(Transform parent, string name, Rect area, string key = null)
+        {
+            var row = ManagementWidgets.Rect(parent, name + " heading line", area.position, area.size);
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter; layout.spacing = 16;
+            layout.childControlWidth = true;
+            layout.childControlHeight = layout.childForceExpandHeight = layout.childForceExpandWidth = false;
+            Line("Left divider");
+            var text = Label(row, name, new Rect(0, 0, 0, area.height), Definition.headingSize);
+            text.alignment = TextAnchor.MiddleCenter; text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.color = Definition.gold; if (!string.IsNullOrEmpty(key)) Loc.Set(text, key);
+            Line("Right divider"); return text;
+            void Line(string side)
+            {
+                var line = Shape(row, side, new Rect(0, 0, 0, 3), Definition.gold, 0, 0);
+                line.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            }
+        }
+        public RectTransform Card(Transform parent, string name, Rect area, Color? fill = null)
+        {
+            var rect = ManagementWidgets.Rect(parent, name, area.position, area.size);
+            if (fill.HasValue) Shape(rect, "Card backing", new Rect(Vector2.zero, area.size), fill.Value, 16);
+            Shape(rect, "Card border", new Rect(Vector2.zero, area.size), Definition.gold, 16, 2);
+            return rect;
+        }
+        public Button ActionButton(Transform parent, string name, Rect area, Action action, float? cornerRadius = null)
+        {
+            float radius = cornerRadius ?? area.height * .5f;
+            var rect = ManagementWidgets.Rect(parent, name, area.position, area.size);
+            var hit = rect.gameObject.AddComponent<Image>(); hit.color = Color.clear; UIThemeElement.Mark(rect.gameObject, UIThemeRole.Ignore);
+            // This transparent image owns pointer input; keep it in the canvas mesh.
+            hit.canvasRenderer.cullTransparentMesh = false;
+            Shape(rect, "Button backing", new Rect(Vector2.zero, area.size), Definition.background, radius);
+            var mask = Shape(rect, "Button pattern mask", new Rect(2, 2, area.width - 4, area.height - 4), Color.white, Mathf.Max(0, radius - 2));
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var pattern = ManagementWidgets.Rect(mask.transform, "Button pattern", Vector2.zero, area.size - Vector2.one * 4).gameObject.AddComponent<RawImage>();
+            pattern.raycastTarget = false; UIThemeElement.Mark(pattern.gameObject, UIThemeRole.Ignore);
+            Shape(rect, "Button gold trim", new Rect(Vector2.zero, area.size), Definition.gold, radius, 2);
+            var label = Label(rect, "Action caption", new Rect(10, 2, area.width - 20, area.height - 4), Definition.smallSize);
+            label.alignment = TextAnchor.MiddleCenter;
+            var button = rect.gameObject.AddComponent<ArtDecoPatternButton>(); button.targetGraphic = label;
+            UIIcon.Attach(button, UIIconKind.None);
+            button.Configure(pattern, Definition.actionPattern, Definition.actionHighlightPattern, Definition.actionCrop,
+                Definition.actionTint, Definition.text, Definition.actionHighlightText, Definition.disabled, .12f);
+            button.onClick.AddListener(() => { if (button.interactable) action?.Invoke(); }); return button;
         }
         public void SetReport(Text target, string report, bool reset = false)
         {
@@ -194,6 +276,7 @@ namespace Mythologicum
         }
         public void UpdateScroll(ScrollRect scroll, bool reset = false)
         {
+            if (scroll == null) return;
             bool overflow = scroll.content.rect.height > scroll.viewport.rect.height + 1;
             scroll.vertical = overflow; scroll.verticalScrollbar.gameObject.SetActive(overflow);
             var position = scroll.content.anchoredPosition;
@@ -201,7 +284,7 @@ namespace Mythologicum
             scroll.content.anchoredPosition = position;
             if (reset || !overflow) scroll.StopMovement();
         }
-        private LoadingScreenRoundedGraphic Shape(Transform parent, string name, Rect area, Color color, float radius, float stroke)
+        private LoadingScreenRoundedGraphic Shape(Transform parent, string name, Rect area, Color color, float radius, float stroke = 0)
         {
             var shape = ManagementWidgets.Rect(parent, name, area.position, area.size).gameObject.AddComponent<LoadingScreenRoundedGraphic>();
             shape.color = color; shape.radius = radius; shape.outline = stroke; shape.raycastTarget = false; UIThemeElement.Mark(shape.gameObject, UIThemeRole.Ignore); return shape;
@@ -223,8 +306,9 @@ namespace Mythologicum
         public void RefreshLayout()
         {
             if (canvasRect == null) return;
-            float scale = Mathf.Min(Definition.maximumScale, canvasRect.rect.height * Definition.screenFraction / (Definition.referenceSize.y + 12),
-                canvasRect.rect.width * Definition.screenFraction / (Definition.referenceSize.x + 540));
+            float sideAllowance = layout != null ? Mathf.Max(0, 2 * (OrnamentWidth - Definition.ornamentOverlap)) + 44 : 540;
+            float scale = Mathf.Min(Definition.maximumScale, canvasRect.rect.height * Definition.screenFraction / (ReferenceSize.y + 12),
+                canvasRect.rect.width * Definition.screenFraction / (ReferenceSize.x + sideAllowance));
             Window.localScale = Vector3.one * Mathf.Max(.1f, scale);
             UpdateScroll(NavigationScroll);
             foreach (var pair in reports) if (pair.Key != null)

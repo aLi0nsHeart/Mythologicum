@@ -205,7 +205,9 @@ public static class CreatureInspectionValidation
         Check(encyclopedia.IsOpen && encyclopedia.SelectedSpecies == species,
             "the action opens this exact species' encyclopedia entry without choosing it from a list");
         Equal(knowledgeBefore, park.Personnel.Research.Progress(species), "opening a biography never grants research progress");
-        Check(Field<Text>(encyclopedia, "article").text == park.Personnel.Research.Description(species),
+        Check(encyclopedia.CreatureArticle.UnlockedStages == park.Personnel.Research.UnlockedStages(species)
+            && encyclopedia.CreatureArticle.ResearchNotes == string.Join("\n", Enumerable.Range(1, park.Personnel.Research.UnlockedStages(species))
+                .Select(stage => park.Personnel.Research.DiscoveryDescription(species, stage))).Trim(),
             "the direct encyclopedia link respects the current research-gated biography");
         encyclopedia.Close(); Inspect(animal); CheckNormal(animal);
 

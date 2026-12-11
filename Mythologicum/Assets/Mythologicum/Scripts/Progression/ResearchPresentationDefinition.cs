@@ -66,9 +66,20 @@ namespace Mythologicum
         [Header("Technology icons and categories")]
         public ResearchItemPresentation[] items = Array.Empty<ResearchItemPresentation>();
 
+        [Header("Research window (no scrolling)")]
+        public DatabaseWindowLayout windowLayout = new DatabaseWindowLayout();
+        public Rect centreRect = new Rect(32, 132, 1416, 60);
+        public Rect gridRect = new Rect(12, 8, 330, 534);
+        public Rect iconsCardRect = new Rect(0, 0, 354, 590);
+        public Rect detailsCardRect = new Rect(366, 0, 790, 590);
+        public Rect descriptionRect = new Rect(384, 124, 758, 204);
+        public Rect projectRect = new Rect(32, 810, 1416, 124);
+        [Min(1)] public int categoriesPerPage = 6;
+        [Min(0)] public float tileGap = 12;
+
         [Header("Icon pages")]
         [Min(1)] public int gridColumns = 3;
-        [Min(1)] public int gridRows = 4;
+        [Min(1)] public int gridRows = 5;
         [Min(0), Tooltip("Padding inside each square tile, in reference UI units.")]
         public float iconPadding = 8f;
 
@@ -118,6 +129,8 @@ namespace Mythologicum
             gridColumns = Mathf.Max(1, gridColumns);
             gridRows = Mathf.Max(1, gridRows);
             iconPadding = Mathf.Max(0, iconPadding);
+            categoriesPerPage = Mathf.Max(1, categoriesPerPage);
+            tileGap = Mathf.Max(0, tileGap);
         }
     }
 }

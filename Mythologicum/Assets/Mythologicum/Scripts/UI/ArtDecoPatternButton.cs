@@ -35,6 +35,15 @@ namespace Mythologicum
             DoStateTransition(currentSelectionState, false);
         }
 
+        /// <summary>Allow icon tiles to show their status tint while keeping the shared gold hover/selection treatment.</summary>
+        public void SetNormalTextColor(Color value)
+        {
+            if (normalText == value) return;
+            normalText = value;
+            var palette = colors; palette.normalColor = chosen ? highlightedText : normalText; colors = palette;
+            DoStateTransition(currentSelectionState, false);
+        }
+
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
             base.DoStateTransition(state, instant);

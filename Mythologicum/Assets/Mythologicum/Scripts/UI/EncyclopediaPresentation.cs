@@ -20,24 +20,29 @@ namespace Mythologicum
         private readonly List<Entry>[] sections = { new List<Entry>(), new List<Entry>(), new List<Entry>() };
         private readonly List<KeyValuePair<Entry, Button>> entryButtons = new List<KeyValuePair<Entry, Button>>();
         private readonly Text articleTitle, articleSummary, article;
+        private readonly RectTransform banner;
         private readonly WeatherGuidePresentation weatherGuide;
-        private int section, lastKnowledge = -1, lastLocalizationRevision = -1;
+        private int section, lastKnowledge = -1, lastStages = -1, lastLocalizationRevision = -1;
         private Entry selected;
         public bool IsOpen => root != null && root.activeSelf;
         public CreatureDefinition SelectedSpecies => selected?.Species;
         public DatabaseScreen View => view;
+        public CreatureEncyclopediaPresentation CreatureArticle { get; }
+        public HandbookArticlePresentation HandbookArticle { get; }
         public EncyclopediaPresentation(Canvas canvas, CreatureDefinition[] species, SpeciesResearch research)
         {
             this.research = research ?? throw new ArgumentNullException(nameof(research)); AddGuides();
             var included = new HashSet<CreatureDefinition>();
             if (species != null) foreach (var creature in species) if (creature != null && included.Add(creature)) sections[1].Add(new Entry(creature));
             view = DatabaseScreen.Create(canvas, "Encyclopedia window", "ui.encyclopedia.encyclopedia", Close); root = view.gameObject;
-            articleTitle = view.Label(view.Content, "Encyclopedia article title", new Rect(0, 16, 630, 54), view.Definition.headingSize);
+            articleTitle = view.SectionHeading(view.Content, "Encyclopedia article title", new Rect(0, 16, 630, 54));
             articleTitle.alignment = TextAnchor.MiddleCenter;
-            view.Banner(view.Content, new Rect(0, 90, 630, 96));
+            banner = view.Banner(view.Content, new Rect(0, 90, 630, 96));
             articleSummary = view.Label(view.Content, "Encyclopedia article summary", new Rect(12, 208, 606, 100), view.Definition.smallSize);
             article = view.Label(view.Content, "Encyclopedia article", new Rect(12, 330, 606, 480));
             weatherGuide = new WeatherGuidePresentation(view);
+            CreatureArticle = new CreatureEncyclopediaPresentation(view);
+            HandbookArticle = new HandbookArticlePresentation(view);
             selected = sections[0].Count > 0 ? sections[0][0] : null; RebuildNavigation(); RefreshArticle(true);
             Loc.Changed += LanguageChanged;
         }
@@ -56,6 +61,16 @@ namespace Mythologicum
             if (overflow > 0) view.NavigationScroll.verticalNormalizedPosition = 1 - Mathf.Clamp01((52 + index * 46) / overflow);
             return true;
         }
+        public bool OpenGuide(string articleId)
+        {
+            for (int i = 0; i < sections.Length; i++)
+            {
+                var entry = sections[i].Find(item => item.Article == articleId);
+                if (entry == null) continue;
+                section = i; selected = entry; view.Open(); RebuildNavigation(); RefreshArticle(true); return true;
+            }
+            return false;
+        }
         public void Close() { if (view != null) view.Close(); }
         public void Dispose() { Loc.Changed -= LanguageChanged; if (root != null) UnityEngine.Object.Destroy(root); }
         private void LanguageChanged() { RebuildNavigation(); RefreshArticle(false); }
@@ -63,7 +78,8 @@ namespace Mythologicum
         {
             if (!IsOpen) return;
             int knowledge = selected?.Species != null ? Mathf.FloorToInt(research.Progress(selected.Species)) : -1;
-            if (lastLocalizationRevision != Loc.Revision || knowledge != lastKnowledge) RefreshArticle(false);
+            int stages = selected?.Species != null ? research.UnlockedStages(selected.Species) : -1;
+            if (lastLocalizationRevision != Loc.Revision || knowledge != lastKnowledge || stages != lastStages) RefreshArticle(false);
         }
         private void RebuildNavigation()
         {
@@ -96,6 +112,7 @@ namespace Mythologicum
         private void RefreshArticle(bool reset)
         {
             lastLocalizationRevision = Loc.Revision;
+            lastStages = selected?.Species != null ? research.UnlockedStages(selected.Species) : -1;
             string report;
             if (selected == null)
             {
@@ -104,19 +121,26 @@ namespace Mythologicum
             }
             else if (selected.Species != null)
             {
-                var species = selected.Species; lastKnowledge = Mathf.FloorToInt(research.Progress(species)); articleTitle.text = species.DisplayName;
-                Loc.Set(articleSummary, "ui.encyclopedia.species_taxonomy", species.Territory, species.Origin,Loc.Enum(species.DietCategory),
-                    Loc.Enum(species.HabitatCategory),species.rating,lastKnowledge,research.UnlockedStages(species),SpeciesResearch.StageCount);
-                report = research.Description(species);
+                var species = selected.Species; lastKnowledge = Mathf.FloorToInt(research.Progress(species));
+                Loc.Set(articleTitle, null); articleTitle.text = species.DisplayName;
+                report = "";
             }
             else
             {
                 Loc.Set(articleTitle, selected.Title); Loc.Set(articleSummary, selected.Summary);
                 report = Loc.Format(selected.Article, research.Rules.foodDiscovery, research.Rules.habitatDiscovery, research.Rules.socialDiscovery, research.Rules.containmentDiscovery); lastKnowledge = -1;
             }
+            articleTitle.font = LocalizationFonts.For(view.Definition.font, articleTitle.text);
             bool weather = selected?.Article == "weather.guide.article";
-            weatherGuide.SetVisible(weather); view.SetReportVisible(article, !weather);
-            if (weather) weatherGuide.Refresh(reset);
+            bool creature = selected?.Species != null;
+            bool handbook = selected != null && !creature && !weather;
+            banner.gameObject.SetActive(false); articleSummary.gameObject.SetActive(false);
+            HandbookArticle.SetVisible(handbook);
+            CreatureArticle.SetVisible(creature); weatherGuide.SetVisible(weather); view.SetReportVisible(article, selected == null);
+            if (creature) CreatureArticle.Refresh(selected.Species, research, reset);
+            else if (weather) weatherGuide.Refresh(reset);
+            else if (handbook) HandbookArticle.Refresh(selected.Article, selected.Summary, reset,
+                research.Rules.foodDiscovery, research.Rules.habitatDiscovery, research.Rules.socialDiscovery, research.Rules.containmentDiscovery);
             else view.SetReport(article, report, reset);
         }
         private void AddGuides()
