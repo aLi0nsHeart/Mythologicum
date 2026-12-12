@@ -219,26 +219,7 @@ namespace Mythologicum
             return rect;
         }
         public Button ActionButton(Transform parent, string name, Rect area, Action action, float? cornerRadius = null)
-        {
-            float radius = cornerRadius ?? area.height * .5f;
-            var rect = ManagementWidgets.Rect(parent, name, area.position, area.size);
-            var hit = rect.gameObject.AddComponent<Image>(); hit.color = Color.clear; UIThemeElement.Mark(rect.gameObject, UIThemeRole.Ignore);
-            // This transparent image owns pointer input; keep it in the canvas mesh.
-            hit.canvasRenderer.cullTransparentMesh = false;
-            Shape(rect, "Button backing", new Rect(Vector2.zero, area.size), Definition.background, radius);
-            var mask = Shape(rect, "Button pattern mask", new Rect(2, 2, area.width - 4, area.height - 4), Color.white, Mathf.Max(0, radius - 2));
-            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var pattern = ManagementWidgets.Rect(mask.transform, "Button pattern", Vector2.zero, area.size - Vector2.one * 4).gameObject.AddComponent<RawImage>();
-            pattern.raycastTarget = false; UIThemeElement.Mark(pattern.gameObject, UIThemeRole.Ignore);
-            Shape(rect, "Button gold trim", new Rect(Vector2.zero, area.size), Definition.gold, radius, 2);
-            var label = Label(rect, "Action caption", new Rect(10, 2, area.width - 20, area.height - 4), Definition.smallSize);
-            label.alignment = TextAnchor.MiddleCenter;
-            var button = rect.gameObject.AddComponent<ArtDecoPatternButton>(); button.targetGraphic = label;
-            UIIcon.Attach(button, UIIconKind.None);
-            button.Configure(pattern, Definition.actionPattern, Definition.actionHighlightPattern, Definition.actionCrop,
-                Definition.actionTint, Definition.text, Definition.actionHighlightText, Definition.disabled, .12f);
-            button.onClick.AddListener(() => { if (button.interactable) action?.Invoke(); }); return button;
-        }
+            => ArtDecoPatternButton.Create(parent, name, area, action, Definition, label => StyleLabel(label, Definition.smallSize), cornerRadius);
         public void SetReport(Text target, string report, bool reset = false)
         {
             if (!reports.TryGetValue(target, out var scroll))

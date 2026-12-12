@@ -10,6 +10,7 @@ namespace Mythologicum
         public BuildingPopupDefinition Definition { get; private set; }
         public RectTransform Content { get; private set; }
         public RectTransform Header { get; private set; }
+        public RectTransform ProfitContent { get; private set; }
         public Button CloseButton { get; private set; }
         private RectTransform canvasRect;
         private readonly List<Sprite> sprites = new List<Sprite>();
@@ -31,17 +32,16 @@ namespace Mythologicum
             popupFrame.Find("Backing").GetComponent<LoadingScreenRoundedGraphic>().raycastTarget=true;
             var crest=Image(transform,"Building popup crest",Definition.crestRect); crest.sprite=Crop(Definition.crest,new Rect(.015625f,0,.96875f,.8359375f)); crest.preserveAspect=true;
             Header=Panel(transform,"Building popup title plaque",Definition.headerRect,Definition.headerPattern,Color.white);
-            Panel(transform,"Building profit plaque",Definition.profitRect,Definition.headerPattern,Color.white);
+            ProfitContent=Panel(transform,"Building profit plaque",Definition.profitRect,null,Definition.recess);
             Content=ManagementWidgets.Rect(transform,"Building popup content",Definition.contentRect.position,Definition.contentRect.size);
-            CloseButton=ManagementWidgets.Button(transform,"Close building information",Definition.closeRect.position,Definition.closeRect.size,close,28);
-            StyleButton(CloseButton); CloseButton.GetComponentInChildren<Text>().text="X";
+            CloseButton=ActionButton(transform,"Close building information",Definition.closeRect,close,28);
+            Loc.Set(CloseButton.GetComponentInChildren<Text>(),"ui.common.close");
             UIHoverTooltip.Attach(CloseButton,"ui.common.close"); RefreshLayout();
         }
         public void AddEmblem(Transform parent)
         {
-            emblem=Panel(parent,"Building emblem",new Rect(276,-32,128,128),Definition.headerPattern,Color.white).gameObject;
-            foreach(var shape in emblem.GetComponentsInChildren<LoadingScreenRoundedGraphic>()) { shape.radius=64;shape.SetVerticesDirty(); }
-            emblem.transform.SetAsFirstSibling();
+            Panel(parent,"Building identity card",new Rect(Vector2.zero,Definition.identityRect.size),null,Definition.recess);
+            emblem=Panel(parent,"Building emblem",Definition.emblemRect,DatabaseScreenDefinition.Current.actionPattern,DatabaseScreenDefinition.Current.actionTint).gameObject;
             statusBadge=Panel(parent,"Building operational status badge",Definition.statusBadgeRect,null,Definition.recess).gameObject;
         }
         public RectTransform StatusBadge => (RectTransform)statusBadge.transform;
@@ -50,12 +50,14 @@ namespace Mythologicum
         {
             if(text.name=="Building name")designedSize=Definition.titleFontSize;
             if(text.name=="Building profit per minute")designedSize=Definition.profitFontSize;
-            text.font=Definition.font; text.fontSize=Mathf.RoundToInt(designedSize*Definition.fontScale); text.color=Definition.text;
+            text.font=LocalizationFonts.For(Definition.font,text.text); text.fontSize=Mathf.RoundToInt(designedSize*Definition.fontScale); text.color=Definition.text;
             text.alignment=TextAnchor.MiddleLeft;
             text.supportRichText=false; text.verticalOverflow=VerticalWrapMode.Truncate;
             text.resizeTextForBestFit=true; text.resizeTextMaxSize=text.fontSize; text.resizeTextMinSize=Mathf.Max(10,text.fontSize-5);
             UIThemeElement.Mark(text.gameObject,UIThemeRole.Ignore);
         }
+        public Button ActionButton(Transform parent,string name,Rect area,Action action,int size=20)
+            => ArtDecoPatternButton.Create(parent,name,area,action,DatabaseScreenDefinition.Current,label=>StyleLabel(label,size),8);
         public void StyleButton(Button button)
         {
             UIThemeElement.Mark(button.gameObject,UIThemeRole.Ignore); UIIcon.Attach(button,UIIconKind.None);
@@ -83,7 +85,9 @@ namespace Mythologicum
                 mask.gameObject.AddComponent<Mask>().showMaskGraphic=false;
                 var picture=ManagementWidgets.Rect(mask.transform,"Pattern",Vector2.zero,area.size-Vector2.one*inset*2).gameObject.AddComponent<RawImage>();
                 picture.texture=pattern.texture; picture.color=tint; picture.raycastTarget=false;
-                var crop=pattern==Definition.headerPattern ? Definition.headerPatternCrop : new Rect(0,0,1,1);
+                var buttonStyle=DatabaseScreenDefinition.Current;
+                var crop=pattern==Definition.headerPattern ? Definition.headerPatternCrop :
+                    pattern==buttonStyle.actionPattern ? buttonStyle.actionCrop : new Rect(0,0,1,1);
                 float aspect=area.width/Mathf.Max(1,area.height),source=pattern.texture.width*crop.width/(pattern.texture.height*crop.height);
                 float width=Mathf.Min(1,aspect/source),height=Mathf.Min(1,source/aspect);
                 picture.uvRect=new Rect(crop.x+crop.width*(1-width)*.5f,crop.y+crop.height*(1-height)*.5f,crop.width*width,crop.height*height);

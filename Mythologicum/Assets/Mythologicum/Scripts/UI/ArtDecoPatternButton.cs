@@ -6,6 +6,34 @@ namespace Mythologicum
     /// <summary>Reusable patterned button: gold artwork on hover, keyboard focus or an active option.</summary>
     public sealed class ArtDecoPatternButton : Button
     {
+        /// <summary>Shared artwork and hit target for database controls and building inspectors.</summary>
+        public static ArtDecoPatternButton Create(Transform parent, string name, Rect area, System.Action action,
+            DatabaseScreenDefinition style, System.Action<Text> styleLabel, float? cornerRadius = null)
+        {
+            float radius = cornerRadius ?? area.height * .5f;
+            var rect = ManagementWidgets.Rect(parent, name, area.position, area.size);
+            var hit = rect.gameObject.AddComponent<Image>(); hit.color = Color.clear; hit.canvasRenderer.cullTransparentMesh = false;
+            UIThemeElement.Mark(rect.gameObject, UIThemeRole.Ignore);
+            Shape(rect, "Button backing", new Rect(Vector2.zero, area.size), style.background, radius);
+            var mask = Shape(rect, "Button pattern mask", new Rect(2, 2, area.width - 4, area.height - 4), Color.white, Mathf.Max(0, radius - 2));
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var pattern = ManagementWidgets.Rect(mask.transform, "Button pattern", Vector2.zero, area.size - Vector2.one * 4).gameObject.AddComponent<RawImage>();
+            pattern.raycastTarget = false; UIThemeElement.Mark(pattern.gameObject, UIThemeRole.Ignore);
+            Shape(rect, "Button gold trim", new Rect(Vector2.zero, area.size), style.gold, radius, 2);
+            var label = ManagementWidgets.Label(rect, "Action caption", new Vector2(8, 2), area.size - new Vector2(16, 4), style.smallSize);
+            styleLabel(label); label.alignment = TextAnchor.MiddleCenter;
+            var button = rect.gameObject.AddComponent<ArtDecoPatternButton>(); button.targetGraphic = label;
+            UIIcon.Attach(button, UIIconKind.None);
+            button.Configure(pattern, style.actionPattern, style.actionHighlightPattern, style.actionCrop,
+                style.actionTint, label.color, style.actionHighlightText, style.disabled, .12f);
+            button.onClick.AddListener(() => { if (button.interactable) action?.Invoke(); }); return button;
+        }
+        private static LoadingScreenRoundedGraphic Shape(Transform parent, string name, Rect area, Color color, float radius, float outline = 0)
+        {
+            var graphic = ManagementWidgets.Rect(parent, name, area.position, area.size).gameObject.AddComponent<LoadingScreenRoundedGraphic>();
+            graphic.color = color; graphic.radius = radius; graphic.outline = outline; graphic.raycastTarget = false;
+            UIThemeElement.Mark(graphic.gameObject, UIThemeRole.Ignore); return graphic;
+        }
         private RawImage pattern;
         private Sprite normalPattern, highlightedPattern;
         private Rect crop;

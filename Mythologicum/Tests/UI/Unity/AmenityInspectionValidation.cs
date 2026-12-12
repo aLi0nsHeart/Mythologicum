@@ -94,6 +94,22 @@ public static class AmenityInspectionValidation
             context + " hides operating diagnostics while Developer Mode is off");
         Check(inspector.ProfitText.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(inspector.ProfitText.text),
             context + " exposes the current per-minute profit footer");
+        var close = inspector.Presentation.CloseButton;
+        Check(close.GetComponentInChildren<Text>().text == Loc.Text("ui.common.close")
+            && Mathf.Abs(((RectTransform)close.transform).anchoredPosition.x - inspector.Presentation.Definition.referenceSize.x * .5f
+                + ((RectTransform)close.transform).rect.width * .5f) < 1,
+            context + " uses a centered bottom Close button");
+        Check(Fits((RectTransform)close.transform, inspector.PanelRect), context + " keeps Close inside the popup");
+        Check(!inspector.ProfitText.text.Contains("amenity.ui.")
+            && panel.GetComponentsInChildren<Text>().All(text => !text.text.Contains("amenity.ui.profit_")),
+            context + " resolves both profit localization IDs");
+        var icon = panel.GetComponentsInChildren<Image>().Single(image => image.name == "Amenity icon");
+        Check(icon.sprite != null && inspector.StatusText.gameObject.activeInHierarchy,
+            context + " keeps its construction icon and operational status visible");
+        var pattern = panel.GetComponentsInChildren<RawImage>().Single(image => image.transform.parent.parent.name == "Building emblem");
+        var style = DatabaseScreenDefinition.Current;
+        Check(pattern.texture == style.actionPattern.texture && pattern.uvRect.yMax <= style.actionCrop.yMax + .0001f,
+            context + " crops transparent padding out of the blue icon background");
         foreach (var text in panel.GetComponentsInChildren<Text>()) TextFits(text, context);
         var body = inspector.Presentation.Content;
         foreach (var button in panel.GetComponentsInChildren<Button>())
@@ -105,8 +121,28 @@ public static class AmenityInspectionValidation
         var owner = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType("SteampunkUIIntegrationValidation", false))
             .FirstOrDefault(type => type != null);
         Check(owner != null, "the disposable project contains the existing GPU capture helper");
-        owner.GetMethod("Capture", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null,
-            new object[] { name, Field<GameObject>(inspector, "panel"), width, height });
+        typeof(LiveGameBackdrop).GetMethod("BeginSnapshot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+        var canvas = inspector.PanelRect.GetComponentInParent<Canvas>(); var camera = Camera.main;
+        var oldMode = canvas.renderMode; var oldCamera = canvas.worldCamera; float oldDistance = canvas.planeDistance;
+        var oldTarget = camera.targetTexture;
+        var warmup = new RenderTexture(Screen.width, Screen.height, 24); warmup.Create();
+        try
+        {
+            // Restoring the overlay from the live blur resets Graphic depths. Render the
+            // capture canvas before the existing helper checks real raycast hit targets.
+            canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 1;
+            camera.targetTexture = warmup; inspector.Presentation.RefreshLayout(); Canvas.ForceUpdateCanvases();
+            var request = new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = warmup };
+            for (int pass = 0; pass < 3; pass++) UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera, request);
+            owner.GetMethod("Capture", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null,
+                new object[] { name, Field<GameObject>(inspector, "panel"), width, height });
+        }
+        finally
+        {
+            camera.targetTexture = oldTarget; canvas.renderMode = oldMode; canvas.worldCamera = oldCamera; canvas.planeDistance = oldDistance;
+            warmup.Release(); Object.Destroy(warmup);
+            typeof(LiveGameBackdrop).GetMethod("EndSnapshot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+        }
     }
     private static void CompleteQuotedMeal(BuildModeController park, BuildingInspection inspector, ParkBuildingRecord kiosk)
     {
@@ -203,6 +239,8 @@ public static class AmenityInspectionValidation
         foreach (BuildingKind kind in Enum.GetValues(typeof(BuildingKind)))
         {
             var definition = Field<BuildingDefinition[]>(park, "buildingCatalog").Single(item => item.kind == kind).Copy();
+            // This land-side UI fixture predates tank-only buildings; their placement needs a separate aquarium fixture.
+            if (definition.requiresWater || definition.IsAquariumAttraction) continue;
             definition.width = definition.depth = 1; definition.entranceColumn = 0; definition.height = 1;
             definition.visualPrefab = null; definition.useVisualCatalogFallback = false;
             Check(buildings.TryPlace(new BuildingFootprint(definition, new Vector2Int(column, 3), 0)), "the real placer constructs the inspection fixture: " + kind);
@@ -270,11 +308,12 @@ public static class AmenityInspectionValidation
         inspector.Select(records[BuildingKind.ParkEntrance]); Refresh(inspector);
         Check(inspector.StatusText.text == Loc.Text("park.building_inspection.open"),
             "the badge displays live operating status instead of repeating the building name");
-        var oldGoldenIcon = UITheme.Current.Icon(UIIconKind.Building).normal;
+        var oldGoldenIcon = ConstructionIconDefinition.Current.BuildingIcon(BuildingKind.ParkEntrance, park.Progression.Rules);
         Check(inspector.PanelRect.GetComponentsInChildren<Image>().Single(image => image.name == "Amenity icon").sprite == oldGoldenIcon,
-            "the park entrance retains its original golden building icon");
-        var chargeSurface = inspector.PanelRect.GetComponentsInChildren<Image>().Single(image => image.name == "Charge value surface");
-        Check(chargeSurface.color.a == 0, "the admission value surface cannot erase the continuous row trim");
+            "the park entrance matches its construction palette icon");
+        var chargeSurface = inspector.PriceText.transform.parent;
+        Check(chargeSurface.name == "Charge value surface" && chargeSurface.Find("Gold trim") != null,
+            "the price value has its own complete gold outline");
         yield return null;
         var blur = inspector.PanelRect.GetComponent<LiveGameBackdrop>();
         Call(blur, "LateUpdate");
@@ -362,6 +401,21 @@ public static class AmenityInspectionValidation
         yield return null;
         Capture("Amenity-Viewing-Window", inspector);
 
+        var heldSpecies = Field<CreatureDefinition[]>(park, "creatureCatalog").Where(profile => profile.manuallyPlaceable && !profile.IsDomestic).Take(8).ToArray();
+        foreach (var profile in heldSpecies) Check(park.Progression.ReturnReservedCreature(profile.name), "the holding fixture acquires " + profile.name);
+        inspector.Select(records[BuildingKind.ExpeditionCentre]); PlayerPanel(inspector, "expedition holding first page");
+        Check(inspector.HoldingRows.Count == 6 && inspector.HoldingPageCount == 2, "holding retains six species per page beside the identity card");
+        Capture("Amenity-Expedition-Holding", inspector);
+        Click(inspector.NextHoldingButton); PlayerPanel(inspector, "expedition holding second page");
+        Check(inspector.HoldingRows.Count == 2, "the holding arrows show the remaining acquired species");
+        var troughs = Field<WaterTroughConstruction>(park, "waterTroughs");
+        Check(troughs.TryPlace(new Vector2Int(42, 15)), "the UI fixture constructs a real refillable trough");
+        var trough = troughs.RecordAt(new Vector2Int(42, 15));
+        inspector.SelectTrough(trough, troughs); PlayerPanel(inspector, "filled water trough");
+        trough.Consume(trough.Capacity); Refresh(inspector);
+        Check(inspector.StatusText.text == Loc.Text("enum.BuildCellContent.Empty"), "an empty trough updates its operational status");
+        Capture("Amenity-Empty-Trough", inspector);
+        inspector.SelectWindow(window, fences.Layout);
         float expectedKioskProfit = kiosk.ProfitPerMinute;
         var expected = park.CapturePark(); park.ValidateSave(expected);
         var json = JsonUtility.FromJson<ParkSaveData>(JsonUtility.ToJson(expected)); park.ValidateSave(json);

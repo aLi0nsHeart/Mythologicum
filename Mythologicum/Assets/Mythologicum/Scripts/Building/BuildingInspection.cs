@@ -15,8 +15,7 @@ namespace Mythologicum
         public Text CaptionText { get; internal set; }
         public Text CostText { get; internal set; }
         public Image IconImage { get; internal set; }
-        internal GameObject Root, Preview;
-        internal Text PreviewCaption;
+        internal GameObject Root;
     }
 
     /// <summary>Immediate amenity choices and prices. Operating reports are paginated Editor developer tools.</summary>
@@ -78,13 +77,13 @@ namespace Mythologicum
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, 0);
             rect.anchoredPosition = new Vector2(0, 24);
             frame = BuildingPopupPresentation.Attach(panel, () => { Select(null); Camera.main?.GetComponent<IsometricCameraController>()?.StopFollowing(); });
-            var content = ManagementWidgets.Rect(frame.Content, "Building controls", Vector2.zero, new Vector2(680, 310));
+            var content = ManagementWidgets.Rect(frame.Content, "Building controls", Vector2.zero, frame.Definition.contentRect.size);
             title = Label(frame.Header, "Building name", Vector2.zero, Vector2.one, 24);
             title.rectTransform.anchorMin = Vector2.zero; title.rectTransform.anchorMax = Vector2.one;
             title.rectTransform.offsetMin = new Vector2(8, 4); title.rectTransform.offsetMax = new Vector2(-8, -4);
             title.alignment = TextAnchor.MiddleCenter;
-            controls = ManagementWidgets.Rect(content, "Amenity options", Vector2.zero, new Vector2(680, 174)).gameObject;
-            previews = ManagementWidgets.Rect(content, "Amenity previews", new Vector2(0, 174), new Vector2(680, 100)).gameObject;
+            controls = ManagementWidgets.Rect(content, "Amenity options", frame.Definition.optionsRect.position, frame.Definition.optionsRect.size).gameObject;
+            previews = ManagementWidgets.Rect(content, "Building identity", frame.Definition.identityRect.position, frame.Definition.identityRect.size).gameObject;
             frame.AddEmblem(previews.transform);
             priceRow = Row(controls.transform, "Charge", () => ChangePrice(-1), () => ChangePrice(1));
             personnelRow = Row(controls.transform, "Personnel", Fire, Hire);
@@ -92,26 +91,27 @@ namespace Mythologicum
             priceRow.PreviousButton.name = "Decrease price"; priceRow.NextButton.name = "Increase price";
             personnelRow.PreviousButton.name = "Dismiss employee"; personnelRow.NextButton.name = "Hire employee";
             studyRow.PreviousButton.name = "Previous study species"; studyRow.NextButton.name = "Next study species";
-            buildingIcon = MakeImage(previews.transform, "Amenity icon", new Vector2(308, -8), new Vector2(64, 64));
+            buildingIcon = MakeImage(previews.transform, "Amenity icon", frame.Definition.emblemRect.position + Vector2.one * 16, frame.Definition.emblemRect.size - Vector2.one * 32);
+            buildingIcon.color = frame.Definition.gold;
             buildingIconCaption = Label(frame.StatusBadge, "Building operational status", Vector2.zero, frame.StatusBadge.sizeDelta, 18);
             buildingIconCaption.alignment = TextAnchor.MiddleCenter;
             PreviousOptionsButton = Arrow(content, "Previous building options", Vector2.zero, () => { optionsPage--; Refresh(); }, "<");
             NextOptionsButton = Arrow(content, "Next building options", new Vector2(34, 0), () => { optionsPage++; Refresh(); }, ">");
             optionsPageText = Label(content, "Building options page", new Vector2(76, 0), new Vector2(120, 28), 17);
-            DeveloperTabButton = ManagementWidgets.Button(content, "Building developer details", new Vector2(544, 0),
-                new Vector2(136, 28), () => ShowDeveloperDetails(!developerView), 16);
-            frame.StyleButton(DeveloperTabButton);
-            developerDetailsRoot = ManagementWidgets.Rect(content, "Building developer report", Vector2.zero, new Vector2(680, 274)).gameObject;
-            accounts = Label(developerDetailsRoot.transform, "Operating accounts", new Vector2(0, 38), new Vector2(680, 202), 18);
+            DeveloperTabButton = frame.ActionButton(content, "Building developer details", new Rect(568, 0, 136, 28), () => ShowDeveloperDetails(!developerView), 16);
+            developerDetailsRoot = ManagementWidgets.Rect(content, "Building developer report", Vector2.zero, frame.Definition.contentRect.size).gameObject;
+            accounts = Label(developerDetailsRoot.transform, "Operating accounts", new Vector2(0, 38), new Vector2(704, 190), 18);
             accounts.supportRichText = false;
             accounts.alignment = TextAnchor.UpperLeft;
-            PreviousDetailsButton = Arrow(developerDetailsRoot.transform, "Previous building report", new Vector2(0, 246), () => ChangeDetails(-1), "<");
-            NextDetailsButton = Arrow(developerDetailsRoot.transform, "Next building report", new Vector2(648, 246), () => ChangeDetails(1), ">");
-            detailsPageText = Label(developerDetailsRoot.transform, "Building report page", new Vector2(40, 246), new Vector2(600, 28), 17);
+            PreviousDetailsButton = Arrow(developerDetailsRoot.transform, "Previous building report", new Vector2(0, 236), () => ChangeDetails(-1), "<");
+            NextDetailsButton = Arrow(developerDetailsRoot.transform, "Next building report", new Vector2(672, 236), () => ChangeDetails(1), ">");
+            detailsPageText = Label(developerDetailsRoot.transform, "Building report page", new Vector2(40, 236), new Vector2(624, 28), 17);
             detailsPageText.alignment = TextAnchor.MiddleCenter;
             DeveloperTabButton.transform.SetAsLastSibling();
-            ProfitText = Label(content, "Building profit per minute", new Vector2(0, 270), new Vector2(680, 40), 22);
-            ProfitText.alignment = TextAnchor.MiddleCenter;
+            var profitCaption = Label(frame.ProfitContent, "Building profit caption", new Vector2(16, 8), new Vector2(230, 38), 20);
+            Loc.Set(profitCaption, "amenity.ui.profit_heading"); profitCaption.color = frame.Definition.gold;
+            ProfitText = Label(frame.ProfitContent, "Building profit per minute", new Vector2(254, 5), new Vector2(434, 44), 28);
+            ProfitText.alignment = TextAnchor.MiddleRight;
             CreateHoldingUI(content);
             DeveloperMode.Changed += DeveloperChanged;
             panel.SetActive(false);
@@ -130,26 +130,28 @@ namespace Mythologicum
         }
         private Button Arrow(Transform parent, string name, Vector2 position, Action click, string caption, float width = 32)
         {
-            var button = ManagementWidgets.Button(parent, name, position, new Vector2(width, 32), click, 20);
-            frame.StyleButton(button);
+            var button = frame.ActionButton(parent, name, new Rect(position, new Vector2(width, 32)), click, 20);
             button.GetComponentInChildren<Text>().text = caption;
             button.GetComponentInChildren<Text>().verticalOverflow = VerticalWrapMode.Overflow;
             return button;
         }
         private AmenityInspectionRow Row(Transform parent, string name, Action previous, Action next)
         {
-            var root = ManagementWidgets.Rect(parent, name + " controls", Vector2.zero, new Vector2(680, 36));
+            float width = frame.Definition.optionsRect.width;
+            var root = ManagementWidgets.Rect(parent, name + " controls", Vector2.zero, new Vector2(width, 76));
             var row = new AmenityInspectionRow { Root = root.gameObject };
-            frame.StyleRow(root);
-            row.CaptionText = Label(root, name + " caption", new Vector2(12, 0), new Vector2(138, 36), 22);
-            row.PreviousButton = Arrow(root, name + " previous", new Vector2(160, 2), previous, "<", 44);
-            var backing = ManagementWidgets.Box(root, name + " value surface", new Vector2(208, 0), new Vector2(276, 36));
-            backing.GetComponent<Image>().color = Color.clear;
-            UIThemeElement.Mark(backing, UIThemeRole.Ignore);
-            row.ValueText = Label(backing.transform, name + " value", new Vector2(6, 0), new Vector2(264, 36), 22);
+            row.CaptionText = Label(root, name + " caption", Vector2.zero, new Vector2(width - 150, 26), 20);
+            row.CaptionText.color = frame.Definition.gold;
+            row.PreviousButton = frame.ActionButton(root, name + " previous", new Rect(0, 30, 48, 40), previous, 22);
+            row.PreviousButton.GetComponentInChildren<Text>().text = "<";
+            var backing = frame.Panel(root, name + " value surface", new Rect(56, 30, width - 112, 40), null, frame.Definition.recess);
+            row.ValueText = Label(backing, name + " value", new Vector2(8, 2), new Vector2(width - 128, 36), 22);
             row.ValueText.alignment = TextAnchor.MiddleCenter;
-            row.NextButton = Arrow(root, name + " next", new Vector2(488, 2), next, ">", 44);
-            row.CostText = Label(root, name + " cost", new Vector2(542, 0), new Vector2(138, 36), 17);
+            row.IconImage = MakeImage(backing, "Selected option icon", new Vector2(8, 4), new Vector2(32, 32)); row.IconImage.gameObject.SetActive(false);
+            row.IconImage.color = frame.Definition.gold;
+            row.NextButton = frame.ActionButton(root, name + " next", new Rect(width - 48, 30, 48, 40), next, 22);
+            row.NextButton.GetComponentInChildren<Text>().text = ">";
+            row.CostText = Label(root, name + " cost", new Vector2(width - 146, 0), new Vector2(146, 26), 17);
             row.CostText.alignment = TextAnchor.MiddleRight; return row;
         }
 
@@ -190,11 +192,15 @@ namespace Mythologicum
             developerDetailsRoot.SetActive(developerView && DeveloperMode.Enabled);
             bool holding = selected != null && Kind == BuildingKind.ExpeditionCentre && holdingProgression != null;
             holdingRoot.SetActive(!developerView && holding);
-            controls.SetActive(!developerView && !holding); previews.SetActive(!developerView && !holding);
+            controls.SetActive(!developerView && !holding); previews.SetActive(!developerView);
+            RefreshIdentity();
             if (!developerView && holding) RefreshHolding();
             else if (!developerView) RefreshControls(); else RefreshDetails();
-            ProfitText.text = selectedTrough != null ? Loc.Text("amenity.ui.profit_not_applicable")
-                : Loc.Format("amenity.ui.profit_per_minute", selectedWindow?.ProfitPerMinute ?? selected.ProfitPerMinute);
+            float profit = selectedWindow?.ProfitPerMinute ?? selected?.ProfitPerMinute ?? 0;
+            ProfitText.text = selectedTrough != null ? "—" : Loc.Format("amenity.ui.profit_value", profit);
+            ProfitText.color = selectedTrough != null || Mathf.Approximately(profit, 0) ? frame.Definition.text
+                : profit > 0 ? frame.Definition.openStatusColor : frame.Definition.closedStatusColor;
+            ProfitText.font = LocalizationFonts.For(frame.Definition.font, ProfitText.text);
         }
         private int RowsSignature(AmenityProfile profile)
         {
@@ -210,8 +216,7 @@ namespace Mythologicum
         {
             foreach (var row in choiceRows)
             {
-                row.Root.SetActive(false); row.Preview.SetActive(false);
-                UnityEngine.Object.Destroy(row.Root); UnityEngine.Object.Destroy(row.Preview);
+                row.Root.SetActive(false); UnityEngine.Object.Destroy(row.Root);
             }
             choiceRows.Clear(); controlRows.Clear();
             if (selected != null && profile.groups != null) foreach (var group in profile.groups)
@@ -220,10 +225,9 @@ namespace Mythologicum
                 string id = group.id;
                 var row = Row(controls.transform, "Amenity " + id, () => ChangeChoice(id, -1), () => ChangeChoice(id, 1));
                 row.GroupId = id;
-                row.Preview = ManagementWidgets.Rect(previews.transform, "Selected " + id, Vector2.zero, new Vector2(180, 100)).gameObject;
-                row.IconImage = MakeImage(row.Preview.transform, "Selected option icon", new Vector2(58, 0), new Vector2(64, 64));
-                row.PreviewCaption = Label(row.Preview.transform, "Selected option category", new Vector2(0, 68), new Vector2(180, 26), 18);
-                row.PreviewCaption.alignment = TextAnchor.MiddleCenter;
+                row.IconImage.gameObject.SetActive(true);
+                row.ValueText.rectTransform.anchoredPosition = new Vector2(48, -2);
+                row.ValueText.rectTransform.sizeDelta -= new Vector2(40, 0);
                 choiceRows.Add(row); controlRows.Add(row.Root);
             }
             priceRow.Root.SetActive(HasPrice); if (HasPrice) controlRows.Add(priceRow.Root);
@@ -248,32 +252,32 @@ namespace Mythologicum
             for (int i = 0; i < controlRows.Count; i++)
             {
                 bool visible = i / RowsPerPage == optionsPage; controlRows[i].SetActive(visible);
-                if (visible) ((RectTransform)controlRows[i].transform).anchoredPosition = new Vector2(0, -top - i % RowsPerPage * 48);
+                if (visible) ((RectTransform)controlRows[i].transform).anchoredPosition = new Vector2(0, -top - i % RowsPerPage * 80);
             }
-            var visiblePreviews = new List<AmenityInspectionRow>();
             foreach (var row in choiceRows)
             {
                 var option = selected.Choice(row.GroupId); var group = FindGroup(profile, row.GroupId);
                 row.ValueText.text = option?.DisplayName ?? "";
                 row.CostText.text = Loc.Format("amenity.ui.unit_cost", option?.unitCost ?? 0);
-                row.CaptionText.text = row.PreviewCaption.text = group?.DisplayName ?? "";
+                row.CaptionText.text = group?.DisplayName ?? "";
                 row.PreviousButton.interactable = row.NextButton.interactable = (group?.options?.Length ?? 0) > 1;
-                row.IconImage.sprite = option?.Icon; row.Preview.SetActive(row.Root.activeSelf);
-                if (row.Root.activeSelf) visiblePreviews.Add(row);
+                row.IconImage.sprite = option?.Icon;
             }
-            for (int i = 0; i < visiblePreviews.Count; i++)
-                ((RectTransform)visiblePreviews[i].Preview.transform).anchoredPosition = new Vector2(340 - visiblePreviews.Count * 100 + i * 200 + 10, 0);
-            buildingIcon.gameObject.SetActive(visiblePreviews.Count == 0); buildingIconCaption.gameObject.SetActive(visiblePreviews.Count == 0);
-            frame.ShowEmblem(visiblePreviews.Count == 0);
-            buildingIcon.sprite = UITheme.Current.Icon(Kind == BuildingKind.Kiosk || selected != null && selected.Footprint.Definition.IsCreatureDispenser ? UIIconKind.Food
-                : selectedTrough != null || Kind == BuildingKind.RestArea ? UIIconKind.Rest
-                : selected != null && selected.Footprint.Definition.IsEmployeeBuilding ? UIIconKind.Visitors : UIIconKind.Building)?.normal;
+            RefreshControlValues(profile);
+        }
+        private void RefreshIdentity()
+        {
+            var icons = ConstructionIconDefinition.Current;
+            buildingIcon.sprite = selectedTrough != null ? icons?.IconFor("enclosure.trough") : icons?.BuildingIcon(Kind, staff.Progression?.Rules);
             bool open = selected != null ? selected.IsOpen : selectedWindow != null
                 ? staff.Buildings.IsPathConnected(selectedWindow.Edge.CellA) || staff.Buildings.IsPathConnected(selectedWindow.Edge.CellB)
                 : selectedTrough != null && selectedTrough.Stock > 0;
             buildingIconCaption.text = Loc.Text(selectedTrough != null ? (open ? "park.building_inspection.ready" : "enum.BuildCellContent.Empty")
                 : open ? "park.building_inspection.open" : "amenity.ui.closed");
             buildingIconCaption.color = open ? frame.Definition.openStatusColor : frame.Definition.closedStatusColor;
+        }
+        private void RefreshControlValues(AmenityProfile profile)
+        {
             personnelRow.PreviousButton.GetComponentInChildren<Text>().text = "-";
             personnelRow.NextButton.GetComponentInChildren<Text>().text = "+";
             priceRow.CaptionText.text = Loc.Text("amenity.ui.charge"); PriceText.text = Loc.Format("amenity.ui.money", CurrentPrice);

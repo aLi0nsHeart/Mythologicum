@@ -18,6 +18,15 @@ namespace Mythologicum
         public Sprite fallback;
         public ConstructionIconEntry[] items = Array.Empty<ConstructionIconEntry>();
 
+        public Sprite BuildingIcon(BuildingKind kind, ProgressionRules progression)
+            => IconFor("building." + kind, ResearchForBuilding(kind, progression));
+        public static string ResearchForBuilding(BuildingKind kind, ProgressionRules progression)
+        {
+            foreach (var technology in progression?.technologies ?? Array.Empty<TechnologyDefinition>())
+                if (technology != null && Array.IndexOf(technology.buildings ?? Array.Empty<BuildingKind>(), kind) >= 0) return technology.id;
+            return null;
+        }
+
         public Sprite IconFor(string id, string technologyId = null)
         {
             // Share the actual research reference, rather than copying sprites into a second list.

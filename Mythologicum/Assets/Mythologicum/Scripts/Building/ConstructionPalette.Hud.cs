@@ -113,6 +113,7 @@ namespace Mythologicum
 
         private string ResearchFor(BuildingKind? building = null, FenceKind? fence = null)
         {
+            if (building.HasValue) return ConstructionIconDefinition.ResearchForBuilding(building.Value, progression?.Rules);
             foreach (var technology in progression?.Rules.technologies ?? Array.Empty<TechnologyDefinition>())
                 if (technology != null && (building.HasValue && Array.IndexOf(technology.buildings ?? Array.Empty<BuildingKind>(), building.Value) >= 0
                     || fence.HasValue && Array.IndexOf(technology.fences ?? Array.Empty<FenceKind>(), fence.Value) >= 0)) return technology.id;

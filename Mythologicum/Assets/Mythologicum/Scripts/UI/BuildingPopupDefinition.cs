@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 namespace Mythologicum
 {
     [CreateAssetMenu(menuName="Mythologicum/UI/Building popup",fileName="ArtDecoBuildingPopup")]
@@ -9,15 +9,18 @@ namespace Mythologicum
         public Sprite pattern, headerPattern, crest;
         [Tooltip("Opaque rectangular portion of the burgundy texture, excluding its transparent padding and rounded artwork edges.")]
         public Rect headerPatternCrop = new Rect(.08f, .02f, .84f, .60f);
-        public Rect statusBadgeRect = new Rect(240, 62, 200, 30);
+        public Rect statusBadgeRect = new Rect(12, 148, 136, 36);
+        public Rect identityRect = new Rect(0, 0, 160, 250);
+        public Rect emblemRect = new Rect(24, 16, 112, 112);
+        public Rect optionsRect = new Rect(184, 0, 520, 270);
         public Color openStatusColor = new Color(.78f, 1, .68f, 1);
         public Color closedStatusColor = new Color(1, .65f, .5f, 1);
-        public Vector2 referenceSize = new Vector2(800, 460);
-        public Rect contentRect = new Rect(60, 92, 680, 310);
+        public Vector2 referenceSize = new Vector2(800, 510);
+        public Rect contentRect = new Rect(48, 92, 704, 270);
         public Rect headerRect = new Rect(100, 8, 600, 58);
         public Rect crestRect = new Rect(326, -43, 148, 64);
-        public Rect closeRect = new Rect(740, 6, 40, 40);
-        public Rect profitRect = new Rect(50, 362, 700, 48);
+        public Rect closeRect = new Rect(270, 450, 260, 40);
+        public Rect profitRect = new Rect(48, 374, 704, 54);
         [Range(.3f,1)] public float screenFraction = .82f;
         [Min(.5f)] public float maximumScale = 1.8f;
         [Header("Background blur")]
