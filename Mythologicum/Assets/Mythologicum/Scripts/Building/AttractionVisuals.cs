@@ -11,15 +11,7 @@ namespace Mythologicum
         internal static Material ViewingGlassMaterial()
         {
             if (viewingGlassMaterial != null) return viewingGlassMaterial;
-            viewingGlassMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard"))
-                { name = "Viewing bay glass", renderQueue = 3000 };
-            viewingGlassMaterial.SetOverrideTag("RenderType", "Transparent");
-            viewingGlassMaterial.SetFloat("_Surface", 1); viewingGlassMaterial.SetFloat("_ZWrite", 0);
-            viewingGlassMaterial.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            viewingGlassMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            viewingGlassMaterial.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
-            viewingGlassMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            viewingGlassMaterial.EnableKeyword("_ALPHABLEND_ON");
+            viewingGlassMaterial = AquariumMaterials.Glass("Viewing bay glass", Color.white);
             return viewingGlassMaterial;
         }
 

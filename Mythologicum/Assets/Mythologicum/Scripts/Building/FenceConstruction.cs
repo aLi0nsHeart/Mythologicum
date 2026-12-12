@@ -311,16 +311,7 @@ namespace Mythologicum
             if(windowFrameMaterial!=null)return;
             var settings=ViewingWindowDefinition.Current;
             windowFrameMaterial=new Material(material){name="Viewing window frame",color=settings.frameColor};
-            windowGlassMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit")??Shader.Find("Standard"))
-                {name="Viewing glass",color=settings.glassColor,renderQueue=3000};
-            if(windowGlassMaterial.HasProperty("_BaseColor"))windowGlassMaterial.SetColor("_BaseColor",settings.glassColor);
-            windowGlassMaterial.SetOverrideTag("RenderType","Transparent");
-            windowGlassMaterial.SetFloat("_Surface",1);windowGlassMaterial.SetFloat("_ZWrite",0);
-            windowGlassMaterial.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            windowGlassMaterial.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            windowGlassMaterial.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Off);
-            windowGlassMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            windowGlassMaterial.EnableKeyword("_ALPHABLEND_ON");
+            windowGlassMaterial=AquariumMaterials.Glass("Viewing glass",settings.glassColor);
         }
 
         private void CreateModel(Transform parent, GameObject prefab, float yaw, float height)

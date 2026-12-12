@@ -26,16 +26,8 @@ namespace Mythologicum
             this.grid = grid ?? throw new ArgumentNullException(nameof(grid));
             root = new GameObject("Habitat terrain surfaces");
             if (parent != null) root.transform.SetParent(parent, true);
-            var waterShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            waterMaterial = art != null && art.water != null ? new Material(art.water) : new Material(waterShader);
-            waterMaterial.name = "Aquarium pool water";
-            waterMaterial.color = art != null ? art.waterTint : new Color(.13f, .47f, .61f, .7f);
-            waterMaterial.renderQueue = 3000; waterMaterial.SetOverrideTag("RenderType", "Transparent");
-            if (waterMaterial.HasProperty("_Surface")) waterMaterial.SetFloat("_Surface", 1);
-            if (waterMaterial.HasProperty("_ZWrite")) waterMaterial.SetFloat("_ZWrite", 0);
-            if (waterMaterial.HasProperty("_SrcBlend")) waterMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            if (waterMaterial.HasProperty("_DstBlend")) waterMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            waterMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); waterMaterial.EnableKeyword("_ALPHABLEND_ON");
+            waterMaterial = AquariumMaterials.Water("Aquarium pool water", art != null ? art.water : null,
+                art != null ? art.waterTint : new Color(.13f, .47f, .61f, .7f));
             var shader = Resources.Load<Shader>("Terrain/BiomeGround");
             if (shader == null) throw new InvalidOperationException("Missing terrain biome shader.");
             material = new Material(shader) { name = "Blended tile biomes" };
