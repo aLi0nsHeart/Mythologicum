@@ -17,9 +17,10 @@ namespace Mythologicum
             metrics.sizeDelta = new Vector2(Mathf.Max(Definition.metricsWidth, x + width), metrics.sizeDelta.y);
             var cell = ManagementWidgets.Rect(metrics, "Current weather", new Vector2(x, 0), new Vector2(width, 40));
             var hit = cell.gameObject.AddComponent<Image>(); hit.color = Color.clear; hit.canvasRenderer.cullTransparentMesh = false; Ignore(hit);
-            weatherIcon = WeatherIconView.Create(cell, "Weather symbol", new Rect((width - 30) * .5f, 4, 30, 30), Definition.gold, WeatherKind.Sunny);
+            weatherIcon = WeatherIconView.Create(cell, "Weather symbol", new Rect((width - 30) * .5f, 4, 30, 30), Skin.palette.gold, WeatherKind.Sunny);
             WeatherButton = cell.gameObject.AddComponent<Button>(); WeatherButton.targetGraphic = hit;
             WeatherButton.navigation = new Navigation { mode = Navigation.Mode.None };
+            ExhibitionButtonSkin.Apply(WeatherButton, Skin, weatherIcon.GetComponentsInChildren<Graphic>(true));
             UIHoverTooltip.Attach(WeatherButton, "weather.report.title");
             return width;
         }

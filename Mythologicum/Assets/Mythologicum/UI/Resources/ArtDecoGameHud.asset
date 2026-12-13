@@ -44,6 +44,7 @@ MonoBehaviour:
   zookeepers: {fileID: 21300000, guid: fc029bf130e8b47c0b6343bd7f4f9f51, type: 3}
   mercenaries: {fileID: 21300000, guid: 367065669e818429cbdbccfe973c1935, type: 3}
   creatures: {fileID: 21300000, guid: 214f6dd9de1a941a993a9d9aa9083787, type: 3}
+  skin: {fileID: 11400000, guid: f2763b7398c94a8ea3bea54957db0c75, type: 2}
   topBarHeight: 48
   metricsWidth: 1065
   leftDockSize: {x: 396, y: 268}

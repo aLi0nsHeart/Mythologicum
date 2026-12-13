@@ -6,8 +6,10 @@ namespace Mythologicum
     {
         public static GameHudDefinition Current => Resources.Load<GameHudDefinition>("ArtDecoGameHud");
         public Font font;
-        [Header("Art Deco frame artwork")]
-        public Sprite leftFrame, rightFrame, leftCorner, rightCorner;
+        [Tooltip("Shared portrait palette, burgundy buttons and teal panel styling.")] public ExhibitionSkinDefinition skin;
+        [Header("Legacy frame artwork (references retained)")]
+        public Sprite leftFrame, rightFrame;
+        [Header("Top-bar ornaments")] public Sprite leftCorner, rightCorner;
         public Sprite leftTabTop, leftTabMiddle, leftTabBottom, rightTabTop, rightTabMiddle, rightTabBottom;
         [Header("PictoIcon navigation")]
         public Sprite construction, management, encyclopedia, research, expeditions, mail, unreadMail, stop;
@@ -58,12 +60,12 @@ namespace Mythologicum
         [Min(14)] public int labelFontSize = 22;
         [Min(.05f), Tooltip("Count live actors at this real-time interval, rather than scanning the park every frame.")]
         public float censusInterval = .25f;
-        [Header("Colours")]
+        [Header("Legacy palette (use the shared Skin palette)")]
         public Color background = new Color(.07f, .025f, .025f, .99f);
         public Color gold = new Color(.88f, .72f, .38f, 1);
         public Color text = new Color(1, .95f, .80f, 1);
         public Color selected = new Color(.56f, .92f, .79f, 1);
         public Color disabled = new Color(.34f, .32f, .28f, 1);
-        public Color alert = new Color(.85f, .19f, .12f, 1);
+        [Header("Unread notification badge")] public Color alert = new Color(.85f, .19f, .12f, 1);
     }
 }

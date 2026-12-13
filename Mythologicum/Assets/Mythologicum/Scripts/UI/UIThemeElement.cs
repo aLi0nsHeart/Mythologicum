@@ -33,7 +33,7 @@ namespace Mythologicum
         private readonly List<Outline> outlines = new List<Outline>();
         private bool hovered, pressed, focused;
         private Image hintBacking;
-        private LoadingScreenRoundedGraphic hintOutline;
+        private ExhibitionSurface hintSurface;
         internal bool HasVisibleGraphic => graphic != null && graphic.isActiveAndEnabled;
         public bool FitToCanvas { get; set; }
         public UIThemeRole Role { get => role; set { role = value; applied = false; } }
@@ -205,29 +205,14 @@ namespace Mythologicum
                 Mark(backing, UIThemeRole.Ignore);
             }
             hintBacking.gameObject.SetActive(text.isActiveAndEnabled && !string.IsNullOrWhiteSpace(text.text));
-            hintBacking.sprite = theme.windowFrame; hintBacking.type = Image.Type.Sliced;
-            hintBacking.pixelsPerUnitMultiplier = theme.buttonArtworkScale; hintBacking.color = theme.hintTint;
-            var utility = UtilityPanelDefinition.Current;
-            if (utility != null) { hintBacking.sprite = utility.ButtonSprite; hintBacking.color = Color.white; hintBacking.pixelsPerUnitMultiplier = 1; }
             var hud = GameHudDefinition.Current;
             bool placement = text.name == "Construction status";
-            if (placement)
+            var skin = hud != null && hud.skin != null ? hud.skin : ExhibitionSkinDefinition.Current;
+            hintBacking.sprite = null; hintBacking.color = Color.clear;
+            if (hintSurface == null && skin != null)
             {
-                // Keep the text over an opaque, quiet surface. Gold is only a perimeter line.
-                hintBacking.sprite = null; hintBacking.type = Image.Type.Simple;
-                var tint = hud != null ? hud.background : new Color(.07f, .025f, .025f, 1);
-                tint.a = 1; hintBacking.color = tint;
-                if (hintOutline == null)
-                {
-                    var border = new GameObject("Placement hint gold trim", typeof(RectTransform), typeof(CanvasRenderer));
-                    border.transform.SetParent(hintBacking.transform, false);
-                    var rect = (RectTransform)border.transform;
-                    rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
-                    hintOutline = border.AddComponent<LoadingScreenRoundedGraphic>();
-                    hintOutline.outline = 1; hintOutline.radius = 0; hintOutline.raycastTarget = false;
-                    Mark(border, UIThemeRole.Ignore);
-                }
-                hintOutline.color = hud != null ? hud.gold : new Color(.89f, .73f, .39f, 1);
+                hintSurface = ExhibitionSurface.Fill(hintBacking.rectTransform, "Exhibition hint", skin);
+                hintSurface.Pattern.color = new Color(skin.palette.teal.r, skin.palette.teal.g, skin.palette.teal.b, .45f);
             }
             var source = text.rectTransform; var target = hintBacking.rectTransform;
             target.anchorMin = source.anchorMin; target.anchorMax = source.anchorMax;

@@ -21,6 +21,7 @@ namespace Mythologicum
         {
             public Image Icon;
             public Text Caption;
+            public ExhibitionButtonSkin Skin;
         }
         private readonly Dictionary<Button, ConstructionTile> constructionTiles = new Dictionary<Button, ConstructionTile>();
 
@@ -28,11 +29,6 @@ namespace Mythologicum
         {
             choicesPanel = Panel(transform, "Construction item panel", new Rect(0, 0, 700, Definition.choicesHeight));
             choicesPanel.anchorMin = choicesPanel.anchorMax = choicesPanel.pivot = Vector2.zero;
-            foreach (Transform child in choicesPanel)
-            {
-                var rect = (RectTransform)child; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-                rect.offsetMin = rect.offsetMax = Vector2.zero;
-            }
             choicesTitle = Label(choicesPanel, "Construction category title", new Rect(12, 1, 610, 26), Definition.labelFontSize);
             choicesTitle.rectTransform.anchorMax = Vector2.one; choicesTitle.rectTransform.sizeDelta = new Vector2(-60, 26);
             var close = TextButton(choicesPanel, "Close construction choices", new Rect(654, 3, 24, 22), () => closeChoices?.Invoke());
@@ -82,22 +78,11 @@ namespace Mythologicum
             // Keep the original label as the model/tooltip source. Existing placement and
             // research code can continue updating it without putting long stats in the tile.
             var model = button.GetComponentInChildren<Text>(); model.enabled = false; Ignore(model);
-            var background = button.GetComponent<Image>(); Ignore(background);
-            background.sprite = background.overrideSprite = null; background.color = Definition.background;
-            UIIcon.Attach(button, UIIconKind.None); button.spriteState = default;
-            var edge = Shape(button.transform, "Construction tile border", Rect.zero, Color.white, 4);
-            edge.outline = 2; var edgeRect = edge.rectTransform;
-            edgeRect.anchorMin = Vector2.zero; edgeRect.anchorMax = Vector2.one;
-            edgeRect.offsetMin = edgeRect.offsetMax = Vector2.zero;
-            button.targetGraphic = edge; button.transition = Selectable.Transition.ColorTint;
-            var colors = button.colors;
-            colors.normalColor = Definition.gold; colors.highlightedColor = Definition.text;
-            colors.pressedColor = colors.selectedColor = Definition.selected;
-            colors.disabledColor = Definition.disabled; colors.colorMultiplier = 1; button.colors = colors;
+            UIIcon.Attach(button, UIIconKind.None);
             float padding = iconOnly ? Definition.categoryIconPadding : Definition.choiceIconPadding;
             float captionHeight = iconOnly ? 0 : Definition.choiceCaptionHeight;
             var picture = Picture(button.transform, "Construction symbol", Rect.zero, icon);
-            picture.color = Definition.gold;
+            picture.color = Skin.palette.gold;
             picture.rectTransform.pivot = new Vector2(.5f, .5f);
             picture.rectTransform.anchorMin = Vector2.zero; picture.rectTransform.anchorMax = Vector2.one;
             picture.rectTransform.offsetMin = new Vector2(padding, padding + captionHeight);
@@ -109,7 +94,8 @@ namespace Mythologicum
             caption.rectTransform.pivot = new Vector2(.5f, 0); caption.rectTransform.anchoredPosition = new Vector2(0, padding);
             caption.rectTransform.sizeDelta = new Vector2(-padding * 2, captionHeight);
             caption.gameObject.SetActive(!iconOnly);
-            constructionTiles.Add(button, new ConstructionTile { Icon = picture, Caption = caption });
+            var skin = ExhibitionButtonSkin.Apply(button, Skin, picture, caption);
+            constructionTiles.Add(button, new ConstructionTile { Icon = picture, Caption = caption, Skin = skin });
             UIHoverTooltip.Attach(button);
         }
         public void RefreshConstructionTile(Button button, string caption, Sprite icon = null)
@@ -118,13 +104,11 @@ namespace Mythologicum
             if (caption != null && tile.Caption.text != caption)
             { tile.Caption.text = caption; tile.Caption.font = LocalizationFonts.For(Definition.font, caption); }
             if (icon != null && tile.Icon.sprite != icon) tile.Icon.sprite = icon;
-            tile.Icon.color = button.interactable ? Definition.gold : Definition.disabled;
-            tile.Caption.color = button.interactable ? Definition.text : Definition.disabled;
+            tile.Skin.RefreshState();
         }
         public void HighlightCategory(Button button, bool selected)
         {
-            button.GetComponent<Image>().color = selected ? Color.Lerp(Definition.background, Definition.selected, .2f) : Definition.background;
-            var colors = button.colors; colors.normalColor = selected ? Definition.selected : Definition.gold; button.colors = colors;
+            if (constructionTiles.TryGetValue(button, out var tile)) tile.Skin.SetChosen(selected);
             RefreshConstructionTile(button, null);
         }
         public void ShowChoices(string titleId, int page = 0, int count = 0)
