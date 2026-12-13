@@ -70,7 +70,7 @@ MonoBehaviour:
   visitorCounterGap: 2
   visitorGroupGap: 24
   choicesHeight: 124
-  choiceGap: 6
+  choiceGap: 4
   choiceFontSize: 12
   choiceCaptionHeight: 24
   choiceIconPadding: 4
@@ -87,3 +87,17 @@ MonoBehaviour:
   tooltipCornerRadius: 8
   previous: {fileID: 21300000, guid: ff02b263f9622459db9eed3fef0d35ab, type: 3}
   next: {fileID: 21300000, guid: cea94cc78f9074b2e93678b0e70ac880, type: 3}
+  constructionFrame: {fileID: 21300000, guid: 96e5642d220a67a43ad4f48249c39b59, type: 3}
+  constructionFrameCrop:
+    serializedVersion: 2
+    x: 0.33984375
+    y: 0.123046875
+    width: 0.64453125
+    height: 0.82421875
+  constructionFrameBorder: {x: 140, y: 90, z: 180, w: 145}
+  constructionFrameArtworkScale: 3
+  constructionFrameOverhang: {x: 26, y: 38}
+  choicePageArrowWidth: 20
+  choicePanelPadding: 4
+  choicePageArrowGap: 4
+  choiceDockGap: 6

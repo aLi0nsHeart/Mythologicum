@@ -35,9 +35,18 @@ namespace Mythologicum
         [Min(60)] public float visitorCounterWidth = 72;
         [Min(0)] public float visitorCounterGap = 2;
         [Min(0)] public float visitorGroupGap = 24;
+        [Header("Construction dock decoration")]
+        public Sprite constructionFrame;
+        [Tooltip("Normalized crop removes the frame texture's transparent margins.")]
+        public Rect constructionFrameCrop = new Rect(.33984375f, .123046875f, .64453125f, .82421875f);
+        public Vector4 constructionFrameBorder = new Vector4(140, 90, 180, 145);
+        [Min(.1f)] public float constructionFrameArtworkScale = 3;
+        public Vector2 constructionFrameOverhang = new Vector2(26, 38);
         [Header("Construction choices")]
         [Min(104)] public float choicesHeight = 124;
-        [Min(0)] public float choiceGap = 6;
+        [Min(0)] public float choiceGap = 4;
+        [Min(12)] public float choicePageArrowWidth = 20;
+        [Min(0)] public float choicePanelPadding = 4, choicePageArrowGap = 4, choiceDockGap = 6;
         [Min(10)] public int choiceFontSize = 12;
         [Min(20)] public float choiceCaptionHeight = 24;
         [Min(0)] public float choiceIconPadding = 4;

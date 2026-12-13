@@ -109,6 +109,17 @@ public static class GameHudNativeChecks
         Check(view.GetComponentsInChildren<ScrollRect>(true).Length == 0, "the HUD uses fixed controls without scrolling");
         Check(view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>().Length == 8 && !view.RightDock.gameObject.activeSelf,
             "eight construction categories are permanent and the right panel starts tucked away");
+        Check(view.TopBar.GetComponentsInChildren<ExhibitionSurface>().Where(surface => surface.Burgundy)
+                .All(surface => surface.GetComponentInParent<Button>() == view.WeatherButton || surface.GetComponentInParent<Button>() == view.PauseButton),
+            "only the weather button uses a red background in the top information strip");
+        var decoration = view.LeftDock.Find("Rotated gold construction frame");
+        Check(view.Definition.constructionFrameCrop.width > .6f && view.Definition.constructionFrameCrop.height > .8f
+            && decoration.GetComponent<Image>().sprite.rect.width > 600,
+            "Unity imports the frame's crop and produces a nonempty gold sprite");
+        Check(decoration != null && !decoration.GetComponent<Image>().raycastTarget
+            && Mathf.Abs(Mathf.DeltaAngle(decoration.localEulerAngles.z, -90)) < .01f
+            && decoration.GetSiblingIndex() < view.ConstructionCategoriesRoot.GetSiblingIndex(),
+            "the gold frame rotates clockwise behind the construction dock without intercepting clicks");
         foreach (var category in view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>())
         {
             var rect = (RectTransform)category.transform;
@@ -171,6 +182,22 @@ public static class GameHudNativeChecks
         Check(progressionUI.IsOpen && Field<GameObject>(progressionUI, "map").activeSelf, "expeditions opens the world map directly"); park.CloseManagementWindow();
         Click(view.ConstructionButton); Check(Field<ConstructionPalette>(park, "palette").IsOpen && view.ConstructionChoicesRoot.gameObject.activeInHierarchy,
             "a category in the permanent dock opens its separate construction item panel");
+        Check(view.ConstructionChoicesRoot.parent.Find("Close construction choices") == null,
+            "the ribbon has no redundant close X");
+        foreach (var arrow in new[] { view.PreviousChoicePage, view.NextChoicePage })
+        {
+            var arrowRect = (RectTransform)arrow.transform;
+            Check(Mathf.Abs(arrowRect.rect.height - view.Definition.categorySide) < .01f
+                && Mathf.Abs(arrowRect.rect.width - view.Definition.choicePageArrowWidth) < .01f,
+                "paging arrows remain slim with a full tile-height click target: " + arrow.name);
+            Vector2 min = view.ConstructionChoicesRoot.InverseTransformPoint(arrowRect.TransformPoint(arrowRect.rect.min));
+            Vector2 max = view.ConstructionChoicesRoot.InverseTransformPoint(arrowRect.TransformPoint(arrowRect.rect.max));
+            Check(max.x <= view.ConstructionChoicesRoot.rect.xMin || min.x >= view.ConstructionChoicesRoot.rect.xMax,
+                "the paging target stays beside the item area rather than covering an item: " + arrow.name);
+        }
+        Check(Mathf.FloorToInt((view.ConstructionChoicesRoot.rect.width + view.Definition.choiceGap)
+                / (view.Definition.categorySide + view.Definition.choiceGap)) >= 10,
+            "the compact ribbon now has room for a tenth item");
         var choices = view.ConstructionChoicesRoot.GetComponentsInChildren<Button>(true);
         foreach (var choice in choices.Where(button => button.gameObject.activeInHierarchy))
         {
@@ -256,6 +283,18 @@ public static class GameHudNativeChecks
         Check(view.Counters[7].text == "2", "animals exclude visitors, staff and other externally controlled actors");
         Check(view.Counters[0].text == Loc.Format("ui.hud.funds_value", park.Economy.Balance), "funds match actual admission and hiring transactions");
         yield return null; Capture("Game-HUD-Populated", view, 1920, 1080);
+        Click(view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>()[1]);
+        yield return null;
+        Check(view.ConstructionChoicesRoot.GetComponentsInChildren<Button>().Length >= 10,
+            "the enclosure catalogue shows at least ten real choices on its first page");
+        Capture("Game-HUD-Enclosures-Ten-Items", view, 1280, 720);
+        if (view.NextChoicePage.gameObject.activeInHierarchy && view.NextChoicePage.interactable)
+        {
+            Click(view.NextChoicePage);
+            Check(view.PreviousChoicePage.interactable, "the tall paging button reaches the remaining enclosure items");
+            Click(view.PreviousChoicePage);
+        }
+        park.CloseManagementWindow();
         var categories = view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>();
         Click(categories[3]); Click(view.ConstructionChoicesRoot.GetComponentsInChildren<Button>().First());
         Check(Field<object>(park, "tool").ToString() == "Path" && !Field<ConstructionPalette>(park, "palette").IsOpen

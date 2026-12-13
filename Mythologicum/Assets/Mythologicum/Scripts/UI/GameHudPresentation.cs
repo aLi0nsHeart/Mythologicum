@@ -90,8 +90,6 @@ namespace Mythologicum
                 x += width + (visitor && i < 4 ? Definition.visitorCounterGap : 8);
             }
             metrics.sizeDelta = new Vector2(Mathf.Max(Definition.metricsWidth, x), metrics.sizeDelta.y);
-            var counterBand = ExhibitionSurface.Fill(metrics, "Burgundy counter band", Skin, true, false, 6);
-            counterBand.Pattern.color = new Color(1, 1, 1, .45f);
             // Corners use their actual alpha bounds, not the transparent margins in the source files.
             leftOrnament = Picture(TopBar, "Left top ornament", Rect.zero, Crop(Definition.leftCorner, new Rect(0, 24f / 64, .75f, 40f / 64))).rectTransform;
             rightOrnament = Picture(TopBar, "Right top ornament", Rect.zero, Crop(Definition.rightCorner, new Rect(.25f, 24f / 64, .75f, 40f / 64))).rectTransform;
@@ -103,6 +101,7 @@ namespace Mythologicum
             LeftDock = Dock("Park navigation dock", false, Definition.leftDockSize);
             RightDock = Dock("Park controls dock", true, Definition.rightDockSize);
             RightRail = Dock("Park controls sidebar", true, new Vector2(64, 265));
+            BuildConstructionDecoration();
             ConstructionCategoriesRoot = Panel(LeftDock, "Construction categories recess", new Rect(12, 86, 330, 182));
             ManagementButton = RailButton(LeftDock, "HUD park management", new Rect(Definition.leftActionRailX, 84, 54, 46), Definition.management, "park.construction_palette.park_management");
             EncyclopediaButton = RailButton(LeftDock, "HUD encyclopedia", new Rect(Definition.leftActionRailX, 130, 54, 46), Definition.encyclopedia, "park.construction_palette.encyclopedia");
