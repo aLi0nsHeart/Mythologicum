@@ -108,8 +108,8 @@ using Object=UnityEngine.Object;
         foreach(var profile in catalogue)
         {
             Set(animal,"<Definition>k__BackingField",profile);Set(animal,"<CaptureRegion>k__BackingField","");inspection.Select(animal);Canvas.ForceUpdateCanvases();
-            Check(inspection.InfoText.text.Contains("Territory:")&&inspection.InfoText.text.Contains("Diet:")&&inspection.InfoText.text.Contains("Habitat:"),"Creature panel shows all standardized fields: "+profile.name);
-            Check(inspection.InfoText.preferredHeight<=inspection.InfoText.rectTransform.rect.height+.5f,"Five-line classification fits the existing portrait panel: "+profile.name+" ("+inspection.InfoText.preferredHeight+" / "+inspection.InfoText.rectTransform.rect.height+")");
+            Check(inspection.Information.Fields.ContainsKey("territory")&&inspection.Information.Fields.ContainsKey("diet")&&inspection.Information.Fields.ContainsKey("habitat"),"Creature panel shows all standardized fields: "+profile.name);
+            Check(inspection.Information.Fields.Values.All(field => field.Value.resizeTextForBestFit),"Classification uses individually fitted portrait facts: "+profile.name);
         }
         Set(animal,"<Definition>k__BackingField",original);Set(animal,"<CaptureRegion>k__BackingField","british-isles");inspection.Select(animal);
         var encyclopedia=Field<EncyclopediaPresentation>(park,"encyclopedia");Check(encyclopedia.OpenSpecies(turtle),"Encyclopedia includes new creature");Canvas.ForceUpdateCanvases();

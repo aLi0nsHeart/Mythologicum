@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
@@ -69,7 +69,7 @@ using Object=UnityEngine.Object;
         }
         map.Refresh(_=>false);enclosure.Select(new Vector2Int(20,20));enclosure.Refresh();Check(enclosure.Selected!=null&&enclosure.Selected.IsSecured,"real enclosure provides its inspection panel");
         yield return null;Capture("Utility-Enclosure",enclosure.PanelRect.gameObject);
-        Click(enclosure.GroundButton);Check(enclosure.ShowingGround&&enclosure.InformationText.text.Contains(Loc.Enum(HabitatBiome.Grass)),"ground tab retains habitat information");
+        Check(enclosure.BiomeValues.ContainsKey(HabitatBiome.Grass) && enclosure.BiomeValues[HabitatBiome.Grass].isActiveAndEnabled,"the unified dashboard retains visible ground information without tabs");
         park.Progression.Inbox.MarkAllRead();Check(fences.Layout.TryRemove(new FenceEdge(new Vector2Int(18,18),true)),"opening a real fence triggers containment change");
         map.Refresh(_=>false);enclosure.Refresh();
         Check(park.Progression.Inbox.Entries.Any(n=>n.kind==ParkNoticeKind.FenceOpened)&&park.Progression.Inbox.UnreadCount>0,"fence opening still produces an unread letter");

@@ -72,6 +72,15 @@ public static class PortraitInspectionValidation
         Check(panel.GetComponentsInChildren<Text>(true).All(t => t.font == creatureFrame.Definition.font),
             name + " uses shared typography for normal and developer content");
         Check(panel.GetComponentsInChildren<ScrollRect>(true).Length == 0, name + " contains no ordinary or hidden scrolling fields");
+        var style = creatureFrame.Definition;
+        Check(Mathf.Abs(creatureFrame.ArtworkArea.y - style.headerRect.yMax - style.sectionGap) < .01f
+            && Mathf.Abs(creatureFrame.InformationArea.y - creatureFrame.ArtworkArea.yMax - style.sectionGap) < .01f,
+            name + " uses the same gap from title to portrait and portrait to facts");
+        if (panel.Find("Creature actions surround") != null)
+            Check(Mathf.Abs(creatureFrame.ActionsArea.y - creatureFrame.InformationArea.yMax - style.sectionGap) < .01f,
+                name + " uses the same gap between the facts and actions borders");
+        Check(panel.GetComponentsInChildren<LoadingScreenRoundedGraphic>(true).Count(graphic => graphic.name == "Left divider") >= 3,
+            name + " uses centered fact headings with decorative divider lines");
     }
     private static void OnlyPanel(RectTransform expected)
     {
@@ -84,6 +93,13 @@ public static class PortraitInspectionValidation
         Directory.CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), "LocalCache", "SteampunkUIValidation"));
         var helper = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType("SteampunkUIIntegrationValidation", false)).First(type => type != null);
         helper.GetMethod("Capture", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { name, target.gameObject, width, height });
+        foreach (var divider in target.GetComponentsInChildren<LoadingScreenRoundedGraphic>().Where(graphic => graphic.name == "Left divider" || graphic.name == "Right divider")) {
+            var adjusted = divider.GetPixelAdjustedRect();
+            Check(adjusted.width > 0 && adjusted.height > 0, name + " fact divider survives pixel rounding: " + divider.transform.parent.name);
+        }
+        var lines = target.GetComponentsInChildren<Text>().Select(text => text.name + ": font=" + text.fontSize
+            + ", fitted=" + text.cachedTextGenerator.fontSizeUsedForBestFit + ", rect=" + text.rectTransform.rect + ", preferred=" + text.preferredHeight);
+        File.WriteAllLines(Path.Combine(Directory.GetCurrentDirectory(), "LocalCache/SteampunkUIValidation/" + name + "-TextLayout.txt"), lines);
     }
     private static string CollectPages(Text text, Button next, int count)
     {
@@ -174,7 +190,7 @@ public static class PortraitInspectionValidation
         Check(Creatures.TrySpawn(species, C(25, 16)), "a real creature supplies its own portrait inspector");
         var animal = Creatures.Agents.Last();
         Inspect(animal); Portrait(Creature.PanelRect, "Creature"); OnlyPanel(Creature.PanelRect);
-        Check(Creature.InfoText.text.Contains(species.DisplayName) && Creature.InfoText.text.Contains(species.Origin)
+        Check(Visible(Creature.PanelRect).Contains(species.DisplayName) && Creature.Information.Text.Contains(species.Origin)
             && Creature.MoveButton.gameObject.activeInHierarchy, "the restored portrait keeps creature identity and all actions");
         HiddenDiagnostics(Creature.PanelRect, "Creature"); yield return null;
         Capture("Portrait-Creature", Creature.PanelRect); Capture("Portrait-Creature-1920", Creature.PanelRect, 1920, 1080);
@@ -185,15 +201,24 @@ public static class PortraitInspectionValidation
         Check(guest != null, "the actual admission system creates a selected visitor");
         Set(guest, "Activity", VisitorActivity.SeekingFood); Set(guest, "Status", "visitor.status.walking_to_a_kiosk");
         Inspect(guest.Actor); Portrait(Visitor.PanelRect, "Visitor"); OnlyPanel(Visitor.PanelRect); HiddenDiagnostics(Visitor.PanelRect, "Visitor");
-        Check(Visitor.InfoText.text.Contains(guest.TypeSettings.DisplayName) && Visitor.InfoText.text.Contains(Loc.Enum(guest.Activity))
-            && Visitor.InfoText.text.Contains(guest.Status) && Visitor.InfoText.text.Contains("Satisfaction:"),
+        Check(Visitor.Information.Text.Contains(guest.TypeSettings.DisplayName) && Visitor.Information.Text.Contains(Loc.Enum(guest.Activity))
+            && Visitor.Information.Text.Contains(guest.Status) && Visitor.Information.Fields.ContainsKey("satisfaction"),
             "visitor information shows type, intent, real activity and satisfaction");
         Check(!Visitor.DeveloperTabButton.gameObject.activeInHierarchy && !Visitor.DeveloperDetailsRoot.activeInHierarchy,
             "ordinary visitors expose no developer controls or hidden statistics");
         Check(Visitor.PanelRect.Find("Creature actions surround") == null && Visitor.InfoPageCount == 1,
             "visitor information fits one red card without an empty actions box");
-        Check(UIReportPages.Fits(Visitor.InfoText, Visitor.InfoText.text), "visitor information fits the actual card");
+        Check(Visitor.Information.Fields.Values.All(field => field.Value.resizeTextForBestFit), "visitor fact values fit their individual sections");
         yield return null; Capture("Portrait-Visitor", Visitor.PanelRect); Capture("Portrait-Visitor-1920", Visitor.PanelRect, 1920, 1080);
+        Set(guest, "PriceComplaint", "The current admission price feels expensive for this visit."); Visitor.Refresh();
+        Check(Visitor.Information.Fields["feedback"].Value.gameObject.activeInHierarchy && Visitor.Information.Fields["feedback"].Value.text.Contains("expensive"), "visitor feedback appears as its own section when present");
+        yield return null; Capture("Portrait-Visitor-Feedback", Visitor.PanelRect, 1024, 768);
+        Set(guest, "PriceComplaint", ""); Visitor.Refresh();
+        Check(!Visitor.Information.Fields["feedback"].Value.gameObject.activeInHierarchy, "empty feedback leaves no blank heading or divider");
+        Loc.SetLanguage(GameLanguage.GERMAN); Visitor.Refresh();
+        yield return null; Capture("Portrait-Visitor-German-Fallback", Visitor.PanelRect);
+        Check(!Visitor.Information.Text.Contains("portrait.fact."), "new portrait captions fall back to English without exposing IDs");
+        Loc.SetLanguage(GameLanguage.ENGLISH); Visitor.Refresh();
         var visitorFrame = Frame(guest.Actor, Visitor.PanelRect); while (visitorFrame.MoveNext()) yield return visitorFrame.Current;
         var inspectionCamera = park.GetComponent<IsometricCameraController>();
         float visitorZoom = (float)Call(inspectionCamera, "SelectionZoom");
@@ -210,15 +235,15 @@ public static class PortraitInspectionValidation
             "switching developer mode off immediately restores ordinary visitor information");
 
         Inspect(worker.Actor); Portrait(Staff.PanelRect, "Staff"); OnlyPanel(Staff.PanelRect); HiddenDiagnostics(Staff.PanelRect, "Staff");
-        Check(Staff.Selected == worker && Staff.InfoText.text.Contains(Loc.Enum(worker.Role)) && Staff.InfoText.text.Contains(Loc.Enum(worker.Task))
-            && Staff.InfoText.text.Contains(worker.Status) && Staff.InfoText.text.Contains(workplace.Footprint.Definition.DisplayName)
-            && !Staff.InfoText.text.Contains(Loc.Enum(CreatureActivity.Resting)),
+        Check(Staff.Selected == worker && Staff.Information.Text.Contains(Loc.Enum(worker.Role)) && Staff.Information.Text.Contains(Loc.Enum(worker.Task))
+            && Staff.Information.Text.Contains(worker.Status) && Staff.Information.Text.Contains(workplace.Footprint.Definition.DisplayName)
+            && !Staff.Information.Text.Contains(Loc.Enum(CreatureActivity.Resting)),
             "staff display their real work task/status and workplace rather than generic actor locomotion");
         Check(Staff.WorkplaceButton.interactable, "a living employee has a valid workplace navigation action");
         Check(Staff.PanelRect.Find("Creature actions surround") != null
             && Staff.WorkplaceButton.transform.Find("Burgundy action button") != null,
             "staff workplace navigation uses the creature-style actions card and button");
-        Check(UIReportPages.Fits(Staff.InfoText, Staff.InfoText.text), "staff information fits the actual card");
+        Check(Staff.Information.Fields.Values.All(field => field.Value.resizeTextForBestFit), "staff fact values fit their individual sections");
         yield return null; Capture("Portrait-Staff", Staff.PanelRect); Capture("Portrait-Staff-1920", Staff.PanelRect, 1920, 1080);
         var staffFrame = Frame(worker.Actor, Staff.PanelRect); while (staffFrame.MoveNext()) yield return staffFrame.Current;
         var savedTask = worker.Task; var savedStatus = worker.Status;
@@ -262,7 +287,7 @@ public static class PortraitInspectionValidation
         Check((bool)Call(Buildings, "TryRemove", workplace), "ordinary demolition removes the selected employee's workplace in the disposable park");
         Staff.Refresh();
         Check(Staff.PanelRect.gameObject.activeSelf && !Staff.WorkplaceButton.interactable
-            && Staff.InfoText.text.Contains(Loc.Text("staff.inspection.no_workplace")), "a removed workplace disables navigation immediately without dereferencing destroyed artwork");
+            && Staff.Information.Text.Contains(Loc.Text("staff.inspection.no_workplace")), "a removed workplace disables navigation immediately without dereferencing destroyed artwork");
         Staff.WorkplaceButton.onClick.Invoke();
         Check(Staff.Selected == worker && !buildingPanel.gameObject.activeSelf, "a stale disabled workplace click cannot open a destroyed building");
         worker.Actor.Health.Damage(worker.Actor.Health.Maximum); Staff.Refresh();

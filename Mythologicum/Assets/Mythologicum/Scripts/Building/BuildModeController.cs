@@ -239,6 +239,7 @@ namespace Mythologicum
             visitorWorld.ConfigureAttractions(staffWorld.Research, Progression, PettingEntrance);
             staffWorld.AuthorizedPettingCreature = IsSafePettingCreature;
             enclosurePresentation = new EnclosurePresentation(enclosureMap, grid, SceneTransition.GameplayCanvas, status.font, groundMaterial);
+            enclosurePresentation.ConfigurePopulation(creatureWorld, staffWorld, visitorWorld);
             enclosurePresentation.ConfigureSpecialEnclosures(specialEnclosureMap, specialEnclosures);
             enclosurePresentation.ConfigureSpace(cell => rocks.Occupies(cell) || HabitatFeatureAt(cell),
                 () => shelters.Registry.Revision);

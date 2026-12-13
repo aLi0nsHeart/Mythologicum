@@ -24,6 +24,8 @@ selected UI control. No C# changes are needed for these adjustments.
 | Main-menu artwork, font, action positions, colours and background animation | **UI/Resources/ArtDecoMainMenu.asset** |
 | Pause action positions, font sizes, game blur and darkening | **UI/Resources/ArtDecoPauseMenu.asset** |
 | Options frame/header, scrolling list, footer actions, fonts, colours and gold controls | **UI/Resources/ArtDecoOptions.asset** |
+| Creature, staff and visitor portrait spacing, fact headings/values, divider thickness and red-card opacity | **UI/Resources/ArtDecoCreaturePopup.asset** |
+| Enclosure cards, occupant icons/count refresh interval, text sizes and biome-bar colours | **UI/Resources/ArtDecoEnclosurePopup.asset** (Frame links the shared building popup style) |
 
 The default assets are:
 
@@ -335,3 +337,15 @@ Research icon tiles use that same patterned button treatment while keeping squar
 shapes. The top strip groups the selected centre, researcher count and funds in
 three columns. Both bottom sections use matching headings; the idle project label
 is centered, and progress is shown by the bar without a percentage label.
+
+## Enclosure occupant counters
+
+The enclosure window retains total area, open space, gates, biome composition and access/containment status. Its five occupant rows count living carnivores, herbivores, zookeepers, mercenaries and visitors physically inside the selected boundary, using current world positions rather than navigation destinations or park-wide totals. Fish eaters belong to the carnivore count; fear feeders and creatures requiring no food do not belong to either food-based count. Suspended expedition stock and temporary delivery couriers are not hired staff.
+
+`UI/Resources/ArtDecoEnclosurePopup.asset` exposes the five sprites, icon size/gap, metric row height and census interval. The default sample interval is 0.25 real-time seconds, and rosters are sampled only while an enclosure is inspected. Counts refresh when actors enter, leave or die without needing an enclosure geometry change.
+
+## Portrait information cards
+
+Visitors, staff and creatures share `UI/Resources/ArtDecoCreaturePopup.asset`. **Section Gap** controls the vertical rhythm from the title through the portrait, facts, actions and footer controls; section Y positions follow that gap while the authored widths and heights remain adjustable. **Fact Padding**, row/column gaps, heading/detail/minimum text sizes, divider height and **Info Pattern Opacity** control the encyclopedia-style facts. Keep divider height large enough to survive scaling on small Game views.
+
+Creature taxonomy uses a compact two-column layout with activity across the bottom. Staff show role, actual task/status and workplace. Visitors show type, interests, activity, satisfaction and feedback when applicable. Normal information stays on one page; technical reports remain behind the existing Editor Developer control. Existing action availability, workplace navigation, localization fallback fonts and per-control designer overrides continue to apply.

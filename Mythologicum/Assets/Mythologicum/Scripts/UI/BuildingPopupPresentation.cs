@@ -16,13 +16,13 @@ namespace Mythologicum
         private readonly List<Sprite> sprites = new List<Sprite>();
         private GameObject emblem;
         private GameObject statusBadge;
-        public static BuildingPopupPresentation Attach(GameObject root, Action close)
+        public static BuildingPopupPresentation Attach(GameObject root, Action close, BuildingPopupDefinition definition = null)
         {
-            var view=root.AddComponent<BuildingPopupPresentation>(); view.Build(close); return view;
+            var view=root.AddComponent<BuildingPopupPresentation>(); view.Definition=definition; view.Build(close); return view;
         }
         private void Build(Action close)
         {
-            Definition=BuildingPopupDefinition.Current;
+            if(Definition==null) Definition=BuildingPopupDefinition.Current;
             if(Definition==null) throw new InvalidOperationException("The building popup definition is missing.");
             canvasRect=(RectTransform)GetComponentInParent<Canvas>().transform;
             LiveGameBackdrop.Attach(gameObject, Definition.blurRadius, Definition.backdropDarkening, Definition.maximumBackdropHeight);

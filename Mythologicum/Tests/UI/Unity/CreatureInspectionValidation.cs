@@ -79,8 +79,8 @@ public static class CreatureInspectionValidation
     {
         Check(Inspector.InfoRoot.activeInHierarchy && !Inspector.DeveloperDetailsRoot.activeInHierarchy,
             "ordinary inspection shows the compact info/actions view only");
-        Check(Inspector.InfoText.text.Contains(animal.Definition.Origin) && Inspector.InfoText.text.Contains(animal.Definition.DisplayName)
-            && Inspector.InfoText.text.Contains(Loc.Enum(animal.Activity)), "normal information contains origin, species and the actual current activity");
+        Check(Inspector.Information.Text.Contains(animal.Definition.Origin) && VisibleCreatureText().Contains(animal.Definition.DisplayName)
+            && Inspector.Information.Text.Contains(Loc.Enum(animal.Activity)), "normal information contains origin, species and the actual current activity");
         string visible = VisibleCreatureText();
         foreach (var diagnostic in new[] { "Hunger:", "Health:", "Happiness:", "Thirst:", "Energy:", "Fear:", "Agitation:", "Ground suitability:" })
             Check(!visible.Contains(diagnostic), "ordinary creature inspection does not disclose " + diagnostic);
@@ -278,14 +278,11 @@ public static class CreatureInspectionValidation
             "water and dry ground are reported separately for the selected enclosure");
         Equal(waterTiles * 4, Enclosure.Stats.WaterArea, "water area is measured from the real wet tiles");
         Equal(100, Enum.GetValues(typeof(HabitatBiome)).Cast<HabitatBiome>().Sum(biome => Enclosure.Stats.BiomePercent(biome)), "dry-ground biome percentages add up to one hundred");
-        Check(Enclosure.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0 && !Enclosure.PanelRect.GetComponent<UIFramedPanel>().Vertical,
+        Check(Enclosure.PanelRect.GetComponentsInChildren<ScrollRect>(true).Length == 0 && Enclosure.Presentation != null,
             "enclosure information uses the new horizontal style and has no scrolling field");
         yield return null; Capture("Enclosure-Inspection-Overview", Enclosure.PanelRect.gameObject);
         Capture("Enclosure-Inspection-Overview-1920", Enclosure.PanelRect.gameObject, 1920, 1080);
-        Click(Enclosure.GroundButton); yield return null; Capture("Enclosure-Inspection-Ground-Water", Enclosure.PanelRect.gameObject);
-        string groundText = Enclosure.InformationText.text;
-        for (int page = Enclosure.Page; page + 1 < Enclosure.PageCount; page++) { Click(Enclosure.NextPageButton); groundText += "\n" + Enclosure.InformationText.text; }
-        foreach (var biome in Enum.GetValues(typeof(HabitatBiome)).Cast<HabitatBiome>()) Check(groundText.Contains(Loc.Enum(biome)), "the enclosure's ground view exposes " + biome);
+        foreach (var biome in Enum.GetValues(typeof(HabitatBiome)).Cast<HabitatBiome>()) Check(Enclosure.BiomeValues.ContainsKey(biome) && Enclosure.BiomeValues[biome].isActiveAndEnabled, "the single enclosure dashboard exposes " + biome);
         Check(decorations.TryRemove(C(21, 21)), "the ordinary demolition entry point removes an enclosure obstacle");
         int beforeRemoveOpen = Enclosure.Stats.OpenTiles; RefreshEnclosure();
         Check(Enclosure.Stats.OpenTiles == beforeRemoveOpen + 1, "enclosure open space refreshes immediately after obstacle removal");
