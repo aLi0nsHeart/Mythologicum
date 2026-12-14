@@ -104,7 +104,7 @@ namespace Mythologicum
             var current = view.Card(view.Window, "Current research project card", Catalog.projectRect, view.Definition.background);
             view.SectionHeading(current, "Now researching heading", new Rect(20, 0, 620, 48), "research.view.now_researching");
             projectIcon = view.Picture(current, "Current research icon", new Rect(24, 56, 56, 56), null); projectIcon.color = view.Definition.gold;
-            CurrentProjectText = Label(current, "Current research project", new Rect(20, 52, 620, 36), view.Definition.bodySize, true);
+            CurrentProjectText = Label(current, "Current research project", new Rect(20, 48, 620, 70), view.Definition.headingSize, true);
             projectStateText = Label(current, "Current research state", new Rect(20, 88, 620, 30), view.Definition.smallSize, true);
             progressText = view.SectionHeading(current, "Current research progress", new Rect(692, 0, 692, 48), "research.view.progress_heading");
             var track = view.Card(current, "Research progress track", new Rect(692, 62, 692, 28));
@@ -243,10 +243,11 @@ namespace Mythologicum
             float fraction = active == null ? 0 : Mathf.Clamp01(active.Work / Mathf.Max(.001f, active.Definition.workSeconds));
             ProgressFill.fillAmount = fraction; Loc.Set(progressText, "research.view.progress_heading");
             CurrentProjectText.text = active == null ? Loc.Text("research.view.none") : active.Definition.DisplayName;
-            CurrentProjectText.rectTransform.anchoredPosition = new Vector2(active == null ? 20 : 96, -52);
-            CurrentProjectText.rectTransform.sizeDelta = new Vector2(active == null ? 620 : 544, 36);
-            projectStateText.text = active == null ? "" : Loc.Text(Home.IsOpen && Home.HiredCount > 0 ? "research.view.researching" : "research.view.paused");
-            projectIcon.gameObject.SetActive(active != null); if (active != null) projectIcon.sprite = Catalog.IconFor(active.Definition.id);
+            CurrentProjectText.rectTransform.anchoredPosition = new Vector2(20, -48);
+            CurrentProjectText.rectTransform.sizeDelta = new Vector2(620, 70);
+            projectStateText.gameObject.SetActive(false);
+            projectIcon.gameObject.SetActive(false);
+            if(active!=null&&(!Home.IsOpen||Home.HiredCount==0))CurrentProjectText.text+="\n"+Loc.Text("research.view.paused");
             foreach (var text in localizedLabels)
                 text.font = LocalizationFonts.For(view.Definition.font, text.text);
         }

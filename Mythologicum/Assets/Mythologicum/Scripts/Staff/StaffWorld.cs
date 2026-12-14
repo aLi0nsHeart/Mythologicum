@@ -14,11 +14,9 @@ namespace Mythologicum
         private readonly PeopleDefinition people;
         private readonly StaffNavigation navigation;
         private readonly StaffNavigation swimmingNavigation;
-        private readonly StaffNavigation aquaticCarryNavigation;
         private bool swimmingEnabled;
         private int waterRevision = -1, floorRevision = -1;
-        private StaffNavigation NavigationFor(StaffAgent worker) => worker?.Role != StaffRole.Zookeeper ? navigation
-            : worker.Target != null && worker.Target.CarriedBy == worker.Actor && worker.Target.Definition.Aquatic.waterOnly ? aquaticCarryNavigation : swimmingNavigation;
+        private StaffNavigation NavigationFor(StaffAgent worker) => worker?.Role != StaffRole.Zookeeper ? navigation : swimmingNavigation;
         private readonly Queue<Vector2Int> workPending;
         private HashSet<Vector2Int> workVisited;
         private readonly CreatureNavigation groundNavigation;
@@ -51,7 +49,6 @@ namespace Mythologicum
             if (this.tuning == null) { this.tuning = ScriptableObject.CreateInstance<StaffDefinition>(); ownsTuning = true; }
             navigation = new StaffNavigation(grid, fences, creatures.IsClear);
             swimmingNavigation = new StaffNavigation(grid, fences, creatures.IsStaffCellClear, () => swimmingEnabled);
-            aquaticCarryNavigation = new StaffNavigation(grid, fences, creatures.IsStaffCellClear, () => swimmingEnabled, waterOnly: true);
             int capacity = checked(grid.Width * grid.Depth);
             workPending = new Queue<Vector2Int>(capacity);
             groundNavigation = new CreatureNavigation(grid, fences, creatures.IsClear);
@@ -152,9 +149,11 @@ namespace Mythologicum
         private bool MoveRouteAvailable(CreatureAgent target, Vector2Int destination)
         {
             RefreshRoutes();
-            return (target.Definition.Aquatic.waterOnly ? aquaticCarryNavigation : swimmingEnabled ? swimmingNavigation : navigation)
+            return (swimmingEnabled ? swimmingNavigation : navigation)
                 .FindPath(target.Cell,destination).Count > 0;
         }
+        internal void RestoreMove(StaffAgent worker,CreatureAgent target,Vector2Int destination)
+        {worker.Target=target;target.MoveRequestedDestination=destination;SetStatus(worker,StaffTask.CarryingCreature,"staff.status.carrying",target.Definition.displayName);}
 
         public void Tick(float dt)
         {
@@ -336,6 +335,7 @@ namespace Mythologicum
                 Quaternion.LookRotation(direction), tuning.turningDegreesPerSecond * dt);
             float speed = worker.Task == StaffTask.Fleeing || worker.Task == StaffTask.Hunting || worker.Task == StaffTask.Retiring
                 ? tuning.runSpeed : tuning.walkSpeed;
+            if(actor.DrivingTransport!=null)speed*=actor.DrivingTransport.SpeedMultiplier;
             if (grid.Habitat.IsWater(actor.Cell) || grid.Habitat.IsWater(next)) speed = tuning.swimSpeed;
             var edge = actor.Cell.x != next.x ? new FenceEdge(new Vector2Int(Mathf.Max(actor.Cell.x,next.x),actor.Cell.y),false)
                 : new FenceEdge(new Vector2Int(actor.Cell.x,Mathf.Max(actor.Cell.y,next.y)),true);

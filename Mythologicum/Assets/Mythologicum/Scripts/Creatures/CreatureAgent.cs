@@ -50,6 +50,8 @@ namespace Mythologicum
         public bool IsSedated { get; internal set; }
         public float SedationRemaining { get; internal set; }
         public CreatureAgent CarriedBy { get; internal set; }
+        public CreatureTransportRig TransportRig {get;internal set;}
+        internal CreatureTransportRig DrivingTransport;
         public bool RetirementRequested { get; internal set; }
         public bool SedationRequested { get; internal set; }
         public Vector2Int? MoveRequestedDestination { get; internal set; }

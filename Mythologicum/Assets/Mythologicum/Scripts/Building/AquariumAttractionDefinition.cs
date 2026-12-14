@@ -9,7 +9,7 @@ namespace Mythologicum
         public static AquariumAttractionDefinition Current
         {get{if(current==null){current=Resources.Load<AquariumAttractionDefinition>("Buildings/AquariumAttractions");if(current==null){current=CreateInstance<AquariumAttractionDefinition>();current.hideFlags=HideFlags.HideAndDontSave;}}return current;}}
         [Min(.5f)] public float tunnelHeight=2.3f;
-        [Min(0)] public float tunnelCostPerTile=35;
+        [Min(0)] public float tunnelCostPerTile=2;
         [Min(.1f)] public float galleryHeight=2.5f;
         [Min(.1f)] public float feedingInterval=8;
         [Min(1)] public int feedingSchoolLimit=2;

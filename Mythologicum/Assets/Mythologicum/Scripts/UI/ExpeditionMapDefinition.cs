@@ -34,18 +34,18 @@ namespace Mythologicum
         public Rect progressRect = new Rect(1260, 980, 478, 20);
         public Rect closeRect = new Rect(790, 1040, 340, 44);
         [Header("Selected region and paged creature roster")]
-        public Rect regionHeadingRect = new Rect(20,8,540,34);
-        public Rect regionRosterHeadingRect = new Rect(20,46,720,28);
-        public Rect regionRosterRect = new Rect(20,78,720,70);
+        public Rect regionHeadingRect = new Rect(52,8,552,34);
+        public Rect regionRosterHeadingRect = new Rect(612,8,132,34);
+        public Rect regionRosterRect = new Rect(52,52,656,80);
         public Rect regionPermitRect = new Rect(790,12,310,32);
         public Rect regionMissionRect = new Rect(790,62,310,80);
-        public Rect regionPreviousRect = new Rect(566,8,44,38);
-        public Rect regionPageRect = new Rect(616,8,74,38);
-        public Rect regionNextRect = new Rect(696,8,44,38);
+        public Rect regionPreviousRect = new Rect(10,52,28,98);
+        public Rect regionPageRect = new Rect(52,134,656,20);
+        public Rect regionNextRect = new Rect(720,52,28,98);
         [Min(1)] public int regionRosterColumns=2, regionRosterRows=2;
         public Vector2 regionRosterGap = new Vector2(24,4);
         [Min(12)] public int regionRosterMinimumFontSize=20;
-        [Min(0)] public float regionRosterIconSize=18, regionRosterIconGap=8;
+        [Min(0)] public float regionRosterIconSize=32, regionRosterIconGap=8;
         public Sprite regionRosterIcon;
         public Vector2 pinSize = new Vector2(44, 50);
         public int titleSize = 50, headingSize = 34, bodySize = 27, smallSize = 23;

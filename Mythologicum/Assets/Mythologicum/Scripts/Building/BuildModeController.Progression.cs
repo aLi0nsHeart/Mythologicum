@@ -35,7 +35,7 @@ namespace Mythologicum
         {
             Canvas.ForceUpdateCanvases();var canvas=SceneTransition.GameplayCanvas;
             parkStatus=new ParkStatusPresentation(canvas,economy,visitorWorld,creatureWorld,staffWorld);
-            management=new ProgressionPresentation(canvas,Progression,staffWorld,economy,id=>Species(id)?.DisplayName??id);
+            management=new ProgressionPresentation(canvas,Progression,staffWorld,economy,id=>Species(id)?.DisplayName??id,id=>OpenCreatureEncyclopedia(Species(id)));
             parkManagement=new ParkManagementPresentation(canvas,buildingConstruction.Network,visitorWorld,creatureWorld,economy);
             parkManagement.ConfigureWeather(Weather);
             parkManagement.ConfigureViewingWindows(() => { int count = 0; foreach (var edge in fences.Layout.Windows) count++; return count; });

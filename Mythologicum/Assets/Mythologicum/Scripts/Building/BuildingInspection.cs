@@ -116,6 +116,7 @@ namespace Mythologicum
             ProfitText = Label(frame.ProfitContent, "Building profit per minute", new Vector2(254, 5), new Vector2(434, 44), 28);
             ProfitText.alignment = TextAnchor.MiddleRight;
             CreateHoldingUI(content);
+            CreateStudyPicker(content);
             DeveloperMode.Changed += DeveloperChanged;
             panel.SetActive(false);
         }
@@ -172,7 +173,7 @@ namespace Mythologicum
         { ResetView(); selected = null; selectedWindow = null; selectedTrough = trough; troughOwner = owner; Refresh(); BringToFront(); }
         private void BringToFront() { if (panel.activeSelf) panel.transform.SetAsLastSibling(); }
         private void ResetView()
-        { rowsSignature = int.MinValue; DetailsPage = optionsPage = 0; detailsSignature = null; }
+        { rowsSignature = int.MinValue; DetailsPage = optionsPage = 0; detailsSignature = null; studyPickerOpen=false; }
         public void SetInspecting(bool value) { inspecting = value; Refresh(); }
         public void ConfigureAttractions(Func<ParkBuildingRecord, int> occupancy, Func<ParkBuildingRecord, string> availability)
         { attractionOccupancy = occupancy; attractionAvailability = availability; }
@@ -199,6 +200,8 @@ namespace Mythologicum
             RefreshIdentity();
             if (!developerView && holding) RefreshHolding();
             else if (!developerView) RefreshControls(); else RefreshDetails();
+            bool picking=studyPickerOpen&&!developerView&&Kind==BuildingKind.ResearchCentre;
+            StudyPickerRoot.SetActive(picking);if(picking){controls.SetActive(false);RefreshStudyPicker();}
             float profit = selectedWindow?.ProfitPerMinute ?? selected?.ProfitPerMinute ?? 0;
             ProfitText.text = selectedTrough != null ? "—" : Loc.Format("amenity.ui.profit_value", profit);
             ProfitText.color = selectedTrough != null || Mathf.Approximately(profit, 0) ? frame.Definition.text
@@ -310,7 +313,9 @@ namespace Mythologicum
             mercenaryTypeRow.PreviousButton.interactable=mercenaryTypeRow.NextButton.interactable=staff.Progression?.ShotgunnersUnlocked==true;
             studyRow.CaptionText.text = Loc.Text("amenity.ui.study"); studyRow.CostText.text = "";
             StudyNameText.text = selected != null ? staff.ResearchTarget(selected)?.DisplayName ?? Loc.Text("amenity.ui.no_species") : "";
-            PreviousSpeciesButton.interactable = NextSpeciesButton.interactable = species.Length > 1;
+            ChooseStudyButton.GetComponentInChildren<Text>().text=StudyNameText.text;
+            PreviousSpeciesButton.gameObject.SetActive(false);NextSpeciesButton.gameObject.SetActive(false);
+            StudyNameText.transform.parent.gameObject.SetActive(false);
         }
         private static AmenityChoiceGroup FindGroup(AmenityProfile profile, string id)
         { if (profile.groups != null) foreach (var group in profile.groups) if (group?.id == id) return group; return null; }

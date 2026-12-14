@@ -86,14 +86,13 @@ namespace Mythologicum
                 for (int index = HoldingPage * HoldingPageSize; index < Math.Min(heldSpecies.Count, (HoldingPage + 1) * HoldingPageSize); index++)
                 {
                     var definition = heldSpecies[index]; int slot = index % HoldingPageSize;
-                    var box = ManagementWidgets.Box(holdingRoot.transform, "Held creature " + definition.name,
-                        new Vector2(slot % 2 * 264, 54 + slot / 2 * 62), new Vector2(256, 58));
-                    var row = new CreatureHoldingRow { Root = box, Species = definition };
-                    box.GetComponent<Image>().color = frame.Definition.recess;
-                    UIThemeElement.Mark(box, UIThemeRole.Ignore);
-                    row.NameText = Label(box.transform, "Held creature name", new Vector2(6, 0), new Vector2(244, 24), 18);
-                    row.CountText = Label(box.transform, "Held creature stock", new Vector2(6, 26), new Vector2(148, 24), 15);
-                    row.ClaimButton = frame.ActionButton(box.transform, "Claim " + definition.name, new Rect(160, 26, 90, 28),
+                    var box = frame.Panel(holdingRoot.transform, "Held creature " + definition.name,
+                        new Rect(slot % 2 * 264, 54 + slot / 2 * 62,256,58),null,frame.Definition.teal);
+                    var row = new CreatureHoldingRow { Root = box.gameObject, Species = definition };
+                    row.NameText = Label(box, "Held creature name", new Vector2(8, 2), new Vector2(240, 24), 19);
+                    row.NameText.alignment=TextAnchor.MiddleCenter;row.NameText.color=frame.Definition.gold;
+                    row.CountText = Label(box, "Held creature stock", new Vector2(8, 28), new Vector2(140, 24), 16);
+                    row.ClaimButton = frame.ActionButton(box, "Claim " + definition.name, new Rect(156, 28, 92, 24),
                         () => { if (selected != null) beginClaim?.Invoke(selected, definition); }, 16);
 
                     holdingRows.Add(row);

@@ -4,7 +4,7 @@ namespace Mythologicum
 {
     public enum MercenaryType { Rifleman, Shotgunner, Sniper }
     public enum StaffTask { Idle, Patrolling, Researching, Healing, Repairing, Restocking, Regrouping,
-        Hunting, Retiring, Sedating, FetchingCreature, CarryingCreature, Returning, Blocked, Fleeing, TechnologyResearch, RefillingWater }
+        Hunting, Retiring, Sedating, FetchingCreature, CarryingCreature, Returning, Blocked, Fleeing, TechnologyResearch, RefillingWater, LoadingCreature, UnloadingCreature }
 
     public sealed class StaffAgent : MonoBehaviour
     {

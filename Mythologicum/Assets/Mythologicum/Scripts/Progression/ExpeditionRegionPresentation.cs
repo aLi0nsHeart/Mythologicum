@@ -14,6 +14,7 @@ namespace Mythologicum
         private readonly Text rosterHeading, pageCaption, empty;
         private readonly Text[] names;
         private readonly Image[] icons;
+        private readonly Button[] creatureLinks;
         private string regionId;
         private int signature, language=-1;
         public RectTransform Root {get;}
@@ -27,30 +28,35 @@ namespace Mythologicum
         public int PageCount=>Mathf.Max(1,(species.Count+PageSize-1)/PageSize);
         public IReadOnlyList<Text> CreatureLabels=>names;
         public IReadOnlyList<string> SpeciesIds=>species;
-        public ExpeditionRegionPresentation(ExpeditionMapPresentation view,Func<string,string> speciesName)
+        public IReadOnlyList<Button> CreatureLinks=>creatureLinks;
+        public ExpeditionRegionPresentation(ExpeditionMapPresentation view,Func<string,string> speciesName,Action<string> openCreature=null)
         {
             this.view=view;this.speciesName=speciesName;layout=view.Definition;
             Root=view.Panel(view.Window,"Selected region plaque",layout.regionRect,layout.bluePattern,layout.blue,3);
-            Heading=view.Label(Root,"Region name",layout.regionHeadingRect,null,layout.headingSize,TextAnchor.MiddleLeft);
+            Heading=view.Label(Root,"Region name",layout.regionHeadingRect,null,layout.headingSize,TextAnchor.MiddleCenter);
             Fit(Heading,layout.bodySize);
             Permit=view.Label(Root,"Selected expedition region",layout.regionPermitRect,null,layout.smallSize,TextAnchor.MiddleCenter);
             MissionStatus=view.Label(Root,"Selected expedition status",layout.regionMissionRect,null,layout.smallSize,TextAnchor.MiddleCenter);
             Fit(Permit,layout.regionRosterMinimumFontSize);Fit(MissionStatus,layout.regionRosterMinimumFontSize);
-            rosterHeading=view.Label(Root,"Region creature heading",layout.regionRosterHeadingRect,null,layout.smallSize,TextAnchor.MiddleLeft);
+            rosterHeading=view.Label(Root,"Region creature heading",layout.regionRosterHeadingRect,null,layout.smallSize,TextAnchor.MiddleRight);
             rosterHeading.color=ExhibitionSkinDefinition.Current.palette.gold;Fit(rosterHeading,layout.regionRosterMinimumFontSize);
             Previous=view.Button(Root,"Previous region creatures",layout.regionPreviousRect,()=>ChangePage(-1),"<");
             Next=view.Button(Root,"Next region creatures",layout.regionNextRect,()=>ChangePage(1),">");
             UIHoverTooltip.Attach(Previous,"progression.management.previous_page");UIHoverTooltip.Attach(Next,"progression.management.next_page");
             pageCaption=view.Label(Root,"Region creatures page",layout.regionPageRect,null,layout.smallSize,TextAnchor.MiddleCenter);
             int columns=Mathf.Max(1,layout.regionRosterColumns),rows=Mathf.Max(1,layout.regionRosterRows);
-            names=new Text[columns*rows];icons=new Image[names.Length];
+            names=new Text[columns*rows];icons=new Image[names.Length];creatureLinks=new Button[names.Length];
             var area=layout.regionRosterRect;var gap=layout.regionRosterGap;
             float width=Mathf.Max(1,(area.width-gap.x*(columns-1))/columns),height=Mathf.Max(1,(area.height-gap.y*(rows-1))/rows);
             float iconSize=Mathf.Min(layout.regionRosterIconSize,height),indent=iconSize+layout.regionRosterIconGap;
             for(int i=0;i<names.Length;i++)
             {
                 float x=area.x+i%columns*(width+gap.x),y=area.y+i/columns*(height+gap.y);
-                icons[i]=view.Picture(Root,"Region creature symbol "+i,new Rect(x,y+(height-iconSize)*.5f,iconSize,iconSize),
+                int slot=i;
+                var button=view.Button(Root,"Creature encyclopedia link "+i,new Rect(x,y,iconSize,height),()=>
+                {int index=Page*PageSize+slot;if(index<species.Count)openCreature?.Invoke(species[index]);},"");
+                button.interactable=openCreature!=null;creatureLinks[i]=button;UIHoverTooltip.Attach(button,"park.construction_palette.encyclopedia");
+                icons[i]=view.Picture(button.transform,"Region creature symbol "+i,new Rect(3,(height-iconSize+6)*.5f,iconSize-6,iconSize-6),
                     layout.regionRosterIcon!=null?layout.regionRosterIcon:GameHudDefinition.Current.creatures);
                 icons[i].color=ExhibitionSkinDefinition.Current.palette.gold;
                 names[i]=view.Label(Root,"Region creature name "+i,new Rect(x+indent,y,width-indent,height),null,layout.bodySize,TextAnchor.MiddleLeft);
@@ -89,7 +95,7 @@ namespace Mythologicum
             for(int i=0;i<names.Length;i++)
             {
                 int index=Page*PageSize+i;bool visible=index<species.Count;
-                names[i].gameObject.SetActive(visible);icons[i].gameObject.SetActive(visible);
+                names[i].gameObject.SetActive(visible);creatureLinks[i].gameObject.SetActive(visible);
                 if(visible)Set(names[i],speciesName(species[index]));
             }
         }

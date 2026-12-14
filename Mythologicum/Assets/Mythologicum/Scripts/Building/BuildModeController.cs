@@ -698,8 +698,9 @@ namespace Mythologicum
             previewMaterial.color = valid ? ValidPreviewColor : new Color(0.95f, 0.15f, 0.12f);
             ShowFencePreview(edge);
             if (!valid) status.text = Loc.Text("attraction.gate.conflict");
+            if(valid)status.text+=Loc.Format("park.build_mode_controller.cost",fences.Layout.Rules.gateConstructionCost);
             if (valid && mouse.leftButton.wasPressedThisFrame)
-                TryPlaceConstruction(() => fences.TryPlaceGate(edge), "park.build_mode_controller.place_staff_gate");
+                TryPlaceConstruction(() => fences.TryPlaceGate(edge), "park.build_mode_controller.place_staff_gate",fences.Layout.Rules.gateConstructionCost);
         }
 
         private bool CanPlace(Vector2Int cell)
@@ -722,7 +723,8 @@ namespace Mythologicum
                     &&(selectedPathKind!=PathKind.StaffOnly||grid.PathKindAt(node)==PathKind.StaffOnly||!VisitorUsesPath(node))
                     &&(grid.ContentAt(node) == BuildCellContent.Path || CanPlace(node)),
                 ConstructionRouteGraph.CellDistance, ShowPathPreview,
-                node => grid.ContentAt(node)==BuildCellContent.Path&&grid.PathKindAt(node)==selectedPathKind || paths.TryPlace(node,selectedPathKind),grid.MovementCost);
+                node => grid.ContentAt(node)==BuildCellContent.Path&&grid.PathKindAt(node)==selectedPathKind || paths.TryPlace(node,selectedPathKind),grid.MovementCost,
+                node=>grid.ContentAt(node)==BuildCellContent.Path&&grid.PathKindAt(node)==selectedPathKind?0:profile.cost);
         }
 
         private bool VisitorUsesPath(Vector2Int cell)
@@ -740,7 +742,7 @@ namespace Mythologicum
             ApplyRoute(mouse, edge, fenceSelection,
                 node => ConstructionRouteGraph.FenceNeighbors(node, fences.Layout),
                 node => fences.CanPlace(node, selectedFenceKind), ConstructionRouteGraph.EdgeDistance, ShowFencePreview,
-                node => fences.TryPlace(node, selectedFenceKind));
+                node => fences.TryPlace(node, selectedFenceKind),unitCost:node=>fences.Layout.HasFence(node)&&fences.Layout.KindAt(node)==selectedFenceKind?0:fences.Layout.Rules.For(selectedFenceKind).constructionCost);
             if (tool == Tool.Fence && fences.CanPlace(edge, selectedFenceKind))
             {
                 if (selectedFenceKind == FenceKind.Aviary) status.text += "\n" + Loc.Text("construction.aviary.hint");
@@ -750,7 +752,7 @@ namespace Mythologicum
 
         private void ApplyRoute<T>(Mouse mouse, T destination, ConstructionRouteSelection<T> selection,
             Func<T, IEnumerable<T>> neighbors, Predicate<T> canBuild, Func<T, T, int> estimate,
-            Action<T> showPreview, Func<T, bool> place, Func<T,T,float> traversalCost=null)
+            Action<T> showPreview, Func<T, bool> place, Func<T,T,float> traversalCost=null,Func<T,float> unitCost=null)
         {
             if (!selection.HasStart)
             {
@@ -772,8 +774,7 @@ namespace Mythologicum
                 ? Loc.Text("park.build_mode_controller.click_an_end_point_build_route_right_click_new_start_esc_c")
                 : Loc.Text("park.build_mode_controller.no_clear_route_choose_another_target_right_click_new_start");
             float routeCost=0;
-            if(tool==Tool.Path)foreach(var step in selection.Route)if(step is Vector2Int pathCell
-                &&(grid.ContentAt(pathCell)!=BuildCellContent.Path||grid.PathKindAt(pathCell)!=selectedPathKind))routeCost+=PathTypeDefinition.Current.For(selectedPathKind).cost;
+            if(unitCost!=null)foreach(var step in selection.Route)routeCost+=unitCost(step);
             if(found&&routeCost>0)status.text+=Loc.Format("park.build_mode_controller.cost",routeCost);
             if (!found || !mouse.leftButton.wasPressedThisFrame) return;
 
@@ -794,6 +795,7 @@ namespace Mythologicum
 
         private void HideRoutePreviews()
         {
+            foreach(var attachment in highwalkAttachments)if(attachment!=null)attachment.SetActive(false);
             foreach (GameObject item in routePreviews)
                 if (item != null) item.SetActive(false);
             visiblePreviews = 0;

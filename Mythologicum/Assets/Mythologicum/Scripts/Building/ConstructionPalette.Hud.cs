@@ -77,6 +77,7 @@ namespace Mythologicum
             {
                 ClearHudPages(); pagedCategory = category; pagedButtons = buttons; hudSignature = signature;
                 var group = (RectTransform)groups[category].transform;
+                group.localScale = Vector3.one;
                 group.anchorMin = group.anchorMax = group.pivot = new Vector2(0, 1); group.anchoredPosition = Vector2.zero; group.sizeDelta = bounds.size;
                 int count = Mathf.Max(1, Mathf.CeilToInt(hudAvailable.Count / (float)capacity));
                 for (int page = 0; page < count; page++)
@@ -86,6 +87,7 @@ namespace Mythologicum
                 for (int i = 0; i < hudAvailable.Count; i++)
                 {
                     var rect = (RectTransform)hudAvailable[i].transform;
+                    rect.localScale = Vector3.one;
                     rect.SetParent(hudPages[i / capacity].transform, false); rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
                     int slot = i % capacity; rect.anchoredPosition = new Vector2(origin.x + slot % columns * (cell.x + gap), -origin.y - slot / columns * (cell.y + gap));
                     rect.sizeDelta = cell;

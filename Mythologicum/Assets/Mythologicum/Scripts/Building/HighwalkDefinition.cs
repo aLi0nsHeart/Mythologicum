@@ -8,7 +8,7 @@ namespace Mythologicum
         public static HighwalkDefinition Current
         {get{if(current!=null)return current;current=Resources.Load<HighwalkDefinition>("Buildings/Highwalk");if(current==null){current=CreateInstance<HighwalkDefinition>();current.hideFlags=HideFlags.HideAndDontSave;}return current;}}
         [Min(2)] public float clearance=6;
-        [Min(0)] public float costPerTile=12;
+        [Min(0)] public float costPerTile=2;
         [Min(2)] public int maximumTiles=80;
         [Min(.05f)] public float deckThickness=.18f;
         [Min(.5f)] public float railingHeight=1.1f;

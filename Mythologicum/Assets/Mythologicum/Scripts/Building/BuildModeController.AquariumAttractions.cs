@@ -44,13 +44,14 @@ namespace Mythologicum
             var edge=AquariumPointedEdge(mouse,point);
             bool available=grid.Tunnels.TryBank(edge,out _,out _)&&!grid.Tunnels.Uses(edge)&&FenceAttachedBuildingAt(edge)==null;
             status.text=Loc.Text(tunnelStart.HasValue?"aquarium.tunnel.end":"aquarium.tunnel.start");
+            if(tunnelStart.HasValue)ShowHighwalkAttachment(tunnelStart.Value,0,true);
+            ShowHighwalkAttachment(edge,tunnelStart.HasValue?1:0,available);
             if(!tunnelStart.HasValue)
             {
                 if(available&&mouse.leftButton.wasPressedThisFrame)tunnelStart=edge;
                 if(!available)status.text=Loc.Text("aquarium.tunnel.invalid");return;
             }
             var plan=available?grid.Tunnels.Plan(tunnelStart.Value,edge):null;
-            HideRoutePreviews();
             if(plan!=null)
             {
                 previewMaterial.color=ValidPreviewColor;

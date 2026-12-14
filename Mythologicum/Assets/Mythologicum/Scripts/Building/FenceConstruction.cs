@@ -70,8 +70,8 @@ namespace Mythologicum
             return true;
         }
 
-        public bool CanPlaceGate(FenceEdge edge) => !grid.Tunnels.Uses(edge) && Layout.HasFence(edge) && !Layout.IsGate(edge) && !Layout.HasWindow(edge) && !pettingPortals.Contains(edge) && !viewingBuildings.Contains(edge);
-        public bool CanPlaceWindow(FenceEdge edge) => !grid.Tunnels.Uses(edge) && Layout.HasFence(edge) && !Layout.IsGate(edge) && !Layout.HasWindow(edge) && !pettingPortals.Contains(edge) && !viewingBuildings.Contains(edge);
+        public bool CanPlaceGate(FenceEdge edge) => !grid.Highwalks.Uses(edge)&&!grid.Tunnels.Uses(edge) && Layout.HasFence(edge) && !Layout.IsGate(edge) && !Layout.HasWindow(edge) && !pettingPortals.Contains(edge) && !viewingBuildings.Contains(edge);
+        public bool CanPlaceWindow(FenceEdge edge) => !grid.Highwalks.Uses(edge)&&!grid.Tunnels.Uses(edge) && Layout.HasFence(edge) && !Layout.IsGate(edge) && !Layout.HasWindow(edge) && !pettingPortals.Contains(edge) && !viewingBuildings.Contains(edge);
 
         public bool TryPlaceWindow(FenceEdge edge, float price)
         {

@@ -122,8 +122,8 @@ namespace Mythologicum
                 if (ApproachRanged(worker,worker.Target,tuning.shootingRange) && ShootSedative(worker, worker.Target))
                 { worker.Target.SedationRequested = false; worker.Target.StaffStatus = "staff.status.sedated_ready_to_move"; ClearJob(worker); }
             }
-            else if (worker.Task == StaffTask.FetchingCreature || worker.Task == StaffTask.CarryingCreature)
-                MoveCreature(worker);
+            else if (worker.Task == StaffTask.FetchingCreature || worker.Task == StaffTask.CarryingCreature||worker.Task==StaffTask.LoadingCreature||worker.Task==StaffTask.UnloadingCreature)
+                MoveCreature(worker,dt);
             else if (worker.Task == StaffTask.Healing)
             {
                 CreatureAgent target = worker.Target;
@@ -167,7 +167,7 @@ namespace Mythologicum
             }
         }
 
-        private void MoveCreature(StaffAgent worker)
+        private void MoveCreature(StaffAgent worker,float dt)
         {
             CreatureAgent target = worker.Target;
             if (!ValidCreature(target) || !target.IsSedated || !target.MoveRequestedDestination.HasValue)
@@ -181,11 +181,16 @@ namespace Mythologicum
                 SetStatus(worker, StaffTask.CarryingCreature, "staff.status.carrying", target.Definition.displayName);
             }
             if (target.CarriedBy != worker.Actor) { ClearJob(worker); return; }
+            if(!creatures.AssembleTransport(target,dt))
+            {worker.Actor.Route.Clear();worker.Actor.Goal=null;SetStatus(worker,StaffTask.LoadingCreature,target.TransportRig.IsTank?"transport.loading_tank":"transport.loading_cage");return;}
+            SetStatus(worker,StaffTask.CarryingCreature,"staff.status.carrying",target.Definition.displayName);
             Vector2Int destination = target.MoveRequestedDestination.Value;
             if (!SetGoal(worker,destination)) { Block(worker,"staff.status.drop_off_cannot_be_reached_restore_staff_access"); return; }
             target.StaffStatus = "staff.status.being_carried_to_the_selected_location";
             if (worker.Actor.Cell == destination && AtNode(worker) && worker.Actor.Route.Count == 0)
             {
+                if(!creatures.UnpackTransport(target,dt))
+                {SetStatus(worker,StaffTask.UnloadingCreature,"transport.unpacking");return;}
                 if (creatures.DropCarried(target,destination))
                 { target.MoveRequestedDestination = null; target.StaffStatus = "staff.status.moved_resting_under_sedation"; ClearJob(worker); }
                 else worker.Status = "staff.status.drop_off_occupied_waiting_for_clear_ground";

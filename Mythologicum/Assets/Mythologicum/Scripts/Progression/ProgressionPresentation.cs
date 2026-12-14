@@ -38,7 +38,7 @@ namespace Mythologicum
         public Image MissionProgressFill { get; }
         public Text MissionProgressText { get; }
         public Text MissionStatusText { get; }
-        public ProgressionPresentation(Canvas canvas,ParkProgression progression,StaffWorld staff,ParkEconomy economy,Func<string,string> speciesName)
+        public ProgressionPresentation(Canvas canvas,ParkProgression progression,StaffWorld staff,ParkEconomy economy,Func<string,string> speciesName,Action<string> openCreature=null)
         {
             this.progression=progression;this.staff=staff;this.economy=economy;
             mapView=ExpeditionMapPresentation.Create(canvas,Close);map=mapView.gameObject;
@@ -80,7 +80,7 @@ namespace Mythologicum
             send=mapView.Button(card,"Send expedition",layout.sendRect,()=>{progression.Launch(home,selectedRegion,selectedDifficulty,teamCount);Refresh();});
             Loc.Set(send.GetComponentInChildren<Text>(),"park.progression_presentation.send_expedition");
             AddActionIcon(buyTeam,layout.teamIcon);AddActionIcon(buyRegion,layout.locationIcon);AddActionIcon(send,layout.sendIcon);
-            RegionDetails=new ExpeditionRegionPresentation(mapView,speciesName);
+            RegionDetails=new ExpeditionRegionPresentation(mapView,speciesName,openCreature);
             regionHeading=RegionDetails.Heading;regionText=RegionDetails.Permit;MissionStatusText=RegionDetails.MissionStatus;
             var progressPane=mapView.Panel(card,"Mission progress rail",layout.progressRect,null,layout.recess,2,10);
             MissionProgressFill=mapView.ProgressFill(progressPane,new Rect(new Vector2(4,4),layout.progressRect.size-new Vector2(8,8)));

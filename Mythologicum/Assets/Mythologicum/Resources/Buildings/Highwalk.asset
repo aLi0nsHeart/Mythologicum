@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Highwalk
   m_EditorClassIdentifier:
   clearance: 6
-  costPerTile: 12
+  costPerTile: 2
   maximumTiles: 80
   deckThickness: .18
   railingHeight: 1.1

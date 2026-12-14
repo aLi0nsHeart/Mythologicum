@@ -80,6 +80,12 @@ namespace Mythologicum
             }
             foreach (var worker in staffWorld.Staff)
                 if (worker.Actor.Alive) { var saved = CaptureActor(worker.Actor); saved.building = IndexOf(records, worker.Home); saved.mercenaryType=worker.MercenaryType;data.staff.Add(saved); actorSaves.Add(worker.Actor,saved); }
+            foreach(var actor in savedCreatures)if(actor.CarriedBy!=null)
+            {
+                int index=0;
+                foreach(var worker in staffWorld.Staff)if(worker.Actor.Alive)
+                {if(worker.Actor==actor.CarriedBy){actorSaves[actor].hasStaffTransport=true;actorSaves[actor].staffCarrier=index;break;}index++;}
+            }
             foreach (var guest in visitorWorld.Visitors)
                 if (guest.Actor.Alive)
                 {
@@ -122,7 +128,11 @@ namespace Mythologicum
             captureRegion=actor.CaptureRegion,
             hasWorldPosition = CaptureWorldPose(actor),
             worldPosition = actor.transform.position,
-            cell = actor.CarriedBy != null || CaptureWorldPose(actor) ? grid.WorldToCell(actor.transform.position) : actor.Cell,
+            cell = actor.CarriedBy != null ? actor.CarriedBy.Cell : CaptureWorldPose(actor) ? grid.WorldToCell(actor.transform.position) : actor.Cell,
+            hasMoveDestination=actor.MoveRequestedDestination.HasValue,moveDestination=actor.MoveRequestedDestination??default,
+            hasTransportContainer=actor.TransportRig!=null,containerAssembly=actor.TransportRig?.AssemblyProgress??0,
+            containerUnpack=actor.TransportRig?.UnpackProgress??0,containerUnpacking=actor.TransportRig?.Unpacking??false,
+            containerSource=actor.TransportRig?.SourceCell??actor.Cell,
             hunger = actor.Vitals.Hunger, thirst = actor.Vitals.Thirst, fear = actor.Vitals.Fear, energy = actor.Energy.Energy, health = actor.Health.Current,
             aquariumExposure = actor.AquariumExposure, invalidAquaticExposure = actor.InvalidAquaticExposure,
             happiness = actor.Wellbeing.Happiness, agitation = actor.Wellbeing.Agitation,
@@ -167,6 +177,8 @@ namespace Mythologicum
             actor.Health.Damage(Mathf.Max(0f, actor.Health.Maximum - Mathf.Max(1f, saved.health)));
             actor.Wellbeing.Restore(saved.happiness, saved.agitation); actor.Exploration.Tick(saved.explored);
             if (!actor.ExternallyControlled && saved.sedation > 0f) creatureWorld.Sedate(actor, saved.sedation);
+            if(actor.CarriedBy!=null){actor.IsSedated=true;actor.SedationRemaining=Mathf.Max(.1f,saved.sedation);}
+            if(saved.hasMoveDestination)actor.MoveRequestedDestination=saved.moveDestination;
             actor.EscapeAfter = creatureWorld.SimulationTime + Mathf.Max(0f, saved.escapeCooldown);
             actor.AttemptAfter = creatureWorld.SimulationTime + Mathf.Max(0f, saved.fenceRetryCooldown);
             actor.ScareAfter = creatureWorld.SimulationTime + Mathf.Max(0f, saved.scareCooldown);
@@ -306,13 +318,23 @@ namespace Mythologicum
                 // Floor scenery does not occupy the swimming water column. Land scenery remains solid.
                 if (!item.aquariumOnly && !item.isFoodPlant) decorationCells.Add(saved.cell);
             }
+            var transportWorkers=new HashSet<int>();
             foreach (var saved in data.creatures)
             {
                 var species = saved == null ? null : Species(saved.species);
-                if (species == null || !ValidActor(saved, checkGrid, allowBuilding: species.Flight.canFly || saved.capturedByAerial, allowWater: saved.capturedByAquatic || saved.capturedByAerial || species.Aquatic.canSwim || species.Flight.canFly)
-                    || !saved.capturedByAquatic && !saved.capturedByAerial && (checkGrid.Habitat.IsWater(saved.cell) || species.Aquatic.waterOnly) && !species.Flight.canFly && !species.Aquatic.CanOccupy(checkGrid,saved.cell)
+                if (species == null || !ValidActor(saved, checkGrid, allowBuilding: species.Flight.canFly || saved.capturedByAerial, allowWater: saved.hasStaffTransport||saved.capturedByAquatic || saved.capturedByAerial || species.Aquatic.canSwim || species.Flight.canFly)
+                    || !saved.hasStaffTransport&&!saved.capturedByAquatic && !saved.capturedByAerial && (checkGrid.Habitat.IsWater(saved.cell) || species.Aquatic.waterOnly) && !species.Flight.canFly && !species.Aquatic.CanOccupy(checkGrid,saved.cell)
                     || !species.Flight.canFly && !saved.capturedByAerial && (rockCells.Contains(saved.cell) || troughCells.Contains(saved.cell) || decorationCells.Contains(saved.cell)))
                     throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.a_saved_creature_is_unavailable_or_invalid"));
+                if(saved.hasMoveDestination&&(!checkGrid.Contains(saved.moveDestination)||saved.sedation<=0||!species.Aquatic.CanOccupy(checkGrid,saved.moveDestination)))
+                    throw new InvalidDataException(Loc.Text("transport.save.invalid"));
+                if(saved.hasTransportContainer&&!saved.hasStaffTransport)throw new InvalidDataException(Loc.Text("transport.save.invalid"));
+                if(saved.hasStaffTransport&&(saved.staffCarrier<0||saved.staffCarrier>=data.staff.Count||!transportWorkers.Add(saved.staffCarrier)
+                    ||!saved.hasMoveDestination||!saved.hasTransportContainer||saved.sedation<=0||saved.capturedByAquatic||saved.capturedByAerial
+                    ||data.staff[saved.staffCarrier]==null||data.staff[saved.staffCarrier].cell!=saved.cell
+                    ||data.staff[saved.staffCarrier].building<0||data.staff[saved.staffCarrier].building>=data.buildings.Count
+                    ||data.buildings[data.staff[saved.staffCarrier].building].kind!=BuildingKind.ZookeeperHut))
+                    throw new InvalidDataException(Loc.Text("transport.save.invalid"));
                 ValidateShelterHome(saved, species, checkGrid, shelterKinds, data.trees, data.graves);
                 if (saved.hasSwimmingState && (!species.Aquatic.canSwim || species.Flight.canFly)) throw new InvalidDataException(Loc.Text("swimming.save.invalid"));
             }
@@ -413,6 +435,8 @@ namespace Mythologicum
             return true;
         }
         private static bool ValidActor(SavedActor saved, SquareBuildGrid checkGrid, bool allowBuilding = false, bool allowWater = false) => saved != null && checkGrid.Contains(saved.cell)
+            &&(!saved.hasTransportContainer||checkGrid.Contains(saved.containerSource)&&Finite(saved.containerAssembly)&&saved.containerAssembly>=0&&saved.containerAssembly<=1
+                &&Finite(saved.containerUnpack)&&saved.containerUnpack>=0&&saved.containerUnpack<=1)
             && (!saved.hasWorldPosition || Finite(saved.worldPosition.x) && Finite(saved.worldPosition.y) && Finite(saved.worldPosition.z)
                 && checkGrid.WorldToCell(saved.worldPosition) == saved.cell)
             && CreatureTaxonomy.ValidCaptureRegion(saved.captureRegion)
@@ -526,13 +550,19 @@ namespace Mythologicum
                 foreach (var saved in data.creatures)
                 {
                     var dispenser = saved.building >= 0 && saved.building < restored.Count ? restored[saved.building] : null;
-                    if (!creatureWorld.TrySpawn(Species(saved.species), saved.cell, dispenser)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_creature"));
-                    var actor = creatureWorld.Agents[creatureWorld.Agents.Count - 1]; RestoreActor(actor, saved);
+                    CreatureAgent actor;
+                    if(saved.hasStaffTransport)
+                    {actor=creatureWorld.SpawnCarried(Species(saved.species),staffWorld.Staff[saved.staffCarrier].Actor);if(actor==null)throw new InvalidDataException(Loc.Text("transport.save.invalid"));actor.SourceDispenser=dispenser;}
+                    else
+                    {if (!creatureWorld.TrySpawn(Species(saved.species), saved.cell, dispenser)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_creature"));actor=creatureWorld.Agents[creatureWorld.Agents.Count - 1];}
+                    RestoreActor(actor, saved);
                     restoredCreatures.Add(actor); restoredActors.Add(saved,actor);
                     if (!creatureWorld.RestoreShelterState(actor, saved.hasShelterHome ? saved.shelterHome : (Vector2Int?)null, saved.shelterSleeping, saved.shelterRetreat))
                         throw new InvalidDataException(Loc.Text("habitat.save.restore_home_failed"));
                     if (saved.retire) staffWorld.RequestRetire(actor);
                     if (saved.sedate) staffWorld.RequestSedate(actor);
+                    if(saved.hasStaffTransport)
+                    {actor.TransportRig.SourceCell=saved.containerSource;actor.TransportRig.RestoreProgress(saved.containerAssembly,saved.containerUnpack,saved.containerUnpacking);staffWorld.RestoreMove(staffWorld.Staff[saved.staffCarrier],actor,saved.moveDestination);}
                 }
                 foreach (var saved in data.visitors)
                 {

@@ -158,7 +158,8 @@ namespace Mythologicum
 
         public void RefreshExternal(CreatureAgent actor)
         {
-            if (actor != null && actor.ExternallyControlled && registeredActors.Contains(actor)) RefreshVisual(actor);
+            if (actor != null && actor.ExternallyControlled && registeredActors.Contains(actor))
+            {actor.DrivingTransport?.PoseCargo();RefreshVisual(actor);}
         }
 
         /// <summary>Removes an external actor at departure and safely cancels any outstanding predation references.</summary>
@@ -170,6 +171,7 @@ namespace Mythologicum
 
         private void RemoveActor(CreatureAgent actor)
         {
+            EndTransport(actor);
             foreach (CreatureAgent carried in agents) if (carried.CarriedBy == actor) CancelCarry(carried);
             ReleaseClaim(actor);
             actor.Alive = false;
@@ -974,11 +976,13 @@ namespace Mythologicum
 
         private void RefreshVisual(CreatureAgent agent)
         {
+            if(agent.DrivingTransport!=null&&agent.DrivingTransport.AssemblyProgress>=1&&!agent.DrivingTransport.Unpacking)agent.Activity=CreatureActivity.Resting;
             var motion = agent.Motion;
             if (motion.ImpactVisualApplied)
             { agent.Body.localScale = motion.OriginalVisualScale; motion.ImpactVisualApplied = false; }
             Animate(agent); AnimateFlight(agent); AnimateSwimming(agent); AnimatePredatorIntent(agent);
             AnimateShoreline(agent);
+            agent.DrivingTransport?.PoseDriver();
             if (agent.Alive && !agent.IsSedated && agent.CarriedBy == null && motion.VisualImpactRemaining > 0)
             {
                 float phase = motion.VisualImpactRemaining / Mathf.Max(.05f, agent.Definition.Locomotion.splatRecoverySeconds);
@@ -1103,6 +1107,7 @@ namespace Mythologicum
                 : agent.Activity == CreatureActivity.Sleeping || agent.IsSedated ? "stand_to_sit"
                 : agent.Activity == CreatureActivity.Grazing || agent.Activity == CreatureActivity.Feeding || agent.Activity == CreatureActivity.Drinking ? "eating"
                 : agent.Activity == CreatureActivity.Attacking || agent.Activity == CreatureActivity.AttackingFence ? "attack"
+                : agent.DrivingTransport!=null ? "idle"
                 : LocomotionVisible(agent) || agent.AttractionWalking ? (agent.Activity == CreatureActivity.Fleeing
                     || agent.Activity == CreatureActivity.Hunting ? "run_forward" : "walk_forward")
                 : "idle";

@@ -134,6 +134,8 @@ namespace Mythologicum
                     if (order.Cargo == null) throw InvalidDelivery();
                     restoreActor(order.Cargo, item.cargo);
                     ConfigureCargo(order);
+                    order.Cargo.TransportRig.RestoreProgress(item.cargo.hasTransportContainer?item.cargo.containerAssembly:1,item.cargo.containerUnpack,item.cargo.containerUnpacking);
+                    if(item.cargo.hasTransportContainer)order.Cargo.TransportRig.SourceCell=item.cargo.containerSource;
                 }
                 SetPhase(order, item.phase, item.phase == CreatureDeliveryPhase.Queued ? "delivery.status.queued"
                     : item.phase == CreatureDeliveryPhase.Outbound ? "delivery.status.outbound" : "delivery.status.returning");

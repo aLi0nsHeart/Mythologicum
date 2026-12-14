@@ -107,6 +107,7 @@ using Object=UnityEngine.Object;
         Check(!(bool)Call(paths,"TryRemoveHighwalk",span),"demolition refuses an occupied visitor walkway");
         var speaker=Place(BuildingKind.Loudspeaker,38,30);Check(speaker.IsOpen&&speaker.Footprint.Definition.speakerRange>0,"speaker works without a path and has editable range");
         speaker.SpeakerMuted=true;
+        var ux=ParkUxRefinementChecks.Run(park,lab,centre,Check);while(ux.MoveNext())yield return ux.Current;
         var snapshot=JsonUtility.FromJson<ParkSaveData>(JsonUtility.ToJson(park.CapturePark()));park.ValidateSave(snapshot);
         Check(snapshot.highwalks.Count==1&&snapshot.pathKinds.Any(p=>p.kind==PathKind.StaffOnly)&&snapshot.buildings.Any(b=>b.kind==BuildingKind.Loudspeaker&&b.speakerMuted),"actual park JSON stores bridge geometry, path access and speaker power state");
         var previous=park;ParkSaveStore.Pending=snapshot;SceneTransition.Load("GameScene");

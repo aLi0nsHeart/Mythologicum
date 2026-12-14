@@ -13,40 +13,48 @@ MonoBehaviour:
   m_Name: DefaultFences
   m_EditorClassIdentifier: 
   rules:
+    gateConstructionCost: 2
     wooden:
+      constructionCost: 1
       maximumHealth: 120
       allowsClimbing: 1
       blocksPhasing: 0
       resistsCreatureDamage: 0
     spiked:
+      constructionCost: 2
       maximumHealth: 220
       allowsClimbing: 0
       blocksPhasing: 0
       resistsCreatureDamage: 0
     heavy:
+      constructionCost: 2
       maximumHealth: 800
       allowsClimbing: 0
       blocksPhasing: 0
       resistsCreatureDamage: 1
       blocksBurrowing: 1
     sanctified:
+      constructionCost: 2
       maximumHealth: 300
       allowsClimbing: 0
       blocksPhasing: 1
       resistsCreatureDamage: 0
     deep:
+      constructionCost: 2
       maximumHealth: 400
       allowsClimbing: 1
       blocksPhasing: 0
       resistsCreatureDamage: 0
       blocksBurrowing: 1
     aviary:
+      constructionCost: 2
       maximumHealth: 500
       allowsClimbing: 0
       blocksPhasing: 0
       resistsCreatureDamage: 0
       blocksBurrowing: 0
     aquarium:
+      constructionCost: 2
       maximumHealth: 650
       allowsClimbing: 0
       blocksPhasing: 0
