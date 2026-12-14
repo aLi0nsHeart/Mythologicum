@@ -73,8 +73,8 @@ namespace Mythologicum
                 separator.color = view.Definition.gold; separator.preserveAspect = false;
             }
             view.SectionHeading(view.Window, "Research categories heading", new Rect(32, 204, 230, 44), "research.view.categories");
-            view.Card(view.Content, "Research icons card", Catalog.iconsCardRect, view.Definition.background);
-            var details = view.Card(view.Content, "Selected research details card", Catalog.detailsCardRect, view.Definition.background);
+            view.Card(view.Content, "Research icons card", Catalog.iconsCardRect, background: false);
+            var details = view.Card(view.Content, "Selected research details card", Catalog.detailsCardRect, background: false);
             SelectionTitleText = view.SectionHeading(details, "Selected technology", new Rect(18, 14, Catalog.detailsCardRect.width - 36, 50));
             view.SectionHeading(details, "Research overview heading", Detail(new Rect(384, 70, 758, 44)), "ui.encyclopedia.creature.overview");
             grid = ManagementWidgets.Rect(view.Content, "Research icon grid", Catalog.gridRect.position, Catalog.gridRect.size);

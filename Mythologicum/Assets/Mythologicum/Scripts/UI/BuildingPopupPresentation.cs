@@ -60,40 +60,19 @@ namespace Mythologicum
             => ArtDecoPatternButton.Create(parent,name,area,action,DatabaseScreenDefinition.Current,label=>StyleLabel(label,size),8);
         public void StyleButton(Button button)
         {
-            UIThemeElement.Mark(button.gameObject,UIThemeRole.Ignore); UIIcon.Attach(button,UIIconKind.None);
-            var image=button.GetComponent<Image>(); image.color=Color.clear;
-            var text=button.GetComponentInChildren<Text>(); StyleLabel(text,text.fontSize);
-            text.alignment=TextAnchor.MiddleCenter;
-            button.targetGraphic=text;
-            var colors=button.colors; colors.normalColor=Definition.text; colors.highlightedColor=colors.selectedColor=Color.white;
-            colors.disabledColor=new Color(.4f,.4f,.36f,1); colors.colorMultiplier=1;button.colors=colors;
-            var size=((RectTransform)button.transform).sizeDelta;
-            var backing=Shape(button.transform,"Button backing",new Rect(Vector2.zero,size),Definition.recess,Definition.radius*.5f,0);
-            backing.raycastTarget=true;backing.transform.SetAsFirstSibling();
-            Outline(button.transform,"Button gold trim",new Rect(Vector2.zero,size),Definition.radius*.5f);
+            UIIcon.Attach(button,UIIconKind.None);
+            var text=button.GetComponentInChildren<Text>(); StyleLabel(text,text.fontSize); text.alignment=TextAnchor.MiddleCenter;
+            ExhibitionButtonSkin.Apply(button,ExhibitionSkinDefinition.Current,text);
         }
         public void StyleRow(RectTransform row)
         { Panel(row,"Control row artwork",new Rect(0,0,row.rect.width,row.rect.height),null,Definition.recess).SetAsFirstSibling(); }
         public RectTransform Panel(Transform parent,string name,Rect area,Sprite pattern,Color tint)
         {
-            var rect=ManagementWidgets.Rect(parent,name,area.position,area.size);
-            var fill=Shape(rect,"Backing",new Rect(Vector2.zero,area.size),Definition.recess,Definition.radius,0);
-            if(pattern!=null)
-            {
-                float inset=Mathf.Max(0,Definition.trim*.35f);
-                var mask=Shape(rect,"Pattern mask",new Rect(Vector2.one*inset,area.size-Vector2.one*inset*2),Color.white,Mathf.Max(0,Definition.radius-inset),0);
-                mask.gameObject.AddComponent<Mask>().showMaskGraphic=false;
-                var picture=ManagementWidgets.Rect(mask.transform,"Pattern",Vector2.zero,area.size-Vector2.one*inset*2).gameObject.AddComponent<RawImage>();
-                picture.texture=pattern.texture; picture.color=tint; picture.raycastTarget=false;
-                var buttonStyle=DatabaseScreenDefinition.Current;
-                var crop=pattern==Definition.headerPattern ? Definition.headerPatternCrop :
-                    pattern==buttonStyle.actionPattern ? buttonStyle.actionCrop : new Rect(0,0,1,1);
-                float aspect=area.width/Mathf.Max(1,area.height),source=pattern.texture.width*crop.width/(pattern.texture.height*crop.height);
-                float width=Mathf.Min(1,aspect/source),height=Mathf.Min(1,source/aspect);
-                picture.uvRect=new Rect(crop.x+crop.width*(1-width)*.5f,crop.y+crop.height*(1-height)*.5f,crop.width*width,crop.height*height);
-                UIThemeElement.Mark(picture.gameObject,UIThemeRole.Ignore);
-            }
-            Outline(rect,"Gold trim",new Rect(Vector2.zero,area.size),Definition.radius); return rect;
+            var skin=ExhibitionSkinDefinition.Current;
+            var surface=ExhibitionSurface.Create(parent,name,area,skin,false,false,Definition.radius);
+            if(name.Contains("title plaque")) surface.UseBluePlaque();
+            surface.transform.Find("Exhibition backing").name="Backing";
+            return (RectTransform)surface.transform;
         }
         private void Outline(Transform parent,string name,Rect rect,float radius) => Shape(parent,name,rect,Definition.gold,radius,Definition.trim);
         private LoadingScreenRoundedGraphic Shape(Transform parent,string name,Rect rect,Color color,float radius,float stroke)

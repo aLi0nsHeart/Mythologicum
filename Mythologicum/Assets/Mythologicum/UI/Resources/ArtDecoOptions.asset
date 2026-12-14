@@ -54,26 +54,26 @@ MonoBehaviour:
     width: 30
     height: 586
   contentWidth: 900
-  sectionHeadingHeight: 56
+  sectionHeadingHeight: 48
   sectionHeadingFontSize: 36
-  rowHeight: 54
-  sectionGap: 12
+  rowHeight: 52
+  sectionGap: 16
   labelRectInRow:
     serializedVersion: 2
     x: 30
-    y: 9
+    y: 8
     width: 390
     height: 36
   sliderRectInRow:
     serializedVersion: 2
-    x: 494
-    y: 1
-    width: 360
+    x: 444
+    y: 0
+    width: 410
     height: 52
   dropdownRectInRow:
     serializedVersion: 2
     x: 444
-    y: 4
+    y: 3
     width: 410
     height: 46
   actionRects:
@@ -209,3 +209,7 @@ MonoBehaviour:
   scrollButtonHeight: 32
   scrollSensitivity: 42
   scrollButtonStep: 86
+  sectionHeadingInset: 30
+  sectionDividerGap: 18
+  sectionDividerThickness: 3
+  sectionHeadingMaximumWidth: 0.65

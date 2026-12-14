@@ -10,16 +10,16 @@ namespace Mythologicum
         public Texture2D worldMap;
         public Sprite bluePattern, redPattern, crest, buttonPattern, selectedButtonPattern, teamIcon, locationIcon, sendIcon;
         public Sprite markerIcon;
-        public Vector2 referenceSize = new Vector2(1920, 1080);
+        public Vector2 referenceSize = new Vector2(1920, 1120);
         [Range(.5f, 1)] public float screenFraction = .96f;
-        public Rect frameRect = new Rect(52, 72, 1816, 958);
+        public Rect frameRect = new Rect(52, 72, 1816, 1020);
         public Rect titleRect = new Rect(550, 68, 820, 100);
-        public Rect mapRect = new Rect(100, 190, 1120, 704);
+        public Rect mapRect = new Rect(100, 190, 1120, 640);
         [Tooltip("Fill the inside of the map frame with the complete image, including a small aspect-ratio adjustment.")]
         public bool stretchMapToFrame = true;
         [Min(0), Tooltip("Inset from the outside of the gold border, in reference-layout units.")]
         public float mapInset = 4;
-        public Rect regionRect = new Rect(100, 914, 1120, 96);
+        public Rect regionRect = new Rect(100, 850, 1120, 160);
         public Rect fundsRect = new Rect(1260, 190, 550, 60);
         public Rect teamsRect = new Rect(1260, 256, 550, 32);
         public Rect teamStripRect = new Rect(1260, 292, 550, 40);
@@ -32,7 +32,21 @@ namespace Mythologicum
         public Rect requirementsRect = new Rect(1260, 824, 550, 48);
         public Rect sendRect = new Rect(1260, 890, 550, 64);
         public Rect progressRect = new Rect(1260, 980, 478, 20);
-        public Rect closeRect = new Rect(1778, 92, 54, 54);
+        public Rect closeRect = new Rect(790, 1040, 340, 44);
+        [Header("Selected region and paged creature roster")]
+        public Rect regionHeadingRect = new Rect(20,8,540,34);
+        public Rect regionRosterHeadingRect = new Rect(20,46,720,28);
+        public Rect regionRosterRect = new Rect(20,78,720,70);
+        public Rect regionPermitRect = new Rect(790,12,310,32);
+        public Rect regionMissionRect = new Rect(790,62,310,80);
+        public Rect regionPreviousRect = new Rect(566,8,44,38);
+        public Rect regionPageRect = new Rect(616,8,74,38);
+        public Rect regionNextRect = new Rect(696,8,44,38);
+        [Min(1)] public int regionRosterColumns=2, regionRosterRows=2;
+        public Vector2 regionRosterGap = new Vector2(24,4);
+        [Min(12)] public int regionRosterMinimumFontSize=20;
+        [Min(0)] public float regionRosterIconSize=18, regionRosterIconGap=8;
+        public Sprite regionRosterIcon;
         public Vector2 pinSize = new Vector2(44, 50);
         public int titleSize = 50, headingSize = 34, bodySize = 27, smallSize = 23;
         public Color gold = new Color(.89f,.73f,.39f,1), text = new Color(1,.94f,.79f,1);

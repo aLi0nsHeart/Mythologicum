@@ -51,32 +51,17 @@ namespace Mythologicum
 
         public void SetButtonSelected(Button button, bool selected)
         {
-            if (button == null) return;
-            var colors = button.colors;
-            colors.normalColor = selected ? definition.highlightedColor : definition.goldColor;
-            colors.highlightedColor = colors.selectedColor = definition.highlightedColor;
-            colors.pressedColor = definition.pressedColor; colors.disabledColor = definition.disabledColor;
-            colors.fadeDuration = Mathf.Max(0, definition.colourFadeSeconds); colors.colorMultiplier = 1;
-            button.colors = colors;
-            if (button.targetGraphic is Text text) text.color = Color.white;
+            if(button==null)return;
+            var skin=button.GetComponent<ExhibitionButtonSkin>();
+            if(skin==null)skin=ExhibitionButtonSkin.Apply(button,ExhibitionSkinDefinition.Current,button.GetComponentInChildren<Text>(true));
+            skin.SetChosen(selected);
         }
-
         public void SetButtonArtwork(Button button, Sprite artwork)
         {
-            if (button == null || !button.TryGetComponent<Image>(out var image)) return;
-            var crop = new Rect(0, 0, 1, 1);
-            bool isTab = false;
-            if (artwork != null)
-            {
-                if (artwork == definition.tabLeft || artwork == definition.tabLeftSelected) { crop = definition.tabLeftCrop; isTab = true; }
-                else if (artwork == definition.tabMiddle || artwork == definition.tabMiddleSelected) { crop = definition.tabMiddleCrop; isTab = true; }
-                else if (artwork == definition.tabRight || artwork == definition.tabRightSelected) { crop = definition.tabRightCrop; isTab = true; }
-            }
-            image.sprite = Crop(artwork, crop, isTab ? definition.tabBorder : Vector4.zero); image.preserveAspect = false;
-            image.type = UnityEngine.UI.Image.Type.Sliced;
-            image.color = artwork != null ? Color.white : Color.clear;
+            if(button==null)return;
+            if(button.GetComponent<ExhibitionButtonSkin>()==null)
+                ExhibitionButtonSkin.Apply(button,ExhibitionSkinDefinition.Current,button.GetComponentInChildren<Text>(true));
         }
-
         public Slider Slider(Transform parent, string name, Rect rectangle, float min, float max, Action<float> changed)
         {
             var rect = Rect(parent, name, rectangle);
@@ -101,6 +86,8 @@ namespace Mythologicum
             handle.rectTransform.anchorMin = Vector2.zero; handle.rectTransform.anchorMax = Vector2.up;
             handle.rectTransform.anchoredPosition = Vector2.zero;
             handle.rectTransform.sizeDelta = new Vector2(definition.sliderHandleSize, 0);
+            track.color = ExhibitionSkinDefinition.Current.palette.recess;
+            fill.color = ExhibitionSkinDefinition.Current.palette.burgundyPattern != null ? Color.white : ExhibitionSkinDefinition.Current.palette.gold;
             slider.fillRect = fill.rectTransform; slider.handleRect = handle.rectTransform; slider.targetGraphic = handle;
             slider.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
             slider.navigation = new Navigation { mode = Navigation.Mode.Automatic };
@@ -123,6 +110,10 @@ namespace Mythologicum
             caption.alignment = TextAnchor.MiddleCenter; caption.resizeTextForBestFit = true;
             caption.resizeTextMinSize = 12; caption.resizeTextMaxSize = definition.dropdownFontSize;
             Stretch(caption.rectTransform, new Vector2(14, 2), new Vector2(-30, -2));
+            image.sprite=null; image.color=Color.clear; image.canvasRenderer.cullTransparentMesh=false;
+            ExhibitionSurface.Fill(rect,"Dropdown teal field",ExhibitionSkinDefinition.Current,false,false);
+            var caret=Image(rect,"Dropdown caret",new Rect(rectangle.width-24,(rectangle.height-14)*.5f,14,14),ExhibitionSkinDefinition.Current.dropdownArrow);
+            caret.color=ExhibitionSkinDefinition.Current.palette.gold;
             dropdown.captionText = caption;
             float rowHeight = Mathf.Max(18, definition.dropdownRowHeight);
             float height = rowHeight * Mathf.Max(1, options.Length) + 8;
@@ -131,6 +122,7 @@ namespace Mythologicum
             panel.sprite = Crop(definition.dropdownOpen, definition.dropdownOpenCrop, 2);
             panel.type = UnityEngine.UI.Image.Type.Sliced; panel.color = Color.white;
             UIThemeElement.Mark(panel.gameObject, UIThemeRole.Ignore);
+            panel.sprite=null; panel.color=Color.clear; ExhibitionSurface.Fill(template,"Dropdown teal choices",ExhibitionSkinDefinition.Current,false,false);
             var viewport = Rect(template, "Viewport", new Rect(4, 4, rectangle.width - 8, height - 8));
             viewport.gameObject.AddComponent<RectMask2D>();
             var content = Rect(viewport, "Content", new Rect(0, 0, rectangle.width - 8, rowHeight));
@@ -140,8 +132,8 @@ namespace Mythologicum
             var toggle = item.gameObject.AddComponent<Toggle>(); toggle.targetGraphic = itemImage;
             toggle.navigation = new Navigation { mode = Navigation.Mode.Automatic };
             var colors = ColorBlock.defaultColorBlock;
-            colors.normalColor = definition.backgroundColor; colors.highlightedColor = colors.selectedColor = new Color(.25f, .18f, .10f, 1);
-            colors.pressedColor = new Color(.35f, .26f, .12f, 1); toggle.colors = colors;
+            colors.normalColor = ExhibitionSkinDefinition.Current.palette.teal; colors.highlightedColor = colors.selectedColor = ExhibitionSkinDefinition.Current.palette.highlight;
+            colors.pressedColor = ExhibitionSkinDefinition.Current.palette.gold; toggle.colors = colors;
             var check = Image(item, "Item checkmark", new Rect(5, (rowHeight - 18) * .5f, 18, 18), definition.checkmark);
             check.preserveAspect = true; toggle.graphic = check;
             var itemText = Label(item, "Item label", new Rect(29, 0, rectangle.width - 48, rowHeight), definition.dropdownFontSize);
@@ -221,7 +213,7 @@ namespace Mythologicum
         {
             var colors = ColorBlock.defaultColorBlock;
             colors.normalColor = Color.white; colors.highlightedColor = colors.selectedColor = new Color(1, 1, .90f, 1);
-            colors.pressedColor = new Color(.85f, .75f, .58f, 1); colors.disabledColor = definition.disabledColor;
+            colors.pressedColor = new Color(.85f, .75f, .58f, 1); colors.disabledColor = ExhibitionSkinDefinition.Current.palette.disabledText;
             colors.fadeDuration = Mathf.Max(0, definition.colourFadeSeconds);
             return colors;
         }

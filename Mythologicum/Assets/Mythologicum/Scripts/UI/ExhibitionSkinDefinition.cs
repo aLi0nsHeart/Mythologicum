@@ -10,6 +10,7 @@ namespace Mythologicum
         [Min(0)] public float panelRadius = 10, buttonRadius = 8, buttonInset = 1;
         [Min(.5f)] public float trim = 2, selectedTrim = 3;
         [Min(0)] public float fadeSeconds = .12f;
+        [Header("Inputs")] public Sprite dropdownArrow;
         public Color disabledPattern = new Color(.55f, .52f, .48f, 1);
     }
 }

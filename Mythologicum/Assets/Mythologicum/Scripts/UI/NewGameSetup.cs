@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
@@ -167,7 +167,8 @@ namespace Mythologicum
             layout.childControlHeight = layout.childForceExpandHeight = layout.childForceExpandWidth = false;
             Divider("Left divider");
             var caption = ManagementWidgets.Rect(root, name + " heading backing", Vector2.zero, rectangle.size);
-            var fill = caption.gameObject.AddComponent<Image>(); fill.color = Definition.recessColor; fill.raycastTarget = false;
+            var fill = caption.gameObject.AddComponent<Image>(); fill.color = Color.clear; fill.raycastTarget = false;
+            ExhibitionSurface.Fill(caption,"Heading blue plaque",ExhibitionSkinDefinition.Current,false,false).UseBluePlaque();
             UIThemeElement.Mark(caption.gameObject, UIThemeRole.Ignore);
             var captionLayout = caption.gameObject.AddComponent<HorizontalLayoutGroup>();
             int gap = Mathf.RoundToInt(Definition.headingLineGap);
@@ -196,18 +197,12 @@ namespace Mythologicum
         }
         private Button Button(Transform parent, string name, string key, Rect rectangle, Action clicked)
         {
-            var panel = Panel(parent, name, rectangle, Definition.buttonRadius, Definition.trimThickness,
-                Definition.buttonPattern, Definition.buttonCrop, Definition.buttonTint);
-            var hit = panel.gameObject.AddComponent<Image>(); hit.color = Color.clear; UIThemeElement.Mark(panel.gameObject, UIThemeRole.Ignore);
-            var result = panel.gameObject.AddComponent<ArtDecoPatternButton>();
-            var text = Label(panel, name + " caption", new Rect(8, 3, rectangle.width - 16, rectangle.height - 6), Definition.buttonFontSize, key, TextAnchor.MiddleCenter);
-            result.targetGraphic = text; result.navigation = new Navigation { mode = Navigation.Mode.Automatic };
-            UIIcon.Attach(result, UIIconKind.None);
-            result.onClick.AddListener(() => { if (result.interactable && !submitted) clicked?.Invoke(); });
-            result.Configure(panel.Find("Pattern mask/Pattern")?.GetComponent<RawImage>(), Definition.buttonPattern,
-                Definition.selectedButtonPattern, Definition.buttonCrop, Definition.buttonTint, Definition.textColor,
-                Definition.selectedTextColor, Definition.disabledColor, Definition.colourFadeSeconds);
-            return result;
+            var panel=ManagementWidgets.Rect(parent,name,rectangle.position,rectangle.size);
+            panel.gameObject.AddComponent<Image>();
+            var result=panel.gameObject.AddComponent<ArtDecoPatternButton>();
+            var text=Label(panel,name+" caption",new Rect(8,3,rectangle.width-16,rectangle.height-6),Definition.buttonFontSize,key,TextAnchor.MiddleCenter);
+            result.targetGraphic=text;result.navigation=new Navigation {mode=Navigation.Mode.Automatic};UIIcon.Attach(result,UIIconKind.None);
+            result.onClick.AddListener(()=>{if(result.interactable&&!submitted)clicked?.Invoke();});result.UseExhibitionSkin();return result;
         }
         private void SetSelected(Button button, bool selected)
         {
@@ -221,24 +216,10 @@ namespace Mythologicum
         private RectTransform Panel(Transform parent, string name, Rect rectangle, float radius, float stroke,
             Sprite pattern = null, Rect crop = default, Color? tint = null)
         {
-            var rect = ManagementWidgets.Rect(parent, name, rectangle.position, rectangle.size);
-            Shape(rect, "Panel backing", new Rect(Vector2.zero, rectangle.size), Definition.recessColor, radius);
-            if (pattern != null)
-            {
-                float inset = Mathf.Max(1, stroke);
-                var mask = Shape(rect, "Pattern mask", new Rect(Vector2.one * inset, rectangle.size - Vector2.one * inset * 2), Color.white, Mathf.Max(0, radius - inset));
-                mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-                var imageRect = ManagementWidgets.Rect(mask.transform, "Pattern", Vector2.zero, rectangle.size - Vector2.one * inset * 2);
-                var image = imageRect.gameObject.AddComponent<RawImage>(); image.texture = pattern.texture; image.color = tint ?? Color.white; image.raycastTarget = false;
-                UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore); Cover(image, pattern.rect, crop);
-            }
-            if (stroke > 0)
-            {
-                Shape(rect, "Gold trim", new Rect(Vector2.zero, rectangle.size), Definition.goldColor, radius, stroke);
-                Shape(rect, "Gold trim highlight", new Rect(Vector2.one * stroke * .35f, rectangle.size - Vector2.one * stroke * .7f),
-                    Definition.goldHighlight, Mathf.Max(0, radius - stroke * .35f), Mathf.Min(1, stroke));
-            }
-            return rect;
+            var surface=ExhibitionSurface.Create(parent,name,rectangle,ExhibitionSkinDefinition.Current,false,false,radius);
+            if(name.Contains("plaque"))surface.UseBluePlaque();
+            surface.Edge.outline=stroke;surface.Edge.enabled=stroke>0;
+            return (RectTransform)surface.transform;
         }
         private LoadingScreenRoundedGraphic Shape(Transform parent, string name, Rect rect, Color tint, float radius, float outline = 0)
         {

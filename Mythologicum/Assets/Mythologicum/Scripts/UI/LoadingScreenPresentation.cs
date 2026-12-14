@@ -199,6 +199,7 @@ namespace Mythologicum
             var caption = Label("Loading return caption", Vector2.zero, settings.returnButtonSize,
                 settings.returnButtonText, UIThemeRole.Text, buttonRect);
             Loc.Set(caption, "ui.loading.return_to_menu");
+            ExhibitionButtonSkin.Apply(returnButton,ExhibitionSkinDefinition.Current,caption);
             Show("ui.loading.title", "ui.loading.stage.preparing");
         }
 

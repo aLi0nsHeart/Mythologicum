@@ -10,7 +10,7 @@ namespace Mythologicum
         private readonly ParkProgression progression;
         private readonly StaffWorld staff;
         private readonly ParkEconomy economy;
-        private readonly Func<string,string> speciesName;
+        public ExpeditionRegionPresentation RegionDetails {get;}
         private readonly GameObject map, research;
         private readonly Text teamsText, regionText, missionPreview, result, fundsText, assignedTeamsText;
         private readonly Button buyTeam, buyRegion, send, fewerTeams, moreTeams;
@@ -40,7 +40,7 @@ namespace Mythologicum
         public Text MissionStatusText { get; }
         public ProgressionPresentation(Canvas canvas,ParkProgression progression,StaffWorld staff,ParkEconomy economy,Func<string,string> speciesName)
         {
-            this.progression=progression;this.staff=staff;this.economy=economy;this.speciesName=speciesName;
+            this.progression=progression;this.staff=staff;this.economy=economy;
             mapView=ExpeditionMapPresentation.Create(canvas,Close);map=mapView.gameObject;
             var card=mapView.Window;var layout=mapView.Definition;
             mapArea=mapView.MapArea;
@@ -80,10 +80,8 @@ namespace Mythologicum
             send=mapView.Button(card,"Send expedition",layout.sendRect,()=>{progression.Launch(home,selectedRegion,selectedDifficulty,teamCount);Refresh();});
             Loc.Set(send.GetComponentInChildren<Text>(),"park.progression_presentation.send_expedition");
             AddActionIcon(buyTeam,layout.teamIcon);AddActionIcon(buyRegion,layout.locationIcon);AddActionIcon(send,layout.sendIcon);
-            var regionPane=mapView.Panel(card,"Selected region plaque",layout.regionRect,layout.bluePattern,layout.blue,3);
-            regionHeading=mapView.Label(regionPane,"Region name",new Rect(20,0,740,44),null,layout.headingSize);
-            regionText=mapView.Label(regionPane,"Selected expedition region",new Rect(20,44,740,52),null,20);
-            MissionStatusText=mapView.Label(regionPane,"Selected expedition status",new Rect(790,20,310,68),null,layout.smallSize,TextAnchor.MiddleCenter);
+            RegionDetails=new ExpeditionRegionPresentation(mapView,speciesName);
+            regionHeading=RegionDetails.Heading;regionText=RegionDetails.Permit;MissionStatusText=RegionDetails.MissionStatus;
             var progressPane=mapView.Panel(card,"Mission progress rail",layout.progressRect,null,layout.recess,2,10);
             MissionProgressFill=mapView.ProgressFill(progressPane,new Rect(new Vector2(4,4),layout.progressRect.size-new Vector2(8,8)));
             MissionProgressFill.fillAmount=0;
@@ -190,6 +188,7 @@ namespace Mythologicum
             MissionProgressText.text=Loc.Format("expedition.view.progress",fraction*100);
             MissionStatusText.text=mission==null?Loc.Text("expedition.view.no_mission")
                 :Loc.Format("expedition.view.in_progress",mission.teams,Math.Ceiling(mission.remaining));
+            MissionStatusText.font=LocalizationFonts.For(mapView.Definition.font,MissionStatusText.text);
         }
         public void OpenExpeditions(ParkBuildingRecord building)
         {
@@ -258,30 +257,26 @@ namespace Mythologicum
             assignedTeamsText.text=Loc.Format("expedition.view.assigned_teams",busy?mission.teams:Math.Min(teamCount,progression.AvailableTeams));
             if (region == null || d == null)
             {
-                regionHeading.text = ""; regionText.text = Loc.Text("park.progression_presentation.assign_at_least_one_location_and_mission_difficulty_in_the");
+                RegionDetails.Show(null,false);
                 missionPreview.text = Loc.Text("park.progression_presentation.no_mission_configured");
                 buyRegion.interactable = false; send.interactable = false;result.text="";
                 return;
             }
             bool access=progression.HasAccess(selectedRegion);
-            regionHeading.text=region.DisplayName;
-            regionText.text=available?Loc.Format("expedition.map.region_details",access?Loc.Text("park.progression_presentation.expedition_permit_owned"):Loc.Format("park.progression_presentation.expedition_permit",region.accessCost),Names(region.species))
-                :Loc.Text("park.progression_presentation.no_creature_species_assigned_yet_this_location_cannot_be_p");
+            RegionDetails.Show(region,access);
             buyRegion.GetComponentInChildren<Text>().text=access?Loc.Text("park.progression_presentation.location_unlocked"):Loc.Format("park.progression_presentation.buy_location_2", region.accessCost.ToString("0"));
             buyRegion.interactable=open&&available&&!access&&economy.CanAfford(region.accessCost);
             var eligible=progression.Eligible(selectedRegion,selectedDifficulty);
             missionPreview.text=busy?Loc.Format("expedition.view.active_preview",progression.Difficulty(mission.difficulty)?.DisplayName??mission.difficulty,
                 mission.teams,mission.chance*100,mission.duration,mission.quantity)
                 :Loc.Format("expedition.map.preview",100*progression.Chance(selectedDifficulty,teamCount),progression.MissionSeconds(d),teamCount*d.costPerTeam,
-                    d.minimumRating,d.maximumRating,d.creaturesFound,eligible.Count>0?Names(eligible):Loc.Text("park.progression_presentation.no_eligible_creatures_for_this_difficulty"));
+                    d.minimumRating,d.maximumRating,d.creaturesFound,eligible.Count>0?Loc.Format("expedition.view.eligible_species_count",eligible.Count):Loc.Text("park.progression_presentation.no_eligible_creatures_for_this_difficulty"));
             string block=busy?"expedition.view.location_busy":!open?(home==null?"expedition.view.build_centre":"expedition.view.connect_centre")
                 :!available?"expedition.view.empty_region":!access?"expedition.view.buy_permit":eligible.Count==0?"expedition.view.choose_difficulty"
                 :progression.AvailableTeams<teamCount?"expedition.view.no_teams":!economy.CanAfford(teamCount*d.costPerTeam)?"expedition.view.insufficient_funds":null;
             result.text=block==null?"":Loc.Text(block);
             send.interactable=block==null;
         }
-        private string Names(IEnumerable<string> ids)
-        {var names=new List<string>();foreach(string id in ids)names.Add(speciesName(id));return string.Join(", ",names);}
         public void Dispose(){UnityEngine.Object.Destroy(map);researchUI.Dispose();}
     }
 }

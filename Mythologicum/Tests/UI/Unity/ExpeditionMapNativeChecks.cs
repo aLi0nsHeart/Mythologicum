@@ -37,7 +37,7 @@ using Object=UnityEngine.Object;
     }
     private static void Capture(string name,ExpeditionMapPresentation view,int width=1920,int height=1080)
     {
-        typeof(SteampunkUIIntegrationValidation).GetMethod("Capture",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{name,view.gameObject,width,height});
+        typeof(ExhibitionStyleNativeChecks).GetMethod("Capture",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{name,view.gameObject,width,height});
         foreach(var button in view.GetComponentsInChildren<Button>())
         {
             var label=button.GetComponentInChildren<Text>();
@@ -96,6 +96,41 @@ using Object=UnityEngine.Object;
         Check(view.MapArea.Find("Antarctica inset")==null,"the obsolete Antarctica inset is removed");
         var antarctica=view.Definition.Position(pins.Single(p=>p.Key.id=="antarctica").Key);
         Check(antarctica.x>.4f&&antarctica.x<.8f&&antarctica.y<.15f,"Antarctica is anchored on the visible southern continent");
+        Check(view.CloseButton.GetComponentInChildren<Text>().text==Loc.Text("ui.common.close"),"map uses the shared Close caption instead of an X");
+        var closeBounds=Bounds((RectTransform)view.CloseButton.transform,view.Window);
+        Check(Mathf.Abs(closeBounds.center.x-view.Window.rect.center.x)<1&&closeBounds.yMax<view.Window.rect.yMin+110,
+            "Close is centered in the bottom footer");
+        var roster=ui.RegionDetails;
+        Check(roster.PageSize==view.Definition.regionRosterColumns*view.Definition.regionRosterRows
+            &&roster.Root.rect.height==view.Definition.regionRect.height&&view.Definition.regionRosterRect.height>0,
+            "Unity imports the bounded roster geometry and page capacity");
+        var stressRegion=pins[0].Key;var originalSpecies=stressRegion.species;
+        var stressSpecies=park.Progression.Rules.regions.SelectMany(r=>r.species).Distinct().Take(17).ToArray();
+        try
+        {
+            Check(stressSpecies.Length>roster.PageSize*2,"stress roster spans several pages of real creatures");
+            stressRegion.species=stressSpecies;Click(pins[0].Value);ui.Refresh();yield return null;
+            Canvas.ForceUpdateCanvases();
+            var rosterTitle=roster.Root.Find("Region creature heading").GetComponent<Text>();
+            Check(rosterTitle.cachedTextGenerator.vertexCount>0&&roster.CreatureLabels.All(text=>text.cachedTextGenerator.vertexCount>0),"roster heading and creature names render within their imported bounds");
+            var resolver=Field<Func<string,string>>(roster,"speciesName");var seen=new List<string>();
+            Check(roster.Page==0&&!roster.Previous.interactable&&roster.Next.interactable,"a long roster starts on page one with bounded arrows");
+            while(true)
+            {
+                var visible=roster.CreatureLabels.Where(text=>text.gameObject.activeSelf).ToArray();
+                Check(visible.Length<=roster.PageSize&&visible.All(text=>!string.IsNullOrWhiteSpace(text.text)),"each creature page is bounded and populated");
+                seen.AddRange(visible.Select(text=>text.text));
+                if(!roster.Next.interactable)break;Click(roster.Next);
+            }
+            Check(seen.SequenceEqual(stressSpecies.Select(resolver)),"all creature names are reachable once without a growing text block");
+            Check(!roster.Next.interactable&&roster.Previous.interactable,"last page disables only its forward arrow");
+            Click(pins[1].Value);Check(roster.Page==0,"changing region resets the creature page");
+            Click(pins[0].Value);Check(roster.Page==0,"returning to a region opens its first creature page");
+            Capture("Expedition-Region-Roster",view,1280,720);Capture("Expedition-Region-Roster-Small",view,1000,600);
+        }
+        finally {stressRegion.species=originalSpecies;ui.Refresh();}
+        var missionBriefing=Field<Text>(ui,"missionPreview");
+        Check(!missionBriefing.text.Contains("expedition.view.")&&!missionBriefing.text.Contains("{0"),"mission briefing resolves the compact eligible-species count");
         Click(pins.Single(p=>p.Key.id=="north-america").Value);
         Check(!Field<Button>(ui,"buyTeam").interactable&&!Field<Button>(ui,"send").interactable,"purchases and launch require an operating expedition centre");
         foreach(var text in view.GetComponentsInChildren<Text>(true))Check(text.font==view.Definition.font,"configured font: "+text.name);

@@ -11,6 +11,7 @@ namespace Mythologicum
         public RectTransform Window { get; private set; }
         public RectTransform MapArea { get; private set; }
         public RawImage WorldMap { get; private set; }
+        public Button CloseButton { get; private set; }
         public Action LayoutChanged;
         private RectTransform canvas;
         private readonly List<Sprite> sprites = new List<Sprite>();
@@ -35,7 +36,10 @@ namespace Mythologicum
             Picture(Window,"Expedition crown",new Rect(820,8,280,120),Definition.crest,new Rect(.015625f,0,.96875f,.8359375f));
             Panel(Window,"World map title plaque",Definition.titleRect,Definition.bluePattern,Definition.blue,5,20);
             Label(Window,"Expedition title",Inset(Definition.titleRect,8),"park.progression_presentation.expeditions_world_map",Definition.titleSize,TextAnchor.MiddleCenter);
-            Button(Window,"Close expedition map",Definition.closeRect,close,"X");
+            var footer=Picture(Window,"Expedition footer divider",new Rect(frame.x+24,Definition.closeRect.y-12,frame.width-48,2),null);
+            footer.preserveAspect=false;footer.color=Definition.gold;
+            CloseButton=Button(Window,"Close expedition map",Definition.closeRect,close);
+            Loc.Set(CloseButton.GetComponentInChildren<Text>(),"ui.common.close");
             var area = Definition.mapRect;
             Panel(Window,"World map gold border",area,null,new Color(.025f,.09f,.105f,1),4,10);
             // Both the full image and its geographic anchors use this same rectangle.
@@ -78,9 +82,10 @@ namespace Mythologicum
                 symbol.color=Definition.gold;
                 button.targetGraphic=symbol;
             }
-            else Panel(button.transform,"Button artwork",new Rect(Vector2.zero,area.size),Definition.redPattern,Definition.red,2,12).SetAsFirstSibling();
+
             if(!pin)button.targetGraphic=label;button.transition=Selectable.Transition.ColorTint;
             var colors=button.colors;colors.normalColor=pin?Definition.gold:Definition.text;colors.highlightedColor=colors.selectedColor=Color.white;colors.disabledColor=new Color(.42f,.4f,.35f,1);colors.colorMultiplier=1;button.colors=colors;
+            if(!pin)ExhibitionButtonSkin.Apply(button,ExhibitionSkinDefinition.Current,label);
             return button;
         }
         public void SetSelected(Button button,bool selected,bool permitted=false)
@@ -88,19 +93,10 @@ namespace Mythologicum
             var marker=button.GetComponentInChildren<ExpeditionPinGraphic>();
             if(marker!=null){marker.color=selected?Definition.selected:permitted?new Color(.12f,.29f,.22f,1):Definition.recess;marker.trim=selected?Color.white:Definition.gold;marker.SetVerticesDirty();}
             var colors=button.colors;
-            colors.normalColor=selected?new Color(.12f,.045f,.025f,1):marker!=null?Definition.gold:Definition.text;
+            colors.normalColor=marker!=null?(selected?ExhibitionSkinDefinition.Current.palette.highlight:ExhibitionSkinDefinition.Current.palette.gold):ExhibitionSkinDefinition.Current.palette.text;
             colors.highlightedColor=colors.selectedColor=selected?colors.normalColor:Color.white;
             button.colors=colors;
-            if(marker==null)
-            {
-                var artwork=button.transform.Find("Button artwork");
-                if(artwork!=null) foreach(var pattern in artwork.GetComponentsInChildren<RawImage>())
-                {
-                    pattern.texture=selected?Definition.selectedButtonPattern.texture:Definition.bluePattern.texture;
-                    PatternUV(pattern,selected?new Rect(428f/2048,0,1191f/2048,55f/64):new Rect(.08f,.02f,.84f,.60f));
-                    pattern.color=selected?Color.white:Definition.blue;
-                }
-            }
+            if(marker==null)button.GetComponent<ExhibitionButtonSkin>().SetChosen(selected);
         }
         public void ConnectMarker(Button button,Vector2 destination)
         {
@@ -128,19 +124,10 @@ namespace Mythologicum
         }
         public RectTransform Panel(Transform parent,string name,Rect area,Sprite pattern,Color tint,float stroke=2,float radius=12)
         {
-            var root=ManagementWidgets.Rect(parent,name,area.position,area.size);
-            Shape(root,"Opaque backing",new Rect(Vector2.zero,area.size),pattern==null?tint:Definition.recess,radius,0);
-            if(pattern!=null)
-            {
-                var mask=Shape(root,"Pattern mask",new Rect(Vector2.one*stroke,area.size-Vector2.one*stroke*2),Color.white,Mathf.Max(0,radius-stroke),0);
-                mask.gameObject.AddComponent<Mask>().showMaskGraphic=false;
-                var size=area.size-Vector2.one*stroke*2;
-                var raw=ManagementWidgets.Rect(mask.transform,"Pattern",Vector2.zero,size).gameObject.AddComponent<RawImage>();
-                raw.texture=pattern.texture;
-                PatternUV(raw,new Rect(.08f,.02f,.84f,.60f));raw.color=tint;raw.raycastTarget=false;UIThemeElement.Mark(raw.gameObject,UIThemeRole.Ignore);
-            }
-            if(stroke>0)Shape(root,"Gold trim",new Rect(Vector2.zero,area.size),Definition.gold,radius,stroke);
-            return root;
+            var surface=ExhibitionSurface.Create(parent,name,area,ExhibitionSkinDefinition.Current,false,false,radius);
+            if(name.Contains("header")||name.Contains("title plaque"))surface.UseBluePlaque();
+            surface.Edge.outline=stroke;surface.Edge.enabled=stroke>0;
+            return (RectTransform)surface.transform;
         }
         public Image ProgressFill(Transform parent,Rect area)
         {

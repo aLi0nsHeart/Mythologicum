@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -15,8 +15,7 @@ namespace Mythologicum
         {
             public SaveSlotInfo Slot;
             public Button Button;
-            public LoadingScreenRoundedGraphic Backing;
-            public Image Pattern;
+            public ExhibitionButtonSkin Skin;
         }
         private static SaveBrowserPresentation active;
         public static bool IsOpen => active != null && active.gameObject.activeSelf;
@@ -99,7 +98,7 @@ namespace Mythologicum
             foreach (var menu in canvas.GetComponentsInChildren<PauseMenuPresentation>()) HideMenu(menu.LayoutRoot);
             LayoutRoot = ManagementWidgets.Rect(transform, "Art Deco save browser layout", Vector2.zero, Definition.referenceSize);
             LayoutRoot.anchorMin = LayoutRoot.anchorMax = LayoutRoot.pivot = new Vector2(.5f, .5f);
-            Shape(LayoutRoot, "Save browser interior", Definition.bodyFillRect, Definition.backgroundColor, Definition.paneRadius * 2);
+            ExhibitionSurface.Create(LayoutRoot,"Save browser interior",Definition.bodyFillRect,ExhibitionSkinDefinition.Current,false,false,Definition.paneRadius*2);
             Picture(LayoutRoot, "Save browser patterned header", Definition.headerRect, Crop(Definition.header, Definition.headerCrop, Definition.headerBorder), Color.white, true);
             Picture(LayoutRoot, "Save browser blue frame", Definition.frameRect, Crop(Definition.frame, Definition.frameCrop, Definition.frameBorder), Color.white, true);
             Picture(LayoutRoot, "Save browser crest", Definition.crestRect, Crop(Definition.crest, Definition.crestCrop), Color.white, false, true);
@@ -189,12 +188,9 @@ namespace Mythologicum
         private void BuildRow(SaveSlotInfo slot, float y)
         {
             var rectangle = new Rect(0, y, Definition.viewportRect.width, Definition.rowHeight);
-            var backing = Shape(content, "Save slot " + slot.Id, rectangle, Definition.backgroundColor, Definition.rowRadius);
-            var rect = backing.rectTransform; backing.raycastTarget = true;
-            rect.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-            var image = Picture(rect, "Save row pattern", new Rect(Vector2.zero, rectangle.size),
-                Crop(Definition.rowPattern, Definition.rowCrop, Definition.headerBorder), Color.white, true);
-            var button = rect.gameObject.AddComponent<SaveSlotButton>(); button.targetGraphic = image;
+            var rect=ManagementWidgets.Rect(content,"Save slot "+slot.Id,rectangle.position,rectangle.size);
+            rect.gameObject.AddComponent<Image>();
+            var button=rect.gameObject.AddComponent<SaveSlotButton>();
             button.IsSlotSelected = () => SelectedSlot?.Id == slot.Id;
             button.navigation = new Navigation { mode = Navigation.Mode.Automatic };
             UIIcon.Attach(button, UIIconKind.None);
@@ -216,7 +212,8 @@ namespace Mythologicum
             }
             else { Loc.Set(funds, "ui.save_browser.damaged_short"); size.text = ""; }
             Loc.Set(date, "ui.save_browser.date_value", slot.SavedUtc.ToLocalTime());
-            rows.Add(new Row { Slot = slot, Button = button, Backing = backing, Pattern = image });
+            var skin=ExhibitionButtonSkin.Apply(button,ExhibitionSkinDefinition.Current,name,funds,size,date);
+            rows.Add(new Row { Slot = slot, Button = button, Skin = skin });
         }
         public bool SelectSlot(string id)
         {
@@ -240,9 +237,7 @@ namespace Mythologicum
             foreach (var row in rows)
             {
                 bool selected = SelectedSlot?.Id == row.Slot.Id;
-                row.Backing.color = selected ? Definition.selectedColor : Definition.backgroundColor;
-                row.Pattern.sprite = Crop(selected ? Definition.selectedRowPattern : Definition.rowPattern, Definition.rowCrop, Definition.headerBorder);
-                row.Pattern.color = selected ? Definition.selectedColor : Color.white;
+                row.Skin.SetChosen(selected);
             }
             Loc.Set(PrimaryButton.GetComponentInChildren<Text>(), saving
                 ? SelectedSlot == null ? "ui.save_browser.create_new_save" : "ui.save_browser.overwrite"
@@ -346,10 +341,7 @@ namespace Mythologicum
         }
         private RectTransform Pane(Transform parent, string name, Rect rectangle)
         {
-            var rect = ManagementWidgets.Rect(parent, name, rectangle.position, rectangle.size);
-            Shape(rect, name + " backing", new Rect(0, 0, rectangle.width, rectangle.height), Definition.backgroundColor, Definition.paneRadius);
-            Shape(rect, name + " gold trim", new Rect(0, 0, rectangle.width, rectangle.height), Definition.goldColor, Definition.paneRadius, Definition.trimThickness);
-            return rect;
+            return (RectTransform)ExhibitionSurface.Create(parent,name,rectangle,ExhibitionSkinDefinition.Current,false,false,Definition.paneRadius).transform;
         }
         private LoadingScreenRoundedGraphic Shape(Transform parent, string name, Rect rectangle, Color color, float radius, float outline = 0)
         {

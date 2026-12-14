@@ -234,16 +234,16 @@ namespace Mythologicum
             switch (role)
             {
                 case UIThemeRole.Button:
-                    var utilityStyle = UtilityPanelDefinition.Current;
                     var nativeButton = image.GetComponent<Button>();
-                    if (utilityStyle != null && nativeButton != null)
+                    if (nativeButton != null)
                     {
-                        nativeButton.transition = Selectable.Transition.ColorTint; nativeButton.spriteState = default;
-                        image.overrideSprite = null; image.sprite = utilityStyle.ButtonSprite; image.type = Image.Type.Sliced;
-                        image.preserveAspect = false; image.pixelsPerUnitMultiplier = 1; image.color = Color.white;
-                        var colors = nativeButton.colors; colors.normalColor = Color.white; colors.highlightedColor = new Color(1, .95f, .8f);
-                        colors.selectedColor = colors.highlightedColor; colors.pressedColor = utilityStyle.gold;
-                        colors.disabledColor = new Color(.42f, .42f, .4f, .8f); colors.colorMultiplier = 1; nativeButton.colors = colors;
+                        var caption=nativeButton.GetComponentInChildren<Text>(true);
+                        if(caption!=null)
+                        {
+                            var typography=caption.GetComponent<UIThemeElement>()??Mark(caption.gameObject,UIThemeRole.Text);
+                            typography.Initialize(caption); typography.Apply(theme);
+                            ExhibitionButtonSkin.Apply(nativeButton,ExhibitionSkinDefinition.Current,caption);
+                        }
                         return;
                     }
                     tint = theme.buttonTint;
@@ -279,14 +279,16 @@ namespace Mythologicum
                     UIFramedPanel.ApplyArtwork(image, sprite);
                     return;
                 case UIThemeRole.Panel:
-                    // Row, list and tooltip backgrounds are quiet surfaces; the outer frame owns the ornament.
-                    image.sprite = null;
-                    tint = theme.surfaceColor;
-                    break;
+                    image.sprite=null; image.color=Color.clear;
+                    ExhibitionSurface.Fill(image.rectTransform,"Shared teal panel",ExhibitionSkinDefinition.Current);
+                    Mark(image.gameObject,UIThemeRole.Ignore); return;
                 case UIThemeRole.MapBackground:
                     UIFramedPanel.ApplyArtwork(image, theme.expeditionMapBackground);
                     return;
-                case UIThemeRole.Input: sprite = theme.inputField; tint = theme.inputTint; image.pixelsPerUnitMultiplier = Mathf.Max(.1f, theme.controlArtworkScale); break;
+                case UIThemeRole.Input:
+                    image.sprite=null; image.color=Color.clear; image.canvasRenderer.cullTransparentMesh=false;
+                    ExhibitionSurface.Fill(image.rectTransform,"Shared teal input",ExhibitionSkinDefinition.Current);
+                    Mark(image.gameObject,UIThemeRole.Ignore); return;
                 case UIThemeRole.Track:
                     sprite = image.GetComponentInParent<Scrollbar>(true) != null ? theme.scrollbarTrack : theme.sliderTrack;
                     tint = theme.trackTint; image.pixelsPerUnitMultiplier = Mathf.Max(.1f, theme.controlArtworkScale); break;

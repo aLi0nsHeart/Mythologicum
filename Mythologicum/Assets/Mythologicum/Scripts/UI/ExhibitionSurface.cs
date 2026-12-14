@@ -5,14 +5,14 @@ namespace Mythologicum
     /// <summary>Aspect-safe exhibition artwork. Resizing changes UVs, not the source texture or trim proportions.</summary>
     public sealed class ExhibitionSurface : MonoBehaviour
     {
-        public ExhibitionSkinDefinition Definition { get; private set; }
-        public RawImage Pattern { get; private set; }
-        public LoadingScreenRoundedGraphic Edge { get; private set; }
-        public bool Burgundy { get; private set; }
-        private RectTransform rectangle;
+        [field: SerializeField] public ExhibitionSkinDefinition Definition { get; private set; }
+        [field: SerializeField] public RawImage Pattern { get; private set; }
+        [field: SerializeField] public LoadingScreenRoundedGraphic Edge { get; private set; }
+        [field: SerializeField] public bool Burgundy { get; private set; }
+        [SerializeField] private RectTransform rectangle;
         private Vector2 lastSize;
-        private Sprite source;
-        private Rect crop;
+        [SerializeField] private Sprite source;
+        [SerializeField] private Rect crop;
         public static ExhibitionSurface Create(Transform parent, string name, Rect area, ExhibitionSkinDefinition definition,
             bool burgundy = false, bool blocksInput = true, float? radius = null)
         {
@@ -24,6 +24,7 @@ namespace Mythologicum
             bool burgundy = false, bool blocksInput = false, float? radius = null, float inset = 0)
         {
             var surface = Create(parent, name, new Rect(Vector2.zero, parent.rect.size), definition, burgundy, blocksInput, radius);
+            surface.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
             Stretch((RectTransform)surface.transform, inset); surface.transform.SetAsFirstSibling(); surface.Refresh(); return surface;
         }
         private void Build(ExhibitionSkinDefinition definition, bool burgundy, bool blocksInput, float radius)
@@ -45,6 +46,7 @@ namespace Mythologicum
         private static LoadingScreenRoundedGraphic Shape(RectTransform parent, string name, Color color, float radius)
         {
             var shape = ManagementWidgets.Rect(parent, name, Vector2.zero, parent.rect.size).gameObject.AddComponent<LoadingScreenRoundedGraphic>();
+            shape.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
             Stretch(shape.rectTransform, 0); shape.color = color; shape.radius = radius; shape.raycastTarget = false;
             UIThemeElement.Mark(shape.gameObject, UIThemeRole.Ignore); return shape;
         }
@@ -52,6 +54,12 @@ namespace Mythologicum
         {
             rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.one * inset; rect.offsetMax = -Vector2.one * inset;
+        }
+        public void UseBluePlaque()
+        {
+            source = Definition.palette.bluePattern; crop = Definition.palette.plaqueCrop;
+            Pattern.texture = source != null ? source.texture : null; Pattern.color = Color.white;
+            lastSize = new Vector2(-1, -1); Refresh();
         }
         public void Refresh()
         {

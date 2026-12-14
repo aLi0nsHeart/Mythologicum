@@ -20,3 +20,4 @@ MonoBehaviour:
   selectedTrim: 3
   fadeSeconds: 0.12
   disabledPattern: {r: 0.55, g: 0.52, b: 0.48, a: 1}
+  dropdownArrow: {fileID: 21300000, guid: ab085a9de5e6e4080a09df13d441ba72, type: 3}

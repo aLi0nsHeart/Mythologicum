@@ -8,12 +8,13 @@ namespace Mythologicum
     public sealed class ExhibitionButtonSkin : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
         IPointerDownHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler, ISubmitHandler
     {
-        public ExhibitionSkinDefinition Definition { get; private set; }
-        public ExhibitionSurface Surface { get; private set; }
-        public bool Chosen { get; private set; }
-        private Button button;
-        private Graphic[] foregrounds;
-        private GameObject selectedMark;
+        [field: SerializeField] public ExhibitionSkinDefinition Definition { get; private set; }
+        [field: SerializeField] public ExhibitionSurface Surface { get; private set; }
+        [field: SerializeField] public bool Chosen { get; private set; }
+        private Color? normalForeground;
+        [SerializeField] private Button button;
+        [SerializeField] private Graphic[] foregrounds;
+        [SerializeField] private GameObject selectedMark;
         private bool hovered, focused, pressed;
         private float submitUntil;
         private int lastState = -1;
@@ -38,6 +39,17 @@ namespace Mythologicum
             }
             skin.RefreshState(true); return skin;
         }
+        public void SetPrimaryForeground(Graphic graphic)
+        {
+            if (graphic == null || foregrounds != null && foregrounds.Length == 1 && foregrounds[0] == graphic) return;
+            foregrounds = new[] { graphic }; graphic.color = Color.white;
+            UIThemeElement.Mark(graphic.gameObject, UIThemeRole.Ignore); RefreshState(true);
+        }
+        public void SetNormalForeground(Color color)
+        {
+            if (normalForeground.HasValue && normalForeground.Value == color) return;
+            normalForeground = color; lastState = -1; RefreshState();
+        }
         public void SetChosen(bool value)
         { if (Chosen == value) return; Chosen = value; RefreshState(); }
         public void RefreshState(bool immediate = false)
@@ -54,7 +66,7 @@ namespace Mythologicum
             selectedMark.SetActive(Chosen && enabled);
             foreach (var graphic in foregrounds) if (graphic != null) {
                 Color color = state == 0 ? palette.disabledText : state == 3 ? palette.highlight
-                    : state == 2 ? Color.white : graphic is Text ? palette.text : palette.gold;
+                    : state == 2 ? Color.white : normalForeground ?? (graphic is Text ? palette.text : palette.gold);
                 graphic.CrossFadeColor(color, immediate ? 0 : Definition.fadeSeconds, true, true);
             }
         }

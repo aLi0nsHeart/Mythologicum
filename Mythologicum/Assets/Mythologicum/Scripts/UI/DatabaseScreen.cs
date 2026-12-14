@@ -38,31 +38,10 @@ namespace Mythologicum
             Window = ManagementWidgets.Rect(transform, "Database frame", Vector2.zero, ReferenceSize);
             Window.anchorMin = Window.anchorMax = Window.pivot = new Vector2(.5f, .5f);
             var size = ReferenceSize;
-            bool loadingBackground = layout != null && layout.useLoadingBackground;
-            var lining = Shape(Window, "Database opaque interior", new Rect(Vector2.zero, size),
-                loadingBackground ? LoadingScreenDefinition.Current.backgroundColor : Definition.background, 66, 0);
-            lining.raycastTarget = true;
-            if (loadingBackground)
-            {
-                var settings = LoadingScreenDefinition.Current;
-                var mask = Shape(Window, "Database patterned interior mask", new Rect(Vector2.zero, size), Color.white, 66);
-                mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-                var pattern = ManagementWidgets.Rect(mask.transform, "Loading screen background pattern", Vector2.zero, size).gameObject.AddComponent<RawImage>();
-                pattern.texture = settings.backgroundTexture != null ? settings.backgroundTexture
-                    : settings.useThemeBackground ? UITheme.Current?.background : null;
-                var tint = settings.backgroundTextureTint; tint.a *= settings.backgroundTextureOpacity;
-                pattern.color = tint; pattern.raycastTarget = false; UIThemeElement.Mark(pattern.gameObject, UIThemeRole.Ignore);
-                if (pattern.texture != null)
-                {
-                    float displayAspect = size.x / size.y, textureAspect = (float)pattern.texture.width / pattern.texture.height;
-                    pattern.uvRect = displayAspect > textureAspect
-                        ? new Rect(0, (1 - textureAspect / displayAspect) * .5f, 1, textureAspect / displayAspect)
-                        : new Rect((1 - displayAspect / textureAspect) * .5f, 0, displayAspect / textureAspect, 1);
-                }
-            }
+            ExhibitionSurface.Create(Window, "Database teal interior", new Rect(Vector2.zero, size), ExhibitionSkinDefinition.Current, false, true, 66);
             var headerMask = Shape(Window, "Database header mask", new Rect(12, 12, size.x - 24, 100), Color.white, 58, 0);
             headerMask.roundBottom = false; headerMask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            Pattern(headerMask.transform, "Burgundy quilted header", new Rect(0, 0, size.x - 24, 100), Definition.header, new Rect(.08f, .02f, .84f, .60f));
+            Pattern(headerMask.transform, "Burgundy quilted header", new Rect(0, 0, size.x - 24, 100), ExhibitionSkinDefinition.Current.palette.bluePattern, ExhibitionSkinDefinition.Current.palette.plaqueCrop);
             // The supplied artwork is a top and sides frame. Two sliced halves preserve its gold grain and rounded corners.
             var trim = Crop(Definition.frame, new Rect(17f / 1024, 0, 990f / 1024, 1), new Vector4(90, 0, 90, 100));
             var top = Picture(Window, "Database upper gold frame", new Rect(0, 0, size.x, size.y * .5f), trim);
@@ -140,35 +119,22 @@ namespace Mythologicum
             StyleButton(button); if (icon != null)
             {
                 button.GetComponentInChildren<Text>(true).enabled = false;
-                Picture(button.transform, "Button symbol", new Rect(10, 4, area.width - 20, area.height - 8), icon).color = Definition.gold;
+                button.GetComponent<ExhibitionButtonSkin>().SetPrimaryForeground(Picture(button.transform, "Button symbol", new Rect(10, 4, area.width - 20, area.height - 8), icon));
             }
             return button;
         }
         public void StyleButton(Button button)
         {
-            var image = button.GetComponent<Image>(); UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore); UIIcon.Attach(button, UIIconKind.None);
-            button.transition = Selectable.Transition.ColorTint; button.spriteState = default; image.overrideSprite = null; image.sprite = null;
-            image.color = Definition.background; image.canvasRenderer.cullTransparentMesh = false;
-            var label = button.GetComponentInChildren<Text>(true); StyleLabel(label, Definition.navigationSize); label.alignment = TextAnchor.MiddleLeft;
-            label.resizeTextForBestFit = true; label.resizeTextMaxSize = Definition.navigationSize; label.resizeTextMinSize = 14;
-            label.rectTransform.anchorMin = Vector2.zero; label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = new Vector2(10, 2); label.rectTransform.offsetMax = new Vector2(-8, -2);
-            button.targetGraphic = label;
-            var colors = button.colors; colors.normalColor = Definition.gold; colors.highlightedColor = Color.white;
-            colors.selectedColor = Definition.text; colors.pressedColor = Definition.gold; colors.disabledColor = Definition.disabled; colors.colorMultiplier = 1; button.colors = colors;
+            UIIcon.Attach(button, UIIconKind.None);
+            var label=button.GetComponentInChildren<Text>(true); StyleLabel(label,Definition.navigationSize);
+            label.alignment=TextAnchor.MiddleLeft; label.resizeTextForBestFit=true;
+            label.resizeTextMaxSize=Definition.navigationSize; label.resizeTextMinSize=14;
+            label.rectTransform.anchorMin=Vector2.zero; label.rectTransform.anchorMax=Vector2.one;
+            label.rectTransform.offsetMin=new Vector2(10,2); label.rectTransform.offsetMax=new Vector2(-8,-2);
+            ExhibitionButtonSkin.Apply(button,ExhibitionSkinDefinition.Current,label);
         }
         public void SelectRow(Button button, bool selected)
-        {
-            var label = button.GetComponentInChildren<Text>(true); label.color = selected ? Definition.text : Definition.gold;
-            var marker = button.transform.Find("Selected entry marker");
-            if (marker == null)
-            {
-                var ring = Shape(button.transform, "Selected entry marker", new Rect(0, 15, 14, 14), Definition.gold, 7, 0);
-                Shape(ring.transform, "Selected red centre", new Rect(2, 2, 10, 10), Definition.selected, 5, 0); marker = ring.transform;
-                label.rectTransform.offsetMin = new Vector2(24, 2);
-            }
-            marker.gameObject.SetActive(selected);
-        }
+            => button.GetComponent<ExhibitionButtonSkin>().SetChosen(selected);
         public void NavigationHeight(float height)
         {
             Navigation.sizeDelta = new Vector2(NavigationArea.width, height);
@@ -211,12 +177,17 @@ namespace Mythologicum
                 line.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             }
         }
-        public RectTransform Card(Transform parent, string name, Rect area, Color? fill = null)
+        public RectTransform Card(Transform parent, string name, Rect area, Color? fill = null, bool background = true)
         {
-            var rect = ManagementWidgets.Rect(parent, name, area.position, area.size);
-            if (fill.HasValue) Shape(rect, "Card backing", new Rect(Vector2.zero, area.size), fill.Value, 16);
-            Shape(rect, "Card border", new Rect(Vector2.zero, area.size), Definition.gold, 16, 2);
-            return rect;
+            if(!background)
+            {
+                var card=ManagementWidgets.Rect(parent,name,area.position,area.size);
+                Shape(card,"Card border",new Rect(Vector2.zero,area.size),ExhibitionSkinDefinition.Current.palette.gold,16,2);
+                return card;
+            }
+            var surface=ExhibitionSurface.Create(parent,name,area,ExhibitionSkinDefinition.Current,true,false,16);
+            surface.Pattern.color=new Color(1,1,1,ExhibitionSkinDefinition.Current.palette.infoPatternOpacity);
+            return (RectTransform)surface.transform;
         }
         public Button ActionButton(Transform parent, string name, Rect area, Action action, float? cornerRadius = null)
             => ArtDecoPatternButton.Create(parent, name, area, action, Definition, label => StyleLabel(label, Definition.smallSize), cornerRadius);

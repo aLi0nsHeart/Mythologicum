@@ -109,17 +109,10 @@ namespace Mythologicum
         }
         public void StyleButton(Button button)
         {
-            UIThemeElement.Mark(button.gameObject, UIThemeRole.Ignore); UIIcon.Attach(button, UIIconKind.None);
-            button.GetComponent<Image>().color = Color.clear;
-            var label = button.GetComponentInChildren<Text>(); StyleLabel(label, label.fontSize);
-            label.alignment = TextAnchor.MiddleCenter;
-            label.resizeTextForBestFit = true; label.resizeTextMaxSize = label.fontSize; label.resizeTextMinSize = 12;
-            var size = ((RectTransform)button.transform).sizeDelta;
-            var art = Panel(button.transform, "Burgundy action button", new Rect(Vector2.zero, size), Definition.burgundyPattern, Color.white, 9, 2);
-            art.SetAsFirstSibling(); art.Find("Backing").GetComponent<LoadingScreenRoundedGraphic>().raycastTarget = true;
-            var colors = button.colors; colors.normalColor = Definition.text; colors.highlightedColor = colors.selectedColor = Color.white;
-            colors.pressedColor = Definition.highlight; colors.disabledColor = Definition.disabledText; colors.colorMultiplier = 1;
-            button.targetGraphic = label; button.colors = colors;
+            UIIcon.Attach(button,UIIconKind.None);
+            var label=button.GetComponentInChildren<Text>();StyleLabel(label,label.fontSize);label.alignment=TextAnchor.MiddleCenter;
+            label.resizeTextForBestFit=true;label.resizeTextMaxSize=label.fontSize;label.resizeTextMinSize=12;
+            ExhibitionButtonSkin.Apply(button,ExhibitionSkinDefinition.Current,label);
         }
         private RectTransform Panel(Transform parent, string name, Rect area, Sprite pattern, Color tint, float radius, float stroke)
         {

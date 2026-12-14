@@ -18,16 +18,16 @@ namespace Mythologicum
         {
             Definition=UtilityPanelDefinition.Current;
             art=ManagementWidgets.Rect(transform,"Art Deco utility artwork",Vector2.zero,Vector2.one);art.SetAsFirstSibling();
-            backing=Shape(art,"Opaque utility backing",Definition.background,Definition.cornerRadius);
+            backing=Shape(art,"Opaque utility backing",ExhibitionSkinDefinition.Current.palette.recess,Definition.cornerRadius);
             var mask=Shape(art,"Utility pattern mask",Color.white,Definition.cornerRadius-3);mask.gameObject.AddComponent<Mask>().showMaskGraphic=false;
-            texture=Pattern(mask.transform,"Teal utility pattern",Definition.pattern,new Rect(0,0,1,1),Definition.patternTint);
-            outline=Shape(art,"Utility gold surround",Definition.gold,Definition.cornerRadius,Definition.trim);
-            hairline=Shape(art,"Inset utility hairline",Definition.gold,Definition.cornerRadius-5,1);
+            texture=Pattern(mask.transform,"Teal utility pattern",ExhibitionSkinDefinition.Current.palette.pattern,new Rect(0,0,1,1),ExhibitionSkinDefinition.Current.palette.teal);
+            outline=Shape(art,"Utility gold surround",ExhibitionSkinDefinition.Current.palette.gold,Definition.cornerRadius,Definition.trim);
+            hairline=Shape(art,"Inset utility hairline",ExhibitionSkinDefinition.Current.palette.gold,Definition.cornerRadius-5,1);
             header=ManagementWidgets.Rect(art,"Utility heading plaque",Vector2.zero,Vector2.one);
-            headerFill=Shape(header,"Utility heading backing",Definition.background,16);
+            headerFill=Shape(header,"Utility heading backing",ExhibitionSkinDefinition.Current.palette.recess,16);
             var headMask=Shape(header,"Utility heading mask",Color.white,16);headMask.gameObject.AddComponent<Mask>().showMaskGraphic=false;
-            headerTexture=Pattern(headMask.transform,"Blue utility heading",Definition.headerPattern,new Rect(.08f,.02f,.84f,.60f),Color.white);
-            headerOutline=Shape(header,"Utility heading gold trim",Definition.gold,16,2);
+            headerTexture=Pattern(headMask.transform,"Blue utility heading",ExhibitionSkinDefinition.Current.palette.bluePattern,new Rect(.08f,.02f,.84f,.60f),Color.white);
+            headerOutline=Shape(header,"Utility heading gold trim",ExhibitionSkinDefinition.Current.palette.gold,16,2);
             if(Definition.crest!=null)
             {
                 var source=Definition.crest;var r=source.rect;
