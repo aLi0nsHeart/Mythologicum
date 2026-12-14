@@ -6,7 +6,7 @@ namespace Mythologicum
         SeekingSleep, ClimbingTree, Sleeping, DescendingTree, ClimbingFence, FailedClimb, Socializing, Escaping,
         AttackingFence, PhasingFence, Scaring, EnteringGrave, LeavingGrave, Sedated, Carried, FailedPhase,
         EnteringBurrow, LeavingBurrow, BurrowingFence, FailedBurrow, SeekingWater, Drinking, DraggingPrey, DrowningPrey,
-        Stalking, Luring, FailedFlight, Ambushing, SeekingLand, Pouncing, Circling, BuildingNest, CarryingPrey, Swooping, Surfacing }
+        Stalking, Luring, FailedFlight, Ambushing, SeekingLand, Pouncing, Circling, BuildingNest, CarryingPrey, Swooping, Surfacing, ClimbingHighwalk, DescendingHighwalk }
 
     /// <summary>Individual runtime state. Species rules live in the shared profile asset.</summary>
     public sealed class CreatureAgent : MonoBehaviour
@@ -19,6 +19,10 @@ namespace Mythologicum
         public Vector2Int Cell { get; internal set; }
         public CreatureActivity Activity { get; internal set; }
         public bool Alive { get; internal set; } = true;
+        public bool PredatorDeterrent {get; internal set;}
+        public bool SafetySheltered {get; internal set;}
+        internal float NoiseFearRate,NoiseRange;
+        internal HighwalkHuntState HighwalkHunt;
         public CreatureWellbeing Wellbeing { get; internal set; } = new CreatureWellbeing();
         public float AccessibleArea { get; internal set; }
         public int NearbyTrees { get; internal set; }

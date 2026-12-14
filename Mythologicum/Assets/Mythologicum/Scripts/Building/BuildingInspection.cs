@@ -32,7 +32,8 @@ namespace Mythologicum
         private readonly List<AmenityInspectionRow> choiceRows = new List<AmenityInspectionRow>();
         private readonly List<GameObject> controlRows = new List<GameObject>();
         private readonly List<string> detailsPages = new List<string>();
-        private readonly AmenityInspectionRow priceRow, personnelRow, studyRow;
+        private readonly AmenityInspectionRow priceRow, personnelRow, studyRow, mercenaryTypeRow,speakerRow;
+        private MercenaryType hiringType;
         private ParkBuildingRecord selected;
         private FenceWindowRecord selectedWindow;
         private FenceLayout windowLayout;
@@ -88,6 +89,8 @@ namespace Mythologicum
             priceRow = Row(controls.transform, "Charge", () => ChangePrice(-1), () => ChangePrice(1));
             personnelRow = Row(controls.transform, "Personnel", Fire, Hire);
             studyRow = Row(controls.transform, "Study species", () => ChangeSpecies(-1), () => ChangeSpecies(1));
+            mercenaryTypeRow = Row(controls.transform,"Mercenary type",ChangeMercenaryType,ChangeMercenaryType);
+            speakerRow=Row(controls.transform,"Acoustic deterrent",()=>SetSpeaker(true),()=>SetSpeaker(false));
             priceRow.PreviousButton.name = "Decrease price"; priceRow.NextButton.name = "Increase price";
             personnelRow.PreviousButton.name = "Dismiss employee"; personnelRow.NextButton.name = "Hire employee";
             studyRow.PreviousButton.name = "Previous study species"; studyRow.NextButton.name = "Next study species";
@@ -233,6 +236,9 @@ namespace Mythologicum
             priceRow.Root.SetActive(HasPrice); if (HasPrice) controlRows.Add(priceRow.Root);
             bool employees = selected != null && selected.Footprint.Definition.IsEmployeeBuilding;
             personnelRow.Root.SetActive(employees); if (employees) controlRows.Add(personnelRow.Root);
+            bool speaker=selected!=null&&Kind==BuildingKind.Loudspeaker;speakerRow.Root.SetActive(speaker);if(speaker)controlRows.Add(speakerRow.Root);
+            bool mercenaries=selected!=null&&Kind==BuildingKind.MercenaryHQ;
+            mercenaryTypeRow.Root.SetActive(mercenaries);if(mercenaries)controlRows.Add(mercenaryTypeRow.Root);
             bool studies = selected != null && Kind == BuildingKind.ResearchCentre;
             studyRow.Root.SetActive(studies); if (studies) controlRows.Add(studyRow.Root);
             UIThemeApplicator.ApplyAll(panel.GetComponentInParent<Canvas>());
@@ -288,11 +294,20 @@ namespace Mythologicum
             {
                 personnelRow.CaptionText.text = Loc.Text("amenity.ui.personnel");
                 StaffCountText.text = Loc.Format("amenity.ui.personnel_count", selected.HiredCount, selected.Capacity);
-                personnelRow.CostText.text = Loc.Format("amenity.ui.hire_cost", selected.Footprint.Definition.hireCost);
-                string reason = staff.HireUnavailableReason(selected);
+                personnelRow.CostText.text = Loc.Format("amenity.ui.hire_cost", staff.HireCost(selected,hiringType));
+                string reason = staff.HireUnavailableReason(selected,hiringType);
                 StaffHireButton.interactable = string.IsNullOrEmpty(reason); StaffFireButton.interactable = selected.HiredCount > 0;
                 UIHoverTooltip.Attach(StaffHireButton, StaffHireButton.interactable ? "park.building_inspection.hire_one_employee_for_this_workplace" : reason);
             }
+            mercenaryTypeRow.CaptionText.text=Loc.Text("security.ui.unit_type");
+            speakerRow.CaptionText.text=Loc.Text("paths.speaker.power");
+            speakerRow.ValueText.text=Loc.Text(selected?.SpeakerMuted==true?"paths.speaker.muted":"paths.speaker.active");
+            speakerRow.CostText.text=selected!=null?Loc.Format("paths.speaker.range",selected.Footprint.Definition.speakerRange):"";
+            speakerRow.PreviousButton.interactable=selected!=null&&!selected.SpeakerMuted;speakerRow.NextButton.interactable=selected?.SpeakerMuted==true;
+            if(staff.Progression?.ShotgunnersUnlocked!=true)hiringType=MercenaryType.Rifleman;
+            mercenaryTypeRow.ValueText.text=Loc.Text("security.mercenary."+hiringType);
+            mercenaryTypeRow.CostText.text=staff.Progression?.ShotgunnersUnlocked==true?"":Loc.Text("security.hire.research_required");
+            mercenaryTypeRow.PreviousButton.interactable=mercenaryTypeRow.NextButton.interactable=staff.Progression?.ShotgunnersUnlocked==true;
             studyRow.CaptionText.text = Loc.Text("amenity.ui.study"); studyRow.CostText.text = "";
             StudyNameText.text = selected != null ? staff.ResearchTarget(selected)?.DisplayName ?? Loc.Text("amenity.ui.no_species") : "";
             PreviousSpeciesButton.interactable = NextSpeciesButton.interactable = species.Length > 1;
@@ -323,7 +338,9 @@ namespace Mythologicum
         }
         private float AdjustedPrice(int direction, AmenityProfile profile)
             => profile.AdjustedPrice(CurrentPrice, direction);
-        private void Hire() { if (ValidSelection && selected != null) { staff.TryHire(selected); Refresh(); } }
+        private void Hire() { if (ValidSelection && selected != null) { staff.TryHire(selected,hiringType); Refresh(); } }
+        private void SetSpeaker(bool muted){if(ValidSelection&&Kind==BuildingKind.Loudspeaker){selected.SpeakerMuted=muted;Refresh();}}
+        private void ChangeMercenaryType() {if(staff.Progression?.ShotgunnersUnlocked!=true)return;hiringType=hiringType==MercenaryType.Rifleman?MercenaryType.Shotgunner:MercenaryType.Rifleman;Refresh();}
         private void Fire() { if (ValidSelection && selected != null) { staff.Fire(selected); Refresh(); } }
         private void ChangeSpecies(int direction)
         {
@@ -396,7 +413,7 @@ namespace Mythologicum
             var definition = selected.Footprint.Definition;
             var text = new StringBuilder(Loc.Format("park.building_inspection.base_upkeep_minute_salaries_minute_total_upkeep_minute_inc",
                 Loc.Text(selected.IsOpen ? "park.building_inspection.open" : "park.building_inspection.closed_reconnect_its_entrance_path"),
-                definition.operatingCostPerSecond * 60, selected.HiredCount * definition.staffSalaryPerSecond * 60,
+                definition.operatingCostPerSecond * 60, selected.SalariesPerSecond * 60,
                 selected.UpkeepPerSecond * 60, selected.Revenue, selected.Expenses, selected.Profit));
             if (selected.Footprint.Definition.IsCreatureDispenser)
                 text.Append(Loc.Format("park.building_inspection.feed_stock_restock_delivery", selected.FeedStock, definition.feederCapacity, definition.restockCost));

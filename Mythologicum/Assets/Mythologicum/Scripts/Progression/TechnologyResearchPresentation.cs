@@ -157,7 +157,7 @@ namespace Mythologicum
             if (Catalog.categories != null) foreach (var category in Catalog.categories)
                 if (category != null && HasItems(category.id) && !categories.Exists(c => c.id == category.id)) categories.Add(category);
             foreach (var technology in progression.Rules.technologies)
-            { var category = Catalog.CategoryFor(technology.id); if (!categories.Exists(c => c.id == category.id)) categories.Add(category); }
+            { if(technology.legacyOnly) continue; var category = Catalog.CategoryFor(technology.id); if (!categories.Exists(c => c.id == category.id)) categories.Add(category); }
             if (!categories.Exists(c => c.id == SelectedCategoryId))
             { SelectedCategoryId = categories.Count > 0 ? categories[0].id : null; SelectedTechnologyId = null; itemPage = 0; }
             ManagementWidgets.Clear(view.Navigation); categoryButtons.Clear(); categoryIds.Clear();
@@ -177,12 +177,12 @@ namespace Mythologicum
             navigationDirty = false; itemsDirty = true;
         }
         private bool HasItems(string category)
-        { foreach (var technology in progression.Rules.technologies) if (Catalog.CategoryFor(technology.id).id == category) return true; return false; }
+        { foreach (var technology in progression.Rules.technologies) if (!technology.legacyOnly && Catalog.CategoryFor(technology.id).id == category) return true; return false; }
         private void RebuildItems()
         {
             categoryItems.Clear();
             foreach (var technology in progression.Rules.technologies)
-                if (Catalog.CategoryFor(technology.id).id == SelectedCategoryId) categoryItems.Add(technology);
+                if (!technology.legacyOnly && Catalog.CategoryFor(technology.id).id == SelectedCategoryId) categoryItems.Add(technology);
             itemPage = Mathf.Clamp(itemPage, 0, ItemPageCount - 1);
             if (!categoryItems.Exists(technology => technology.id == SelectedTechnologyId)) SelectedTechnologyId = categoryItems.Count > 0 ? categoryItems[0].id : null;
             ManagementWidgets.Clear(grid); itemButtons.Clear(); itemStatus.Clear();

@@ -15,6 +15,8 @@ namespace Mythologicum
         [Header("Species")]
         public string displayName = "creature.name.new";
         public string DisplayName => Loc.Resolve(displayName);
+        [Min(0),Tooltip("Response to acoustic deterrents. Zero makes this species immune to loudspeakers.")]
+        public float noiseSensitivity=1;
         public CreatureDiet diet;
         public bool HuntsPrey => diet==CreatureDiet.Carnivore || diet==CreatureDiet.Pescatarian;
         public CreatureDiet DietCategory => !needsFood ? CreatureDiet.None : feedsOnFear ? CreatureDiet.Fear : diet;

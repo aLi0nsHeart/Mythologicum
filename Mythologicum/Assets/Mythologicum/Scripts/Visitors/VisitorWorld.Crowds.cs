@@ -14,7 +14,7 @@ namespace Mythologicum
         private bool CrowdControlled(VisitorAgent guest)
         {
             var actor = guest.Actor;
-            if (guest.TunnelTransit || actor.AttractionPoseControlled || actor.CapturedBy != null || actor.CarriedBy != null
+            if (grid.Highwalks.Contains(actor.Cell)||guest.TunnelTransit || actor.AttractionPoseControlled || actor.CapturedBy != null || actor.CarriedBy != null
                 || actor.IsSedated || !actor.Alive) return true;
             var visit = guest.Attraction;
             // Walking to an attraction still uses ordinary crowd movement. Only the

@@ -4,12 +4,13 @@ using UnityEngine;
 namespace Mythologicum
 {
     public enum VisitorActivity { Arriving, Walking, Watching, SeekingFood, Eating, SeekingRest, Resting,
-        Fleeing, ReturningToPath, Leaving, Stranded, Captured, SeekingAttraction, EnjoyingAttraction, Lured }
+        Fleeing, ReturningToPath, Leaving, Stranded, Captured, SeekingAttraction, EnjoyingAttraction, Lured, Evacuating, Sheltered }
 
     /// <summary>A guest's decisions; the shared actor supplies hunger, energy, fear and predator interactions.</summary>
     public sealed class VisitorAgent : MonoBehaviour
     {
         internal bool TunnelTransit;
+        internal bool HighwalkTravel;
         internal int CrowdSeed;
         internal float AvoidanceAfter;
         internal Vector3 AvoidanceCorrection;
@@ -17,6 +18,8 @@ namespace Mythologicum
         public VisitorMood Mood { get; internal set; } = new VisitorMood();
         public VisitorActivity Activity { get; internal set; }
         public VisitorType Type { get; internal set; }
+        public ParkBuildingRecord SafetyShelter {get; internal set;}
+        internal ParkBuildingRecord EvacuationTarget;
         public bool IsLured => LureSource != null;
         internal CreatureAgent LureSource;
         internal Vector2Int LureBank;

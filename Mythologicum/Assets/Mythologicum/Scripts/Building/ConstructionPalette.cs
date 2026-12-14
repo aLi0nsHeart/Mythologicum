@@ -143,7 +143,7 @@ namespace Mythologicum
                 BuildingDefinition definition = definitions[i];
                 // The viewing building has one shared entry here and in Fences below.
                 if (definition.kind == BuildingKind.ViewingWindow) continue;
-                bool enrichment = definition.IsCreatureDispenser;
+                bool enrichment = definition.IsCreatureDispenser||definition.kind==BuildingKind.Loudspeaker;
                 string stableName=string.Format(System.Globalization.CultureInfo.InvariantCulture,Loc.InternalName("park.construction_palette.x_tiles_cost"),
                     Loc.InternalName(definition.displayName),definition.width,definition.depth,definition.constructionCost);
                 Button button = MakeButton(template, groups[enrichment ? ConstructionCategory.Enclosures : definition.IsAttraction ? ConstructionCategory.Attractions : ConstructionCategory.Buildings].transform,
@@ -323,6 +323,8 @@ namespace Mythologicum
             creaturesCategory.gameObject.SetActive(DeveloperMode.Enabled);
             if (!DeveloperMode.Enabled && expanded == ConstructionCategory.Creatures) CloseChoices();
             hasEntrance = entranceExists;
+            if(highwalkChoice!=null)highwalkChoice.interactable=hasEntrance&&progression?.Completed("highwalks")==true;
+            foreach(var path in pathTypeButtons){path.Value.interactable=hasEntrance&&(string.IsNullOrEmpty(path.Key.technology)||progression?.Completed(path.Key.technology)==true);}
             var categoryButtons = buildingMenu.GetComponentsInChildren<Button>(true);
             for (int i = 0; i < categoryButtons.Length && i < categoryActions.Length; i++)
                 categoryButtons[i].GetComponentInChildren<Text>().text = Loc.Format("park.construction_palette.format", Loc.Text(categoryNames[i]), GameInput.KeyCaption(categoryActions[i]));

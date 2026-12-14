@@ -7,7 +7,7 @@ namespace Mythologicum
     public enum BuildingKind { ParkEntrance, ExpeditionCentre, Kiosk, GoatDispenser, RestArea,
         ResearchCentre, MercenaryHQ, ZookeeperHut, PettingZoo, ViewingTower, BalloonRide, PredatorFeedingGallery,
         TricksterTheatre, CabinetOfCuriosities, ExpeditionPavilion, ClockworkCarousel, ViewingWindow, FishDispenser,
-        UnderwaterGallery, AquaticFeedingPlatform, DivingBell }
+        UnderwaterGallery, AquaticFeedingPlatform, DivingBell, Watchtower, Bunker, Loudspeaker }
 
     [Serializable]
     public sealed class BuildingDefinition
@@ -69,6 +69,11 @@ namespace Mythologicum
         [Min(0f)] public float staffSalaryPerSecond = 0.12f;
         [Tooltip("One-time charge for hiring one employee.")]
         [Min(0f)] public float hireCost = 50f;
+        [Min(1), Tooltip("Visitors reserved or sheltered by one bunker during an alarm.")]
+        public int bunkerCapacity = 40;
+        [Header("Acoustic deterrent")]
+        [Min(.1f)] public float speakerRange=8;
+        [Min(0)] public float speakerFearPerSecond=25;
         [Tooltip("Supply units delivered by one complete keeper restock. One unit releases one creature.")]
         [Min(1)] public int feederCapacity = 6;
         [Tooltip("Cost of one keeper supply delivery, regardless of how many supply units were missing.")]
@@ -78,9 +83,9 @@ namespace Mythologicum
         public bool requiresWater;
         public bool IsAquariumAttraction=>kind==BuildingKind.UnderwaterGallery||kind==BuildingKind.AquaticFeedingPlatform||kind==BuildingKind.DivingBell;
         public bool HasFenceRoom=>kind==BuildingKind.ViewingWindow||IsAquariumAttraction;
-        public bool RequiresPathConnection => !IsCreatureDispenser;
+        public bool RequiresPathConnection => !IsCreatureDispenser&&kind!=BuildingKind.Loudspeaker;
         public bool IsEmployeeBuilding => kind == BuildingKind.ResearchCentre || kind == BuildingKind.MercenaryHQ
-            || kind == BuildingKind.ZookeeperHut;
+            || kind == BuildingKind.ZookeeperHut || kind == BuildingKind.Watchtower;
         public bool CanSetPrice => kind == BuildingKind.ParkEntrance || kind == BuildingKind.Kiosk || kind == BuildingKind.RestArea || IsAttraction;
 
         public BuildingDefinition Copy()
@@ -92,7 +97,7 @@ namespace Mythologicum
 
         public void Validate()
         {
-            width = Math.Max(1, width); depth = Math.Max(1, depth);
+            width = Math.Max(1, width); depth = Math.Max(1, depth); bunkerCapacity = Math.Max(1,bunkerCapacity);
             height = Positive(height, .5f);
             entranceColumn = Math.Max(-1, Math.Min(width - 1, entranceColumn));
             constructionCost = Amount(constructionCost); operatingCostPerSecond = Amount(operatingCostPerSecond);
@@ -135,6 +140,12 @@ namespace Mythologicum
             new BuildingDefinition { kind = BuildingKind.ZookeeperHut, displayName = "park.building_definition.zookeeper_station", width = 4, depth = 2,
                 height = 4f, openColor = new Color(.46f,.64f,.42f), constructionCost = 350f,
                 operatingCostPerSecond = .06f, staffSalaryPerSecond = .10f }, // 3.6 base + 6 per keeper / minute.
+            new BuildingDefinition {kind=BuildingKind.Watchtower,displayName="security.building.watchtower",width=2,depth=2,height=7,
+                constructionCost=550,operatingCostPerSecond=.08f,staffCapacity=1,staffSalaryPerSecond=.35f,hireCost=0,useVisualCatalogFallback=false},
+            new BuildingDefinition {kind=BuildingKind.Bunker,displayName="security.building.bunker",width=3,depth=3,height=2.5f,
+                constructionCost=350,operatingCostPerSecond=.06f,bunkerCapacity=40,useVisualCatalogFallback=false},
+            new BuildingDefinition {kind=BuildingKind.Loudspeaker,displayName="paths.speaker",width=1,depth=1,height=3,
+                constructionCost=200,operatingCostPerSecond=.08f,staffCapacity=0,useVisualCatalogFallback=false},
             AttractionDefinition.Building(BuildingKind.PettingZoo),
             AttractionDefinition.Building(BuildingKind.ViewingTower),
             AttractionDefinition.Building(BuildingKind.BalloonRide),

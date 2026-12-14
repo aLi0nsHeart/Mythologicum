@@ -36,7 +36,7 @@ namespace Mythologicum
         public static float Radius(CreatureAgent actor) => Mathf.Max(.12f,
             Mathf.Max(actor.Definition.bodyScale.x, actor.Definition.bodyScale.z) * .5f);
         private static Vector2Int Key(Vector3 point) => new Vector2Int(Mathf.FloorToInt(point.x / BucketSize), Mathf.FloorToInt(point.z / BucketSize));
-        private static bool Included(CreatureAgent actor) => actor != null && actor.Alive && !actor.IsUnderground
+        private static bool Included(CreatureAgent actor) => actor != null && actor.Alive && !actor.IsUnderground && !actor.SafetySheltered
             && actor.CapturedBy == null && actor.CarriedBy == null && !actor.AttractionPoseControlled;
         public void Rebuild(IReadOnlyList<CreatureAgent> actors)
         {

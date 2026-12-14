@@ -151,9 +151,11 @@ namespace Mythologicum
             sections[0].Add(new Entry("ui.encyclopedia.guide.expeditions.title", "ui.encyclopedia.guide.expeditions.summary", "ui.encyclopedia.guide.expeditions.article"));
             sections[0].Add(new Entry("ui.encyclopedia.guide.research.title", "ui.encyclopedia.guide.research.summary", "ui.encyclopedia.guide.research.article"));
             sections[0].Add(new Entry("weather.guide.title", "weather.guide.summary", "weather.guide.article"));
+            sections[0].Add(new Entry("paths.guide.title","paths.guide.summary","paths.guide.article"));
 
             sections[2].Add(new Entry("ui.encyclopedia.guide.economy_prices.title", "ui.encyclopedia.guide.economy_prices.summary", "ui.encyclopedia.guide.economy_prices.article"));
             sections[2].Add(new Entry("ui.encyclopedia.guide.staff.title", "ui.encyclopedia.guide.staff.summary", "ui.encyclopedia.guide.staff.article"));
+            sections[2].Add(new Entry("security.guide.title","security.guide.summary","security.guide.article"));
             sections[2].Add(new Entry("ui.encyclopedia.guide.creature_care.title", "ui.encyclopedia.guide.creature_care.summary", "ui.encyclopedia.guide.creature_care.article"));
             sections[2].Add(new Entry("ui.encyclopedia.guide.visitor_welfare.title", "ui.encyclopedia.guide.visitor_welfare.summary", "ui.encyclopedia.guide.visitor_welfare.article"));
         }

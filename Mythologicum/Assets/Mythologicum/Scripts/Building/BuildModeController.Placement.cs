@@ -24,6 +24,7 @@ namespace Mythologicum
         {
             ResetStroke();
             tunnelStart=null;
+            highwalkStart=null;
             pathSelection.Reset(); fenceSelection.Reset();
             if (modelPreview != null) { modelPreview.SetActive(false); Destroy(modelPreview); modelPreview = null; }
             HideRoutePreviews();

@@ -153,6 +153,8 @@ namespace Mythologicum
                 int index = Index(x, z);
                 if (locks.ContainsKey(index))
                 { reason = Loc.Text("park.grid_height_field.buildings_and_their_entrance_foundations_cannot_be_reshape"); return false; }
+                if(grid.Highwalks.ProtectsTerrainNode(x,z))
+                {reason=Loc.Text("paths.highwalk.terrain_locked");return false;}
 
                 float current = heights[index], step = amount * weight, next;
                 if (mode == TerrainBrushMode.Raise) next = current + step;

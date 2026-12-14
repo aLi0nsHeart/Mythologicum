@@ -361,6 +361,7 @@ MonoBehaviour:
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 0.75
     - id: attractions
+      legacyOnly: 1
       name: technology.attractions.name
       description: technology.attractions.description
       cost: 200
@@ -377,8 +378,7 @@ MonoBehaviour:
       description: technology.petting_zoo.description
       cost: 150
       workSeconds: 25
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 08000000
       staffEfficiency: 1
@@ -390,8 +390,7 @@ MonoBehaviour:
       description: technology.viewing_tower.description
       cost: 250
       workSeconds: 35
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 09000000
       staffEfficiency: 1
@@ -403,8 +402,7 @@ MonoBehaviour:
       description: technology.viewing_window.description
       cost: 250
       workSeconds: 35
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 10000000
       staffEfficiency: 1
@@ -417,7 +415,6 @@ MonoBehaviour:
       cost: 600
       workSeconds: 75
       prerequisites:
-      - attractions
       - viewing-tower
       fences:
       buildings: 0a000000
@@ -430,8 +427,7 @@ MonoBehaviour:
       description: technology.predator_feeding_gallery.description
       cost: 350
       workSeconds: 45
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0b000000
       staffEfficiency: 1
@@ -443,8 +439,7 @@ MonoBehaviour:
       description: technology.trickster_theatre.description
       cost: 300
       workSeconds: 40
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0c000000
       staffEfficiency: 1
@@ -456,8 +451,7 @@ MonoBehaviour:
       description: technology.cabinet_of_curiosities.description
       cost: 200
       workSeconds: 30
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0d000000
       staffEfficiency: 1
@@ -469,8 +463,7 @@ MonoBehaviour:
       description: technology.expedition_pavilion.description
       cost: 250
       workSeconds: 35
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0e000000
       staffEfficiency: 1
@@ -482,8 +475,7 @@ MonoBehaviour:
       description: technology.clockwork_carousel.description
       cost: 250
       workSeconds: 35
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0f000000
       staffEfficiency: 1
@@ -497,7 +489,6 @@ MonoBehaviour:
       workSeconds: 40
       prerequisites:
       - aquariums
-      - attractions
       buildings: 12000000
       fences: []
       staffEfficiency: 1
@@ -524,7 +515,6 @@ MonoBehaviour:
       workSeconds: 45
       prerequisites:
       - aquariums
-      - attractions
       buildings: 13000000
       fences: []
       staffEfficiency: 1
@@ -544,3 +534,124 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+    - id: shotgunners
+      name: security.research.shotgunners
+      description: security.research.shotgunners.description
+      cost: 500
+      workSeconds: 60
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      unlockShotgunners: 1
+    - id: watchtowers
+      name: security.research.watchtowers
+      description: security.research.watchtowers.description
+      cost: 650
+      workSeconds: 75
+      prerequisites: []
+      buildings: 15000000
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+    - id: bunkers
+      name: security.research.bunkers
+      description: security.research.bunkers.description
+      cost: 400
+      workSeconds: 50
+      prerequisites: []
+      buildings: 16000000
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      unlockParkAlarm: 1
+    - id: keeper-deterrent
+      name: security.research.deterrent
+      description: security.research.deterrent.description
+      cost: 450
+      workSeconds: 60
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      keeperPredatorDeterrent: 1
+    - id: ornamental-paths
+      name: paths.ornamental
+      description: paths.ornamental.research
+      cost: 150
+      workSeconds: 25
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+    - id: staff-paths
+      name: paths.staff_only
+      description: paths.staff_only.research
+      cost: 200
+      workSeconds: 30
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+    - id: scenic-paths
+      name: paths.scenic
+      description: paths.scenic.research
+      cost: 250
+      workSeconds: 35
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+    - id: highwalks
+      name: paths.highwalk
+      description: paths.highwalk.research
+      cost: 650
+      workSeconds: 75
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+    - id: acoustic-deterrents
+      name: paths.speaker
+      description: paths.speaker.research
+      cost: 400
+      workSeconds: 50
+      prerequisites: []
+      buildings: 17000000
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+    - id: field-transport
+      name: expedition.transport.name
+      description: expedition.transport.description
+      cost: 500
+      workSeconds: 60
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 1
+    - id: heavy-transport
+      name: expedition.heavy_transport.name
+      description: expedition.heavy_transport.description
+      cost: 900
+      workSeconds: 90
+      prerequisites:
+      - field-transport
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 2

@@ -21,6 +21,7 @@ namespace Mythologicum
             Progression=new ParkProgression(definition!=null?definition.rules:new ProgressionRules(),economy,buildingConstruction.Network,ratings,
                 ()=>Random.value,id=>Species(id)?.displayName??id);
             staffWorld.Progression=Progression;
+            visitorWorld.SafetyProgression=Progression;
             fences.Layout.Opened+=edge=>{
                 if(!creatureWorld.RestoringSave)Progression.Inbox.PostLocalized("opened-fence",ParkNoticeKind.FenceOpened,"park.notification.fence_opened",
                     "park.notification.fence_opened_body",edge.CellA);

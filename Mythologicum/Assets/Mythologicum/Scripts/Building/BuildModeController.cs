@@ -74,7 +74,7 @@ namespace Mythologicum
         public EnvironmentGrid Environment { get; private set; }
         public EnclosureMap Enclosures => enclosureMap;
         public FenceLayout Barriers => fences?.Layout;
-        private enum Tool { None, Building, Path, Fence, Gate, Demolish, Creature, Tree, Gravestone, MoveCreature, Terraform, Scarecrow, ViewingWindow, WaterTrough, Cave, DeliverCreature, Decoration, AquariumTunnel }
+        private enum Tool { None, Building, Path, Fence, Gate, Demolish, Creature, Tree, Gravestone, MoveCreature, Terraform, Scarecrow, ViewingWindow, WaterTrough, Cave, DeliverCreature, Decoration, AquariumTunnel, Highwalk }
         private Tool tool;
         private bool dragging;
         private readonly ConstructionRouteSelection<Vector2Int> pathSelection = new ConstructionRouteSelection<Vector2Int>();
@@ -278,6 +278,10 @@ namespace Mythologicum
                 SelectTerrainBrush,OpenParkManagement,OpenEncyclopedia,OpenPauseMenu,() => SelectTool(Tool.Scarecrow),externalDock:true);
             palette.ConfigureWindowTool(SelectViewingWindow);
             palette.ConfigureAquariumTunnel(()=>SelectTool(Tool.AquariumTunnel));
+            palette.ConfigureHighwalk(()=>SelectTool(Tool.Highwalk));
+            grid.Highwalks.Clearance=cell=>trees.Occupies(cell)||creatureWorld.IsClear(cell);
+            paths.CanRemoveHighwalk=record=>!creatureWorld.Agents.Any(a=>a.Alive&&(a.HighwalkHunt?.Record==record||a.ExternallyControlled&&(record.cells.Contains(a.Cell)||a.Route.Any(record.cells.Contains))));
+            palette.ConfigurePathTypes(kind=>{selectedPathKind=kind;SelectTool(Tool.Path);});
             paths.CanRemoveTunnel=record=>!creatureWorld.Agents.Any(a=>a.Alive&&a.ExternallyControlled&&!a.Definition.Aquatic.canSwim&&(record.cells.Contains(a.Cell)||a.Route.Any(record.cells.Contains)));
             palette.ConfigureHabitatTools(() => SelectTool(Tool.WaterTrough), () => SelectTool(Tool.Cave));
             palette.ConfigureCreatureHolding(OpenCreatureHolding);
@@ -317,7 +321,7 @@ namespace Mythologicum
             if (terrainStroke) ResetTerrainStroke();
             if (selected != Tool.MoveCreature) movingCreature = null;
             if (selected != Tool.DeliverCreature) deliveryHome = null;
-            if ((selected == Tool.AquariumTunnel || selected == Tool.Path || selected == Tool.Fence || selected == Tool.Gate || selected == Tool.ViewingWindow || selected == Tool.Creature || selected == Tool.DeliverCreature || selected == Tool.Tree || selected == Tool.Gravestone || selected == Tool.Scarecrow || selected == Tool.WaterTrough || selected == Tool.Cave || selected == Tool.Decoration)
+            if ((selected == Tool.Highwalk || selected == Tool.AquariumTunnel || selected == Tool.Path || selected == Tool.Fence || selected == Tool.Gate || selected == Tool.ViewingWindow || selected == Tool.Creature || selected == Tool.DeliverCreature || selected == Tool.Tree || selected == Tool.Gravestone || selected == Tool.Scarecrow || selected == Tool.WaterTrough || selected == Tool.Cave || selected == Tool.Decoration)
                 && !buildingConstruction.Network.HasEntrance) return;
             tool = selected;
             GetComponent<IsometricCameraController>()?.StopFollowing();
@@ -451,6 +455,7 @@ namespace Mythologicum
             // Hit only the ground: buildings must not shift the cursor onto their roofs.
             if (!GroundHit(ray, out RaycastHit hit, view.farClipPlane)) { ResetStroke(); return; }
             if(tool==Tool.AquariumTunnel){ApplyAquariumTunnel(mouse,hit.point);return;}
+            if(tool==Tool.Highwalk){ApplyHighwalk(mouse,hit.point);return;}
             if(tool==Tool.Building&&selectedBuilding.IsAquariumAttraction){ApplyAquariumAttraction(mouse,hit.point);return;}
             if (tool == Tool.Fence) { ApplyFenceRoute(mouse, hit.point); return; }
             if (tool == Tool.Gate) { ApplyGate(mouse, hit.point); return; }
@@ -709,11 +714,23 @@ namespace Mythologicum
 
         private void ApplyPathRoute(Mouse mouse, Vector2Int cell)
         {
+            var profile=PathTypeDefinition.Current.For(selectedPathKind);
+            if(!string.IsNullOrEmpty(profile.technology)&&!Progression.Completed(profile.technology)){SelectTool(Tool.None);return;}
             ApplyRoute(mouse, cell, pathSelection,
                 node => ConstructionRouteGraph.PathNeighbors(node, grid, fences.Layout),
-                node => grid.ContentAt(node) == BuildCellContent.Path || CanPlace(node),
+                node => !grid.Highwalks.Contains(node)&&!grid.Tunnels.Contains(node)
+                    &&(selectedPathKind!=PathKind.StaffOnly||grid.PathKindAt(node)==PathKind.StaffOnly||!VisitorUsesPath(node))
+                    &&(grid.ContentAt(node) == BuildCellContent.Path || CanPlace(node)),
                 ConstructionRouteGraph.CellDistance, ShowPathPreview,
-                node => grid.ContentAt(node) == BuildCellContent.Path || paths.TryPlace(node),grid.MovementCost);
+                node => grid.ContentAt(node)==BuildCellContent.Path&&grid.PathKindAt(node)==selectedPathKind || paths.TryPlace(node,selectedPathKind),grid.MovementCost);
+        }
+
+        private bool VisitorUsesPath(Vector2Int cell)
+        {
+            if(visitorWorld==null)return false;
+            foreach(var visitor in visitorWorld.Visitors)
+                if(visitor.Actor!=null&&visitor.Actor.Alive&&(visitor.Actor.Cell==cell||visitor.Actor.Route.Contains(cell)))return true;
+            return false;
         }
 
         private void ApplyFenceRoute(Mouse mouse, Vector3 point)
@@ -754,6 +771,10 @@ namespace Mythologicum
             status.text = found
                 ? Loc.Text("park.build_mode_controller.click_an_end_point_build_route_right_click_new_start_esc_c")
                 : Loc.Text("park.build_mode_controller.no_clear_route_choose_another_target_right_click_new_start");
+            float routeCost=0;
+            if(tool==Tool.Path)foreach(var step in selection.Route)if(step is Vector2Int pathCell
+                &&(grid.ContentAt(pathCell)!=BuildCellContent.Path||grid.PathKindAt(pathCell)!=selectedPathKind))routeCost+=PathTypeDefinition.Current.For(selectedPathKind).cost;
+            if(found&&routeCost>0)status.text+=Loc.Format("park.build_mode_controller.cost",routeCost);
             if (!found || !mouse.leftButton.wasPressedThisFrame) return;
 
             // Revalidate the complete route before creating any objects.
@@ -761,11 +782,13 @@ namespace Mythologicum
             foreach (T step in selection.Route)
                 if (!canBuild(step))
                 { selection.Invalidate(); status.text = Loc.Text("park.build_mode_controller.route_is_now_blocked_choose_the_target_again"); return; }
+            if(!economy.CanAfford(routeCost)){status.text=Loc.Text("park.park_progression.insufficient_funds");return;}
             BeginConstructionAction(tool == Tool.Path ? "park.build_mode_controller.build_path_route" : "park.build_mode_controller.build_fence_route");
+            if(routeCost>0)economy.TrySpend(routeCost,ParkTransactionCategory.Construction);
             foreach (T step in selection.Route)
                 if (!place(step))
                 { CommitConstructionAction(); selection.Invalidate(); Debug.LogError("A validated construction route could not be placed.", this); return; }
-            CommitConstructionAction();
+            CommitConstructionAction(routeCost);
             CompletePlacement();
         }
 
@@ -830,7 +853,7 @@ namespace Mythologicum
 
         private void ShowPathPreview(Vector2Int cell) => ShowRoutePreview(
             grid.CellCenter(cell) + Vector3.up * (PathConstruction.Height / 2f + 0.02f),
-            Quaternion.identity, paths.CreateVisual);
+            Quaternion.identity, parent=>paths.CreateVisual(parent,selectedPathKind));
 
         private void ShowFencePreview(FenceEdge edge) => ShowRoutePreview(
             fences.Layout.Center(edge), Quaternion.Euler(0f, edge.AlongX ? 0f : 90f, 0f),
@@ -894,6 +917,7 @@ namespace Mythologicum
         private void OnDestroy()
         {
             WeatherVisuals?.Dispose();
+            paths?.DisposePathMaterials();
             DeveloperMode.Changed -= ApplyDeveloperMode;
             specialEnclosures?.Dispose();DisposeTerrain();fences?.Dispose();
             terrainEditing?.Dispose();rocks?.Dispose();

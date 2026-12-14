@@ -122,6 +122,8 @@ namespace Mythologicum
         private HudChoice DescribeChoice(ConstructionCategory category, Button button)
         {
             if(button==tunnelChoice)return new HudChoice {IconId="path.underwater",Title=()=>Loc.Text("aquarium.tunnel.name"),Technology=()=>"underwater-tunnels"};
+            if(button==highwalkChoice)return new HudChoice{IconId="path.highwalk",Title=()=>Loc.Text("paths.highwalk"),Technology=()=>"highwalks"};
+            foreach(var path in pathTypeButtons)if(button==path.Value)return new HudChoice{IconId="path."+path.Key.kind,Title=()=>path.Key.DisplayName,Technology=()=>path.Key.technology};
             foreach (var pair in buildingButtons) if (pair.Value == button)
             {
                 var definition = pair.Key;

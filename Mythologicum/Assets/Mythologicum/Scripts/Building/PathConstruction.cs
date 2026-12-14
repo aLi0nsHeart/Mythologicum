@@ -22,8 +22,17 @@ namespace Mythologicum
             grid.Tunnels.MinimumWaterDepth=AquariumAttractionDefinition.Current.tunnelHeight+.3f;
         }
 
-        public bool TryPlace(Vector2Int cell)
+        public bool TryPlace(Vector2Int cell)=>TryPlace(cell,PathKind.Basic);
+        public bool TryPlace(Vector2Int cell,PathKind kind)
         {
+            if(!System.Enum.IsDefined(typeof(PathKind),kind))return false;
+            if(tiles.TryGetValue(cell,out var existing))
+            {
+                if(grid.PathKindAt(cell)==kind)return false;
+                grid.SetPathKind(cell,kind);
+                foreach(Transform child in existing.transform)Object.Destroy(child.gameObject);
+                CreateVisual(existing.transform,kind);return true;
+            }
             if(!grid.GroundWalkable(cell,true))return false;
             if (!grid.TryOccupy(cell, BuildCellContent.Path)) return false;
             var tile = new GameObject($"Path [{cell.x}, {cell.y}]");
@@ -33,7 +42,7 @@ namespace Mythologicum
             var collider = tile.AddComponent<BoxCollider>();
             collider.isTrigger = true;
             collider.size = new Vector3(grid.CellSize, Height, grid.CellSize);
-            CreateVisual(tile.transform);
+            grid.SetPathKind(cell,kind);CreateVisual(tile.transform,kind);
             FitSelection(tile);
             tiles.Add(cell, tile);
             tile.AddComponent<DemolitionTarget>().Initialize(() =>
@@ -44,8 +53,10 @@ namespace Mythologicum
             return true;
         }
 
-        public void CreateVisual(Transform parent)
+        public void CreateVisual(Transform parent)=>CreateVisual(parent,PathKind.Basic);
+        public void CreateVisual(Transform parent,PathKind kind)
         {
+            if(kind!=PathKind.Basic){CreateTypedPathVisual(parent,kind);return;}
             if(grid.Terrain!=null)
             {
                 var visual=new GameObject("Conforming path");visual.transform.SetParent(parent,false);
@@ -101,6 +112,7 @@ namespace Mythologicum
 
         public bool TryRemove(Vector2Int cell)
         {
+            if(grid.Highwalks.Contains(cell))return TryRemoveHighwalk(grid.Highwalks.At(cell));
             if(grid.Tunnels.Contains(cell))return TryRemoveTunnel(grid.Tunnels.At(cell));
             return tiles.TryGetValue(cell, out GameObject tile) && tile.GetComponent<DemolitionTarget>().Demolish();
         }

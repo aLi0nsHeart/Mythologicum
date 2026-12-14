@@ -35,8 +35,12 @@ namespace Mythologicum
         [Min(1)] public float staffEfficiency = 1f;
         [Tooltip("Zookeepers can swim in aquarium water and enter through aquarium staff-gate ladders.")]
         public bool keepersCanSwim;
+        [Tooltip("Retained for old saves and active projects, hidden from new research choices.")]
+        public bool legacyOnly;
+        public bool unlockShotgunners, keeperPredatorDeterrent, unlockParkAlarm;
         [Range(0, 1)] public float expeditionSuccessBonus;
         [Min(.01f)] public float expeditionDurationMultiplier = 1f;
+        [Min(0)] public int expeditionCapacityBonus;
     }
     [Serializable] public sealed class ProgressionRules
     {
@@ -82,19 +86,30 @@ namespace Mythologicum
             new TechnologyDefinition { id="staff-training", name="park.progression_definition.staff_training", description="park.progression_definition.research_healing_and_fence_repairs_are_25_faster",cost=450,workSeconds=60,staffEfficiency=1.25f },
             new TechnologyDefinition { id="field-equipment", name="park.progression_definition.expedition_equipment", description="park.progression_definition.add_10_percentage_points_to_expedition_success_chances",cost=350,workSeconds=45,expeditionSuccessBonus=.1f },
             new TechnologyDefinition { id="field-logistics", name="park.progression_definition.expedition_logistics", description="park.progression_definition.expeditions_take_25_less_time",cost=500,workSeconds=60,prerequisites=new[]{"field-equipment"},expeditionDurationMultiplier=.75f },
-            new TechnologyDefinition { id="attractions", name="technology.attractions.name", description="technology.attractions.description", cost=200,workSeconds=30 },
-            new TechnologyDefinition { id="petting-zoo", name="technology.petting_zoo.name", description="technology.petting_zoo.description", cost=150,workSeconds=25,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.PettingZoo} },
-            new TechnologyDefinition { id="viewing-tower", name="technology.viewing_tower.name", description="technology.viewing_tower.description", cost=250,workSeconds=35,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.ViewingTower} },
-            new TechnologyDefinition { id="viewing-window", name="technology.viewing_window.name", description="technology.viewing_window.description", cost=250,workSeconds=35,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.ViewingWindow} },
-            new TechnologyDefinition { id="balloon-ride", name="technology.balloon_ride.name", description="technology.balloon_ride.description", cost=600,workSeconds=75,prerequisites=new[]{"attractions","viewing-tower"},buildings=new[]{BuildingKind.BalloonRide} },
-            new TechnologyDefinition { id="predator-feeding-gallery", name="technology.predator_feeding_gallery.name", description="technology.predator_feeding_gallery.description", cost=350,workSeconds=45,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.PredatorFeedingGallery} },
-            new TechnologyDefinition { id="trickster-theatre", name="technology.trickster_theatre.name", description="technology.trickster_theatre.description", cost=300,workSeconds=40,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.TricksterTheatre} },
-            new TechnologyDefinition { id="cabinet-of-curiosities", name="technology.cabinet_of_curiosities.name", description="technology.cabinet_of_curiosities.description", cost=200,workSeconds=30,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.CabinetOfCuriosities} },
-            new TechnologyDefinition { id="expedition-pavilion", name="technology.expedition_pavilion.name", description="technology.expedition_pavilion.description", cost=250,workSeconds=35,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.ExpeditionPavilion} },
-            new TechnologyDefinition { id="clockwork-carousel", name="technology.clockwork_carousel.name", description="technology.clockwork_carousel.description", cost=250,workSeconds=35,prerequisites=new[]{"attractions"},buildings=new[]{BuildingKind.ClockworkCarousel} },
-            new TechnologyDefinition { id="underwater-gallery",name="aquarium.gallery.name",description="aquarium.gallery.description",cost=300,workSeconds=40,prerequisites=new[]{"aquariums","attractions"},buildings=new[]{BuildingKind.UnderwaterGallery} },
+            new TechnologyDefinition {id="ornamental-paths",name="paths.ornamental",description="paths.ornamental.research",cost=150,workSeconds=25},
+            new TechnologyDefinition {id="staff-paths",name="paths.staff_only",description="paths.staff_only.research",cost=200,workSeconds=30},
+            new TechnologyDefinition {id="scenic-paths",name="paths.scenic",description="paths.scenic.research",cost=250,workSeconds=35},
+            new TechnologyDefinition {id="highwalks",name="paths.highwalk",description="paths.highwalk.research",cost=650,workSeconds=75},
+            new TechnologyDefinition {id="acoustic-deterrents",name="paths.speaker",description="paths.speaker.research",cost=400,workSeconds=50,buildings=new[]{BuildingKind.Loudspeaker}},
+            new TechnologyDefinition {id="field-transport",name="expedition.transport.name",description="expedition.transport.description",cost=500,workSeconds=60,expeditionCapacityBonus=1},
+            new TechnologyDefinition {id="heavy-transport",name="expedition.heavy_transport.name",description="expedition.heavy_transport.description",cost=900,workSeconds=90,prerequisites=new[]{"field-transport"},expeditionCapacityBonus=2},
+            new TechnologyDefinition { id="shotgunners",name="security.research.shotgunners",description="security.research.shotgunners.description",cost=500,workSeconds=60,unlockShotgunners=true },
+            new TechnologyDefinition { id="watchtowers",name="security.research.watchtowers",description="security.research.watchtowers.description",cost=650,workSeconds=75,buildings=new[]{BuildingKind.Watchtower} },
+            new TechnologyDefinition { id="bunkers",name="security.research.bunkers",description="security.research.bunkers.description",cost=400,workSeconds=50,unlockParkAlarm=true,buildings=new[]{BuildingKind.Bunker} },
+            new TechnologyDefinition { id="keeper-deterrent",name="security.research.deterrent",description="security.research.deterrent.description",cost=450,workSeconds=60,keeperPredatorDeterrent=true },
+            new TechnologyDefinition { id="attractions", name="technology.attractions.name", description="technology.attractions.description", cost=200,workSeconds=30,legacyOnly=true },
+            new TechnologyDefinition { id="petting-zoo", name="technology.petting_zoo.name", description="technology.petting_zoo.description", cost=150,workSeconds=25,buildings=new[]{BuildingKind.PettingZoo} },
+            new TechnologyDefinition { id="viewing-tower", name="technology.viewing_tower.name", description="technology.viewing_tower.description", cost=250,workSeconds=35,buildings=new[]{BuildingKind.ViewingTower} },
+            new TechnologyDefinition { id="viewing-window", name="technology.viewing_window.name", description="technology.viewing_window.description", cost=250,workSeconds=35,buildings=new[]{BuildingKind.ViewingWindow} },
+            new TechnologyDefinition { id="balloon-ride", name="technology.balloon_ride.name", description="technology.balloon_ride.description", cost=600,workSeconds=75,prerequisites=new[]{"viewing-tower"},buildings=new[]{BuildingKind.BalloonRide} },
+            new TechnologyDefinition { id="predator-feeding-gallery", name="technology.predator_feeding_gallery.name", description="technology.predator_feeding_gallery.description", cost=350,workSeconds=45,buildings=new[]{BuildingKind.PredatorFeedingGallery} },
+            new TechnologyDefinition { id="trickster-theatre", name="technology.trickster_theatre.name", description="technology.trickster_theatre.description", cost=300,workSeconds=40,buildings=new[]{BuildingKind.TricksterTheatre} },
+            new TechnologyDefinition { id="cabinet-of-curiosities", name="technology.cabinet_of_curiosities.name", description="technology.cabinet_of_curiosities.description", cost=200,workSeconds=30,buildings=new[]{BuildingKind.CabinetOfCuriosities} },
+            new TechnologyDefinition { id="expedition-pavilion", name="technology.expedition_pavilion.name", description="technology.expedition_pavilion.description", cost=250,workSeconds=35,buildings=new[]{BuildingKind.ExpeditionPavilion} },
+            new TechnologyDefinition { id="clockwork-carousel", name="technology.clockwork_carousel.name", description="technology.clockwork_carousel.description", cost=250,workSeconds=35,buildings=new[]{BuildingKind.ClockworkCarousel} },
+            new TechnologyDefinition { id="underwater-gallery",name="aquarium.gallery.name",description="aquarium.gallery.description",cost=300,workSeconds=40,prerequisites=new[]{"aquariums"},buildings=new[]{BuildingKind.UnderwaterGallery} },
             new TechnologyDefinition { id="underwater-tunnels",name="aquarium.tunnel.name",description="aquarium.tunnel.description",cost=550,workSeconds=60,prerequisites=new[]{"underwater-gallery"} },
-            new TechnologyDefinition { id="aquatic-feeding",name="aquarium.feeding.name",description="aquarium.feeding.description",cost=400,workSeconds=45,prerequisites=new[]{"aquariums","attractions"},buildings=new[]{BuildingKind.AquaticFeedingPlatform} },
+            new TechnologyDefinition { id="aquatic-feeding",name="aquarium.feeding.name",description="aquarium.feeding.description",cost=400,workSeconds=45,prerequisites=new[]{"aquariums"},buildings=new[]{BuildingKind.AquaticFeedingPlatform} },
             new TechnologyDefinition { id="diving-bell",name="aquarium.bell.name",description="aquarium.bell.description",cost=700,workSeconds=75,prerequisites=new[]{"underwater-gallery"},buildings=new[]{BuildingKind.DivingBell} }
         };
         private static ExpeditionRegion[] DefaultRegions() => WorldRegionCatalog.CreateDefaults();

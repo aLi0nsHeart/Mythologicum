@@ -194,10 +194,11 @@ namespace Mythologicum
 
         private bool IsExposed(CreatureAgent target)
         {
+            if(target.HighwalkHunt?.Phase>0)return true;
             if (target.Definition.pettable && AuthorizedPettingCreature?.Invoke(target) == true) return false;
             if (target.Definition.Aquatic.canSwim && Buildings.Entrance != null)
                 return creatures.CanApproach(target,Buildings.Entrance.Footprint.AccessCell);
-            foreach (Vector2Int cell in GroundRegion(target.Cell)) if (Buildings.IsPathConnected(cell)) return true;
+            foreach (Vector2Int cell in GroundRegion(target.Cell)) if (Buildings.IsPathConnected(cell)&&!grid.Highwalks.Contains(cell)) return true;
             return false;
         }
         private HashSet<Vector2Int> GroundRegion(Vector2Int start)
@@ -211,21 +212,22 @@ namespace Mythologicum
         }
         private void JoinGroup(StaffAgent leader, CreatureAgent target)
         {
-            int needed = target.IsSedated ? 1 : Mathf.Max(1,Mathf.CeilToInt(target.Definition.threat / Mathf.Max(1f,tuning.mercenaryStrength)));
+            float required = target.IsSedated ? 1 : Mathf.Max(1,target.Definition.threat);
             var group = new List<StaffAgent>();
+            float strength=0;
             foreach (StaffAgent other in workers)
-                if (other.Role == StaffRole.Mercenary && other.Actor.Alive && other.Home.IsOpen && other.Target == target) group.Add(other);
-            if (!group.Contains(leader)) group.Add(leader);
+                if (MobileMercenary(other) && other.Target == target) {group.Add(other);strength+=Strength(other);}
+            if (!group.Contains(leader)) {group.Add(leader);strength+=Strength(leader);}
             foreach (StaffAgent other in workers)
             {
-                if (group.Count >= needed) break;
-                if (other.Role == StaffRole.Mercenary && other.Actor.Alive && other.Home.IsOpen && other.Target == null && !group.Contains(other)) group.Add(other);
+                if (strength >= required) break;
+                if (MobileMercenary(other) && other.Target == null && !group.Contains(other)) {group.Add(other);strength+=Strength(other);}
             }
             Vector2Int meeting = group[0].MeetingPoint ?? MeetingPoint(leader,target);
             foreach (StaffAgent member in group)
             {
                 member.Target = target; member.MeetingPoint = meeting;
-                SetStatus(member,StaffTask.Regrouping,"staff.status.regrouping", group.Count, needed);
+                SetStatus(member,StaffTask.Regrouping,"staff.status.regrouping", group.Count, Mathf.Max(group.Count,Mathf.CeilToInt(required/Mathf.Max(1,strength/group.Count))));
             }
         }
         private Vector2Int MeetingPoint(StaffAgent worker, CreatureAgent target)
@@ -245,11 +247,11 @@ namespace Mythologicum
             if (!ValidCreature(target) || target.CarriedBy != null
                 || (!target.RetirementRequested && (target.IsSedated || !IsExposed(target))))
             { ClearJob(worker); return; }
-            int needed = target.IsSedated ? 1 : Mathf.Max(1,Mathf.CeilToInt(target.Definition.threat / Mathf.Max(1f,tuning.mercenaryStrength)));
+            float required = target.IsSedated ? 1 : Mathf.Max(1,target.Definition.threat),strength=0;
             var group = new List<StaffAgent>();
             foreach (StaffAgent other in workers)
-                if (other.Role == StaffRole.Mercenary && other.Actor.Alive && other.Home.IsOpen && other.Target == target) group.Add(other);
-            if (group.Count < needed)
+                if (MobileMercenary(other) && other.Target == target) {group.Add(other);strength+=Strength(other);}
+            if (strength < required)
             { JoinGroup(worker,target); SetGoal(worker,worker.MeetingPoint.Value); return; }
             bool assembled = true;
             foreach (StaffAgent other in group)
@@ -259,9 +261,9 @@ namespace Mythologicum
             foreach (StaffAgent other in group)
                 SetStatus(other,target.RetirementRequested ? StaffTask.Retiring : StaffTask.Hunting,
                     target.RetirementRequested ? "staff.status.responding_to_retirement_order" : "staff.status.hunting_an_escaped_creature");
-            if (ApproachRanged(worker,target,tuning.shootingRange,true) && worker.ShotTimer <= 0f)
+            if (ApproachRanged(worker,target,Range(worker),true) && worker.ShotTimer <= 0f)
             {
-                Shoot(worker,target,false); creatures.ApplyDamage(target,tuning.mercenaryDamage);
+                Shoot(worker,target,false); creatures.ApplyDamage(target,Damage(worker));
                 if (!target.Alive) target.RetirementRequested = false;
             }
         }
@@ -359,7 +361,7 @@ namespace Mythologicum
         }
         private void Shoot(StaffAgent worker, CreatureAgent target, bool sedative)
         {
-            worker.ShotTimer = Mathf.Max(.1f,tuning.shotInterval);
+            worker.ShotTimer = Mathf.Max(.1f,sedative?tuning.shotInterval:Weapon(worker.MercenaryType)?.shotInterval??tuning.shotInterval);
             Vector3 direction = target.transform.position - worker.Actor.transform.position; direction.y = 0f;
             if (direction.sqrMagnitude > .001f) worker.Actor.transform.rotation = Quaternion.LookRotation(direction);
             if (shotMaterial == null) shotMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default"));
@@ -392,6 +394,7 @@ namespace Mythologicum
         }
         private CreatureAgent WorkerDanger(StaffAgent worker)
         {
+            if(worker.Role==StaffRole.Zookeeper && worker.Actor.PredatorDeterrent) return null;
             CreatureAgent best = null; float distance = float.MaxValue;
             foreach (CreatureAgent target in creatures.Agents)
             {

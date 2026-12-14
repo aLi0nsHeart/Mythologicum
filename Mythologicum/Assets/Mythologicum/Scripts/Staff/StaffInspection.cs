@@ -141,7 +141,7 @@ namespace Mythologicum
 
         private void RefreshInformation()
         {
-            Information.Set("role", Loc.Enum(selected.Role));
+            Information.Set("role", selected.DisplayRole);
             Information.Set("activity", Loc.Enum(selected.Task), selected.Status);
             Information.Set("workplace", WorkplaceName);
             Information.RefreshLayout();

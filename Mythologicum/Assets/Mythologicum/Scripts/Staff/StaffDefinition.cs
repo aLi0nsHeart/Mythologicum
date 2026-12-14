@@ -46,6 +46,11 @@ namespace Mythologicum
         [Min(.1f)] public float regroupDistance = 3f;
         [Tooltip("Extra metres beyond shooting range at which mercenaries prefer to assemble.")]
         [Min(0)] public float regroupSafetyMargin = 1f;
+        [Header("Mercenary specialists")]
+        public MercenaryWeaponSettings shotgunner = new MercenaryWeaponSettings { range=4.5f,damage=85,shotInterval=1.6f,strength=65,hireMultiplier=1.5f,salaryMultiplier=1.5f };
+        public MercenaryWeaponSettings sniper = new MercenaryWeaponSettings { range=24,damage=100,shotInterval=2.5f,strength=100,hireMultiplier=1,salaryMultiplier=1 };
+        [Tooltip("Distance below the watchtower's authored height where its platform floor sits.")]
+        [Min(0)] public float watchtowerPlatformInset = .5f;
 
         [Header("Animal care")]
         [Min(1f)] public float sedationSeconds = 90f;
@@ -71,5 +76,12 @@ namespace Mythologicum
             decisionInterval = Mathf.Max(.05f, decisionInterval);
             fleeingDecisionInterval = Mathf.Max(.05f, fleeingDecisionInterval);
         }
+    }
+    [System.Serializable] public sealed class MercenaryWeaponSettings
+    {
+        [Min(.1f)] public float range=8, shotInterval=1;
+        [Min(0)] public float damage=35;
+        [Min(1)] public float strength=35;
+        [Min(0)] public float hireMultiplier=1, salaryMultiplier=1;
     }
 }

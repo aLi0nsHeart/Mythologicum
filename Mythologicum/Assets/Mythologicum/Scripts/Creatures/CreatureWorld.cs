@@ -131,6 +131,8 @@ namespace Mythologicum
         public bool CanSee(CreatureAgent observer, CreatureAgent target, float range)
         {
             if (observer == null || target == null || !observer.Alive || !target.Alive || range < 0f) return false;
+            if(target.SafetySheltered || target.PredatorDeterrent && observer.Definition.HuntsPrey) return false;
+            if(observer.Definition.HuntsPrey&&HighwalkOf(target)!=null&&!CanReachHighwalk(observer))return false;
             range *= weather?.SightMultiplier ?? 1;
             if (observer.CarriedBy != null || target.CarriedBy != null || AquariumProtected(target)) return false;
             if (observer.IsUnderground || target.IsUnderground || IsHiddenInShelter(observer) || IsHiddenInShelter(target)) return false;
@@ -142,7 +144,8 @@ namespace Mythologicum
                     || SwimmingEnabled(target) && waterNavigation.Deep(target.transform.position)
                     ? Vector3.Distance(observer.transform.position, target.transform.position) : HorizontalDistance(observer.transform.position, target.transform.position)) <= range
                 && WorldLineClear(InteractionPosition(observer) + Vector3.up * (observer.Definition.bodyScale.y * .5f),
-                    InteractionPosition(target) + Vector3.up * (target.Definition.bodyScale.y * .5f));
+                    InteractionPosition(target) + Vector3.up * (target.Definition.bodyScale.y * .5f),
+                    observer.AttractionHost?.Footprint.Definition.kind==BuildingKind.Watchtower?observer.AttractionHost:null);
         }
 
         /// <summary>Registers a visible, huntable actor whose decisions and movement belong to another controller.</summary>
@@ -289,6 +292,7 @@ namespace Mythologicum
             TickPredatorIntents();
             RefreshNavigation();
             TickDispensers(dt);
+            RefreshSpeakers();
             RefreshFlightNests();
             crowd.Rebuild(agents);
             // Consumption marks prey dead immediately; cleanup happens after this stable iteration.
@@ -297,7 +301,7 @@ namespace Mythologicum
                 agent.Motion.ShorelineBlendRemaining = Mathf.Max(0, agent.Motion.ShorelineBlendRemaining - dt);
                 if (agent.Motion.ShorelineBlendRemaining <= 0) agent.Motion.ShorelineVisualOffset = Vector3.zero;
                 TickFlightMotion(agent, dt);
-                ContinueNavigationRecovery(agent);
+                if(agent.HighwalkHunt==null||agent.HighwalkHunt.Phase==0)ContinueNavigationRecovery(agent);
                 agent.Motion.VisualImpactRemaining = Mathf.Max(0, agent.Motion.VisualImpactRemaining - dt);
                 if (!agent.Alive || agent.IsSedated || agent.CarriedBy != null || agent.CapturedBy != null)
                 { agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
@@ -324,12 +328,13 @@ namespace Mythologicum
                     RefreshVisual(agent); continue;
                 }
                 if (agent.ExternallyControlled) { RefreshVisual(agent); continue; }
+                HearSpeakers(agent);
                 agent.StateTimer -= dt;
                 if (agent.Activity != CreatureActivity.Sleeping) agent.Exploration.Tick(dt);
                 agent.DecisionTimer -= dt;
                 agent.WanderTimer -= dt;
-                bool traversing = TickPounce(agent, dt) || TickHuntingPerch(agent, dt) || TickAquaticHunt(agent, dt) || TickTraversal(agent, dt);
-                if (traversing && agent.Activity != CreatureActivity.DraggingPrey && agent.Activity != CreatureActivity.Pouncing)
+                bool traversing = TickHighwalkHunt(agent,dt)||TickPounce(agent, dt) || TickHuntingPerch(agent, dt) || TickAquaticHunt(agent, dt) || TickTraversal(agent, dt);
+                if (traversing && agent.HighwalkHunt?.Phase!=2 && agent.Activity != CreatureActivity.DraggingPrey && agent.Activity != CreatureActivity.Pouncing)
                 { agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
                 if (!traversing && agent.Motion.ImpactRemaining <= 0 && agent.DecisionTimer <= 0f)
                 {
@@ -337,9 +342,9 @@ namespace Mythologicum
                     Think(agent);
                 }
                 CreatureDefinition definition = agent.Definition;
-                agent.Vitals.Tick(dt, definition.HungerRate, definition.fearGainPerSecond,
+                agent.Vitals.Tick(dt, definition.HungerRate, agent.NoiseFearRate>0?agent.NoiseFearRate:definition.fearGainPerSecond,
                     definition.fearRecoveryPerSecond * (IsShelterProtected(agent) ? definition.Shelter.fearRecoveryMultiplier : 1),
-                    agent.Threat != null && agent.Threat.Alive && !IsShelterProtected(agent));
+                    agent.NoiseFearRate>0 || agent.Threat != null && agent.Threat.Alive && !IsShelterProtected(agent));
                 bool sleeping = agent.Activity == CreatureActivity.Sleeping
                     && HasSleepSite(agent);
                 float energyMultiplier = agent.Activity == CreatureActivity.Socializing ? definition.socializingEnergyMultiplier
@@ -359,7 +364,7 @@ namespace Mythologicum
                 if (!traversing) { Move(agent, dt); Feed(agent, dt); TickDrinking(agent, dt); }
                 UpdateWellbeing(agent, dt);
                 TickEscape(agent, dt);
-                CheckNavigationProgress(agent);
+                if(agent.HighwalkHunt==null)CheckNavigationProgress(agent);
                 RefreshVisual(agent);
             }
             for (int i = agents.Count - 1; i >= 0; i--)
@@ -380,7 +385,7 @@ namespace Mythologicum
             agent.Threat = ClosestVisible(agent, definition.fearedTags);
             if (agent.Threat != null) { agent.LastDanger = agent.Threat.transform.position; agent.HasDanger = true; }
             bool stillUnsafe = agent.HasDanger && HorizontalDistance(agent.transform.position, agent.LastDanger) < definition.fleeSafeDistance;
-            if (agent.Threat != null || (stillUnsafe && agent.Vitals.Fear > 0f && agent.Vitals.Fear >= definition.fleeThreshold))
+            if (agent.NoiseFearRate>0 || agent.Threat != null || (stillUnsafe && agent.Vitals.Fear > 0f && agent.Vitals.Fear >= definition.fleeThreshold))
             {
                 if (agent.Motion.Recovering) FinishSegment(agent);
                 ReleaseClaim(agent);
@@ -753,6 +758,7 @@ namespace Mythologicum
 
         private bool Hunt(CreatureAgent agent)
         {
+            if(TryStartHighwalkHunt(agent))return true;
             if (UsesAquaticHunt(agent) && agent.Definition.Aquatic.ambushFromWater) return HuntAquatic(agent);
             if (TryLurePrey(agent)) return true;
             if (agent.Definition.Stalking.enabled) return HuntStalking(agent);
@@ -950,7 +956,7 @@ namespace Mythologicum
             && (!(SwimmingEnabled(agent) && waterNavigation.Deep(agent.transform.position)
                     || SwimmingEnabled(target) && waterNavigation.Deep(target.transform.position))
                 || Vector3.Distance(agent.transform.position, target.transform.position) <= agent.Definition.interactionRange)
-            && Mathf.Abs(target.Elevation) <= 0.01f && Mathf.Abs(agent.Elevation) <= 0.01f
+            && ElevatedContactAllowed(agent,target)
             && target.Activity != CreatureActivity.ClimbingFence && agent.Activity != CreatureActivity.ClimbingFence
             && target.Activity != CreatureActivity.PhasingFence && agent.Activity != CreatureActivity.PhasingFence
             && !target.IsUnderground && !agent.IsUnderground && !IsHiddenInShelter(target) && !IsHiddenInShelter(agent)
@@ -1031,7 +1037,7 @@ namespace Mythologicum
                 rotation = Quaternion.Euler(-25f + wave * 10f, 0f, wave * 6f);
                 offset = new Vector3(0.5f, 0f, 0f);
             }
-            else if (agent.Activity == CreatureActivity.ClimbingFence)
+            else if (agent.Activity == CreatureActivity.ClimbingFence||agent.Activity==CreatureActivity.ClimbingHighwalk||agent.Activity==CreatureActivity.DescendingHighwalk)
                 rotation = Quaternion.Euler(-25f + wave * 14f, 0f, 0f);
             else if (agent.Activity == CreatureActivity.FailedClimb || agent.Activity == CreatureActivity.FailedFlight)
             {

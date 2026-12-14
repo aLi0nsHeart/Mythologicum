@@ -270,7 +270,7 @@ namespace Mythologicum
             missionPreview.text=busy?Loc.Format("expedition.view.active_preview",progression.Difficulty(mission.difficulty)?.DisplayName??mission.difficulty,
                 mission.teams,mission.chance*100,mission.duration,mission.quantity)
                 :Loc.Format("expedition.map.preview",100*progression.Chance(selectedDifficulty,teamCount),progression.MissionSeconds(d),teamCount*d.costPerTeam,
-                    d.minimumRating,d.maximumRating,d.creaturesFound,eligible.Count>0?Loc.Format("expedition.view.eligible_species_count",eligible.Count):Loc.Text("park.progression_presentation.no_eligible_creatures_for_this_difficulty"));
+                    d.minimumRating,d.maximumRating,progression.ExpeditionQuantity(d),eligible.Count>0?Loc.Format("expedition.view.eligible_species_count",eligible.Count):Loc.Text("park.progression_presentation.no_eligible_creatures_for_this_difficulty"));
             string block=busy?"expedition.view.location_busy":!open?(home==null?"expedition.view.build_centre":"expedition.view.connect_centre")
                 :!available?"expedition.view.empty_region":!access?"expedition.view.buy_permit":eligible.Count==0?"expedition.view.choose_difficulty"
                 :progression.AvailableTeams<teamCount?"expedition.view.no_teams":!economy.CanAfford(teamCount*d.costPerTeam)?"expedition.view.insufficient_funds":null;

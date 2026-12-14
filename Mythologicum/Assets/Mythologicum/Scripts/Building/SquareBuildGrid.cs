@@ -6,7 +6,7 @@ namespace Mythologicum
     public enum BuildCellContent { Empty, Building, Path, AquariumDecoration, ForagePlant }
 
     /// <summary>Cell coordinates and occupancy, independent of camera and presentation.</summary>
-    public sealed class SquareBuildGrid
+    public sealed partial class SquareBuildGrid
     {
         public float CellSize { get; }
         public Vector3 Origin { get; }
@@ -16,6 +16,7 @@ namespace Mythologicum
         public GridHeightField Terrain { get; }
         public HabitatTerrain Habitat { get; }
         public AquariumTunnelLayout Tunnels {get;}
+        public HighwalkLayout Highwalks {get;}
         public void NotifyPhysicalChange()=>Revision++;
         // Map bounds are fixed. Direct indexing avoids hashing coordinates on every
         // movement, sight, construction and path-search occupancy lookup.
@@ -33,9 +34,11 @@ namespace Mythologicum
             Width = width;
             Depth = depth;
             occupied = new BuildCellContent[checked(width * depth)];
+            pathKinds = new PathKind[occupied.Length];
             Terrain=terrain;
             Habitat = new HabitatTerrain(this);
             Tunnels = new AquariumTunnelLayout(this);
+            Highwalks = new HighwalkLayout(this);
             Habitat.Changed += () => Revision++;
             if(terrain!=null)
             {
@@ -151,6 +154,7 @@ namespace Mythologicum
         {
             if (expectedContent == BuildCellContent.Empty || ContentAt(cell) != expectedContent) return false;
             occupied[cell.y * Width + cell.x] = BuildCellContent.Empty;
+            pathKinds[cell.y*Width+cell.x]=PathKind.Basic;
             Revision++;
             return true;
         }

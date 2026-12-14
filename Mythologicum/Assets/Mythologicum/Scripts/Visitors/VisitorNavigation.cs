@@ -21,14 +21,16 @@ namespace Mythologicum
         }
 
         public bool IsWalkable(Vector2Int cell, bool allowGround = false) => grid.Contains(cell)
-            && (grid.Tunnels.Contains(cell)||grid.GroundWalkable(cell,!allowGround))
+            && grid.PathKindAt(cell)!=PathKind.StaffOnly
+            && (grid.Highwalks.Contains(cell)||grid.Tunnels.Contains(cell)||grid.GroundWalkable(cell,!allowGround))
             && grid.ContentAt(cell) != BuildCellContent.Building
             && (allowGround || grid.ContentAt(cell) == BuildCellContent.Path)
-            && (grid.Tunnels.Contains(cell)||clear == null || clear(cell));
+            && (grid.Highwalks.Contains(cell)||grid.Tunnels.Contains(cell)||clear == null || clear(cell));
 
         public bool CanCross(Vector2Int from, Vector2Int to, bool allowGround = false)
         {
             if (Distance(from, to) != 1 || !IsWalkable(from, allowGround) || !IsWalkable(to, allowGround)) return false;
+            if(grid.Highwalks.Contains(from)||grid.Highwalks.Contains(to))return grid.Highwalks.CanCross(from,to);
             if(grid.Tunnels.Contains(from)||grid.Tunnels.Contains(to))return grid.Tunnels.CanCross(from,to);
             FenceEdge edge = from.x != to.x
                 ? new FenceEdge(new Vector2Int(Math.Max(from.x, to.x), from.y), false)

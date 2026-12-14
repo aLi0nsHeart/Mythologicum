@@ -143,6 +143,25 @@ namespace Mythologicum
                 body = CreateModel(parent, definition, size);
             else if (definition.IsAttraction)
                 return AttractionVisuals.Create(parent, definition, size, material);
+            else if(definition.kind==BuildingKind.Loudspeaker)
+            {
+                body=Part(parent,"Speaker mast",Vector3.up*size.y*.45f,new Vector3(.18f,size.y*.9f,.18f),material);
+                for(int side=-1;side<=1;side+=2)
+                    Part(parent,"Directional speaker",new Vector3(side*.3f,size.y*.8f,0),new Vector3(.6f,.5f,.5f),entranceMaterial);
+                return body;
+            }
+            else if(definition.kind==BuildingKind.Watchtower)
+            {
+                float platform=Mathf.Max(.5f,definition.height-(Resources.Load<StaffDefinition>("Staff/DefaultStaff")?.watchtowerPlatformInset??.5f));
+                body=Part(parent,"Sniper platform",Vector3.up*(platform-.15f),new Vector3(size.x,.3f,size.z),material);
+                for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)
+                    Part(parent,"Tower support",new Vector3(x*size.x*.4f,platform*.5f,z*size.z*.4f),new Vector3(.3f,platform,.3f),material);
+                Part(parent,"Rear parapet",new Vector3(0,platform+.35f,size.z*.46f),new Vector3(size.x,.7f,.2f),entranceMaterial);
+                for(int x=-1;x<=1;x+=2)
+                    Part(parent,"Side parapet",new Vector3(x*size.x*.46f,platform+.35f,0),new Vector3(.2f,.7f,size.z),entranceMaterial);
+                Part(parent,"Access ladder",new Vector3(0,platform*.5f,-size.z*.4f),new Vector3(.7f,platform,.15f),entranceMaterial);
+                return body;
+            }
             else if (definition.kind == BuildingKind.FishDispenser)
             {
                 body = Part(parent, "Floating fish feeder", Vector3.up * .08f,

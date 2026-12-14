@@ -11,6 +11,8 @@ namespace Mythologicum
             => scenerySamplesRemaining=scenery==null?0:Mathf.Clamp(scenery.Settings.scenerySamplesPerFrame,1,128);
         private void AppreciateScenery(VisitorAgent guest,float dt,bool danger)
         {
+            if(!danger&&!guest.Panicked&&!guest.LeavingPark&&guest.Actor.CapturedBy==null&&grid.ContentAt(guest.Actor.Cell)==BuildCellContent.Path)
+                guest.Mood.Reward(PathTypeDefinition.Current.For(grid.PathKindAt(guest.Actor.Cell)).scenicEnjoymentPerSecond*dt);
             if(scenery==null || danger || guest.Panicked || guest.LeavingPark || guest.Actor.CapturedBy!=null)return;
             var tuning=scenery.Settings;
             if(time>=guest.NextSceneryCheck && scenerySamplesRemaining>0)

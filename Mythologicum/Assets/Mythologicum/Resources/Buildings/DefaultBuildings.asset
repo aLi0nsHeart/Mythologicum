@@ -850,3 +850,44 @@ MonoBehaviour:
       boardingWindowSeconds: 5
       passengerSpacing: .65
       balloonAscentFraction: .2
+  - kind: 21
+    displayName: security.building.watchtower
+    width: 2
+    depth: 2
+    height: 7
+    openColor: {r: .45, g: .5, b: .55, a: 1}
+    visualPrefab: {fileID: 0}
+    useVisualCatalogFallback: 0
+    entranceColumn: -1
+    constructionCost: 550
+    operatingCostPerSecond: .08
+    staffCapacity: 1
+    staffSalaryPerSecond: .35
+    hireCost: 0
+  - kind: 22
+    displayName: security.building.bunker
+    width: 3
+    depth: 3
+    height: 2.5
+    openColor: {r: .5, g: .5, b: .45, a: 1}
+    visualPrefab: {fileID: 0}
+    useVisualCatalogFallback: 0
+    entranceColumn: -1
+    constructionCost: 350
+    operatingCostPerSecond: .06
+    staffCapacity: 0
+    bunkerCapacity: 40
+  - kind: 23
+    displayName: paths.speaker
+    width: 1
+    depth: 1
+    height: 3
+    openColor: {r: .35, g: .45, b: .4, a: 1}
+    visualPrefab: {fileID: 0}
+    useVisualCatalogFallback: 0
+    entranceColumn: -1
+    constructionCost: 200
+    operatingCostPerSecond: .08
+    staffCapacity: 0
+    speakerRange: 8
+    speakerFearPerSecond: 25

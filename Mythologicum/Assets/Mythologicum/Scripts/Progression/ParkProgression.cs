@@ -80,6 +80,11 @@ namespace Mythologicum
             return null;
         }
         public bool Completed(string technology) => completed.Contains(technology);
+        public bool ShotgunnersUnlocked => HasEffect(t => t.unlockShotgunners);
+        public bool KeeperPredatorDeterrent => HasEffect(t => t.keeperPredatorDeterrent);
+        public bool ParkAlarmUnlocked => HasEffect(t => t.unlockParkAlarm);
+        private bool HasEffect(Func<TechnologyDefinition,bool> effect)
+        { foreach(var technology in Rules.technologies) if(Completed(technology.id) && effect(technology)) return true; return false; }
         public int Stock(string species) => species!=null && stock.TryGetValue(species,out int count) ? count : 0;
         public bool CanUse(ParkBuildingRecord home,BuildingKind kind) => home!=null && buildings.Contains(home) && home.IsOpen && home.Footprint.Definition.kind==kind;
         public bool BuildingUnlocked(BuildingKind kind)
@@ -99,6 +104,8 @@ namespace Mythologicum
         {foreach(var t in Rules.technologies)if(Array.IndexOf(t.buildings,kind)>=0)return t.DisplayName;return "";}
         public bool KeepersCanSwim {get {foreach(var t in Rules.technologies)if(Completed(t.id)&&t.keepersCanSwim)return true;return false;}}
         public float StaffEfficiency {get {float rate=1;foreach(var t in Rules.technologies)if(Completed(t.id))rate=Math.Max(rate,t.staffEfficiency);return rate;}}
+        public int ExpeditionQuantity(ExpeditionDifficulty difficulty)
+        {long total=difficulty?.creaturesFound??1;foreach(var technology in Rules.technologies)if(Completed(technology.id))total+=Math.Max(0,technology.expeditionCapacityBonus);return (int)Math.Max(1,Math.Min(int.MaxValue,total));}
         public float SuccessBonus {get {float rate=0;foreach(var t in Rules.technologies)if(Completed(t.id))rate+=t.expeditionSuccessBonus;return rate;}}
         public float DurationMultiplier {get {float rate=1;foreach(var t in Rules.technologies)if(Completed(t.id))rate*=t.expeditionDurationMultiplier;return rate;}}
         public List<string> Eligible(string region,string difficulty)
@@ -140,7 +147,7 @@ namespace Mythologicum
             float chance=Chance(difficulty,teams), duration=MissionSeconds(d);
             missions.Add(new ExpeditionMission {id=++nextMission,region=Region(region).id,difficulty=difficulty,teams=teams,
                 remaining=duration,duration=duration,chance=chance,succeeds=random()<chance,
-                species=eligible[Math.Min(eligible.Count-1,(int)(random()*eligible.Count))],quantity=Math.Max(1,d.creaturesFound)});
+                species=eligible[Math.Min(eligible.Count-1,(int)(random()*eligible.Count))],quantity=ExpeditionQuantity(d)});
             Revision++;return true;
         }
         public bool TryPlace(string species,Func<bool> place)
@@ -169,7 +176,7 @@ namespace Mythologicum
         public string ResearchBlock(ParkBuildingRecord home,string id)
         {
             var t=Technology(id);
-            if(t==null)return Loc.Text("park.park_progression.unknown_project");
+            if(t==null||t.legacyOnly)return Loc.Text("park.park_progression.unknown_project");
             if(Completed(id))return Loc.Text("park.park_progression.completed");
             if(!CanUse(home,BuildingKind.ResearchCentre))return Loc.Text("park.park_progression.reconnect_this_research_centre");
             if(home.HiredCount<1)return Loc.Text("park.park_progression.hire_a_researcher_first");

@@ -20,8 +20,8 @@ namespace Mythologicum
         private readonly RectTransform priceContent;
         private readonly ScrollRect priceScroll;
         private readonly StarRatingGraphic stars;
-        private readonly Button[] tabs = new Button[5];
-        private readonly string[] names = { "park.park_management_presentation.statistics", "park.park_management_presentation.finances", "park.park_management_presentation.prices_budget", "park.park_management_presentation.star_rating", "weather.report.title" };
+        private readonly Button[] tabs = new Button[6];
+        private readonly string[] names = { "park.park_management_presentation.statistics", "park.park_management_presentation.finances", "park.park_management_presentation.prices_budget", "park.park_management_presentation.star_rating", "weather.report.title", "security.ui.park_safety" };
         private ParkWeather weather;
         private readonly WeatherReportPresentation weatherReport;
         private int weatherSeconds = -1, weatherLanguage = -1;
@@ -80,6 +80,7 @@ namespace Mythologicum
             stars = ManagementWidgets.Rect(view.Content, "Park stars", new Vector2(160, 240), new Vector2(300, 50)).gameObject.AddComponent<StarRatingGraphic>(); stars.raycastTarget = false;
             weatherReport = new WeatherReportPresentation(view);
             BuildArticles();
+            BuildSafetyReport();
             ShowPage(0);
         }
         private Text Source(string name) => view.Label(sourceRoot.transform, name, new Rect(0, 0, 606, 504));
@@ -96,17 +97,20 @@ namespace Mythologicum
         private void RenderPage()
         {
             weatherReport.SetVisible(false);
+            safetyRoot.SetActive(page==5);
             bool pricing = page == 2;
             pricePageRoot.SetActive(pricing); bannerRoot.SetActive(false); summary.gameObject.SetActive(false); view.SetReportVisible(report, false);
             for (int i = 0; i < reportArticles.Length; i++)
                 if (reportArticles[i] != null) reportArticles[i].SetVisible(i == page && !pricing);
             stars.gameObject.SetActive(page == 3);
+            if(page==5)return;
             if (pricing) { visibleBudget.text = budget.text; return; }
             RenderArticle();
         }
         public void Refresh()
         {
             if (!IsOpen) return;
+            if(page==5){RefreshSafetyReport();return;}
             if (page == 4 && weather != null) { RefreshWeather(); return; }
             var reputation = visitors.Reputation;
             int employees = 0, living = 0; float upkeep = 0;

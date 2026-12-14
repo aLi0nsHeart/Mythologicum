@@ -9,6 +9,7 @@ namespace Mythologicum
         public int version = 3, width, depth, departedVisitors, lostVisitors;
         public SavedTerrain terrain;
         public bool hasWeather;
+        public bool parkAlarmActive;
         public WeatherSave weather;
         // Explicit presence avoids Unity JSON's empty-object representation of nullable nested classes.
         public bool hasHabitat;
@@ -36,6 +37,8 @@ namespace Mythologicum
         public Vector3 focus;
         public float yaw, zoom;
         public List<Vector2Int> paths = new List<Vector2Int>(), trees = new List<Vector2Int>(), graves = new List<Vector2Int>();
+        public List<SavedPathKind> pathKinds;
+        public List<SavedHighwalk> highwalks;
         public List<Vector2Int> scarecrows = new List<Vector2Int>();
         public List<SavedBuilding> buildings = new List<SavedBuilding>();
         public List<SavedFence> fences = new List<SavedFence>();
@@ -49,6 +52,8 @@ namespace Mythologicum
         public int rotation, width, depth, door, stock;
         // Optional; older petting entrances retain their original building footprint.
         public bool fenceMounted;
+        public bool garrisonInitialized;
+        public bool speakerMuted;
         public AttractionRideSave ride;
         public bool hasRide;
         public float height, price, revenue, expenses;
@@ -69,6 +74,9 @@ namespace Mythologicum
     [Serializable] public sealed class SavedActor
     {
         public string species;
+        public MercenaryType mercenaryType;
+        public bool hasSafetyShelter;
+        public int safetyShelter;
         public string captureRegion;
         public Vector2Int cell;
         // Optional: legacy saves omit these fields and retain their safe-cell restore.
