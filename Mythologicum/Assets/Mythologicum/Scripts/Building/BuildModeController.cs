@@ -264,7 +264,11 @@ namespace Mythologicum
                 ParkSaveStore.Pending = null;
                 RestorePark(saved);
             }
-            if(grid.CityPark)urbanSurroundings=new UrbanParkSurroundings(grid,buildingConstruction.Network,buildingMaterial);
+            if(grid.CityPark) {
+                urbanSurroundings=new UrbanParkSurroundings(grid,buildingConstruction.Network,buildingMaterial,visitorSettings.people);
+                var preparation=urbanSurroundings.Ambience.PrepareModels();
+                while(preparation.MoveNext())yield return preparation.Current;
+            }
             Railways?.RestoreViews();
             WeatherVisuals = ParkWeatherVisuals.Attach(Weather, GetComponent<IsometricCameraController>());
         }

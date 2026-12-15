@@ -32,20 +32,6 @@ namespace Mythologicum
             var bounds=result.bounds;bounds.Expand(.4f);result.bounds=bounds;result.UploadMeshData(true);return result;
         }
         private static Color Fixed(Color color)=>new Color(color.r,color.g,color.b,0);
-        public static Mesh Person()
-        {
-            var b=new CityAmbienceMeshes();var coat=Color.white;var skin=Fixed(new Color(.65f,.45f,.3f));var dark=Fixed(new Color(.065f,.075f,.085f));
-            b.Box(new Vector3(0,1.04f,0),new Vector3(.43f,.65f,.26f),coat);
-            b.Box(new Vector3(0,1.53f,0),new Vector3(.25f,.28f,.25f),skin);
-            b.Box(new Vector3(0,1.69f,0),new Vector3(.35f,.07f,.32f),dark);
-            b.Box(new Vector3(0,1.78f,0),new Vector3(.25f,.16f,.24f),dark);
-            for(int side=-1;side<=1;side+=2){
-                b.Box(new Vector3(side*.12f,.4f,0),new Vector3(.15f,.7f,.18f),dark,side);
-                b.Box(new Vector3(side*.12f,.08f,.055f),new Vector3(.17f,.12f,.29f),dark,side);
-                b.Box(new Vector3(side*.285f,1.02f,0),new Vector3(.12f,.57f,.16f),coat);
-            }
-            return b.Finish("Shared decorative city pedestrian");
-        }
         public static Mesh Tram(CityAmbienceDefinition settings)
         {
             var b=new CityAmbienceMeshes();var size=settings.tramSize;float w=Mathf.Max(1,size.x),h=Mathf.Max(2,size.y),l=Mathf.Max(3,size.z);

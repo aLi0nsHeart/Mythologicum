@@ -34,9 +34,9 @@ using Object=UnityEngine.Object;
     private static IEnumerator Run()
     {
         var settings=Resources.Load<CityAmbienceDefinition>("Terrain/CityAmbience");
-        Check(settings!=null&&settings.maximumPedestrians==48&&settings.disabledQualityLevels.Contains("Mobile")&&settings.tramRing==1&&settings.tramSize.z==7.5f&&settings.coatColors.Length==4,"Unity imports all ambience asset fields, including later serialized values");
+        Check(settings!=null&&settings.maximumPedestrians==48&&settings.disabledQualityLevels.Contains("Mobile")&&settings.tramRing==1&&settings.tramSize.z==7.5f&&settings.pedestrianModelVariants==4&&settings.metresPerWalkCycle==1.4f,"Unity imports all ambience asset fields, including later serialized values");
         var variants=Resources.Load<ShaderVariantCollection>("Terrain/CityAmbienceVariants");
-        Check(variants!=null&&variants.variantCount==2,"build-included shader collection retains regular and instanced variants");
+        Check(variants!=null&&variants.variantCount==4,"build-included shader collection retains regular and instanced variants for scenery and reused visitors");
         while(Object.FindFirstObjectByType<MainMenuPresentation>()==null)yield return null;
         Object.FindFirstObjectByType<SceneNavigation>().StartConfiguredGame(new MapGenerationOptions{width=50,depth=50,seed=93742,relief=0,forestDensity=0,featureSize=28,cityPark=true,ponds=NaturalPondMode.None});
         while(SceneTransition.IsLoading||Object.FindFirstObjectByType<BuildModeController>()?.IsReady!=true)yield return null;
@@ -57,9 +57,14 @@ using Object=UnityEngine.Object;
         animators=Object.FindObjectsByType<Animator>(FindObjectsSortMode.None).Length;
         objects=Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Length;state=UnityEngine.Random.state;
         Refresh(activity,camera,0);
-        Check(activity.Initialized&&activity.VisiblePedestrians>0&&activity.VisiblePedestrians<=48&&activity.DrawCalls<=3,$"visible city creates a capped nearby crowd with at most three scenery draw submissions (initialized {activity.Initialized}, people {activity.VisiblePedestrians}, draws {activity.DrawCalls}, instancing {SystemInfo.supportsInstancing}, camera {camera.isActiveAndEnabled}, quality {QualitySettings.GetQualityLevel()} ({string.Join(",",QualitySettings.names)}), shader {Resources.Load<Shader>("Terrain/CityAmbience")?.isSupported})");
+        Check(activity.Initialized&&activity.VisiblePedestrians>0&&activity.VisiblePedestrians<=48&&activity.DrawCalls<=activity.MaximumDrawCalls,$"visible city creates a capped nearby crowd (people {activity.VisiblePedestrians}, draws {activity.DrawCalls}, draw budget {activity.MaximumDrawCalls})");
         Check(activity.TramVisible&&activity.TramLoop.Ring==1,"the decorative tram starts visibly on the second boulevard");
-        Check(Field<Mesh>(activity,"personMesh").vertexCount<300&&!Field<Mesh>(activity,"personMesh").isReadable&&Field<Mesh>(activity,"tramMesh").vertexCount<900,"shared low polygon meshes release CPU geometry after upload");
+        Check(activity.PedestrianModels.Count==4&&activity.PedestrianModels.AnimatedModels==4,"all four reused visitor models have actual sampled walking animation");
+        var peopleCatalog=Field<VisitorWorld>(park,"visitorWorld").Definition.people;
+        Check(activity.PedestrianModels.Sources.All(model=>peopleCatalog.adultVisitors.Contains(model)),"city pedestrians use the actual park adult visitor prefabs");
+        Check(city.Ambience.PedestrianModels.Sources.SequenceEqual(activity.PedestrianModels.Sources),"city preparation and subsequent views reuse the same visitor catalog");
+        CheckSharedModels(activity.PedestrianModels,city.Ambience.PedestrianModels);
+        Check(Field<Mesh>(activity,"tramMesh").vertexCount<900,"the tram remains a shared low polygon mesh");
         Check(Field<Material>(activity,"material").shader.isSupported&&!ShaderUtil.ShaderHasError(Field<Material>(activity,"material").shader),"the actual instanced shader compiles on the native rendering device");
         Check(city.Root.GetComponentsInChildren<MeshRenderer>().Length<=12,"corner infill adds no extra city renderers");
         Check(Object.FindObjectsByType<Collider>(FindObjectsSortMode.None).Length==colliders&&Object.FindObjectsByType<Animator>(FindObjectsSortMode.None).Length==animators&&Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Length==objects,"initializing and drawing activity creates no scene actors, colliders or animators");
@@ -84,6 +89,8 @@ using Object=UnityEngine.Object;
         Capture("City-Corner",camera,activity);
         var savedPosition=camera.transform.position;var savedRotation=camera.transform.rotation;var tramPosition=loop.Evaluate(0,out _);
         camera.transform.position=tramPosition+Vector3.up*35;camera.transform.rotation=Quaternion.Euler(90,0,0);Capture("City-Activity-Detail",camera,activity);
+        var pedestrianPosition=(Vector3)Field<Matrix4x4[]>(activity,"people")[0].GetColumn(3);
+        camera.transform.position=pedestrianPosition+new Vector3(1.7f,2.4f,3.8f);camera.transform.LookAt(pedestrianPosition+Vector3.up*.85f);Capture("City-Reused-People",camera,activity);
         camera.transform.SetPositionAndRotation(savedPosition,savedRotation);Refresh(activity,camera,0);
         var matrices=(Matrix4x4[])Field<Matrix4x4[]>(activity,"people").Clone();float clock=activity.VisualTime;
         Refresh(activity,camera,0);Check(activity.VisualTime==clock&&Field<Matrix4x4[]>(activity,"people")[0]==matrices[0]&&activity.DrawCalls>0,"pause freezes people and tram while retaining their rendering");
@@ -107,10 +114,23 @@ using Object=UnityEngine.Object;
             milliseconds+=(System.Diagnostics.Stopwatch.GetTimestamp()-stamp)*1000.0/System.Diagnostics.Stopwatch.Frequency;
             allocated+=GC.GetAllocatedBytesForCurrentThread()-before;yield return null;
         }
-        File.AppendAllText(Result,$"Native activity Tick sample: {milliseconds/frames:F4} ms/frame, {allocated} managed bytes over {frames} frames; cap {settings.maximumPedestrians}, at most 3 draw submissions.\n");
-        Check(activity.VisiblePedestrians<=48&&activity.DrawCalls<=3,"steady-state city activity stays within its hard crowd and draw budgets");
+        File.AppendAllText(Result,$"Native activity Tick sample: {milliseconds/frames:F4} ms/frame, {allocated} managed bytes over {frames} frames; cap {settings.maximumPedestrians}, {activity.PedestrianModels.Count} existing models, at most {activity.MaximumDrawCalls} draw submissions.\n");
+        Check(activity.VisiblePedestrians<=48&&activity.DrawCalls<=activity.MaximumDrawCalls,"steady-state city activity stays within its hard crowd and draw budgets");
         Check(Field<CreatureWorld>(park,"creatureWorld").Agents.Count==agents&&Field<VisitorWorld>(park,"visitorWorld").Visitors.Count==visitors,"activity never joins park creature or visitor simulations");
         activity.Dispose();activity.Dispose();Check(activity.DrawCalls==0,"scenery resources dispose safely, including repeated cleanup");
+    }
+    private static void CheckSharedModels(CityPedestrianModels first,CityPedestrianModels second)
+    {
+        var groups=Field<System.Collections.IList>(first,"groups");var others=Field<System.Collections.IList>(second,"groups");
+        for(int i=0;i<groups.Count;i++) {
+            var model=Field<object>(groups[i],"model");Check(ReferenceEquals(model,Field<object>(others[i],"model")),"one cached pose set is shared between city views: "+i);
+            var parts=Field<System.Collections.IList>(model,"parts");
+            foreach(var part in parts) {
+                var mesh=Field<Mesh>(part,"mesh");var source=Field<Mesh>(part,"sourceMesh");
+                Check(mesh.vertexCount==source.vertexCount&&!mesh.isReadable&&mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord7),"original model geometry is preserved and all eight walking poses uploaded");
+                Check(Field<Material[]>(part,"materials").All(material=>material.GetTexture("_BaseMap")!=null&&material.shader.isSupported&&!ShaderUtil.ShaderHasError(material.shader)),"original visitor palette is shared and the walk shader compiles");
+            }
+        }
     }
     private static void Capture(string name,Camera camera,UrbanCityAmbience activity)
     {

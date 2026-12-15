@@ -59,7 +59,7 @@ namespace Mythologicum
                 Quad(bottom+new Vector3(-r,0,r),tip,tip,bottom+new Vector3(-r,0,-r));Quad(bottom+new Vector3(r,0,-r),tip,tip,bottom+new Vector3(r,0,r));
             }
         }
-        public UrbanParkSurroundings(SquareBuildGrid grid,ParkBuildingNetwork buildings,Material material)
+        public UrbanParkSurroundings(SquareBuildGrid grid,ParkBuildingNetwork buildings,Material material,PeopleDefinition people=null)
         {
             this.grid=grid;this.buildings=buildings;source=new Material(material){name="City surroundings"};settings=UrbanParkDefinition.Current;
             if(source.HasProperty("_BaseMap"))source.SetTexture("_BaseMap",Texture2D.whiteTexture);if(source.HasProperty("_MainTex"))source.SetTexture("_MainTex",Texture2D.whiteTexture);
@@ -67,7 +67,7 @@ namespace Mythologicum
             root=new GameObject("City surrounding the park");root.transform.position=grid.Origin+Vector3.up*(grid.Terrain?.Node(0,0)??settings.borderHeight);
             fenceRoot=new GameObject("Decorative cast-iron park boundary",typeof(MeshFilter),typeof(MeshRenderer));fenceRoot.transform.SetParent(root.transform,false);
             BuildOrReuseCity();Refresh();
-            ambience=new UrbanCityAmbience(grid,settings,root.transform.position.y);
+            ambience=new UrbanCityAmbience(grid,settings,root.transform.position.y,people);
         }
         public void TickAmbience(Camera camera,float deltaTime)=>ambience?.Tick(camera,deltaTime);
         private void View(string name,Batch batch,Color color,bool facade=false)

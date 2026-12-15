@@ -20,7 +20,10 @@ namespace Mythologicum
         [Range(5,60)] public int movementUpdatesPerSecond=20;
         [Min(2)] public float metresPerPedestrian=9;
         [Min(.1f)] public float walkingSpeed=.85f;
-        public Color[] coatColors={new Color(.14f,.2f,.23f),new Color(.35f,.2f,.16f),new Color(.3f,.32f,.22f),new Color(.4f,.35f,.28f)};
+        [Range(1,8),Tooltip("Number of existing adult visitor models reused by the city crowd.")]
+        public int pedestrianModelVariants=4;
+        [Min(.1f),Tooltip("Distance travelled during one walking-animation cycle.")]
+        public float metresPerWalkCycle=1.4f;
         [Header("City tram loop")]
         public bool tramEnabled=true;
         [Min(0),Tooltip("0 = boulevard at the park fence; 1 = second street ring.")]

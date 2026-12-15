@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Unity.Profiling;
@@ -13,17 +14,19 @@ namespace Mythologicum
         private readonly SquareBuildGrid grid;
         private readonly UrbanParkDefinition city;
         private readonly CityAmbienceDefinition settings;
+        private readonly PeopleDefinition catalog;
         private readonly string[] qualityNames=QualitySettings.names;
         private readonly float ground;
         private readonly Plane[] planes=new Plane[6];
         private readonly Bounds[] railViews=new Bounds[4];
         private readonly Matrix4x4[] people=new Matrix4x4[128],single=new Matrix4x4[1];
-        private readonly Vector4[] tints=new Vector4[128];
-        private readonly MaterialPropertyBlock properties=new MaterialPropertyBlock();
+        private readonly Vector4[] walkPhases=new Vector4[128];
+        private readonly int[] appearances=new int[128];
         private readonly List<Walk> walks=new List<Walk>();
         private readonly int[] nearest=new int[24];
         private readonly float[] distances=new float[24];
-        private Mesh personMesh,tramMesh,rails;
+        private Mesh tramMesh,rails;
+        private CityPedestrianModels crowd;
         private Material material;
         private UrbanCityLoop loop;
         private float clock,nextVisibility,nextMovement;
@@ -35,6 +38,8 @@ namespace Mythologicum
         public bool Initialized=>material!=null;
         public float VisualTime=>clock;
         public UrbanCityLoop TramLoop=>loop;
+        public CityPedestrianModels PedestrianModels=>crowd;
+        public int MaximumDrawCalls=>(crowd?.MaximumDrawCalls??0)+2;
         private readonly struct Walk
         {
             public readonly Vector3 a,b;
@@ -42,8 +47,14 @@ namespace Mythologicum
             public readonly Bounds bounds;
             public Walk(Vector3 a,Vector3 b){this.a=a;this.b=b;length=Vector3.Distance(a,b);bounds=new Bounds((a+b)*.5f+Vector3.up, new Vector3(Mathf.Abs(b.x-a.x)+2,3,Mathf.Abs(b.z-a.z)+2));}
         }
-        public UrbanCityAmbience(SquareBuildGrid grid,UrbanParkDefinition city,float ground)
-        {this.grid=grid;this.city=city;this.ground=ground;settings=CityAmbienceDefinition.Current;}
+        public UrbanCityAmbience(SquareBuildGrid grid,UrbanParkDefinition city,float ground,PeopleDefinition people=null)
+        {this.grid=grid;this.city=city;this.ground=ground;settings=CityAmbienceDefinition.Current;catalog=people??Resources.Load<VisitorDefinition>("Visitors/DefaultVisitors")?.people??Resources.Load<PeopleDefinition>("People/People");}
+        public IEnumerator PrepareModels()
+        {
+            if(!Allowed||disposed)yield break;
+            if(crowd==null)crowd=new CityPedestrianModels(catalog,settings.pedestrianModelVariants);
+            var preparation=crowd.Prepare();while(preparation.MoveNext())yield return preparation.Current;
+        }
         private bool Allowed {
             get {
                 if(!settings.enabled||!SystemInfo.supportsInstancing)return false;
@@ -59,7 +70,8 @@ namespace Mythologicum
         {
             var shader=Resources.Load<Shader>("Terrain/CityAmbience");if(shader==null||!shader.isSupported)return;
             material=new Material(shader){name="Instanced decorative city activity",enableInstancing=true};
-            personMesh=CityAmbienceMeshes.Person();tramMesh=CityAmbienceMeshes.Tram(settings);
+            if(crowd==null)crowd=new CityPedestrianModels(catalog,settings.pedestrianModelVariants);
+            crowd.PrepareImmediately();tramMesh=CityAmbienceMeshes.Tram(settings);
             loop=new UrbanCityLoop(grid,city,settings.tramRing,settings.tramTurnRadius,ground+.01f);
             rails=CityAmbienceMeshes.Rails(loop,settings);
             var streets=new UrbanCityStreets(grid,city);
@@ -96,7 +108,7 @@ namespace Mythologicum
                 nextMovement=Time.unscaledTime+1f/Mathf.Clamp(settings.movementUpdatesPerSecond,5,60);
                 MovePeople(camera);
             }
-            if(VisiblePedestrians>0){Draw(personMesh,people,VisiblePedestrians,camera,properties);DrawCalls++;}
+            if(VisiblePedestrians>0)DrawCalls+=crowd.Draw(camera,clock);
             TramVisible=false;
             if(settings.tramEnabled) {
                 var position=loop.Evaluate(clock*Mathf.Max(.1f,settings.tramSpeed),out var direction);
@@ -127,7 +139,7 @@ namespace Mythologicum
         }
         private void MovePeople(Camera camera)
         {
-            VisiblePedestrians=0;int limit=Mathf.Clamp(settings.maximumPedestrians,0,people.Length);
+            VisiblePedestrians=0;int limit=crowd.Count>0?Mathf.Clamp(settings.maximumPedestrians,0,people.Length):0;
             for(int slot=0;slot<nearest.Length&&VisiblePedestrians<limit;slot++) {
                 int index=nearest[slot];if(index<0)break;var walk=walks[index];
                 int count=Mathf.Max(1,Mathf.FloorToInt(walk.length/Mathf.Max(2,settings.metresPerPedestrian)));
@@ -140,16 +152,16 @@ namespace Mythologicum
                     if(!InView(camera,new Bounds(position+Vector3.up, new Vector3(.8f,2,.8f))))continue;
                     float size=.88f+Hash(seed+2)*.24f;int n=VisiblePedestrians++;
                     people[n]=Matrix4x4.TRS(position,Quaternion.LookRotation(forward),Vector3.one*size);
-                    var colors=settings.coatColors;var color=colors!=null&&colors.Length>0?colors[(int)(Hash(seed+4)*colors.Length)]:city.roof;
-                    tints[n]=new Vector4(color.r,color.g,color.b,Hash(seed+5)*6.28f);
+                    appearances[n]=Mathf.Min(crowd.Count-1,(int)(Hash(seed+4)*crowd.Count));
+                    walkPhases[n]=new Vector4(Hash(seed+5),Mathf.Max(.1f,settings.walkingSpeed)*(.85f+Hash(seed+1)*.3f)/Mathf.Max(.1f,settings.metresPerWalkCycle),0,0);
                 }
             }
-            properties.SetVectorArray("_Tint",tints);
+            crowd.SetPeople(people,walkPhases,appearances,VisiblePedestrians);
         }
         public void Dispose()
         {
             if(disposed)return;disposed=true;
-            if(personMesh!=null)UnityEngine.Object.Destroy(personMesh);if(tramMesh!=null)UnityEngine.Object.Destroy(tramMesh);
+            crowd?.Dispose();if(tramMesh!=null)UnityEngine.Object.Destroy(tramMesh);
             if(rails!=null)UnityEngine.Object.Destroy(rails);if(material!=null)UnityEngine.Object.Destroy(material);
             VisiblePedestrians=0;TramVisible=false;DrawCalls=0;
         }
