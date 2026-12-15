@@ -219,7 +219,7 @@ namespace Mythologicum
             }
             if (!FindShelterSite(actor, true, out var source, out var stand)) { actor.ShelterRetreat = false; return false; }
             actor.SleepTree = source; actor.ShelterCell = source; actor.HasShelter = true;
-            if (actor.Cell == stand && actor.MovementWaypointCount == 0)
+            if (AtResource(actor,stand) && actor.MovementWaypointCount == 0)
             {
                 if (settings.mode == CreatureShelterMode.TreeCanopy)
                 { BeginTreeTraversal(actor, true); return true; }
@@ -270,7 +270,7 @@ namespace Mythologicum
                 return;
             }
             actor.SleepTree = source; actor.ShelterCell = source; actor.HasShelter = true;
-            if (actor.Cell == stand && actor.MovementWaypointCount == 0)
+            if (AtResource(actor,stand) && actor.MovementWaypointCount == 0)
             {
                 if (settings.mode == CreatureShelterMode.TreeCanopy || settings.mode == CreatureShelterMode.Gravestone) BeginTreeTraversal(actor, true);
                 else

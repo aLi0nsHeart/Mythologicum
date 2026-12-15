@@ -18,16 +18,22 @@ namespace Mythologicum
         {this.grid=grid;this.parent=parent;this.material=material;this.seed=seed;this.occupied=occupied;}
         public bool Occupies(Vector2Int cell)=>rocks.ContainsKey(cell);
         internal bool TryRemove(Vector2Int cell)=>rocks.TryGetValue(cell,out var root)&&root.GetComponent<DemolitionTarget>().Demolish();
-        public bool CanPlace(Vector2Int cell)
+        public bool CanPlace(Vector2Int cell)=>CanPlace(new SceneryAnchor(cell));
+        public bool CanPlace(SceneryAnchor anchor)
         {
+            var cell=anchor.Cell;
+            if(!grid.Scenery.Available(anchor))return false;
             if(disposed||!grid.IsAvailable(cell)||Occupies(cell)||(occupied?.Invoke(cell)??false))return false;
+            if(anchor.AtVertex)return SceneryPlacement.Clear(grid,anchor,new Vector3(grid.CellSize*.76f,1.3f,grid.CellSize*.76f));
             return !Physics.CheckBox(grid.CellCenter(cell)+Vector3.up*.65f,
                 new Vector3(grid.CellSize*.38f,.64f,grid.CellSize*.38f),Quaternion.identity,
                 Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         }
-        public bool TryPlace(Vector2Int cell)
+        public bool TryPlace(Vector2Int cell)=>TryPlace(new SceneryAnchor(cell));
+        public bool TryPlace(SceneryAnchor anchor)
         {
-            Physics.SyncTransforms();if(!CanPlace(cell))return false;
+            var cell=anchor.Cell;Physics.SyncTransforms();if(!CanPlace(anchor))return false;
+            grid.Scenery.Add(SceneryKind.Rock,anchor);
             var root=new GameObject($"Rock [{cell.x}, {cell.y}]",typeof(MeshFilter),typeof(MeshRenderer),typeof(MeshCollider),typeof(RuntimeGroundMesh));
             root.transform.SetParent(parent,false);root.transform.position=grid.CellCenter(cell);
             root.GetComponent<MeshRenderer>().sharedMaterial=material;
@@ -37,12 +43,17 @@ namespace Mythologicum
             var color=Color.Lerp(new Color(.35f,.37f,.34f),new Color(.58f,.53f,.45f),tint);
             block.SetColor("_BaseColor",color);block.SetColor("_Color",color);root.GetComponent<MeshRenderer>().SetPropertyBlock(block);
             rocks.Add(cell,root);Rebuild(cell,root);
-            root.AddComponent<DemolitionTarget>().Initialize(()=>{rocks.Remove(cell);Changed?.Invoke();});
+            root.AddComponent<DemolitionTarget>().Initialize(()=>{rocks.Remove(cell);grid.Scenery.Remove(SceneryKind.Rock,cell);Changed?.Invoke();});
             Changed?.Invoke();return true;
         }
-        private void Rebuild(Vector2Int cell,GameObject root)
+        public void CreateVisual(Transform parent,Vector2Int cell)
         {
-            root.transform.position=grid.CellCenter(cell);
+            var root=new GameObject("Rock preview",typeof(MeshFilter),typeof(MeshRenderer),typeof(RuntimeGroundMesh));root.transform.SetParent(parent,false);
+            root.GetComponent<MeshRenderer>().sharedMaterial=material;Rebuild(cell,root,false);
+        }
+        private void Rebuild(Vector2Int cell,GameObject root,bool place=true)
+        {
+            if(place)root.transform.position=grid.Scenery.Get(SceneryKind.Rock,cell).Position(grid);
             float height=.65f+NatureGeneration.Hash(cell.x,cell.y,seed+137)*.85f;
             float radius=grid.CellSize*(.28f+.09f*NatureGeneration.Hash(cell.x,cell.y,seed+149));
             float yaw=NatureGeneration.Hash(cell.x,cell.y,seed+163)*(float)(Math.PI*2);
@@ -83,7 +94,7 @@ namespace Mythologicum
                 if(root==null)continue;foreach(var collider in root.GetComponentsInChildren<Collider>())collider.enabled=false;
                 UnityEngine.Object.Destroy(root);
             }
-            bool changed=rocks.Count>0;rocks.Clear();if(changed)Changed?.Invoke();
+            bool changed=rocks.Count>0;foreach(var cell in rocks.Keys)grid.Scenery.Remove(SceneryKind.Rock,cell);rocks.Clear();if(changed)Changed?.Invoke();
         }
     }
 }

@@ -616,7 +616,7 @@ namespace Mythologicum
             }
             agent.SleepTree = tree;
             agent.Activity = CreatureActivity.SeekingSleep;
-            if (agent.Cell == tree.Value && agent.MovementWaypointCount == 0) BeginTreeTraversal(agent, true);
+            if (AtResource(agent,tree.Value) && agent.MovementWaypointCount == 0) BeginTreeTraversal(agent, true);
             else SetGoal(agent, tree.Value);
         }
 
@@ -1175,7 +1175,9 @@ namespace Mythologicum
         }
 
         private Vector3 GroundPosition(CreatureAgent agent, Vector2Int cell) =>
-            ProjectAquaticPosition(agent,grid.CellCenter(cell));
+            ProjectAquaticPosition(agent,grid.Scenery.ResourcePosition(grid,cell));
+        private bool AtResource(CreatureAgent actor,Vector2Int cell)=>actor.Cell==cell&&(!grid.Scenery.HasCornerAt(cell)
+            ||HorizontalDistance(actor.transform.position,GroundPosition(actor,cell))<=Mathf.Max(.12f,simulation.navigationArrivalDistance*2));
         private void GroundActor(CreatureAgent actor)
         {
             if (SwimmingEnabled(actor) && actor.SwimmingState?.Initialized == true && !SwimmingControlled(actor) && waterNavigation.Deep(actor.transform.position))

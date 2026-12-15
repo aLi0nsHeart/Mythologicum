@@ -33,7 +33,7 @@ namespace Mythologicum
         }
         private Vector3 NestPosition(CreatureAgent actor, Vector2Int cell)
         {
-            Vector3 point = grid.CellCenter(cell);
+            Vector3 point = grid.Scenery.ResourcePosition(grid,cell);
             point.y = airNavigation.Floor(actor.Definition, point) + ShelterRegistry.HeightAt(cell);
             return point;
         }
@@ -64,7 +64,7 @@ namespace Mythologicum
                 if (!grid.IsAvailable(cell) || !grid.GroundWalkable(cell) || ShelterRegistry.Occupies(cell) || claimedFlightNestSites.Contains(cell)
                     || environment.GravestonesAt(cell) > 0 || environment.ScarecrowsAt(cell) > 0
                     || shelterConstruction != null && !shelterConstruction.CanPlaceNest(cell)) continue;
-                Vector3 point = grid.CellCenter(cell); float tree = environment.TreeHeightAt(cell);
+                Vector3 point = grid.Scenery.ResourcePosition(grid,cell); float tree = environment.TreeHeightAt(cell);
                 float cliff = 0;
                 foreach (var direction in ShelterDirections)
                     if (grid.Contains(cell + direction)) cliff = Mathf.Max(cliff, point.y - grid.CellCenter(cell + direction).y);
@@ -88,7 +88,7 @@ namespace Mythologicum
             {
                 var cell = state.BuildingNest.Value;
                 float height = environment.TreeHeightAt(cell);
-                Vector3 point = grid.CellCenter(cell); point.y = airNavigation.Floor(actor.Definition, point) + height;
+                Vector3 point = grid.Scenery.ResourcePosition(grid,cell); point.y = airNavigation.Floor(actor.Definition, point) + height;
                 actor.Activity = CreatureActivity.BuildingNest;
                 if (Vector3.Distance(actor.transform.position, point) > settings.arrivalDistance)
                 {
@@ -114,7 +114,7 @@ namespace Mythologicum
                 if (FindNestSite(actor, out var cell, out float height))
                 {
                     state.BuildingNest = cell; state.BuildRemaining = settings.nestBuildSeconds;
-                    Vector3 point = grid.CellCenter(cell); point.y = airNavigation.Floor(actor.Definition, point) + height;
+                    Vector3 point = grid.Scenery.ResourcePosition(grid,cell); point.y = airNavigation.Floor(actor.Definition, point) + height;
                     actor.Activity = CreatureActivity.BuildingNest; PlanAir(actor, point, true);
                 }
             }

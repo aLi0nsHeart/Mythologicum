@@ -47,7 +47,7 @@ namespace Mythologicum
             {
                 var cell = new Vector2Int(x, z);
                 if (environment.TreesAt(cell) == 0) continue;
-                Vector3 center = grid.CellCenter(cell); float width = grid.CellSize * .45f + radius;
+                Vector3 center = grid.Scenery.Get(SceneryKind.Tree,cell).Position(grid); float width = grid.CellSize * .45f + radius;
                 if (Mathf.Abs(center.x - point.x) < width && Mathf.Abs(center.z - point.z) < width
                     && point.y < grid.GroundHeight(center) + environment.TreeHeightAt(cell) + profile.Species.bodyScale.y - .025f) return false;
             }
@@ -83,7 +83,7 @@ namespace Mythologicum
             }
             foreach (var cell in environment.TreeCells)
             {
-                Vector3 center = grid.CellCenter(cell);
+                Vector3 center = grid.Scenery.Get(SceneryKind.Tree,cell).Position(grid);
                 if (!bounds.Contains(new Vector3(center.x, bounds.center.y, center.z))) continue;
                 float height = environment.TreeHeightAt(cell);
                 AddCorners(profile, new Bounds(center + Vector3.up * height * .5f, new Vector3(grid.CellSize * .9f, height, grid.CellSize * .9f)), margin, start.y, end.y);

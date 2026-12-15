@@ -20,6 +20,7 @@ namespace Mythologicum
                 departedVisitors = visitorWorld.DepartedCount, lostVisitors = visitorWorld.LostCount };
             data.terrain=grid.Terrain?.Capture();
             data.cityPark=grid.CityPark;
+            data.sceneryAnchors=grid.Scenery.Capture();
             data.hasWeather = true; data.weather = Weather.Capture();
             data.parkAlarmActive=visitorWorld.AlarmActive;
             data.pathKinds=new List<SavedPathKind>();
@@ -204,6 +205,7 @@ namespace Mythologicum
             if(data.version>=3){checkTerrain=new GridHeightField(data.width,data.depth,data.cellSize);checkTerrain.Restore(data.terrain);}
             var checkGrid = new SquareBuildGrid(grid.Origin, data.cellSize, data.width, data.depth,checkTerrain);
             checkGrid.CityPark=data.cityPark;
+            SceneryPlacement.Validate(data,checkGrid);
             if (data.hasHabitat && data.habitat == null) throw new InvalidDataException(Loc.Text("habitat.terrain.invalid_save"));
             checkGrid.Habitat.Restore(data.hasHabitat ? data.habitat : null);
             SpecialEnclosureConstruction.ValidateSave(data.specialEnclosures, data.width, data.depth);
@@ -508,18 +510,18 @@ namespace Mythologicum
                     if (!fences.RestoreSegment(edge, saved.kind, saved.gate, saved.health)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_fence"));
                     RestoreFenceWindow(edge, saved);
                 }
-                foreach (var cell in data.trees) if (!trees.RestoreTree(cell,data.treeVisuals?.Find(item=>item.cell==cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_tree"));
-                foreach (var cell in data.graves) if (!graves.TryPlace(cell)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_gravestone"));
+                foreach (var cell in data.trees) if (!trees.RestoreTree(SceneryPlacement.Saved(data,SceneryKind.Tree,cell),data.treeVisuals?.Find(item=>item.cell==cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_tree"));
+                foreach (var cell in data.graves) if (!graves.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Gravestone,cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_gravestone"));
                 if (data.scarecrows != null) foreach (var cell in data.scarecrows)
-                    if (!scarecrows.TryPlace(cell)) throw new InvalidDataException(Loc.Text("park.save.restore_scarecrow_failed"));
-                if(data.rocks!=null)foreach(var cell in data.rocks)if(!rocks.TryPlace(cell))throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_rock"));
+                    if (!scarecrows.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Scarecrow,cell))) throw new InvalidDataException(Loc.Text("park.save.restore_scarecrow_failed"));
+                if(data.rocks!=null)foreach(var cell in data.rocks)if(!rocks.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Rock,cell)))throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_rock"));
                 if (data.shelters != null) foreach (var shelter in data.shelters)
                     if (!shelters.Restore(shelter)) throw new InvalidDataException(Loc.Text("habitat.save.restore_shelter_failed"));
                 if (data.waterTroughs != null) foreach (var trough in data.waterTroughs)
                     if (!waterTroughs.Restore(trough)) throw new InvalidDataException(Loc.Text("habitat.save.restore_trough_failed"));
                 if (data.decorations != null) foreach (var saved in data.decorations)
                 {
-                    if (!decorations.TryPlace(decorations.Get(saved.id), saved.cell, saved.rotation))
+                    if (!decorations.TryPlace(decorations.Get(saved.id), SceneryPlacement.Saved(data,SceneryKind.Decoration,saved.cell), saved.rotation))
                         throw new InvalidDataException(Loc.Text("decoration.save.restore_failed"));
                     decorations.RestorePlantFood(decorations.RecordAt(saved.cell),saved.foodRecoveryRemaining);
                 }

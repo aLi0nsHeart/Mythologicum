@@ -148,10 +148,12 @@ namespace Mythologicum
             if (kind.HasValue)
                 return new HudChoice { IconId = "fence." + kind.Value, Title = () => FenceTitle(kind.Value), Technology = () => ResearchFor(fence: kind) };
             string key = button == pathChoice ? "path.basic" : button == gateChoice ? "fence.gate"
+                : button == rockChoice ? "terrain.Stone"
                 : button == treeChoice ? "enclosure.trees" : button == gravestoneChoice ? "enclosure.gravestones"
                 : button == scarecrowChoice ? "enclosure.scarecrow" : button == troughChoice ? "enclosure.trough"
                 : button == caveChoice ? "enclosure.cave" : "category." + category;
             string titleId = button == pathChoice ? "park.construction_palette.basic_path" : button == gateChoice ? "park.construction_palette.staff_gate"
+                : button == rockChoice ? "scenery.rocks"
                 : button == treeChoice ? "construction.item.trees" : button == gravestoneChoice ? "construction.item.gravestones"
                 : button == scarecrowChoice ? "construction.item.scarecrow" : button == troughChoice ? "habitat.trough.name" : button == caveChoice ? "habitat.cave.name" : null;
             return new HudChoice { IconId = key, Title = () => titleId == null ? button.GetComponentInChildren<Text>().text : Loc.Text(titleId) };

@@ -17,6 +17,7 @@ namespace DynamicWeatherSystem
     [AddComponentMenu("Dynamic Weather System/Modules/Fog Module")]
     public class FogModule : WeatherModule
     {
+        public bool AllowFog {get;set;}=true;
         private Color _weatherFogColor = Color.gray;
         private bool _hasWeatherValues;
         private Color _colorMultiplier = Color.white;
@@ -45,7 +46,7 @@ namespace DynamicWeatherSystem
                 ? (from.fogEnabled || to.fogEnabled)
                 : to.fogEnabled;
 
-            RenderSettings.fog        = fogActive;
+            RenderSettings.fog        = fogActive && AllowFog;
             RenderSettings.fogMode    = FogMode.ExponentialSquared;
             _weatherFogColor          = Color.Lerp(from.fogColor,   to.fogColor,   t);
             _hasWeatherValues         = true;

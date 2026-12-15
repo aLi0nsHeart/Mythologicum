@@ -62,14 +62,18 @@ namespace Mythologicum
                     && grid.Habitat.WaterDepth(cell) >= Mathf.Max(item.minimumWaterDepth, Mathf.Max(item.height * item.visualScale.y, item.colliderSize.y) + .4f)
                 : grid.GroundWalkable(cell) && !grid.Habitat.IsWater(cell)
                     && (!item.isFoodPlant || !grid.Habitat.IsAquariumFloor(cell)) && (!item.swampOnly || grid.Habitat.IsSwamp(cell)));
-        public bool CanPlace(DecorationItemDefinition definition, Vector2Int cell)
+        public bool CanPlace(DecorationItemDefinition definition,Vector2Int cell)=>CanPlace(definition,new SceneryAnchor(cell));
+        public bool CanPlace(DecorationItemDefinition definition,SceneryAnchor anchor,int rotation=0)
         {
+            var cell=anchor.Cell;
+            if(!grid.Scenery.Available(anchor))return false;
             var actual = definition != null ? Get(definition.id) : null;
             if (disposed || actual == null || !grid.IsAvailable(cell, actual.aquariumOnly)
                 || !SuitableGround(grid, actual, cell) || grid.Tunnels.BankReserved(cell)
                 || Occupies(cell) || (occupied?.Invoke(cell) ?? false)) return false;
             float radius = Mathf.Max(.01f, grid.CellSize * .5f - .08f);
             float height = actual.colliderSize.y;
+            if(anchor.AtVertex)return SceneryPlacement.Clear(grid,anchor,new Vector3(Mathf.Min(actual.colliderSize.x,grid.CellSize-.1f),height,Mathf.Min(actual.colliderSize.z,grid.CellSize-.1f)),rotation);
             // ParkTerrainSurface puts only its terrain chunks on layer 2, which
             // DefaultRaycastLayers excludes. Walkable hills therefore remain
             // buildable; rocks and other RuntimeGroundMesh obstacles still count.
@@ -77,15 +81,18 @@ namespace Mythologicum
                 new Vector3(radius, height * .5f, radius), Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
-        public bool TryPlace(DecorationItemDefinition definition, Vector2Int cell, int rotation = 0)
+        public bool TryPlace(DecorationItemDefinition definition,Vector2Int cell,int rotation=0)=>TryPlace(definition,new SceneryAnchor(cell),rotation);
+        public bool TryPlace(DecorationItemDefinition definition,SceneryAnchor anchor,int rotation=0)
         {
+            var cell=anchor.Cell;
             if (definition == null) return false;
             Physics.SyncTransforms();
             var actual = Get(definition.id);
-            if (!CanPlace(definition, cell) || !grid.TryOccupy(cell, Content(actual), actual.aquariumOnly)) return false;
+            if (!CanPlace(definition, anchor,rotation) || !grid.TryOccupy(cell, Content(actual), actual.aquariumOnly)) return false;
+            grid.Scenery.Add(SceneryKind.Decoration,anchor);
             rotation = NormalizeRotation(rotation);
             var root = new GameObject("Decoration " + actual.id + " [" + cell.x + ", " + cell.y + "]");
-            root.transform.SetParent(parent, false); root.transform.position = grid.CellCenter(cell);
+            root.transform.SetParent(parent, false); root.transform.position = anchor.Position(grid);
             root.transform.rotation = Quaternion.Euler(0, -90 * rotation, 0);
             CreateVisual(root.transform, actual);
             var collider = root.AddComponent<BoxCollider>();
@@ -101,7 +108,7 @@ namespace Mythologicum
             if(actual.isFoodPlant) foodPlants.Add(record);
             root.AddComponent<DemolitionTarget>().Initialize(() =>
             {
-                cells.Remove(cell); records.Remove(record); foodPlants.Remove(record); grid.TryRemove(cell, Content(actual));
+                cells.Remove(cell); records.Remove(record); foodPlants.Remove(record); grid.TryRemove(cell, Content(actual));grid.Scenery.Remove(SceneryKind.Decoration,cell);
             });
             return true;
         }
@@ -110,7 +117,7 @@ namespace Mythologicum
         public bool TryRemove(Vector2Int cell) => cells.TryGetValue(cell, out var record)
             && record.Root != null && record.Root.GetComponent<DemolitionTarget>().Demolish();
         public void RefreshTerrain()
-        { foreach (var record in records) if (record.Root != null) record.Root.transform.position = grid.CellCenter(record.Cell); }
+        { foreach (var record in records) if (record.Root != null) record.Root.transform.position = grid.Scenery.Get(SceneryKind.Decoration,record.Cell).Position(grid); }
         public List<SavedDecoration> Capture()
         {
             var result = new List<SavedDecoration>(records.Count);
@@ -203,6 +210,7 @@ namespace Mythologicum
             foreach (var item in records)
             {
                 grid.TryRemove(item.Cell, Content(item.Definition));
+                grid.Scenery.Remove(SceneryKind.Decoration,item.Cell);
                 if (item.Root == null) continue;
                 foreach (var collider in item.Root.GetComponentsInChildren<Collider>()) collider.enabled = false;
                 Object.Destroy(item.Root);

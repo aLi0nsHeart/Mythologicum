@@ -27,6 +27,9 @@ namespace Mythologicum
         public int populationLimit = 100;
         [Min(0f), Tooltip("Minimum separation from another living actor when spawning or relocating, as a fraction of a grid tile.")]
         public float placementSpacingTiles = .7f;
+        [Header("Inspection (does not change physical collision)")]
+        [Min(0),Tooltip("Extra clickable screen pixels around actor bounds at 1080p. Scales with screen height.")]
+        public float inspectionPaddingPixels=14;
 
         [Header("World-space creature navigation")]
         [Min(.05f), Tooltip("Smallest physical clearance radius, in metres, for the creature navigation mesh.")]

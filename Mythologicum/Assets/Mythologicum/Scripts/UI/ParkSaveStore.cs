@@ -23,6 +23,7 @@ namespace Mythologicum
         public List<SavedAquariumTunnel> aquariumTunnels;
         // Optional in older parks. Stable catalogue IDs preserve decoration choices and orientation.
         public List<SavedDecoration> decorations;
+        public List<SavedSceneryAnchor> sceneryAnchors;
         public ProgressionSave progression;
         // Optional in older parks. Reserved stock is represented by exactly one queued/outbound delivery.
         public List<SavedCreatureDelivery> creatureDeliveries;

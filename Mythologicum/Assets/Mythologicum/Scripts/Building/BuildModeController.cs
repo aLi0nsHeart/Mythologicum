@@ -74,7 +74,7 @@ namespace Mythologicum
         public EnvironmentGrid Environment { get; private set; }
         public EnclosureMap Enclosures => enclosureMap;
         public FenceLayout Barriers => fences?.Layout;
-        private enum Tool { None, Building, Path, Fence, Gate, Demolish, Creature, Tree, Gravestone, MoveCreature, Terraform, Scarecrow, ViewingWindow, WaterTrough, Cave, DeliverCreature, Decoration, AquariumTunnel, Highwalk }
+        private enum Tool { None, Building, Path, Fence, Gate, Demolish, Creature, Tree, Gravestone, MoveCreature, Terraform, Scarecrow, ViewingWindow, WaterTrough, Cave, DeliverCreature, Decoration, AquariumTunnel, Highwalk, Rock }
         private Tool tool;
         private bool dragging;
         private readonly ConstructionRouteSelection<Vector2Int> pathSelection = new ConstructionRouteSelection<Vector2Int>();
@@ -292,6 +292,7 @@ namespace Mythologicum
             palette.ConfigurePathTypes(kind=>{selectedPathKind=kind;SelectTool(Tool.Path);});
             paths.CanRemoveTunnel=record=>!creatureWorld.Agents.Any(a=>a.Alive&&a.ExternallyControlled&&!a.Definition.Aquatic.canSwim&&(record.cells.Contains(a.Cell)||a.Route.Any(record.cells.Contains)));
             palette.ConfigureHabitatTools(() => SelectTool(Tool.WaterTrough), () => SelectTool(Tool.Cave));
+            palette.ConfigureRockTool(()=>SelectTool(Tool.Rock));
             palette.ConfigureCreatureHolding(OpenCreatureHolding);
             palette.ConfigureDecorations(decorations.Settings, SelectDecoration);
             status = palette.Status;
@@ -330,6 +331,7 @@ namespace Mythologicum
             if (terrainStroke) ResetTerrainStroke();
             if (selected != Tool.MoveCreature) movingCreature = null;
             if (selected != Tool.DeliverCreature) deliveryHome = null;
+            if(selected==Tool.Rock&&!buildingConstruction.Network.HasEntrance)return;
             if ((selected == Tool.Highwalk || selected == Tool.AquariumTunnel || selected == Tool.Path || selected == Tool.Fence || selected == Tool.Gate || selected == Tool.ViewingWindow || selected == Tool.Creature || selected == Tool.DeliverCreature || selected == Tool.Tree || selected == Tool.Gravestone || selected == Tool.Scarecrow || selected == Tool.WaterTrough || selected == Tool.Cave || selected == Tool.Decoration)
                 && !buildingConstruction.Network.HasEntrance) return;
             tool = selected;
@@ -475,10 +477,13 @@ namespace Mythologicum
             { ApplyViewingWindow(mouse, hit.point); return; }
             Vector2Int cell = grid.WorldToCell(hit.point);
             if (!grid.Contains(cell)) { ResetStroke(); return; }
+            if(tool==Tool.Tree||tool==Tool.Gravestone||tool==Tool.Scarecrow||tool==Tool.Decoration||tool==Tool.Rock)
+            {sceneryAllowed??=CanPlaceScenery;sceneryAnchor=SceneryPlacement.Snap(grid,hit.point,sceneryAllowed);cell=sceneryAnchor.Cell;}
             if(tool==Tool.Terraform){ApplyTerrainBrush(mouse,hit.point);return;}
             if (tool == Tool.Path) { ApplyPathRoute(mouse, cell); return; }
             if (tool == Tool.Creature) { ApplyCreature(mouse, cell); return; }
             if (tool == Tool.Tree) { ApplyTree(mouse, cell); return; }
+            if (tool == Tool.Rock) { ApplyRock(mouse,cell);return; }
             if (tool == Tool.Gravestone) { ApplyGravestone(mouse, cell); return; }
             if (tool == Tool.Scarecrow) { ApplyScarecrow(mouse, cell); return; }
             if (tool == Tool.WaterTrough) { ApplyWaterTrough(mouse, cell); return; }
@@ -534,29 +539,29 @@ namespace Mythologicum
 
         private void ApplyTree(Mouse mouse, Vector2Int cell)
         {
-            bool valid = trees.CanPlace(cell) && !HabitatFeatureAt(cell);
+            var anchor=AnchorAt(cell);bool valid = trees.CanPlace(anchor) && !HabitatFeatureAt(cell);
             previewMaterial.color = valid ? ValidPreviewColor : new Color(0.95f, 0.15f, 0.12f);
-            ShowModelPreview(grid.CellCenter(cell), Quaternion.identity, trees.CreateVisual);
+            ShowModelPreview(anchor.Position(grid), Quaternion.identity, trees.CreateVisual);
             if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_natural_ground_without_a_tree_path_or_buildin");
             if (valid && mouse.leftButton.wasPressedThisFrame)
-                TryPlaceConstruction(() => trees.TryPlace(cell), "park.build_mode_controller.plant_tree");
+                TryPlaceConstruction(() => trees.TryPlace(anchor), "park.build_mode_controller.plant_tree");
         }
 
         private void ApplyGravestone(Mouse mouse, Vector2Int cell)
         {
-            bool valid = graves.CanPlace(cell) && !HabitatFeatureAt(cell);
+            var anchor=AnchorAt(cell);bool valid = graves.CanPlace(anchor) && !HabitatFeatureAt(cell);
             previewMaterial.color = valid ? ValidPreviewColor : new Color(0.95f, 0.15f, 0.12f);
-            ShowModelPreview(grid.CellCenter(cell), Quaternion.identity, graves.CreateVisual);
+            ShowModelPreview(anchor.Position(grid), Quaternion.identity, graves.CreateVisual);
             if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_ground_without_a_tree_gravestone_path_or_buil");
             if (valid && mouse.leftButton.wasPressedThisFrame)
-                TryPlaceConstruction(() => graves.TryPlace(cell), "park.build_mode_controller.place_gravestone");
+                TryPlaceConstruction(() => graves.TryPlace(anchor), "park.build_mode_controller.place_gravestone");
         }
 
         private void ApplyScarecrow(Mouse mouse, Vector2Int cell)
         {
-            bool valid = scarecrows.CanPlace(cell) && !HabitatFeatureAt(cell), affordable = economy.CanAfford(scarecrows.Cost);
+            var anchor=AnchorAt(cell);bool valid = scarecrows.CanPlace(anchor) && !HabitatFeatureAt(cell), affordable = economy.CanAfford(scarecrows.Cost);
             previewMaterial.color = valid && affordable ? ValidPreviewColor : new Color(.95f, .15f, .12f);
-            ShowModelPreview(grid.CellCenter(cell), Quaternion.identity, scarecrows.CreateVisual);
+            ShowModelPreview(anchor.Position(grid), Quaternion.identity, scarecrows.CreateVisual);
             if (!valid) status.text = Loc.Text("enclosure.scarecrow.blocked");
             else if (!affordable) status.text = Loc.Format("park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel", scarecrows.Cost);
             else status.text += Loc.Format("park.build_mode_controller.cost", scarecrows.Cost);
@@ -565,8 +570,9 @@ namespace Mythologicum
 
         private bool TryPlaceScarecrow(Vector2Int cell)
         {
-            if (!buildingConstruction.Network.HasEntrance || !economy.CanAfford(scarecrows.Cost) || !scarecrows.CanPlace(cell) || HabitatFeatureAt(cell)) return false;
-            return TryPlaceConstruction(() => scarecrows.TryPlace(cell), "enclosure.scarecrow.place_action", scarecrows.Cost);
+            var anchor=AnchorAt(cell);
+            if (!buildingConstruction.Network.HasEntrance || !economy.CanAfford(scarecrows.Cost) || !scarecrows.CanPlace(anchor) || HabitatFeatureAt(cell)) return false;
+            return TryPlaceConstruction(() => scarecrows.TryPlace(anchor), "enclosure.scarecrow.place_action", scarecrows.Cost);
         }
 
         private void ApplyCreature(Mouse mouse, Vector2Int cell)
@@ -590,8 +596,12 @@ namespace Mythologicum
                 || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())) return;
             Vector2 pointer = mouse.position.ReadValue();
             if (!view.pixelRect.Contains(pointer)) return;
-            if (Physics.Raycast(view.ScreenPointToRay(pointer), out RaycastHit creatureHit, view.farClipPlane,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) && TryInspectObject(creatureHit.collider)) return;
+            Physics.SyncTransforms(); // Selection uses this frame's moving actor poses.
+            bool hitObject=Physics.Raycast(view.ScreenPointToRay(pointer),out RaycastHit creatureHit,view.farClipPlane,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide);
+            if(hitObject&&creatureHit.collider.GetComponentInParent<CreatureAgent>()!=null&&TryInspectObject(creatureHit.collider))return;
+            var padded=ActorPicking.Pick(view,creatureWorld.Agents,pointer,hitObject?creatureHit.collider:null,CreatureSimulationDefinition.Current.inspectionPaddingPixels);
+            if(padded!=null&&TryInspectObject(padded))return;
+            if(hitObject&&TryInspectObject(creatureHit.collider))return;
             GetComponent<IsometricCameraController>()?.StopFollowing();
             ClearInspections();
             if (GroundHit(view.ScreenPointToRay(pointer), out RaycastHit hit, view.farClipPlane))

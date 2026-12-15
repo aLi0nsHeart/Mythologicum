@@ -54,6 +54,12 @@ namespace Mythologicum
         private readonly Button enclosuresCategory, treeChoice, gravestoneChoice, scarecrowChoice;
         private readonly Button troughChoice, caveChoice;
         private Action selectTrough, selectCave;
+        private Button rockChoice;
+        public void ConfigureRockTool(Action choose)
+        {
+            rockChoice=MakeButton(buttonTemplate,groups[ConstructionCategory.Enclosures].transform,"scenery.rocks",Vector2.zero,()=>{Close();choose();},true);
+            hudButtons.Clear();hudSignature=0;Refresh(hasEntrance);
+        }
         private Action openCreatureHolding;
         public void ConfigureCreatureHolding(Action open) => openCreatureHolding = open;
         public void ConfigureHabitatTools(Action trough, Action cave)
@@ -335,6 +341,7 @@ namespace Mythologicum
                 = spikedFenceChoice.interactable = heavyFenceChoice.interactable = sanctifiedFenceChoice.interactable = deepFenceChoice.interactable = aviaryChoice.interactable = aquariumChoice.interactable = gateChoice.interactable = hasEntrance;
             creaturesCategory.interactable = hasEntrance;
             enclosuresCategory.interactable = treeChoice.interactable = gravestoneChoice.interactable = scarecrowChoice.interactable = hasEntrance;
+            if(rockChoice!=null)rockChoice.interactable=hasEntrance;
             troughChoice.interactable = hasEntrance && selectTrough != null;
             caveChoice.interactable = hasEntrance && selectCave != null;
             if(tunnelChoice!=null)

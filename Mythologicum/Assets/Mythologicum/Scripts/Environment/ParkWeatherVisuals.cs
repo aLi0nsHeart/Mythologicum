@@ -42,6 +42,8 @@ namespace Mythologicum
             oldSky = RenderSettings.skybox; oldFog = RenderSettings.fog; oldFogColor = RenderSettings.fogColor;
             oldFogMode = RenderSettings.fogMode; oldFogDensity = RenderSettings.fogDensity;
             oldFogStart = RenderSettings.fogStartDistance; oldFogEnd = RenderSettings.fogEndDistance;
+            var fog=Manager.GetModule<FogModule>();if(fog!=null)fog.AllowFog=false;
+            RenderSettings.fog=false;
             oldAmbientMode = RenderSettings.ambientMode; oldAmbient = RenderSettings.ambientLight;
             oldSkyAmbient = RenderSettings.ambientSkyColor; oldEquatorAmbient = RenderSettings.ambientEquatorColor;
             oldGroundAmbient = RenderSettings.ambientGroundColor; oldAmbientIntensity = RenderSettings.ambientIntensity;

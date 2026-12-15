@@ -13,7 +13,7 @@ namespace Mythologicum
             if (definition.feedsOnFear && SeekScare(actor)) return true;
             if (definition.HuntsPrey) return Hunt(actor);
             if (definition.diet != CreatureDiet.Herbivore) return false;
-            if (foragePlants?.HasPlantFood(actor.Cell) == true && actor.MovementWaypointCount == 0)
+            if (foragePlants?.HasPlantFood(actor.Cell) == true && AtResource(actor,actor.Cell) && actor.MovementWaypointCount == 0)
             { actor.Activity = CreatureActivity.Grazing; actor.Goal = null; return true; }
             if (actor.Activity == CreatureActivity.Searching && actor.MovementWaypointCount > 0 && actor.Goal.HasValue
                 && foragePlants?.HasPlantFood(actor.Goal.Value) == true) return true;
