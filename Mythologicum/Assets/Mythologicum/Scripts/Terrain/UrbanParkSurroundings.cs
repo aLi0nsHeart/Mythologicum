@@ -16,7 +16,9 @@ namespace Mythologicum
         private Mesh fenceMesh;
         private int entranceSignature=int.MinValue;
         private bool disposed;
+        private readonly UrbanCityAmbience ambience;
         public GameObject Root=>root;
+        public UrbanCityAmbience Ambience=>ambience;
         private sealed class Batch
         {
             internal readonly List<Vector3> vertices=new List<Vector3>();
@@ -65,7 +67,9 @@ namespace Mythologicum
             root=new GameObject("City surrounding the park");root.transform.position=grid.Origin+Vector3.up*(grid.Terrain?.Node(0,0)??settings.borderHeight);
             fenceRoot=new GameObject("Decorative cast-iron park boundary",typeof(MeshFilter),typeof(MeshRenderer));fenceRoot.transform.SetParent(root.transform,false);
             BuildOrReuseCity();Refresh();
+            ambience=new UrbanCityAmbience(grid,settings,root.transform.position.y);
         }
+        public void TickAmbience(Camera camera,float deltaTime)=>ambience?.Tick(camera,deltaTime);
         private void View(string name,Batch batch,Color color,bool facade=false)
         {
             var mesh=batch.Mesh(name);mesh.UploadMeshData(true);
@@ -164,6 +168,32 @@ namespace Mythologicum
                         }
                         trim.Box(At(x,height+.05f,front+depth*.5f),Size(width+.5f,.25f,depth+.5f));
                     }
+                    // Adjacent side rows meet at their inner corner only. Fill the
+                    // remaining outer square, keeping both surrounding ring roads clear.
+                    int cornerSeed=settings.citySeed+side*971+row*131+7919;
+                    float cornerHeight=(3+(int)(NatureGeneration.Noise(side*.63f,row+.13f,cornerSeed)*4))*3.1f;
+                    if(!detailed)cornerHeight*=Mathf.Lerp(1,scale,.65f);
+                    var corner=streets.CornerBounds(side,row,cornerHeight);var center=corner.center-grid.Origin;
+                    if(solid)stone[(int)((uint)cornerSeed%3)].Box(center,corner.size);
+                    roof.Roof(center+Vector3.up*(cornerHeight*.5f+1.1f),new Vector3(blockDepth+.2f,2.2f,blockDepth+.2f));
+                    if(detailed) {
+                        for(int face=0;face<2;face++) {
+                            var normal=face==0?-outward:along;var axis=face==0?along:outward;
+                            var faceCenter=center-Vector3.up*cornerHeight*.5f+normal*(blockDepth*.5f+.035f);
+                            for(float y=1.5f;y<cornerHeight;y+=3.1f)for(float x=-blockDepth*.5f+1.45f;x<blockDepth*.5f-1;x+=2.6f) {
+                                var point=faceCenter+axis*x+Vector3.up*y;
+                                windows.Box(point,new Vector3(Mathf.Abs(axis.x)*1.05f+Mathf.Abs(normal.x)*.12f,1.8f,Mathf.Abs(axis.z)*1.05f+Mathf.Abs(normal.z)*.12f));
+                            }
+                        }
+                    }
+                    else {
+                        float half=blockDepth*.5f,top=cornerHeight+2.2f;var baseCenter=center-Vector3.up*cornerHeight*.5f;
+                        for(int face=0;face<4;face++) {
+                            var normal=face==0?Vector3.right:face==1?Vector3.forward:face==2?Vector3.left:Vector3.back;
+                            var axis=Vector3.Cross(normal,Vector3.up);var mid=baseCenter+normal*(half+.04f);
+                            distant.Facade(mid-axis*half,mid-axis*half+Vector3.up*top,mid+axis*half+Vector3.up*top,mid+axis*half,(int)((uint)cornerSeed%8));
+                        }
+                    }
                     front+=blockDepth+settings.roadWidth+settings.pavementWidth*2;
                 }
             }
@@ -209,6 +239,6 @@ namespace Mythologicum
             var renderer=fenceRoot.GetComponent<MeshRenderer>();renderer.sharedMaterial=source;
             var tint=new MaterialPropertyBlock();tint.SetColor("_BaseColor",settings.iron);tint.SetColor("_Color",settings.iron);renderer.SetPropertyBlock(tint);renderer.shadowCastingMode=ShadowCastingMode.Off;
         }
-        public void Dispose(){if(disposed)return;disposed=true;if(root!=null)UnityEngine.Object.Destroy(root);foreach(var mesh in meshes)UnityEngine.Object.Destroy(mesh);ReleaseCity();if(fenceMesh!=null)UnityEngine.Object.Destroy(fenceMesh);if(source!=null)UnityEngine.Object.Destroy(source);}
+        public void Dispose(){if(disposed)return;disposed=true;ambience?.Dispose();if(root!=null)UnityEngine.Object.Destroy(root);foreach(var mesh in meshes)UnityEngine.Object.Destroy(mesh);ReleaseCity();if(fenceMesh!=null)UnityEngine.Object.Destroy(fenceMesh);if(source!=null)UnityEngine.Object.Destroy(source);}
     }
 }

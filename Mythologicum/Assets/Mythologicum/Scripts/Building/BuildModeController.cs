@@ -371,6 +371,7 @@ namespace Mythologicum
         private void LateUpdate()
         {
             if(!ready||SceneTransition.IsLoading)return;
+            urbanSurroundings?.TickAmbience(view,GameSaveMenu.IsOpen?0:Time.deltaTime);
             if (GameSaveMenu.IsOpen) {parkStatus?.Refresh();ResetTerrainStroke();if(terrainCursor!=null)terrainCursor.gameObject.SetActive(false);return;}
             RefreshTerrainAttachments();
             economy.Advance(Time.deltaTime);

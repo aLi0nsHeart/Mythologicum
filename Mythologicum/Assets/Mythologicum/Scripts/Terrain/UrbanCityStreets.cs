@@ -28,6 +28,12 @@ namespace Mythologicum
         {float front=FirstBuildingFront;for(int i=0;i<row;i++)front+=RowDepth(i)+settings.roadWidth+settings.pavementWidth*2;return front;}
         public float Boulevard(int row)=>RowFront(row)-settings.pavementWidth-settings.roadWidth*.5f;
         public float SideLength(int side)=>Extent(side%2==0);
+        public Bounds CornerBounds(int side,int row,float height)
+        {
+            float front=RowFront(row),depth=RowDepth(row);
+            var center=StreetPoint(side,-front-depth*.5f,front+depth*.5f)+Vector3.up*(height*.5f);
+            return new Bounds(center,new Vector3(depth,height,depth));
+        }
         public float Perimeter(int row)=>2*(Extent(true)+Extent(false)+4*Boulevard(row));
         public float SideStart(int side,int row)
         {float start=0;for(int i=0;i<side;i++)start+=SideLength(i)+2*Boulevard(row);return start;}

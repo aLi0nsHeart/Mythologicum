@@ -148,6 +148,8 @@ using Object=UnityEngine.Object;
                     int detailed=Mathf.Clamp(city.cityRows,1,6),total=detailed+Mathf.Clamp(city.simplifiedCityRows,0,6)+Mathf.Clamp(city.facadeCityRows,0,8);
                     for(int row=0;row<total;row++) {
                         float scale=row<detailed?1:Mathf.Max(1,city.distantBlockScale),depth=city.buildingDepth*scale;
+                        var corner=streets.CornerBounds(side,row,20);corner.Expand(new Vector3(2,0,2));
+                        var cornerPoint=route.Point(i,lane);cornerPoint.y=corner.center.y;if(corner.Contains(cornerPoint))clear=false;
                         if(z>front-1&&z<front+depth+1)
                             foreach(var lot in streets.Lots(side,-front,(side%2==0?w:d)+front,city.buildingWidth*scale,row))
                                 if(x>lot.Start-1&&x<lot.End+1)clear=false;

@@ -17,6 +17,21 @@ Select `Assets/Mythologicum/Resources/Terrain/UrbanPark.asset` in the Project wi
 - **Cross Street Spacing / Width / Jitter / Stagger** create intermittent streets between city rings. Each street remains straight across its row of buildings, while neighbouring rows shift their connections along the boulevard. Every second row aligns again. Buildings fit between the streets; the expedition tracks split in opposite directions and follow separate connections through the staggered network. Placing or demolishing a centre leaves the city geometry intact.
 - **City Prefabs** can replace the detailed inner blocks during the art pass. Prefabs preserve their pivot, face toward the boulevard and have their colliders disabled. Their local width scales to fit each street frontage; match their nominal width/depth to the block spacing above. Leaving the list empty uses the generated Paris-inspired buildings. Custom prefab configurations currently bypass the mesh cache to retain prefab-specific components; the distant rows still use cheap facade images.
 
+Each building ring also fills its four outer corner squares, so diagonal views do not reveal stepped gaps between the side rows. These blocks share the existing stone/window/roof/facade batches, with no additional city renderers.
+
+## Decorative city activity
+
+Select `Assets/Mythologicum/Resources/Terrain/CityAmbience.asset` to balance the scenery independently of city generation. It affects both new and loaded city parks and does not change saves, expedition timing or visitor capacity.
+
+- **Enabled / Disabled Quality Levels**: activity is off entirely on presets named Mobile, Low or Very Low, and enabled on PC. Names are used because Unity may remap quality indices when exporting only a subset of presets. The existing Mobile preset is now also available in desktop builds; PC remains the default. Older desktop preferences keep PC quality, and future preferences store the preset name as well as its index. Turning quality down stops movement updates and all activity draw submissions. A park first opened on low does not generate any activity meshes or materials.
+- **Maximum Pedestrians**: default 48, hard limit 128. These are shared, instanced low polygon meshes with GPU leg motion, not park visitors. They have no GameObjects, AI, physics, shadows, animators or navigation. They walk back and forth along short sidewalks without crossing streets. Camera distance/frustum checks select nearby visible people; looking into the park hides the crowd.
+- **Pedestrian Rows / Visible Distance / Metres Per Pedestrian**: default first three building rows, 160 metres and one person per nine metres of sidewalk. Visibility refreshes four times per second; visible positions update at 20 Hz. Coat colours and walking speed are editable here.
+- **Tram Ring**: 0 is the first boulevard beside the park; **1 is the second boulevard**, the default. One visual tram follows its closed loop with rounded corners. It is separate from expedition trams and has no gameplay role. Speed, turn radius, size and colours are editable. Embedded rails use one static mesh without sleepers, colliders or overhead-wire objects.
+
+At most three additional scenery draw submissions are made: pedestrians, a visible tram and the embedded rails. The activity has a bounded cost rather than literally zero cost. `Mythologicum.CityAmbience` in the Unity Profiler isolates its CPU work. The minimal shader and its instanced variants are included under Resources for player builds. Activity meshes are created once on demand and released with the city; the existing static city cache remains independent of these settings. Change row, route or mesh appearance settings before entering Play; caps, distance, speed and enable switches also work during Play.
+
+To check: look outward from each park corner, watch pedestrians and the second-ring tram, then switch to Mobile graphics and back. No park visitor/creature/staff totals should change. `Tests/Terrain/Unity/CityAmbienceNativeChecks.cs` runs rendered culling/quality/corner/route checks and records a native timing/allocation sample in the disposable validation project.
+
 Settings affect newly generated parks. Saved terrain and natural water level are restored from the save; city presentation uses the current asset.
 
 ## Entrances and visitors

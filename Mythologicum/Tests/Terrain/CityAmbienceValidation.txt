@@ -1,0 +1,11 @@
+Unity 6000.0.74f1 native Editor validation, 2026-12-15.
+Disposable project: LocalCache/SaveValidation, graphical Windows Player target.
+Quality presets: Mobile, PC; target Player
+Native activity Tick sample: 0,0386 ms/frame, 0 managed bytes over 120 frames; cap 48, at most 3 draw submissions.
+PASS: 61 city corner, route, visibility, quality, bounded cost and presentation checks.
+
+PASS: 67 urban generation, city, boundary, entrances, visitors, ponds, aquariums and save checks.
+PASS: 146 railway placement, geometry, smoke, mission timing, stock, provenance, migration and save/load checks.
+
+Rendered screenshots inspected: City-Corner.png, City-Activity-Detail.png (LocalCache/SaveValidation).
+CPU timing isolates the activity Tick; it is not an end-to-end GPU/FPS benchmark. No standalone executable was run. Shader and both instancing variants imported successfully.
