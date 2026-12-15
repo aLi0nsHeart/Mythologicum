@@ -40,7 +40,19 @@ namespace Mythologicum
         }
         private void MoveStaffInCrowd(StaffAgent worker,Vector2Int next,Vector3 centerGoal,float speed,float dt)
         {
-            var actor=worker.Actor;var from=actor.transform.position;bool precise=PreciseStaffStep(worker,next);
+            var actor=worker.Actor;var from=actor.transform.position;
+            if(actor.DrivingTransport!=null) {
+                // The route still authorizes each gate/ladder crossing. The visual
+                // crate may overlap crowds, gate posts and adjacent fence pieces;
+                // its full body radius must not prevent the driver following that route.
+                var position=Vector3.MoveTowards(from,centerGoal,speed*dt);
+                actor.transform.position=grid.Highwalks.Contains(next)||grid.Highwalks.Contains(actor.Cell)?position:creatures.ProjectAquaticPosition(actor,position);
+                actor.Motion.Velocity=(actor.transform.position-from)/Mathf.Max(.001f,dt);
+                worker.CrowdCorrection=Vector3.zero;worker.CrowdBlockedSeconds=0;worker.CrowdBypassSide=0;
+                if(Distance(actor.transform.position,centerGoal)<.01f&&grid.WorldToCell(actor.transform.position)==next)CompleteStaffStep(worker,next);
+                return;
+            }
+            bool precise=PreciseStaffStep(worker,next);
             Vector3 goal=centerGoal;
             bool treatment=creatures.Interactions.TryGet(actor,InteractionKind.Treatment,creatures.SimulationTime,out var spot)
                 &&grid.WorldToCell(spot.Position)==next;
@@ -110,8 +122,13 @@ namespace Mythologicum
             bool reached=Distance(actor.transform.position,goal)<(precise||treatment ? .01f : Mathf.Max(.01f,tuning.arrivalDistance));
             if(!precise&&!treatment&&stalled&&grid.WorldToCell(actor.transform.position)==next)reached=true;
             if(reached&&grid.WorldToCell(actor.transform.position)==next) {
-                actor.Cell=next;actor.Route.RemoveAt(0);worker.CrowdStop=actor.transform.position;worker.CrowdStopCell=next;worker.HasCrowdStop=true;worker.HasCrowdGoal=false;
+                CompleteStaffStep(worker,next);
             }
+        }
+        private static void CompleteStaffStep(StaffAgent worker,Vector2Int next)
+        {
+            var actor=worker.Actor;actor.Cell=next;actor.Route.RemoveAt(0);
+            worker.CrowdStop=actor.transform.position;worker.CrowdStopCell=next;worker.HasCrowdStop=true;worker.HasCrowdGoal=false;
         }
     }
 }

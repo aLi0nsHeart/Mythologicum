@@ -55,7 +55,8 @@ namespace Mythologicum
             Information.Add("origin", "portrait.fact.origin", 0, 1);
             Information.Add("diet", "portrait.fact.diet", 1);
             Information.Add("habitat", "portrait.fact.habitat", 1, 1);
-            Information.Add("activity", "portrait.fact.activity", 2, span: 2);
+            Information.Add("activity", "portrait.fact.activity", 2);
+            Information.Add("personality", "portrait.fact.personality", 2, 1);
             var actionsHeading = Label(normalRoot.transform, "Creature actions heading", new Vector2(0, frame.ActionsStart), new Vector2(350, 32), frame.Definition.headingFontSize);
             Loc.Set(actionsHeading, "creature.inspection.actions_heading"); actionsHeading.alignment = TextAnchor.MiddleCenter;
             encyclopediaButton = ActionButton(normalRoot.transform, "Creature encyclopedia", frame.ActionsStart + 44, () => encyclopedia?.Invoke(selected.Definition));
@@ -115,7 +116,8 @@ namespace Mythologicum
             Information.Set("origin", selected.Definition.Origin);
             Information.Set("diet", Loc.Enum(selected.Definition.DietCategory));
             Information.Set("habitat", Loc.Enum(selected.Definition.HabitatCategory));
-            Information.Set("activity", Loc.Enum(selected.Activity), Loc.Format("creature.personality.inspection", selected.Personality.Name));
+            Information.Set("activity", Loc.Enum(selected.Activity));
+            Information.Set("personality", selected.Personality.Name);
             Information.RefreshLayout();
             DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
             DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");

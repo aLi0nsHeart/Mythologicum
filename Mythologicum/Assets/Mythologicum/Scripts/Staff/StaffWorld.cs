@@ -297,7 +297,7 @@ namespace Mythologicum
             foreach (StaffAgent worker in workers)
             {
                 worker.DecisionTimer = 0f;
-                if (worker.Actor.Route.Count > 0 && !NavigationFor(worker).CanCross(worker.Actor.Cell, worker.Actor.Route[0]))
+                if (worker.Actor.Route.Count > 0 && worker.Actor.Route[0]!=worker.Actor.Cell && !NavigationFor(worker).CanCross(worker.Actor.Cell, worker.Actor.Route[0]))
                 { StopLadder(worker); worker.Actor.Route.Clear(); worker.Actor.Goal = null;
                     if (!ladderTravels.ContainsKey(worker)) worker.Actor.transform.position = Position(worker.Actor, worker.Actor.Cell); }
             }
@@ -334,7 +334,7 @@ namespace Mythologicum
             var navigation = NavigationFor(worker);
             if (actor.Route.Count == 0) { SettleStaff(worker,dt); return; }
             Vector2Int next = actor.Route[0];
-            if (!navigation.CanCross(actor.Cell, next)) { actor.Route.Clear(); actor.Goal = null; actor.Motion.Velocity = Vector3.zero; worker.DecisionTimer = 0f; return; }
+            if (next!=actor.Cell&&!navigation.CanCross(actor.Cell, next)) { actor.Route.Clear(); actor.Goal = null; actor.Motion.Velocity = Vector3.zero; worker.DecisionTimer = 0f; return; }
             if (MoveOnLadder(worker, next, dt)) return;
             Vector3 goal = Position(actor,next), direction = goal - actor.transform.position; direction.y = 0f;
             if (direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.RotateTowards(actor.transform.rotation,

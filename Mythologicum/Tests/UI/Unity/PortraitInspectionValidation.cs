@@ -193,6 +193,16 @@ public static class PortraitInspectionValidation
         Check(Visible(Creature.PanelRect).Contains(species.DisplayName) && Creature.Information.Text.Contains(species.Origin)
             && Creature.MoveButton.gameObject.activeInHierarchy, "the restored portrait keeps creature identity and all actions");
         HiddenDiagnostics(Creature.PanelRect, "Creature"); yield return null;
+        foreach(CreatureActivity activity in Enum.GetValues(typeof(CreatureActivity))) {
+            Set(animal,"Activity",activity);Creature.Refresh();Canvas.ForceUpdateCanvases();
+            var label=Creature.Information.Fields["activity"].Value;
+            label.cachedTextGenerator.Populate(label.text,label.GetGenerationSettings(label.rectTransform.rect.size));
+            Check(label.text==Loc.Enum(activity)&&label.cachedTextGenerator.vertexCount>4,"current activity actually renders visible glyphs: "+activity);
+        }
+        var personality=Creature.Information.Fields["personality"].Value;
+        personality.cachedTextGenerator.Populate(personality.text,personality.GetGenerationSettings(personality.rectTransform.rect.size));
+        Check(personality.text==animal.Personality.Name&&personality.cachedTextGenerator.vertexCount>4,"personality retains its own readable cell beside activity");
+        Set(animal,"Activity",CreatureActivity.Resting);Creature.Refresh();Canvas.ForceUpdateCanvases();
         Capture("Portrait-Creature", Creature.PanelRect); Capture("Portrait-Creature-1920", Creature.PanelRect, 1920, 1080);
         var creatureFrame = Frame(animal, Creature.PanelRect); while (creatureFrame.MoveNext()) yield return creatureFrame.Current;
 
@@ -241,7 +251,7 @@ public static class PortraitInspectionValidation
             "staff display their real work task/status and workplace rather than generic actor locomotion");
         Check(Staff.WorkplaceButton.interactable, "a living employee has a valid workplace navigation action");
         Check(Staff.PanelRect.Find("Creature actions surround") != null
-            && Staff.WorkplaceButton.transform.Find("Burgundy action button") != null,
+            && Staff.WorkplaceButton.GetComponent<ExhibitionButtonSkin>() != null,
             "staff workplace navigation uses the creature-style actions card and button");
         Check(Staff.Information.Fields.Values.All(field => field.Value.resizeTextForBestFit), "staff fact values fit their individual sections");
         yield return null; Capture("Portrait-Staff", Staff.PanelRect); Capture("Portrait-Staff-1920", Staff.PanelRect, 1920, 1080);

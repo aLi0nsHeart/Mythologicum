@@ -2685,3 +2685,4 @@ Escape pressure: x{4:0.00} | Herd dissatisfaction: x{5:0.00}
 "railway.mission.returning","Tram returning: {0:0}s until arrival.","","","","","","","","","","",""
 "railway.mission.queued","Tram departure queued: {0:0}s.","","","","","","","","","","",""
 "staff.status.waiting_for_space_to_treat","Waiting for a clear treatment position.","","","","","","","","","","",""
+"portrait.fact.personality","Personality","","","","","","","","","","",""

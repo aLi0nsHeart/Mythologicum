@@ -1,0 +1,2 @@
+PASS: 299 portrait creature, visitor, staff, workplace navigation, developer pages, camera and selection checks.
+Every CreatureActivity value was checked for actual rendered text vertices, and personality retains a separate visible cell. Screenshots: LocalCache/SaveValidation/LocalCache/SteampunkUIValidation/Portrait-Creature.png and Portrait-Creature-1920.png.

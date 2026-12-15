@@ -12,6 +12,8 @@ Keeper moves and expedition deliveries share the same procedural transport vehic
 
 The vehicle follows the existing staff route graph, including authorized entrances. Its visuals are prototypes for a later vehicle art pass; this change does not add vehicle-width clearance or a separate road network.
 
+Active carts follow their route directly, allowing the crate/tank to overlap crowds, gate posts and adjacent fence pieces. This prevents a large transport body getting permanently wedged at a one-tile gate. Normal walking staff retain crowd avoidance; the route still requires authorized gates and aquarium ladders. A same-cell correction waypoint is also valid, so resumed transports can recenter before continuing.
+
 ## Designer settings
 
 Select `Assets/Mythologicum/Resources/Staff/CreatureTransport.asset` in the Project window. It controls:

@@ -95,9 +95,27 @@ using Object=UnityEngine.Object;
         }
         float deck=CreatureTransportDefinition.Current.wheelRadius*2+CreatureTransportDefinition.Current.deckThickness;
         Check(actual.min.y>=deck-.05f&&actual.max.y<=deck+cageSize.y,"rendered animal remains inside the assembled cage; actual="+actual+" cached="+Field<Bounds>(target.TransportRig,"bodyBounds")+" interior="+cageSize);
+        // A resumed route can begin with a correction to the driver's own tile.
+        var correctionCell=keeper.Actor.Cell;var correctionGoal=grid.ActorPosition(correctionCell,keeper.Actor.Definition.bodyScale.y);
+        keeper.Actor.transform.position=correctionGoal+new Vector3(.3f,0,.2f);var correctionRoute=Field<List<Vector2Int>>(keeper.Actor,"Route");correctionRoute.Clear();correctionRoute.Add(correctionCell);Set(keeper.Actor,"Goal",(Vector2Int?)V(20,10));
+        float correctionDistance=Vector3.Distance(keeper.Actor.transform.position,correctionGoal);Simulate(.1f);
+        Check(Vector3.Distance(keeper.Actor.transform.position,correctionGoal)<correctionDistance,"transport recentres within its current tile instead of rejecting a same-cell waypoint");
+        var transportFence=Field<FenceConstruction>(park,"fences");var narrowGate=new FenceEdge(V(18,10),false);
+        for(int z=9;z<=11;z++)Check(transportFence.TryPlace(new FenceEdge(V(18,z),false)),"narrow transport gate surround "+z);
+        Check(transportFence.TryPlaceGate(narrowGate),"one-tile staff gate admits the route even when the cage is wider");
+        var crowdProfile=ScriptableObject.CreateInstance<CreatureDefinition>();crowdProfile.name="Stationary transport regression crowd";
+        crowdProfile.diet=CreatureDiet.None;crowdProfile.tags=CreatureTags.Visitor;crowdProfile.maximumHealth=50;crowdProfile.bodyScale=new Vector3(.45f,.85f,.45f);crowdProfile.threat=0;
+        var blockers=new List<CreatureAgent>();
+        for(int i=0;i<16;i++) {
+            var blocker=creatures.SpawnExternal(crowdProfile,V(30+i%8,6+i/8));Check(blocker!=null,"stationary gate crowd actor "+i);Set(blocker,"Cell",V(17+i%2,10));
+            blocker.transform.position=grid.ActorPosition(blocker.Cell,blocker.Definition.bodyScale.y)+new Vector3((i%4-1.5f)*.16f,0,(i/4-1.5f)*.18f);blockers.Add(blocker);
+        }
         bool unpacked=false;
         for(int i=0;i<800&&target.CarriedBy!=null;i++){Simulate(.1f);unpacked|=keeper.Task==StaffTask.UnloadingCreature;}
-        Check(unpacked&&target.CarriedBy==null&&target.Cell==V(20,10)&&target.TransportRig==null,"the cart travels to the requested point, unpacks and removes the cage");
+        Check(unpacked&&target.CarriedBy==null&&target.Cell==V(20,10)&&target.TransportRig==null,"the cart crosses the dense crowd and narrow fenced gate, then unpacks at its destination");
+        Check(park.Barriers.HasFence(narrowGate)&&park.Barriers.IsGate(narrowGate),"transport clipping leaves the actual gate and containment untouched");
+        foreach(var blocker in blockers)creatures.RemoveExternal(blocker);Object.Destroy(crowdProfile);
+        for(int z=9;z<=11;z++)park.Barriers.TryRemove(new FenceEdge(V(18,z),false));
         Check(Field<object>(keeper.Actor,"DrivingTransport")==null,"driver controls are released after unloading");
         Check(park.Personnel.RequestMove(target,V(21,12)),"queue another move to test cancellation");
         for(int i=0;i<8;i++)Simulate(.1f);
