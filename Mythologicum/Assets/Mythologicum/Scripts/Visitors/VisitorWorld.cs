@@ -24,6 +24,7 @@ namespace Mythologicum
         private readonly CreatureNavigation sight;
         private readonly VisitorViewingCache viewing;
         private readonly Dictionary<Vector2Int, int> viewingOrder = new Dictionary<Vector2Int, int>();
+        private readonly List<Vector2Int> decisionPaths = new List<Vector2Int>();
         private readonly CreatureDefinition actorProfile;
         private readonly Dictionary<VisitorType, CreatureDefinition> actorProfiles = new Dictionary<VisitorType, CreatureDefinition>();
         private readonly Dictionary<CreatureDefinition, string> speciesIds = new Dictionary<CreatureDefinition, string>();
@@ -62,7 +63,7 @@ namespace Mythologicum
             Definition = definition;
             Reputation = reputation ?? new ParkReputation();
             buildings.StarRating=()=>Reputation.Stars;baseActorLimit=creatures.PopulationLimit;
-            navigation = new VisitorNavigation(grid, fences, creatures.IsClear);
+            navigation = new VisitorNavigation(grid, fences, creatures.IsClear, cacheConnections: true);
             arrivalPaths = new VisitorArrivalPaths(grid, fences, navigation);
             sight = new CreatureNavigation(grid, fences, creatures.IsClear);
             viewing = new VisitorViewingCache(grid, sight.HasLineOfSight);
@@ -440,7 +441,7 @@ namespace Mythologicum
                 var prepared=PathsFromEntrance(actor.Cell);prepared.Prepare(actor.Cell,1);
                 paths = prepared.GetOrBuild(actor.Cell);
             }
-            else paths = navigation.Reachable(actor.Cell);
+            else { navigation.FillReachable(actor.Cell, false, decisionPaths); paths = decisionPaths; }
             if (TryAttraction(guest, paths)) return;
             if (TryViewingSpot(guest, paths)) return;
             if (actor.Route.Count > 0) return;

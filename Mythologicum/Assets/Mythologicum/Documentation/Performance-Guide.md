@@ -1,5 +1,50 @@
 # Performance
 
+## Visitor navigation workspace and connection reuse
+
+Visitor decisions share one reusable ordered-BFS workspace instead of creating a
+queue, visited hash set and temporary reachable-path list for every guest. The
+public `VisitorNavigation.Reachable` API still returns an owned list; only the
+synchronous visitor decision loop reuses its scratch result.
+
+The production visitor navigator opts into lazy outgoing-connection caches for
+public paths and panic ground travel separately. Grid/fence revisions invalidate
+them, including reported physical obstacles, terrain, biomes, water, path types,
+gates, tunnels and highwalks. Connections are directed: passengers can still leave
+a closed tunnel/highwalk without permitting new visitors to enter it. Arbitrary
+clearance predicates remain uncached by default. An opted-in external caller must
+report physical edits through `grid.NotifyPhysicalChange()` or call
+`VisitorNavigation.Invalidate()`.
+
+This changes search work, not decisions, intervals, A* costs or tie-breaking.
+Creatures retain their independent world-space navigation. Persistent workspace
+storage is shared per visitor navigator, not per visitor: 8 bytes per map cell for
+the integer queue/visit stamps, plus up to 2 bytes per cell for lazy connection
+caches and the reusable reachable-list capacity. No individual full-map route
+cache is retained for each guest.
+
+The 15 December 2026 comparison in
+`Tests/Performance/Baselines/2026-12-15-VisitorNavigation` ran the same four native
+stress workloads before and after the change. Mean simulation CPU times fell by
+17–25%; 95th-percentile times fell by 24–54%. The crowded 750-actor case went from
+30.60 to 23.05 ms mean and 57.26 to 37.79 ms at the 95th percentile. All workloads
+retained their exact populations, ongoing creature movement and zero invalid
+positions, out-of-map samples, leftover actors or navigation settings.
+
+These are Editor CPU simulation measurements with procedural actors. Rendering,
+GPU, complete UI, imported art and autosaves are excluded; they are not game FPS
+claims. Existing profiler-marker recording was enabled in both comparison runs.
+The allocation counter was unavailable, so no numerical allocation reduction is
+claimed. Source-level reusable buffers remove the identified repeated collection
+creation without claiming that the whole simulation allocates nothing.
+
+`Tests/Performance/Unity/VisitorNavigationPerformanceValidation.cs` compares exact
+ordered BFS results and weighted A* routes against uncached/reference searches,
+including construction changes, slopes, staff-only paths, gates, aquarium water,
+highwalk/tunnel additions, closures and demolition, mutable physical clearance,
+mixed travel modes, visit-stamp rollover and owned-result lifetime. It also runs
+the existing exhaustive visitor viewing-choice checks.
+
 ## Live UI adjustments and periodic scans
 
 Saved geometry and typography exceptions retain their normal hierarchy suffix,

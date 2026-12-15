@@ -1,0 +1,402 @@
+{
+    "status": "PASS",
+    "tag": "MergeAfter",
+    "unity": "6000.0.74f1",
+    "cpu": "Intel(R) Core(TM) i5-10600K CPU @ 4.10GHz",
+    "scope": "Real Play-mode CPU simulation with native world-space routes, avoidance and grid visitors/staff; procedural models, rendered frames between batches, 180 warm-up + 600 measured 1/30-s ticks per workload. Needs, threat and damage held to retain populations; normal decisions/movement/avoidance remain active. Unity Random seeded; per-person appearance/offset seeds remain stochastic. Excludes GPU, full UI, imported art, autosave and terrain rendering; not an FPS claim. Per-thread allocation values are unavailable when allocationCounterAvailable is false.",
+    "allocationCounterAvailable": false,
+    "workloads": [
+        {
+            "name": "Small",
+            "ground": 30,
+            "airborne": 0,
+            "aquatic": 0,
+            "visitors": 50,
+            "staff": 6,
+            "finalActors": 86,
+            "initialActors": 86,
+            "invalidPositions": 0,
+            "escapedBounds": 0,
+            "movingCreatures": 804,
+            "movementSamples": 1170,
+            "routePending": 0,
+            "navSurfaces": 1,
+            "edits": 0,
+            "gen0Collections": 0,
+            "leakedActors": 0,
+            "leakedNavTypes": 0,
+            "coldWorstMs": 167.3615,
+            "meanAllocatedBytes": 0.0,
+            "maxAllocatedBytes": 0.0,
+            "managedBefore": 489558016,
+            "managedAfter": 497467392,
+            "managedRetainedAfterCleanup": 480755712,
+            "total": {
+                "samples": 600,
+                "over16": 3,
+                "over33": 0,
+                "medianMs": 1.0451000000000002,
+                "p95Ms": 2.4038,
+                "p99Ms": 12.1037,
+                "maxMs": 26.729200000000004,
+                "meanMs": 1.495843166666667
+            },
+            "creature": {
+                "samples": 600,
+                "over16": 0,
+                "over33": 0,
+                "medianMs": 0.5128,
+                "p95Ms": 0.7525000000000001,
+                "p99Ms": 0.913,
+                "maxMs": 1.0645,
+                "meanMs": 0.5347454999999994
+            },
+            "visitor": {
+                "samples": 600,
+                "over16": 0,
+                "over33": 0,
+                "medianMs": 0.4418,
+                "p95Ms": 1.5996000000000002,
+                "p99Ms": 1.9154,
+                "maxMs": 2.5415,
+                "meanMs": 0.6248286666666664
+            },
+            "personnel": {
+                "samples": 600,
+                "over16": 3,
+                "over33": 0,
+                "medianMs": 0.076,
+                "p95Ms": 0.1772,
+                "p99Ms": 10.8788,
+                "maxMs": 24.066000000000004,
+                "meanMs": 0.33614900000000005
+            },
+            "markers": [
+                {
+                    "name": "Mythologicum.CreatureRouteSearch",
+                    "valid": true,
+                    "totalMs": 0.4784,
+                    "maximumFrameMs": 0.032299999999999998
+                },
+                {
+                    "name": "Mythologicum.CreatureRegionSearch",
+                    "valid": true,
+                    "totalMs": 0.0,
+                    "maximumFrameMs": 0.0
+                },
+                {
+                    "name": "Mythologicum.CreatureNeeds",
+                    "valid": true,
+                    "totalMs": 84.2322,
+                    "maximumFrameMs": 0.7434999999999999
+                },
+                {
+                    "name": "Mythologicum.VisitorDecision",
+                    "valid": true,
+                    "totalMs": 100.94899999999997,
+                    "maximumFrameMs": 3.6237
+                },
+                {
+                    "name": "Mythologicum.ExhibitRecount",
+                    "valid": true,
+                    "totalMs": 0.4844,
+                    "maximumFrameMs": 0.1249
+                }
+            ]
+        },
+        {
+            "name": "Busy",
+            "ground": 120,
+            "airborne": 0,
+            "aquatic": 0,
+            "visitors": 180,
+            "staff": 18,
+            "finalActors": 318,
+            "initialActors": 318,
+            "invalidPositions": 0,
+            "escapedBounds": 0,
+            "movingCreatures": 3272,
+            "movementSamples": 4680,
+            "routePending": 0,
+            "navSurfaces": 1,
+            "edits": 0,
+            "gen0Collections": 0,
+            "leakedActors": 0,
+            "leakedNavTypes": 0,
+            "coldWorstMs": 229.39620000000003,
+            "meanAllocatedBytes": 0.0,
+            "maxAllocatedBytes": 0.0,
+            "managedBefore": 495779840,
+            "managedAfter": 516964352,
+            "managedRetainedAfterCleanup": 480755712,
+            "total": {
+                "samples": 600,
+                "over16": 29,
+                "over33": 4,
+                "medianMs": 8.543000000000001,
+                "p95Ms": 16.6153,
+                "p99Ms": 31.4724,
+                "maxMs": 61.048300000000008,
+                "meanMs": 8.373408166666666
+            },
+            "creature": {
+                "samples": 600,
+                "over16": 0,
+                "over33": 0,
+                "medianMs": 2.5129,
+                "p95Ms": 4.0655,
+                "p99Ms": 4.956300000000001,
+                "maxMs": 5.471900000000001,
+                "meanMs": 2.647671666666668
+            },
+            "visitor": {
+                "samples": 600,
+                "over16": 1,
+                "over33": 0,
+                "medianMs": 2.7369000000000005,
+                "p95Ms": 7.757300000000001,
+                "p99Ms": 10.6159,
+                "maxMs": 16.9463,
+                "meanMs": 4.365533333333338
+            },
+            "personnel": {
+                "samples": 600,
+                "over16": 9,
+                "over33": 2,
+                "medianMs": 0.3478,
+                "p95Ms": 10.7067,
+                "p99Ms": 22.9309,
+                "maxMs": 42.1452,
+                "meanMs": 1.3600216666666667
+            },
+            "markers": [
+                {
+                    "name": "Mythologicum.CreatureRouteSearch",
+                    "valid": true,
+                    "totalMs": 1.7558999999999996,
+                    "maximumFrameMs": 0.0856
+                },
+                {
+                    "name": "Mythologicum.CreatureRegionSearch",
+                    "valid": true,
+                    "totalMs": 0.0,
+                    "maximumFrameMs": 0.0
+                },
+                {
+                    "name": "Mythologicum.CreatureNeeds",
+                    "valid": true,
+                    "totalMs": 501.9723999999998,
+                    "maximumFrameMs": 5.723999999999999
+                },
+                {
+                    "name": "Mythologicum.VisitorDecision",
+                    "valid": true,
+                    "totalMs": 1354.4189999999996,
+                    "maximumFrameMs": 23.243199999999999
+                },
+                {
+                    "name": "Mythologicum.ExhibitRecount",
+                    "valid": true,
+                    "totalMs": 1.8931999999999998,
+                    "maximumFrameMs": 0.5009
+                }
+            ]
+        },
+        {
+            "name": "Crowded",
+            "ground": 240,
+            "airborne": 0,
+            "aquatic": 0,
+            "visitors": 480,
+            "staff": 30,
+            "finalActors": 750,
+            "initialActors": 750,
+            "invalidPositions": 0,
+            "escapedBounds": 0,
+            "movingCreatures": 6588,
+            "movementSamples": 9360,
+            "routePending": 2,
+            "navSurfaces": 1,
+            "edits": 0,
+            "gen0Collections": 1,
+            "leakedActors": 0,
+            "leakedNavTypes": 0,
+            "coldWorstMs": 540.412,
+            "meanAllocatedBytes": 0.0,
+            "maxAllocatedBytes": 0.0,
+            "managedBefore": 508178432,
+            "managedAfter": 490090496,
+            "managedRetainedAfterCleanup": 480624640,
+            "total": {
+                "samples": 600,
+                "over16": 480,
+                "over33": 46,
+                "medianMs": 21.7881,
+                "p95Ms": 37.7917,
+                "p99Ms": 63.719,
+                "maxMs": 99.2493,
+                "meanMs": 23.046234000000007
+            },
+            "creature": {
+                "samples": 600,
+                "over16": 0,
+                "over33": 0,
+                "medianMs": 5.8498,
+                "p95Ms": 11.362200000000002,
+                "p99Ms": 12.3865,
+                "maxMs": 13.510100000000002,
+                "meanMs": 6.298339999999999
+            },
+            "visitor": {
+                "samples": 600,
+                "over16": 115,
+                "over33": 2,
+                "medianMs": 14.8064,
+                "p95Ms": 18.866600000000003,
+                "p99Ms": 24.8279,
+                "maxMs": 56.621700000000007,
+                "meanMs": 13.63544633333334
+            },
+            "personnel": {
+                "samples": 600,
+                "over16": 22,
+                "over33": 6,
+                "medianMs": 0.8777,
+                "p95Ms": 11.6896,
+                "p99Ms": 39.4484,
+                "maxMs": 81.6199,
+                "meanMs": 3.112232
+            },
+            "markers": [
+                {
+                    "name": "Mythologicum.CreatureRouteSearch",
+                    "valid": true,
+                    "totalMs": 3.617,
+                    "maximumFrameMs": 0.13069999999999999
+                },
+                {
+                    "name": "Mythologicum.CreatureRegionSearch",
+                    "valid": true,
+                    "totalMs": 0.0,
+                    "maximumFrameMs": 0.0
+                },
+                {
+                    "name": "Mythologicum.CreatureNeeds",
+                    "valid": true,
+                    "totalMs": 1335.0007999999998,
+                    "maximumFrameMs": 10.91
+                },
+                {
+                    "name": "Mythologicum.VisitorDecision",
+                    "valid": true,
+                    "totalMs": 4232.7588000000005,
+                    "maximumFrameMs": 66.5189
+                },
+                {
+                    "name": "Mythologicum.ExhibitRecount",
+                    "valid": true,
+                    "totalMs": 3.6518999999999997,
+                    "maximumFrameMs": 0.9655999999999999
+                }
+            ]
+        },
+        {
+            "name": "FlightWaterEdits",
+            "ground": 32,
+            "airborne": 48,
+            "aquatic": 64,
+            "visitors": 160,
+            "staff": 12,
+            "finalActors": 316,
+            "initialActors": 316,
+            "invalidPositions": 0,
+            "escapedBounds": 0,
+            "movingCreatures": 4743,
+            "movementSamples": 5616,
+            "routePending": 3,
+            "navSurfaces": 2,
+            "edits": 15,
+            "gen0Collections": 0,
+            "leakedActors": 0,
+            "leakedNavTypes": 0,
+            "coldWorstMs": 205.28050000000003,
+            "meanAllocatedBytes": 0.0,
+            "maxAllocatedBytes": 0.0,
+            "managedBefore": 509014016,
+            "managedAfter": 557158400,
+            "managedRetainedAfterCleanup": 480632832,
+            "total": {
+                "samples": 600,
+                "over16": 40,
+                "over33": 16,
+                "medianMs": 9.5225,
+                "p95Ms": 19.476000000000004,
+                "p99Ms": 108.1098,
+                "maxMs": 130.6745,
+                "meanMs": 12.487211833333334
+            },
+            "creature": {
+                "samples": 600,
+                "over16": 16,
+                "over33": 0,
+                "medianMs": 6.137700000000001,
+                "p95Ms": 10.2493,
+                "p99Ms": 23.1522,
+                "maxMs": 26.7118,
+                "meanMs": 6.7755019999999999
+            },
+            "visitor": {
+                "samples": 600,
+                "over16": 1,
+                "over33": 0,
+                "medianMs": 2.1251,
+                "p95Ms": 7.75,
+                "p99Ms": 10.450800000000001,
+                "maxMs": 16.848000000000004,
+                "meanMs": 3.394382999999999
+            },
+            "personnel": {
+                "samples": 600,
+                "over16": 16,
+                "over33": 15,
+                "medianMs": 0.2255,
+                "p95Ms": 10.3171,
+                "p99Ms": 77.7792,
+                "maxMs": 91.97680000000001,
+                "meanMs": 2.3171663333333329
+            },
+            "markers": [
+                {
+                    "name": "Mythologicum.CreatureRouteSearch",
+                    "valid": true,
+                    "totalMs": 21.444900000000005,
+                    "maximumFrameMs": 2.4109
+                },
+                {
+                    "name": "Mythologicum.CreatureRegionSearch",
+                    "valid": true,
+                    "totalMs": 229.584,
+                    "maximumFrameMs": 16.9405
+                },
+                {
+                    "name": "Mythologicum.CreatureNeeds",
+                    "valid": true,
+                    "totalMs": 2438.6711999999993,
+                    "maximumFrameMs": 33.7402
+                },
+                {
+                    "name": "Mythologicum.VisitorDecision",
+                    "valid": true,
+                    "totalMs": 854.0831000000005,
+                    "maximumFrameMs": 15.701799999999999
+                },
+                {
+                    "name": "Mythologicum.ExhibitRecount",
+                    "valid": true,
+                    "totalMs": 8.4915,
+                    "maximumFrameMs": 0.6225999999999999
+                }
+            ]
+        }
+    ]
+}
