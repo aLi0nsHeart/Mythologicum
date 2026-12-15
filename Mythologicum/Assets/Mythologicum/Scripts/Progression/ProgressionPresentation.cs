@@ -187,6 +187,8 @@ namespace Mythologicum
             MissionProgressFill.fillAmount=fraction;
             MissionProgressText.text=Loc.Format("expedition.view.progress",fraction*100);
             MissionStatusText.text=mission==null?Loc.Text("expedition.view.no_mission")
+                :mission.railTravelSeconds>0&&mission.remaining<=mission.railTravelSeconds?Loc.Format("railway.mission.returning",Math.Ceiling(mission.remaining))
+                :mission.railDepartureDelay>mission.duration-mission.remaining?Loc.Format("railway.mission.queued",Math.Ceiling(mission.railDepartureDelay-(mission.duration-mission.remaining)))
                 :Loc.Format("expedition.view.in_progress",mission.teams,Math.Ceiling(mission.remaining));
             MissionStatusText.font=LocalizationFonts.For(mapView.Definition.font,MissionStatusText.text);
         }
@@ -269,7 +271,7 @@ namespace Mythologicum
             var eligible=progression.Eligible(selectedRegion,selectedDifficulty);
             missionPreview.text=busy?Loc.Format("expedition.view.active_preview",progression.Difficulty(mission.difficulty)?.DisplayName??mission.difficulty,
                 mission.teams,mission.chance*100,mission.duration,mission.quantity)
-                :Loc.Format("expedition.map.preview",100*progression.Chance(selectedDifficulty,teamCount),progression.MissionSeconds(d),teamCount*d.costPerTeam,
+                :Loc.Format("expedition.map.preview",100*progression.Chance(selectedDifficulty,teamCount),progression.PlannedMissionSeconds(expeditionHome,d),teamCount*d.costPerTeam,
                     d.minimumRating,d.maximumRating,progression.ExpeditionQuantity(d),eligible.Count>0?Loc.Format("expedition.view.eligible_species_count",eligible.Count):Loc.Text("park.progression_presentation.no_eligible_creatures_for_this_difficulty"));
             string block=busy?"expedition.view.location_busy":!open?(home==null?"expedition.view.build_centre":"expedition.view.connect_centre")
                 :!available?"expedition.view.empty_region":!access?"expedition.view.buy_permit":eligible.Count==0?"expedition.view.choose_difficulty"

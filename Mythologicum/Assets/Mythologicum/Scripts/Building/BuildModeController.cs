@@ -192,7 +192,8 @@ namespace Mythologicum
             visitorWorld.ConfigureWeather(Weather);
             creatureWorld.ConfigureLuring(visitorWorld);
             buildingConstruction.AttractionOccupancy = visitorWorld.AttractionOccupancy;
-            buildingConstruction.CanDemolish = visitorWorld.CanDemolishAttraction;
+            buildingConstruction.CanDemolish = record=>visitorWorld.CanDemolishAttraction(record)
+                &&!(Progression?.RailwayInUse(record)??false)&&!(Railways?.Occupies(record)??false);
             visitorWorld.ConfigureAttractionVisuals(buildingConstruction.AttractionVisualFor);
             SceneTransition.ReportPreparation(.4f, "ui.loading.services");
             var visitorPreparation = visitorWorld.PrepareModels(view);
@@ -264,6 +265,7 @@ namespace Mythologicum
                 RestorePark(saved);
             }
             if(grid.CityPark)urbanSurroundings=new UrbanParkSurroundings(grid,buildingConstruction.Network,buildingMaterial);
+            Railways?.RestoreViews();
             WeatherVisuals = ParkWeatherVisuals.Attach(Weather, GetComponent<IsometricCameraController>());
         }
 
@@ -381,6 +383,7 @@ namespace Mythologicum
             Deliveries?.Tick(Time.deltaTime);
             waterTroughs?.Refresh();
             Progression.Tick(Time.deltaTime);
+            Railways?.Tick(Time.deltaTime);
             fences.Refresh(view);
             using (VisitorTickProfile.Auto()) visitorWorld.Tick(Time.deltaTime);
             BuildingEconomy.Tick(buildingConstruction.Network,economy,Time.deltaTime);
@@ -511,7 +514,8 @@ namespace Mythologicum
         {
             if (!Progression.BuildingUnlocked(selectedBuilding.kind)) { SelectTool(Tool.None); return; }
             var footprint = new BuildingFootprint(selectedBuilding, cell, buildingRotation);
-            if(grid.CityPark&&selectedBuilding.kind==BuildingKind.ParkEntrance&&Mathf.Min(cell.x,cell.y,grid.Width-1-cell.x,grid.Depth-1-cell.y)<=UrbanParkDefinition.Current.flatBorderCells+2)
+            if(grid.CityPark&&(selectedBuilding.kind==BuildingKind.ParkEntrance||selectedBuilding.kind==BuildingKind.ExpeditionCentre)
+                &&Mathf.Min(cell.x,cell.y,grid.Width-1-cell.x,grid.Depth-1-cell.y)<=UrbanParkDefinition.Current.flatBorderCells+2)
             {footprint=grid.SnapEntrance(selectedBuilding,grid.CellCenter(cell));buildingRotation=footprint.Rotation;}
             bool valid = buildingConstruction.CanPlace(footprint) && !creatureWorld.Occupies(footprint);
             if (selectedBuilding.kind == BuildingKind.PettingZoo && !PettingFootprintValid(footprint)) valid = false;
@@ -530,6 +534,7 @@ namespace Mythologicum
                 status.text = Loc.Text("park.build_mode_controller.click_place_dispenser_r_rotate_cyan_tile_animal_release_po");
             if (!valid) status.text = Loc.Text("park.build_mode_controller.cannot_place_keep_footprint_and_entrance_clear_flattening");
             if(grid.CityPark&&selectedBuilding.kind==BuildingKind.ParkEntrance)status.text=Loc.Format("urban.entrance.controls",buildingConstruction.Network.Entrances.Count,buildingConstruction.Network.EntranceLimit);
+            if(grid.CityPark&&selectedBuilding.kind==BuildingKind.ExpeditionCentre)status.text=Loc.Text("railway.placement.controls");
             if (valid) status.text += Loc.Format("park.build_mode_controller.cost", selectedBuilding.constructionCost);
             if (valid && !affordable) status.text = Loc.Format("park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel", selectedBuilding.constructionCost);
             if (valid && affordable && mouse.leftButton.wasPressedThisFrame)
@@ -897,7 +902,9 @@ namespace Mythologicum
         {
             Physics.SyncTransforms();
             DemolitionTarget target = TargetAt(pointer);
-            if (target != null && !target.CanDemolish) status.text = Loc.Text("attraction.demolition.in_use");
+            if (target != null && !target.CanDemolish) status.text = Loc.Text(
+                Progression?.RailwayInUse(target.GetComponent<BuildingSelection>()?.Record)==true
+                    ||Railways?.Occupies(target.GetComponent<BuildingSelection>()?.Record)==true?"railway.demolition.busy":"attraction.demolition.in_use");
             if (target != null && target.TryGetBounds(out Bounds bounds))
             {
                 preview.transform.position = bounds.center;
@@ -940,6 +947,7 @@ namespace Mythologicum
 
         private void OnDestroy()
         {
+            Railways?.Dispose();
             WeatherVisuals?.Dispose();
             paths?.DisposePathMaterials();
             DeveloperMode.Changed -= ApplyDeveloperMode;

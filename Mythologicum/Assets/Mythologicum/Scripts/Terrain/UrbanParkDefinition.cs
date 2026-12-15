@@ -28,6 +28,14 @@ namespace Mythologicum
         public Texture2D farFacadeAtlas;
         [Min(6)] public float buildingWidth=12,buildingDepth=12;
         [Min(2)] public float pavementWidth=4,roadWidth=7;
+        [Header("Connecting city streets")]
+        [Min(24),Tooltip("Approximate spacing of cross streets joining the city rings. Independent of expedition-centre placement.")]
+        public float crossStreetSpacing=64;
+        [Min(6)] public float crossStreetWidth=9;
+        [Range(0,.2f),Tooltip("Seeded variation in cross-street spacing, as a fraction of a city block.")]
+        public float crossStreetJitter=.12f;
+        [Range(.2f,.5f),Tooltip("Alternating offset between connecting streets in neighbouring city rings, as a fraction of a block.")]
+        public float crossStreetStagger=.5f;
         [Min(1)] public float fenceHeight=2.4f;
         public Color iron=new Color(.065f,.085f,.075f),stone=new Color(.64f,.6f,.49f),roof=new Color(.16f,.22f,.26f),windows=new Color(.15f,.23f,.25f),street=new Color(.23f,.25f,.25f);
         [Tooltip("Optional city buildings for a future art pass. Empty uses generated Paris-inspired blocks.")]

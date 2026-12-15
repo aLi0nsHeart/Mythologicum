@@ -10,6 +10,10 @@ namespace Mythologicum
         public string region, difficulty, species;
         public float remaining, duration, chance;
         public bool succeeds;
+        // Optional in older saves. Home indices are resolved to runtime buildings after load.
+        public int railStation;
+        public float railTravelSeconds, railDepartureDelay;
+        [NonSerialized] public ParkBuildingRecord RailHome;
         public ExpeditionMission Copy() => (ExpeditionMission)MemberwiseClone();
     }
     public sealed class TechnologyProject
@@ -144,11 +148,14 @@ namespace Mythologicum
             if(!CanUse(home,BuildingKind.ExpeditionCentre)||!HasAccess(region)||ActiveMission(region)!=null||d==null||eligible.Count==0||teams<1||teams>AvailableTeams
                 ||!economy.TrySpend(d.costPerTeam*teams,ParkTransactionCategory.Expeditions))return false;
             home.RecordExpense(d.costPerTeam*teams);
-            float chance=Chance(difficulty,teams), duration=MissionSeconds(d);
-            missions.Add(new ExpeditionMission {id=++nextMission,region=Region(region).id,difficulty=difficulty,teams=teams,
+            float chance=Chance(difficulty,teams);
+            var timing=PlanRailJourney(home,d);
+            float duration=timing.duration;
+            var mission=new ExpeditionMission {id=++nextMission,region=Region(region).id,difficulty=difficulty,teams=teams,
                 remaining=duration,duration=duration,chance=chance,succeeds=random()<chance,
-                species=eligible[Math.Min(eligible.Count-1,(int)(random()*eligible.Count))],quantity=ExpeditionQuantity(d)});
-            Revision++;return true;
+                species=eligible[Math.Min(eligible.Count-1,(int)(random()*eligible.Count))],quantity=ExpeditionQuantity(d),
+                railTravelSeconds=timing.travelSeconds,railDepartureDelay=timing.departureDelay,RailHome=timing.travelSeconds>0?home:null};
+            missions.Add(mission);Revision++;ExpeditionLaunched?.Invoke(mission);return true;
         }
         public bool TryPlace(string species,Func<bool> place)
         {
@@ -210,6 +217,8 @@ namespace Mythologicum
             for(int i=missions.Count-1;i>=0;i--)
             {
                 var m=missions[i];m.remaining=Math.Max(0,m.remaining-dt);if(m.remaining>0)continue;
+                // The presentation docks the returning vehicle before rewards and its letter are published.
+                ExpeditionArrived?.Invoke(m);
                 if(m.succeeds) {int before=Stock(m.species);stock[m.species]=(int)Math.Min(int.MaxValue,(long)before+m.quantity);AddCaptureStock(m.species,m.region,Stock(m.species)-before);}
                 Inbox.PostLocalized("mission:"+m.id,m.succeeds?ParkNoticeKind.ExpeditionSuccess:ParkNoticeKind.ExpeditionFailure,
                     m.succeeds?"park.notification.expedition_success":"park.notification.expedition_failure",
@@ -231,7 +240,7 @@ namespace Mythologicum
             result.regions.AddRange(access);result.technologies.AddRange(completed);result.regions.Sort();result.technologies.Sort();
             foreach(var pair in stock)result.inventory.Add(new CreatureStock {species=pair.Key,count=pair.Value});
             result.captures=CaptureStock();
-            foreach(var mission in missions)result.missions.Add(mission.Copy());
+            foreach(var mission in missions){var copy=mission.Copy();if(copy.railTravelSeconds>0)copy.railStation=RailStationIndex(records,mission.RailHome);result.missions.Add(copy);}
             foreach(var p in projects)
             {int index=-1;for(int i=0;i<records.Count;i++)if(records[i]==p.Home)index=i;if(index>=0)result.projects.Add(new SavedTechnology{building=index,technology=p.Definition.id,work=p.Work});}
             foreach(var n in Inbox.Entries)result.notices.Add(n.Copy());
@@ -257,6 +266,7 @@ namespace Mythologicum
             var ids=new HashSet<int>();long busy=0;
             foreach(var m in saved.missions)
             {
+                ValidateRailJourney(m,records);
                 if(m==null||m.id<1||m.id>saved.nextMission||!ids.Add(m.id)||!regions.Contains(m.region)||Difficulty(m.difficulty)==null||m.teams<1||m.teams>saved.teams
                     ||m.quantity<1||!Finite(m.remaining)||m.remaining<0||!Finite(m.duration)||m.duration<=0||m.remaining>m.duration
                     ||!Finite(m.chance)||m.chance<0||m.chance>1||m.species==null||!ratings.ContainsKey(m.species))throw new InvalidDataException(Loc.Text("park.park_progression.invalid_active_expedition"));
@@ -279,7 +289,7 @@ namespace Mythologicum
             completed.Clear();foreach(string id in saved.technologies)completed.Add(id);
             stock.Clear();foreach(var s in saved.inventory)stock.Add(s.species,s.count);
             RestoreCaptureStock(saved.captures);
-            missions.Clear();foreach(var m in saved.missions)missions.Add(m.Copy());
+            missions.Clear();foreach(var m in saved.missions){var copy=m.Copy();copy.RailHome=copy.railTravelSeconds>0?records[copy.railStation]:null;missions.Add(copy);}
             projects.Clear();foreach(var p in saved.projects)projects.Add(new TechnologyProject{Home=records[p.building],Definition=Technology(p.technology),Work=p.work});
             Inbox.Restore(saved.time,saved.notices);Revision++;
         }

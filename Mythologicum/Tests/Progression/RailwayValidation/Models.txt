@@ -1,0 +1,4 @@
+PASS: 78 progression, expedition, inventory, technology and inbox checks.
+PASS: 51 region migration, permit, mission, reward and snapshot checks.
+PASS: 34 capture provenance, cancellation, legacy stock, region migration and taxonomy checks.
+PASS: 35 CSV, translation fallback, formatting and shipped-catalogue checks.

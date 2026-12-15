@@ -1,5 +1,8 @@
 # Project decisions
 
+- Internal visitor trams are reserved for a possible Attractions DLC. Base-game
+  expedition trams operate outside the park, through boundary expedition centres.
+
 - Use `Assets/Mythologicum/UI/Fonts/BebasNeue.ttf` as the default font for all
   new UI elements. Preserve designer font overrides and localization fallbacks.
 - Bigfoot, Yeti and the Loch Ness Monster are reserved for DLC. Do not add them

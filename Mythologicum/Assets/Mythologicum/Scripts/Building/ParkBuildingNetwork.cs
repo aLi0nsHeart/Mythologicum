@@ -158,10 +158,13 @@ namespace Mythologicum
                 if (!grid.CityPark&&footprint.Definition.kind == BuildingKind.ParkEntrance && HasEntrance) return false;
             }
             else if (footprint.Definition.kind == BuildingKind.ParkEntrance?!CanAddEntrance:!HasEntrance) return false;
+            if (!RestoringSave && grid.CityPark && footprint.Definition.kind == BuildingKind.ExpeditionCentre
+                && !grid.BoundaryEntrance(footprint)) return false;
             if(grid.CityPark)
             {
                 if(footprint.Definition.kind==BuildingKind.ParkEntrance&&!grid.BoundaryEntrance(footprint))return false;
-                if(footprint.Definition.kind!=BuildingKind.ParkEntrance)foreach(var cell in footprint.Cells())if(grid.OnMapEdge(cell))return false;
+                if(footprint.Definition.kind!=BuildingKind.ParkEntrance&&footprint.Definition.kind!=BuildingKind.ExpeditionCentre)
+                    foreach(var cell in footprint.Cells())if(grid.OnMapEdge(cell))return false;
             }
             foreach(var cell in footprint.Cells())if(grid.Tunnels.BankReserved(cell))return false;
             if(footprint.Definition.IsAquariumAttraction&&!footprint.IsFenceMounted)return false;

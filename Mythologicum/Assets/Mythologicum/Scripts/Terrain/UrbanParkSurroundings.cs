@@ -80,6 +80,7 @@ namespace Mythologicum
         }
         private void BuildCity()
         {
+            var streets=new UrbanCityStreets(grid,settings);
             float w=grid.Width*grid.CellSize,d=grid.Depth*grid.CellSize;
             var road=new Batch();var paving=new Batch();var roof=new Batch();var windows=new Batch();var trim=new Batch();var distant=new Batch();var stone=new[]{new Batch(),new Batch(),new Batch()};
             int detailedRows=Mathf.Clamp(settings.cityRows,1,6),solidRows=detailedRows+Mathf.Clamp(settings.simplifiedCityRows,0,6),totalRows=solidRows+Mathf.Clamp(settings.facadeCityRows,0,8);
@@ -94,20 +95,29 @@ namespace Mythologicum
                 float outer=Mathf.Max(settings.horizonGroundExtent,settings.pavementWidth+totalRows*(settings.roadWidth+settings.buildingDepth+settings.pavementWidth*2)*settings.distantBlockScale);
                 road.Box(At(length*.5f,-.2f,outer*.5f),Size(length+(horizontal?outer*2:0),.3f,outer));
                 paving.Box(At(length*.5f,-.01f,settings.pavementWidth*.5f),Size(length,.2f,settings.pavementWidth));
-                float front=settings.pavementWidth+settings.roadWidth;
+                float front=streets.FirstBuildingFront;
                 for(int row=0;row<totalRows;row++)
                 {
                     bool detailed=row<detailedRows,solid=row<solidRows;
                     float scale=detailed?1:Mathf.Max(1,settings.distantBlockScale),blockWidth=settings.buildingWidth*scale,blockDepth=settings.buildingDepth*scale;
-                    if(solid)paving.Box(At(length*.5f,.01f,front-settings.pavementWidth*.5f),Size(length+(horizontal?front*2:0),.2f,settings.pavementWidth));
                     // Both axes must extend into corners. Extending only the horizontal
                     // streets leaves a triangular hole when looking diagonally outwards.
                     float extension=front;
-                    int count=Mathf.CeilToInt((length+2*extension)/blockWidth);
-                    for(int i=0;i<count;i++)
+                    // The city owns its streets. Stations use this layout without deleting buildings.
+                    if(solid) {
+                        foreach(var frontage in streets.Frontages(side,-extension,length+extension,0,row))
+                            paving.Box(At(frontage.Center,.01f,front-settings.pavementWidth*.5f),Size(frontage.Width,.2f,settings.pavementWidth));
+                        foreach(float crossing in streets.Crossings(side,-extension,length+extension,row)) {
+                            if(crossing<-extension||crossing>length+extension)continue;
+                            for(int edge=-1;edge<=1;edge+=2)
+                                paving.Box(At(crossing+edge*(streets.StreetWidth+settings.pavementWidth)*.5f,.01f,front+blockDepth*.5f),Size(settings.pavementWidth,.2f,blockDepth));
+                        }
+                    }
+                    int lotIndex=0;
+                    foreach(var lot in streets.Lots(side,-extension,length+extension,blockWidth,row))
                     {
-                        float x=-extension+(i+.5f)*blockWidth;int seed=settings.citySeed+side*971+row*131+i*37;
-                        float width=blockWidth-.5f,depth=blockDepth;
+                        int i=lotIndex++;float x=lot.Center;int seed=settings.citySeed+side*971+row*131+i*37;
+                        float width=lot.Width,depth=blockDepth;
                         int floors=3+(int)(NatureGeneration.Noise(i*.63f,row+.13f,seed)*4);float height=floors*3.1f;
                         if(!detailed)
                         {
@@ -134,7 +144,7 @@ namespace Mythologicum
                         if(settings.cityPrefabs!=null&&settings.cityPrefabs.Length>0)
                         {
                             var prefab=settings.cityPrefabs[(int)((uint)seed%(uint)settings.cityPrefabs.Length)];
-                            if(prefab!=null){var model=UnityEngine.Object.Instantiate(prefab,root.transform);model.transform.localPosition=At(x,0,front+depth*.5f);model.transform.localRotation=Quaternion.LookRotation(-outward);foreach(var collider in model.GetComponentsInChildren<Collider>())collider.enabled=false;continue;}
+                            if(prefab!=null){var model=UnityEngine.Object.Instantiate(prefab,root.transform);model.transform.localPosition=At(x,0,front+depth*.5f);model.transform.localRotation=Quaternion.LookRotation(-outward);var modelScale=model.transform.localScale;modelScale.x*=width/Mathf.Max(1,blockWidth-.5f);model.transform.localScale=modelScale;foreach(var collider in model.GetComponentsInChildren<Collider>())collider.enabled=false;continue;}
                         }
                         var facade=stone[(int)((uint)seed%3)];facade.Box(At(x,height*.5f,front+depth*.5f),Size(width,height,depth));
                         // Slate mansard roof, narrow upper tier and cream dormer windows.
@@ -164,8 +174,9 @@ namespace Mythologicum
         }
         private bool Opening(Vector3 point)
         {
-            foreach(var entry in buildings.Entrances)
+            foreach(var entry in buildings.Records)
             {
+                if(entry.Footprint.Definition.kind!=BuildingKind.ParkEntrance&&entry.Footprint.Definition.kind!=BuildingKind.ExpeditionCentre)continue;
                 var footprint=entry.Footprint;if(!grid.BoundaryEntrance(footprint))continue;
                 var lo=new Vector3(footprint.Anchor.x*grid.CellSize,0,footprint.Anchor.y*grid.CellSize);var hi=lo+new Vector3(footprint.Width*grid.CellSize,0,footprint.Depth*grid.CellSize);
                 if(point.x>=lo.x-.05f&&point.x<=hi.x+.05f&&point.z>=lo.z-.05f&&point.z<=hi.z+.05f)return true;
@@ -174,7 +185,10 @@ namespace Mythologicum
         }
         public void Refresh()
         {
-            int signature=17;var entries=buildings.Entrances;for(int i=0;i<entries.Count;i++)signature=unchecked(signature*31+entries[i].RuntimeId);
+            int signature=17;
+            foreach(var entry in buildings.Records)
+                if((entry.Footprint.Definition.kind==BuildingKind.ParkEntrance||entry.Footprint.Definition.kind==BuildingKind.ExpeditionCentre)&&grid.BoundaryEntrance(entry.Footprint))
+                    signature=unchecked(signature*31+entry.RuntimeId);
             if(signature==entranceSignature)return;entranceSignature=signature;
             var batch=new Batch();float w=grid.Width*grid.CellSize,d=grid.Depth*grid.CellSize,h=settings.fenceHeight;
             for(int side=0;side<4;side++)

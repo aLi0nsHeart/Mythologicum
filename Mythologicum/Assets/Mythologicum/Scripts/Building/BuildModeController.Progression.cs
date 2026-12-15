@@ -5,6 +5,7 @@ namespace Mythologicum
     public sealed partial class BuildModeController
     {
         public ParkProgression Progression { get; private set; }
+        public ExpeditionRailwayWorld Railways {get;private set;}
         private ProgressionPresentation management;
         private ParkManagementPresentation parkManagement;
         private NotificationPresentation notifications;
@@ -20,6 +21,7 @@ namespace Mythologicum
             var ratings=new Dictionary<string,int>();foreach(var creature in creatureCatalog)ratings[creature.name]=creature.rating;
             Progression=new ParkProgression(definition!=null?definition.rules:new ProgressionRules(),economy,buildingConstruction.Network,ratings,
                 ()=>Random.value,id=>Species(id)?.displayName??id);
+            if(grid.CityPark)Railways=new ExpeditionRailwayWorld(grid,buildingConstruction.Network,Progression,buildingMaterial);
             staffWorld.Progression=Progression;
             visitorWorld.SafetyProgression=Progression;
             fences.Layout.Opened+=edge=>{

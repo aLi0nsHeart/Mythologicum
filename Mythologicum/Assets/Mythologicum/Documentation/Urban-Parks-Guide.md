@@ -14,7 +14,8 @@ Select `Assets/Mythologicum/Resources/Terrain/UrbanPark.asset` in the Project wi
 - **Horizon Ground Extent** extends the ground behind the skyline (default 2,000 metres) so ordinary camera views do not reveal the former platform edge. Weather lighting and fog affect the backdrop as well as the park.
 - **City Seed** is independent of the terrain seed: the city can be reused across different landscape seeds. Geometry and its facade atlas are generated once per size/settings combination during a play session and reused when another park loads. Up to three inactive configurations are retained; active geometry is never evicted. Generation is never performed during ordinary frame updates. Only the boundary railing rebuilds when entrances change.
 - **Far Facade Atlas** optionally replaces the generated facade images. Use four columns by two rows of building images, transparent above their roofs. The included shader is stored under Resources so it is available in builds. The default 512 x 512 atlas is generated once and shared with the cached geometry.
-- **City Prefabs** can replace the detailed inner blocks during the art pass. Prefabs use their existing scale and pivot, face toward the boulevard and have their colliders disabled. Match their width/depth to the block spacing above. Leaving the list empty uses the generated Paris-inspired buildings. Custom prefab configurations currently bypass the mesh cache to retain prefab-specific components; the distant rows still use cheap facade images.
+- **Cross Street Spacing / Width / Jitter / Stagger** create intermittent streets between city rings. Each street remains straight across its row of buildings, while neighbouring rows shift their connections along the boulevard. Every second row aligns again. Buildings fit between the streets; the expedition tracks split in opposite directions and follow separate connections through the staggered network. Placing or demolishing a centre leaves the city geometry intact.
+- **City Prefabs** can replace the detailed inner blocks during the art pass. Prefabs preserve their pivot, face toward the boulevard and have their colliders disabled. Their local width scales to fit each street frontage; match their nominal width/depth to the block spacing above. Leaving the list empty uses the generated Paris-inspired buildings. Custom prefab configurations currently bypass the mesh cache to retain prefab-specific components; the distant rows still use cheap facade images.
 
 Settings affect newly generated parks. Saved terrain and natural water level are restored from the save; city presentation uses the current asset.
 
@@ -23,6 +24,12 @@ Settings affect newly generated parks. Saved terrain and natural water level are
 Move an entrance preview near any map edge: it snaps and faces into the park. Its rear sits on the decorative boundary, which opens around the footprint. Interior placement is invalid. Add a public path to its inward-facing door to open it.
 
 A park starts with one entrance slot, plus one per full star, up to six slots. A rating drop does not remove existing entrances. Each additional **open** entrance doubles base visitor capacity: one entrance = 1x, two = 2x, three = 4x, etc. Capacity does not multiply the visitor arrival rate. Visitors can enter and leave through different reachable entrances; each entrance collects its own ticket price. Separate entrance path networks can operate independently. Park Management lists built entrances, open entrances and the current slot limit.
+
+New expedition centres also attach to the boundary, with an inward public-path
+entrance and twin railway lines extending through a city avenue. They do not
+consume park entrance slots or multiply visitor capacity. Older interior centres
+remain valid. See `Expedition-Railway-Guide.md` for mission timing, model assignment
+and designer settings.
 
 ## Landscape and water
 
