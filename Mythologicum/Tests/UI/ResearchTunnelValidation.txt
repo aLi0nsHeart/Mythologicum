@@ -1,0 +1,3 @@
+Unity 6000.0.74f1 native Editor validation in LocalCache/SaveValidation.
+PASS: 83 imported research flag, tunnel visibility, prerequisite, purchase, unlock and save checks.
+Original import probe confirmed underwater-tunnels incorrectly inherited legacyOnly=true from the C# default array's retired attraction entry. Explicit serialized flags now prevent index-dependent inheritance. Costs, effort, prerequisites, technology IDs and existing explicit effects are preserved.
