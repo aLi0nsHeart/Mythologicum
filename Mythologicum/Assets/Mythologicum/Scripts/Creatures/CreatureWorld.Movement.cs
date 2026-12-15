@@ -83,6 +83,10 @@ namespace Mythologicum
         }
         private void Move(CreatureAgent actor, float dt)
         {
+            if (MoveSocializing(actor,dt)) return;
+            if(actor.Activity==CreatureActivity.Drinking||actor.Activity==CreatureActivity.Grazing) {
+                actor.Motion.Velocity=Vector3.zero;actor.Motion.DesiredSpeed=actor.Motion.RequestedSpeed=0;return;
+            }
             if (FlightEnabled(actor)) { MoveFlying(actor, dt); return; }
             if (SwimmingEnabled(actor) && waterNavigation.Deep(actor.transform.position)) { MoveSwimming(actor, dt); return; }
             RefreshPursuit(actor);

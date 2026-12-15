@@ -23,6 +23,12 @@ namespace Mythologicum
         public Transform Container=>container;
         public Vector2Int SourceCell {get;internal set;}
         public float SpeedMultiplier=>settings.travelSpeedMultiplier;
+        public float AvoidanceRadius {
+            get {
+                float across=InteriorSize.x*.5f+.18f,along=InteriorSize.z*.5f+settings.driverGap+.55f;
+                return Mathf.Lerp(CrowdAvoidance.PersonRadius(driver),Mathf.Sqrt(across*across+along*along),AssemblyProgress*(1-UnpackProgress));
+            }
+        }
         public void Initialize(CreatureAgent cargo,CreatureAgent driver,Material material)
         {
             this.cargo=cargo;this.driver=driver;settings=CreatureTransportDefinition.Current;

@@ -120,7 +120,7 @@ public static class StaffPerformanceNativeChecks
             var tuning = ScriptableObject.CreateInstance<StaffDefinition>(); owned.Add(tuning); tuning.threatFleeRange = 16;
             tuning.researchPerSecond = 0; tuning.mercenaryDamage = 0;
             staff = new StaffWorld(grid, fences, buildings, creatures, new ParkEconomy(10000), null, new[] { species }, tuning);
-            var worker = (StaffAgent)Call(staff, "RestoreEmployee", home, new Vector2Int(6, 5));
+            var worker = (StaffAgent)Call(staff, "RestoreEmployee", home, new Vector2Int(6, 5), MercenaryType.Rifleman);
             Check(worker != null && worker.Role == StaffRole.Researcher, "a real civilian employee can be restored without paid hiring");
             var navigation = new StaffNavigation(grid, fences, creatures.IsClear);
             var strictGround = new CreatureNavigation(grid, fences, creatures.IsClear);
@@ -234,7 +234,7 @@ public static class StaffPerformanceNativeChecks
                 "assignment makes one exact ranged search and retains its result");
             Call(staff, "Work", worker, .01f);
             Check(Goal() == expected && route.Count > 0 && RangedSearches() == initial + 1,
-                "the first working frame reuses the assignment search and its original BFS winner");
+                "the first working frame reuses the assignment search and its original BFS winner; expected="+expected+" actual="+Goal()+" route="+route.Count+" searches="+RangedSearches()+" initial="+initial+" task="+worker.Task+" status="+worker.Status);
             for (int frame = 0; frame < 120; frame++) Call(staff, "Work", worker, .01f);
             Check(RangedSearches() == initial + 1 && Goal() == expected,
                 "120 unchanged travelling frames do not flood the map again");

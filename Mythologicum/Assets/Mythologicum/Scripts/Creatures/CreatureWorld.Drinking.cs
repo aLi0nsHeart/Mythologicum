@@ -9,6 +9,7 @@ namespace Mythologicum
         private sealed class DrinkingTarget
         {
             public Vector2Int Source, Approach;
+            public Vector3 Position;
             public WaterTroughRecord Trough;
             public float Remaining;
             public bool LeavingShelter;
@@ -63,14 +64,18 @@ namespace Mythologicum
                 && (existing.LeavingShelter || actor.Activity == CreatureActivity.SeekingWater || actor.Activity == CreatureActivity.Drinking)
                 && WaterSourceAvailable(existing) && actor.Vitals.Thirst > need.satisfiedThirst)
             {
-                if (actor.Activity == CreatureActivity.Drinking && existing.Remaining > 0) return true;
-                if (ContinueWaterJourney(actor, existing)) return true;
+                if(TryResourceSpot(actor,InteractionKind.Drinking,existing.Source,GroundPosition(actor,existing.Approach),WaterSpotRadius(actor),out var position)) {
+                    existing.Position=position;
+                    if (actor.Activity == CreatureActivity.Drinking && existing.Remaining > 0 && InteractionReached(actor,position)) return true;
+                    if (ContinueWaterJourney(actor, existing)) return true;
+                }
             }
             drinkingTargets.Remove(actor);
+            Interactions.Release(actor,InteractionKind.Drinking);
             if (actor.Vitals.Thirst < need.drinkThreshold) return false;
             RefreshNavigation(); RefreshWaterBanks();
             if (waterBanks.Count == 0) return false;
-            DrinkingTarget best = null; int bestDistance = int.MaxValue;
+            DrinkingTarget best = null; int bestDistance = int.MaxValue;Vector3 bestPosition=default;
             float radius = Mathf.Max(.1f, need.searchRadius);
             var reachable = ReachableRegion(actor.Cell);
             foreach (var bank in waterBanks)
@@ -82,15 +87,17 @@ namespace Mythologicum
                 if (distance > bestDistance) continue;
                 if (distance == bestDistance && best != null && (bank.Source.y > best.Source.y
                     || bank.Source.y == best.Source.y && bank.Source.x >= best.Source.x)) continue;
-                best = bank; bestDistance = distance;
+                if(!TryResourceSpot(actor,InteractionKind.Drinking,bank.Source,GroundPosition(actor,approach),WaterSpotRadius(actor),out var spot))continue;
+                best = bank; bestDistance = distance;bestPosition=spot;
             }
             if (best == null) return false;
             var target = new DrinkingTarget { Source = best.Source, Approach = best.Approach, Trough = best.Trough,
-                ShelterHome = actor.SleepTree ?? actor.ShelterCell };
+                Position=bestPosition,ShelterHome = actor.SleepTree ?? actor.ShelterCell };
             drinkingTargets[actor] = target;
             if (ContinueWaterJourney(actor, target)) return true;
-            drinkingTargets.Remove(actor); return false;
+            drinkingTargets.Remove(actor);Interactions.Release(actor,InteractionKind.Drinking);return false;
         }
+        private float WaterSpotRadius(CreatureAgent actor)=>Mathf.Max(0,grid.CellSize*.5f-CrowdAvoidance.Radius(actor)-InteractionSettings.bodyGap);
 
         private bool ContinueWaterJourney(CreatureAgent actor, DrinkingTarget target)
         {
@@ -103,12 +110,15 @@ namespace Mythologicum
                 else BeginTreeTraversal(actor, false);
                 return true;
             }
-            if (!SetGoal(actor, target.Approach, true)) return false;
+            if (!SetGoal(actor, target.Position, true)) {
+                if(actor.Motion.Result==CreaturePathResult.Unreachable)RejectMovementGoal(actor,target.Position);
+                return false;
+            }
             target.LeavingShelter = false; actor.SleepTree = null;
             if (target.ShelterHome.HasValue && SleepSitesAt(actor, target.ShelterHome.Value) > 0)
                 actor.ShelterCell = target.ShelterHome;
             actor.Activity = CreatureActivity.SeekingWater;
-            if (actor.Cell == target.Approach && actor.MovementWaypointCount == 0) BeginDrink(actor, target);
+            if (InteractionReached(actor,target.Position)) BeginDrink(actor, target);
             return true;
         }
 
@@ -132,11 +142,11 @@ namespace Mythologicum
             if (!drinkingTargets.TryGetValue(actor, out var target)) return;
             if (target.LeavingShelter) return;
             if (actor.Activity != CreatureActivity.Drinking && actor.Activity != CreatureActivity.SeekingWater)
-            { drinkingTargets.Remove(actor); return; }
+            { drinkingTargets.Remove(actor);Interactions.Release(actor,InteractionKind.Drinking);return; }
             if (!WaterSourceAvailable(target)) { StopDrinking(actor); return; }
             if (actor.Activity == CreatureActivity.SeekingWater)
             {
-                if (actor.Cell == target.Approach && actor.MovementWaypointCount == 0) BeginDrink(actor, target);
+                if (InteractionReached(actor,target.Position)) BeginDrink(actor, target);
                 else return;
             }
             if (dt <= 0 || float.IsNaN(dt) || float.IsInfinity(dt)) return;
@@ -153,7 +163,7 @@ namespace Mythologicum
         }
         private void StopDrinking(CreatureAgent actor)
         {
-            drinkingTargets.Remove(actor); actor.Activity = CreatureActivity.Resting;
+            drinkingTargets.Remove(actor);Interactions.Release(actor,InteractionKind.Drinking);actor.Activity = CreatureActivity.Resting;
             actor.ClearMovementPath(); actor.Goal = null; actor.StateTimer = PauseDuration(actor); actor.GrazeTimer = 0;
         }
     }

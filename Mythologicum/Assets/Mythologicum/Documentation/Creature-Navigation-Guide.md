@@ -424,7 +424,8 @@ not a rigid-body crowd simulation or a replacement for route planning.
 Visitors retain their existing construction-path graph and arrival caches.
 **Resources/Visitors/DefaultVisitors > Movement and perception** now exposes
 Walking Offset Tiles, Passing Lane Preference, Turning Degrees Per Second,
-Path Edge Margin, Crowd Settling Speed, Crowded Arrival Distance and Avoidance. Visitors prefer the right
+Path Edge Margin, Crowd Settling Speed, Crowd Settle Seconds, Crowded Arrival Distance,
+Crowded Waypoint Patience, Crowd Progress Distance and Avoidance. Visitors prefer the right
 side of travel, have stable varied tile destinations, and gently spread out
 while waiting. A bounded swept-disc check reduces clipping between steering
 refreshes. Both walking and settling remain within the current/next legal
@@ -434,6 +435,53 @@ Visitor offset identity is saved; older saves receive it on restoration.
 Groups can finish arriving near an occupied final slot instead of waiting
 forever for its exact point. Ordinary public-path approaches to attractions use
 avoidance; the final doorway approach returns control to the scripted entry.
+
+Visitors track progress towards their current waypoint. If its preferred spot
+stays occupied, they may finish that step from a safe position inside the correct
+tile. Before reaching that tile, a stalled visitor commits to the opposite passing
+side instead of endlessly circling the obstacle. Arrival includes a short settling
+period to leave space at the tile edge; afterwards waiting visitors only separate
+overlaps and stop pursuing occupied ideal spots. Path-edge clamping rechecks body
+contact when it changes an avoidance slide. These rules keep the existing path
+graph and never relocate visitors through staff, fences, or off the path.
+
+Social interactions use exclusive, mutual pairs. Their world-space standing spots
+leave both body radii plus **Behaviour > Social Body Gap** between them, and they
+settle at **Social Position Speed** times walking speed. Walls and fences are checked
+before reserving the spots; if one side is blocked, the partner with space can
+make room instead. Both creatures face each other. Sleep, danger, feeding, sedation
+or losing the partner can interrupt the interaction. Airborne birds and creatures
+that must continuously swim keep moving instead of starting a standing interaction.
+
+Staff use the same bounded crowd queries while retaining their staff-path graph.
+They prefer separate passing lanes, can switch sides after a stall, and accept a
+safe arrival position inside an ordinary destination tile. Research, repairs and
+other jobs use that actual arrival position instead of requiring a return to its
+occupied centre. Treatment uses a reserved position beside the patient. Gates,
+ladders, tunnels and highwalks retain their precise traversal poses; staff wait
+when a precise approach is occupied. Transport cages and portable tanks contribute
+their measured size and driver platform to the crowd footprint as they assemble.
+
+Select **Resources/Staff/DefaultStaff > Crowd Movement** to adjust avoidance,
+walking offsets, path margin, arrival distance, stalled-waypoint patience, progress
+distance and settling speed. These are separate from visitor tuning.
+
+Drinking, plant feeding and keeper treatment share `InteractionSpots`, a session
+service that reserves physical standing positions using each user's body radius
+plus a gap. It checks reservations across resource types, so a keeper cannot book
+the same position as a creature drinking beside the patient. Resource selection
+still checks habitat/access at its geometry boundary; creature routes remain in
+world space. The feeding reservation retains the source plant independently of
+the creature's standing cell, including plants placed on construction vertices.
+
+Select **Resources/Creatures/SimulationSettings > Shared Interaction Positions**
+to adjust body gap, reservation lease time, candidate count, arrival distance,
+moving-target tolerance and plant stand-off. A stable reservation renews with a
+dictionary lookup. New or moved positions check other active reservations.
+Interrupted or abandoned positions expire; invalid resources, death and cleared
+keeper jobs release their positions. Food regrowth and finite trough stock keep
+their existing consumption rules. Reservations are rebuilt after loading; they
+do not add persistent actor identities or change creature capture provenance.
 
 Both systems use reusable world-space spatial buckets, independent of the
 construction grid, and hard limits on nearby-body checks. Queries and snapshot
@@ -446,6 +494,15 @@ exhibit. Check that they spread out without leaving paths, and that predators
 can still catch prey. `CrowdAvoidanceValidation.Start` covers head-on routes,
 height separation, hunting exemptions, single-tile path corners, waiting
 crowds, imported settings, save identity and dense-query allocation budgets.
+
+`StaffInteractionNativeChecks.Start` adds head-on staff traffic, a stationary
+blocker, measured cart clearance, simultaneous drinking, shared regrowing plants,
+keeper treatment, expired/dead-owner reservations and the production navigation
+mesh. The production-mesh check yields Editor frames for asynchronous baking,
+then checks staff-gate entry, finite water consumption and a single refill charge.
+`CreatureTransportNativeChecks.Start` also checks cage/tank loading, unloading,
+cross-pool travel, expedition deliveries, capture provenance and actual scene
+save/load. These fixtures run only in the disposable `LocalCache` project.
 `StartWithRegressions` also runs recovery, flight, swimming, predator feeding
 and attraction passenger fixtures in the disposable validation project.
 

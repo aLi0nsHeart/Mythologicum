@@ -27,6 +27,8 @@ namespace Mythologicum
         public int populationLimit = 100;
         [Min(0f), Tooltip("Minimum separation from another living actor when spawning or relocating, as a fraction of a grid tile.")]
         public float placementSpacingTiles = .7f;
+        [Header("Shared interaction positions")]
+        public InteractionSpotSettings interactionSpots=new InteractionSpotSettings();
         [Header("Inspection (does not change physical collision)")]
         [Min(0),Tooltip("Extra clickable screen pixels around actor bounds at 1080p. Scales with screen height.")]
         public float inspectionPaddingPixels=14;

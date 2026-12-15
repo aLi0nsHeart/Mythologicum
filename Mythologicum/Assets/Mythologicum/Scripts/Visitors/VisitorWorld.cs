@@ -632,7 +632,8 @@ namespace Mythologicum
             if (!CrowdControlled(guest)) remaining.y = 0;
             if (!CrowdControlled(guest) && actor.Route.Count == 1 && guest.AvoidanceCorrection.sqrMagnitude > .01f
                 && actor.Motion.Speed < speed * .5f) arrival = Mathf.Max(arrival, Definition.crowdedArrivalDistance);
-            if (grid.WorldToCell(actor.transform.position) == next && remaining.sqrMagnitude < arrival * arrival)
+            bool crowdedWaypointReached=!CrowdControlled(guest)&&guest.CrowdBlockedSeconds>=Mathf.Max(.1f,Definition.crowdedWaypointPatience);
+            if (grid.WorldToCell(actor.transform.position) == next && (remaining.sqrMagnitude < arrival * arrival||crowdedWaypointReached))
             { actor.Cell = next; actor.Route.RemoveAt(0); if(guest.TunnelTransit){guest.TunnelTransit=false;actor.AttractionPoseControlled=false;} }
         }
 

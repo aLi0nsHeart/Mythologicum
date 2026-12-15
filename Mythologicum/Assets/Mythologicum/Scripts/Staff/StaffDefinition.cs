@@ -21,6 +21,14 @@ namespace Mythologicum
         [Range(.1f, 1)] public float gateSpeedMultiplier = .7f;
         [Range(1, 64), Tooltip("Maximum cached exact staff reachability searches. Keeps BFS order and refreshes after construction, water or access changes.")]
         public int reachabilityCacheEntries = 16;
+        [Header("Crowd movement")]
+        public CrowdAvoidanceSettings avoidance=new CrowdAvoidanceSettings {range=2,strength=.75f,anticipationSeconds=.45f};
+        [Range(0,.4f)] public float walkingOffsetTiles=.22f;
+        [Min(.01f)] public float pathEdgeMargin=.08f,arrivalDistance=.12f;
+        [Min(.1f)] public float crowdedWaypointPatience=1.5f;
+        [Min(.005f)] public float crowdProgressDistance=.03f;
+        [Min(.01f)] public float crowdSettlingSpeed=.4f;
+        [Header("Water travel")]
         [Tooltip("Body origin relative to the water surface while a keeper swims.")]
         public float swimmingBodyOffset = -.55f;
         [Min(.1f)] public float perceptionRange = 14f;

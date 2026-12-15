@@ -1,0 +1,3 @@
+PASS: 725 staff approach, tie order, containment, danger and cleanup checks.
+Informational ranged-query totals: reference 1583,530 ms, optimized 723,762 ms.
+Informational contained-danger totals: reference 125,464 ms, optimized 1,745 ms; no timing thresholds.

@@ -292,6 +292,7 @@ namespace Mythologicum
             if (float.IsNaN(deltaTime) || float.IsInfinity(deltaTime)) return;
             float dt = Mathf.Max(0f, deltaTime);
             time += dt;
+            RefreshInteractions();
             foragePlants?.TickPlantFood(dt);
             TickPredatorIntents();
             RefreshNavigation();
@@ -419,9 +420,10 @@ namespace Mythologicum
             if (agent.Activity == CreatureActivity.Fleeing)
             { FinishSegment(agent); agent.Activity = CreatureActivity.Resting; agent.StateTimer = PauseDuration(agent); }
             if (!stillUnsafe || agent.Vitals.Fear < definition.fleeThreshold) agent.HasDanger = false;
-            if (agent.Activity == CreatureActivity.Socializing && agent.StateTimer > 0f && agent.SocialPartner != null
-                && agent.SocialPartner.Alive && HorizontalDistance(agent.transform.position, agent.SocialPartner.transform.position) <= definition.Behaviour.socialInteractionRange
-                && agent.Vitals.Hunger < definition.huntThreshold) return;
+            if (agent.Activity == CreatureActivity.Socializing) {
+                if (ContinueSocializing(agent)) return;
+                EndSocializing(agent);
+            }
             if (TrySeekFood(agent)) return;
             if (!definition.needsFood || agent.Vitals.Hunger < definition.huntThreshold) ReleaseClaim(agent);
             agent.GrazeTimer = 0f;
@@ -429,15 +431,7 @@ namespace Mythologicum
             if (agent.Activity != CreatureActivity.Resting)
             { agent.Activity = CreatureActivity.Resting; agent.StateTimer = PauseDuration(agent); }
             if (agent.StateTimer > 0f) return;
-            if (definition.minimumCompanions > 0)
-                foreach (CreatureAgent other in agents)
-                    if (other != agent && other.Alive && other.Definition == definition
-                        && HorizontalDistance(other.transform.position, agent.transform.position) <= definition.Behaviour.socialInteractionRange
-                        && StrictRegion(agent).Contains(other.Cell))
-                    {
-                        agent.SocialPartner = other; agent.Activity = CreatureActivity.Socializing;
-                        agent.StateTimer = definition.socializingSeconds; return;
-                    }
+            if (definition.minimumCompanions > 0 && TryBeginSocializing(agent)) return;
             if (TryPreferWater(agent)) return;
             if (TryWanderWorld(agent, false))
                 agent.Activity = CreatureActivity.Wandering;
@@ -949,7 +943,9 @@ namespace Mythologicum
             agent.GrazeTimer += dt;
             if (agent.GrazeTimer >= agent.Definition.grazeSeconds)
             {
-                if (foragePlants?.TryEatPlant(agent.Cell) == true) agent.Vitals.Eat(agent.Definition.foodRelief);
+                var source=Interactions.TryGet(agent,InteractionKind.Grazing,time,out var feedingSpot)?feedingSpot.Source:agent.Cell;
+                if (foragePlants?.TryEatPlant(source) == true) agent.Vitals.Eat(agent.Definition.foodRelief);
+                Interactions.Release(agent,InteractionKind.Grazing);
                 agent.GrazeTimer = 0f; agent.Activity = CreatureActivity.Resting;
                 agent.StateTimer = PauseDuration(agent); agent.DecisionTimer = 0f;
             }
@@ -980,6 +976,11 @@ namespace Mythologicum
 
         private void RefreshVisual(CreatureAgent agent)
         {
+            // Root facing also applies to imported models, which use another animation branch.
+            if(agent.Activity==CreatureActivity.Socializing&&agent.SocialPartner!=null) {
+                var facing=agent.SocialPartner.transform.position-agent.transform.position;facing.y=0;
+                if(facing.sqrMagnitude>.001f)agent.transform.rotation=Quaternion.LookRotation(facing);
+            }
             if(agent.DrivingTransport!=null&&agent.DrivingTransport.AssemblyProgress>=1&&!agent.DrivingTransport.Unpacking)agent.Activity=CreatureActivity.Resting;
             var motion = agent.Motion;
             if (motion.ImpactVisualApplied)

@@ -9,26 +9,40 @@ namespace Mythologicum
         private bool TrySeekFood(CreatureAgent actor)
         {
             var definition = actor.Definition;
-            if (!definition.needsFood || actor.Vitals.Hunger < definition.huntThreshold) return false;
+            if (!definition.needsFood || actor.Vitals.Hunger < definition.huntThreshold)
+            {Interactions.Release(actor,InteractionKind.Grazing);return false;}
             if (definition.feedsOnFear && SeekScare(actor)) return true;
             if (definition.HuntsPrey) return Hunt(actor);
             if (definition.diet != CreatureDiet.Herbivore) return false;
-            if (foragePlants?.HasPlantFood(actor.Cell) == true && AtResource(actor,actor.Cell) && actor.MovementWaypointCount == 0)
-            { actor.Activity = CreatureActivity.Grazing; actor.Goal = null; return true; }
-            if (actor.Activity == CreatureActivity.Searching && actor.MovementWaypointCount > 0 && actor.Goal.HasValue
-                && foragePlants?.HasPlantFood(actor.Goal.Value) == true) return true;
             if(foragePlants==null)return false;
-            var reachable=StrictRegion(actor);Vector2Int? best=null;int distance=int.MaxValue;
+            if(Interactions.TryGet(actor,InteractionKind.Grazing,time,out var held)&&foragePlants.HasPlantFood(held.Source)
+                &&InteractionPositionClear(actor,held.Anchor,held.Position)
+                &&ReserveInteraction(actor,InteractionKind.Grazing,held.Source,held.Anchor,held.Position)) {
+                if(ContinuePlantJourney(actor,held.Position))return true;
+                if(actor.Motion.Result==CreaturePathResult.Unreachable)RejectMovementGoal(actor,held.Position);
+            }
+            Interactions.Release(actor,InteractionKind.Grazing);
+            var reachable=StrictRegion(actor);Vector2Int? best=null;int distance=int.MaxValue;Vector3 bestPosition=default;
             foreach(var plant in foragePlants.FoodPlants)
             {
                 int steps=ConstructionRouteGraph.CellDistance(actor.Cell,plant.Cell);
                 if(steps>=distance || steps>definition.Behaviour.grazingSearchSteps || !reachable.Contains(plant.Cell)
                     || !foragePlants.HasPlantFood(plant.Cell) || MovementGoalBlocked(actor, GroundPosition(actor, plant.Cell)))continue;
-                distance=steps;best=plant.Cell;
+                var anchor=ProjectAquaticPosition(actor,plant.Root!=null?plant.Root.transform.position:grid.CellCenter(plant.Cell));
+                float standOff=CrowdAvoidance.Radius(actor)+Mathf.Max(.1f,InteractionSettings.plantStandOff);
+                if(!TryResourceSpot(actor,InteractionKind.Grazing,plant.Cell,anchor,standOff,out var point))continue;
+                distance=steps;best=plant.Cell;bestPosition=point;
             }
-            if(best.HasValue && SetGoal(actor,best.Value)) { actor.Activity=CreatureActivity.Searching;return true; }
-            if (best.HasValue && actor.Motion.Result == CreaturePathResult.Unreachable) RejectMovementGoal(actor, GroundPosition(actor, best.Value));
+            if(best.HasValue&&ContinuePlantJourney(actor,bestPosition))return true;
+            if(best.HasValue&&actor.Motion.Result==CreaturePathResult.Unreachable)RejectMovementGoal(actor,bestPosition);
+            Interactions.Release(actor,InteractionKind.Grazing);
             return false;
+        }
+        private bool ContinuePlantJourney(CreatureAgent actor,Vector3 position)
+        {
+            if(InteractionReached(actor,position)) {actor.Activity=CreatureActivity.Grazing;actor.Goal=null;return true;}
+            if(!SetGoal(actor,position,true))return false;
+            actor.Activity=CreatureActivity.Searching;return true;
         }
 
         private bool SleepAttemptHasProgress(CreatureAgent actor)

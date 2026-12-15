@@ -14,6 +14,11 @@ namespace Mythologicum
         internal int CrowdSeed;
         internal float AvoidanceAfter;
         internal Vector3 AvoidanceCorrection;
+        internal Vector3 CrowdGoal;
+        internal float CrowdBestDistance, CrowdBlockedSeconds;
+        internal bool HasCrowdGoal, CrowdSettling;
+        internal float CrowdSettleUntil;
+        internal int CrowdBypassSide;
         public CreatureAgent Actor { get; internal set; }
         public VisitorMood Mood { get; internal set; } = new VisitorMood();
         public VisitorActivity Activity { get; internal set; }

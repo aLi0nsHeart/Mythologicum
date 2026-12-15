@@ -160,6 +160,7 @@ namespace Mythologicum
             if (dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt)) return;
             workQueryTime += dt;
             Buildings.Refresh(); RefreshRoutes(); TickShots(dt);
+            staffCrowd.Rebuild(creatures.Agents);
             RefreshKeeperProtection(); StaffWatchtowerGarrisons();
             for (int i = workers.Count - 1; i >= 0; i--)
             {
@@ -258,6 +259,8 @@ namespace Mythologicum
         }
         private void ClearJob(StaffAgent worker)
         {
+            creatures.Interactions.Release(worker.Actor,InteractionKind.Treatment);
+            worker.HasCrowdGoal=false;worker.CrowdBlockedSeconds=0;
             workApproaches.Remove(worker);
             StopLadder(worker);
             if (worker.Target != null && worker.Target.CarriedBy == worker.Actor) creatures.CancelCarry(worker.Target);
@@ -267,6 +270,7 @@ namespace Mythologicum
             if (worker.Actor != null)
             {
                 worker.Actor.Route.Clear(); worker.Actor.Goal = null;
+                worker.Actor.Motion.RequestedSpeed=0;
                 if (!ladderTravels.ContainsKey(worker)) worker.Actor.Motion.Velocity = Vector3.zero;
             }
             SetStatus(worker, StaffTask.Idle, "staff.status.ready_for_work");
@@ -317,8 +321,10 @@ namespace Mythologicum
             Vector2Int from = moving ? actor.Route[0] : actor.Cell;
             var route = navigation.FindPath(from, target, pathsOnly);
             if (route.Count == 0) return false;
+            if(actor.Goal!=target) {worker.HasCrowdGoal=false;worker.CrowdBlockedSeconds=0;}
             actor.Route.Clear(); actor.Goal = target;
             for (int i = moving ? 0 : 1; i < route.Count; i++) actor.Route.Add(route[i]);
+            if(actor.Route.Count==0&&!AtNode(worker))actor.Route.Add(target);
             return true;
         }
         private void Move(StaffAgent worker, float dt)
@@ -326,7 +332,7 @@ namespace Mythologicum
             CreatureAgent actor = worker.Actor;
             if (ContinueLadder(worker, dt)) return;
             var navigation = NavigationFor(worker);
-            if (actor.Route.Count == 0) { actor.Motion.Velocity = Vector3.zero; return; }
+            if (actor.Route.Count == 0) { SettleStaff(worker,dt); return; }
             Vector2Int next = actor.Route[0];
             if (!navigation.CanCross(actor.Cell, next)) { actor.Route.Clear(); actor.Goal = null; actor.Motion.Velocity = Vector3.zero; worker.DecisionTimer = 0f; return; }
             if (MoveOnLadder(worker, next, dt)) return;
@@ -341,12 +347,11 @@ namespace Mythologicum
                 : new FenceEdge(new Vector2Int(actor.Cell.x,Mathf.Max(actor.Cell.y,next.y)),true);
             if (fences.HasFence(edge) && fences.IsGate(edge)) speed *= tuning.gateSpeedMultiplier;
             if (actor.Route.Count == 1) speed = Mathf.Min(speed, Mathf.Sqrt(2 * Mathf.Max(.1f,tuning.travelBraking) * Vector3.Distance(actor.transform.position,goal)));
-            speed = Mathf.MoveTowards(actor.Motion.Speed, speed, Mathf.Max(.1f, speed < actor.Motion.Speed ? tuning.travelBraking : tuning.travelAcceleration) * dt);
-            var origin = actor.transform.position;
-            actor.transform.position = Vector3.MoveTowards(actor.transform.position, goal, Mathf.Max(.1f,speed)*dt);
-            if(!grid.Highwalks.Contains(actor.Cell)&&!grid.Highwalks.Contains(next))actor.transform.position = creatures.ProjectAquaticPosition(actor, actor.transform.position);
-            actor.Motion.Velocity = (actor.transform.position-origin)/Mathf.Max(.001f,dt);
-            if ((actor.transform.position-goal).sqrMagnitude < .0001f) { actor.Cell=next; actor.Route.RemoveAt(0); }
+            // Contact slides reduce actual velocity. Do not restart acceleration from
+            // that reduced value every frame, or a worker cannot build a useful sidestep.
+            speed = Mathf.MoveTowards(actor.Motion.RequestedSpeed, speed, Mathf.Max(.1f, speed < actor.Motion.RequestedSpeed ? tuning.travelBraking : tuning.travelAcceleration) * dt);
+            actor.Motion.RequestedSpeed=speed;
+            MoveStaffInCrowd(worker,next,goal,Mathf.Max(.1f,speed),dt);
         }
         private Vector3 Position(CreatureAgent actor, Vector2Int cell) => grid.Highwalks.Contains(cell)?grid.Highwalks.Position(cell,actor.Definition.bodyScale.y):creatures.ProjectAquaticPosition(actor,grid.CellCenter(cell));
         private static float Distance(Vector3 a, Vector3 b) => new Vector2(a.x-b.x,a.z-b.z).magnitude;

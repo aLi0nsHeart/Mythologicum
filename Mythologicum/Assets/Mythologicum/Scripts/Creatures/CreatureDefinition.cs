@@ -343,6 +343,10 @@ namespace Mythologicum
         [Header("Socializing and local exploration")]
         [Min(.1f), Tooltip("Maximum distance in metres for starting and continuing a social interaction.")]
         public float socialInteractionRange = 3f;
+        [Min(.05f), Tooltip("Clear space in metres between the two creatures' body radii while socializing.")]
+        public float socialBodyGap = .3f;
+        [Range(.1f,1f), Tooltip("Fraction of walking speed used to settle into a social position.")]
+        public float socialPositionSpeed = .5f;
         [HideInInspector, Min(1), Tooltip("Legacy wander search budget. Movement now uses wanderRadiusMetres.")]
         public int wanderSearchSteps = 4;
         [Min(.1f), Tooltip("World-space wandering radius in metres, independent of construction tile size.")]

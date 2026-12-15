@@ -46,20 +46,50 @@ namespace Mythologicum
         {
             guest.Actor.Motion.Velocity = Vector3.zero;
             if (CrowdControlled(guest) || guest.LeavingPark || guest.Activity == VisitorActivity.Lured) return;
-            MoveInCrowd(guest, CrowdPosition(guest, guest.Actor.Cell), Mathf.Max(.01f, Definition.crowdSettlingSpeed), dt, guest.Actor.Cell);
+            // Initially spread into the viewing tile so arrivals do not block its edge.
+            // Afterwards an occupied ideal spot is no longer a destination to circle.
+            if(!guest.CrowdSettling)guest.CrowdSettleUntil=time+Mathf.Max(.1f,Definition.crowdSettleSeconds);
+            var goal=time<guest.CrowdSettleUntil?CrowdPosition(guest,guest.Actor.Cell):guest.Actor.transform.position;
+            MoveInCrowd(guest,goal,Mathf.Max(.01f,Definition.crowdSettlingSpeed),dt,guest.Actor.Cell,true);
         }
-        private void MoveInCrowd(VisitorAgent guest, Vector3 goal, float speed, float dt, Vector2Int next)
+        private void MoveInCrowd(VisitorAgent guest, Vector3 goal, float speed, float dt, Vector2Int next, bool settling=false)
         {
             var actor = guest.Actor; var origin = actor.transform.position;
             Vector3 preferred = Vector3.MoveTowards(origin, goal, speed * dt) - origin;
             if (CrowdControlled(guest))
-            { actor.transform.position = origin + preferred; actor.Motion.Velocity = dt > 0 ? preferred / dt : Vector3.zero; return; }
+            { guest.HasCrowdGoal=false;guest.CrowdBlockedSeconds=0;actor.transform.position = origin + preferred; actor.Motion.Velocity = dt > 0 ? preferred / dt : Vector3.zero; return; }
+            var toGoal=goal-origin;toGoal.y=0;float distance=toGoal.magnitude;
+            if(settling!=guest.CrowdSettling||!guest.HasCrowdGoal||(!settling&&(guest.CrowdGoal-goal).sqrMagnitude>.0001f)) {
+                guest.CrowdSettling=settling;guest.HasCrowdGoal=true;guest.CrowdGoal=goal;
+                guest.CrowdBestDistance=distance;guest.CrowdBlockedSeconds=0;guest.AvoidanceAfter=0;guest.CrowdBypassSide=0;
+            }
+            else if(!settling) {
+                if(distance<guest.CrowdBestDistance-Mathf.Max(.005f,Definition.crowdProgressDistance))
+                {guest.CrowdBestDistance=distance;guest.CrowdBlockedSeconds=0;}
+                else guest.CrowdBlockedSeconds+=dt;
+            }
+            if(!settling) {
+                // A fixed right-hand preference can trap someone against a staff member
+                // at the path edge. Commit to the other side instead of orbiting it.
+                if(guest.CrowdBlockedSeconds>=Mathf.Max(.1f,Definition.crowdedWaypointPatience)&&grid.WorldToCell(origin)!=next) {
+                    guest.CrowdBypassSide=guest.CrowdBypassSide<0?1:-1;
+                    guest.CrowdBlockedSeconds=0;guest.CrowdBestDistance=distance;guest.AvoidanceAfter=0;
+                }
+                if(guest.CrowdBypassSide!=0) {
+                    var bypassHeading=grid.CellCenter(next)-grid.CellCenter(actor.Cell);bypassHeading.y=0;
+                    if(bypassHeading.sqrMagnitude>.01f) {
+                        var side=Vector3.Cross(Vector3.up,bypassHeading.normalized);
+                        var bypass=goal+side*(guest.CrowdBypassSide*CrowdExtent(guest)-Vector3.Dot(goal-grid.CellCenter(next),side));
+                        preferred=Vector3.MoveTowards(origin,bypass,speed*dt)-origin;
+                    }
+                }
+            }
             var tuning = Definition.avoidance;
             if (time >= guest.AvoidanceAfter)
             {
                 float phase = (unchecked((uint)guest.CrowdSeed) % 17) / 16f;
                 guest.AvoidanceAfter = time + Mathf.Max(.05f, tuning?.refreshSeconds ?? .12f) * Mathf.Lerp(.85f, 1.15f, phase);
-                guest.AvoidanceCorrection = visitorCrowd.Correction(actor, preferred / Mathf.Max(.001f, dt), tuning, false);
+                guest.AvoidanceCorrection = visitorCrowd.Correction(actor, preferred / Mathf.Max(.001f, dt), tuning, false,guest.CrowdBypassSide<0?-1:1);
             }
             Vector3 velocity = preferred / Mathf.Max(.001f, dt);
             // Separation also works while waiting. It never relocates someone instantly.
@@ -74,9 +104,23 @@ namespace Mythologicum
                 // Along a route permit motion over the shared edge, but keep the body clear of the outer edges.
                 Vector3 a = grid.CellCenter(actor.Cell), b = grid.CellCenter(next);
                 float extent = CrowdExtent(guest);
-                proposed.x = Mathf.Clamp(proposed.x, Mathf.Min(a.x, b.x) - extent, Mathf.Max(a.x, b.x) + extent);
-                proposed.z = Mathf.Clamp(proposed.z, Mathf.Min(a.z, b.z) - extent, Mathf.Max(a.z, b.z) + extent);
+                // Advancing a crowded waypoint can leave the visitor near its tile's
+                // entry edge. Permit a parallel/inward escape from there; do not clamp
+                // them forward into the blocker as the route corridor changes.
+                // Along travel, the shared path edge is traversable. Reserving a body
+                // radius there prevents the small backward arc needed to pass a blocker.
+                float extentX=Mathf.Abs(a.x-b.x)>.01f?grid.CellSize*.5f-.01f:extent;
+                float extentZ=Mathf.Abs(a.z-b.z)>.01f?grid.CellSize*.5f-.01f:extent;
+                float minX=Mathf.Min(Mathf.Min(a.x,b.x)-extentX,origin.x),maxX=Mathf.Max(Mathf.Max(a.x,b.x)+extentX,origin.x);
+                float minZ=Mathf.Min(Mathf.Min(a.z,b.z)-extentZ,origin.z),maxZ=Mathf.Max(Mathf.Max(a.z,b.z)+extentZ,origin.z);
+                var beforeClamp=proposed;
+                proposed.x = Mathf.Clamp(proposed.x,minX,maxX);
+                proposed.z = Mathf.Clamp(proposed.z,minZ,maxZ);
                 proposed = Vector3.MoveTowards(origin, proposed, speed * dt);
+                // Clamping a slide back onto a narrow path can push it into the very
+                // body it avoided. Recheck contact, yielding if both constraints conflict.
+                if((proposed-beforeClamp).sqrMagnitude>.000001f)proposed=visitorCrowd.ConstrainStep(actor,origin,proposed,tuning);
+                if(proposed.x<minX-.001f||proposed.x>maxX+.001f||proposed.z<minZ-.001f||proposed.z>maxZ+.001f)proposed=origin;
                 proposed = grid.ProjectToGround(proposed, actor.Definition.bodyScale.y);
             }
             actor.transform.position = proposed; actor.Motion.Velocity = (proposed - origin) / Mathf.Max(.001f, dt);

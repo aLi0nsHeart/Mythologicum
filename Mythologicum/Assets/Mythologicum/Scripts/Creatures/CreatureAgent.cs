@@ -134,6 +134,7 @@ namespace Mythologicum
         internal Vector2Int TraversalFrom, TraversalTo;
         internal FenceEdge? AttemptFence;
         internal CreatureAgent SocialPartner;
+        internal Vector3 SocialPosition;
 
         internal ParkBuildingRecord SourceDispenser;
     }

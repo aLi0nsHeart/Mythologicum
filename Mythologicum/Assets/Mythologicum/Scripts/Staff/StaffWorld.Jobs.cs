@@ -292,6 +292,9 @@ namespace Mythologicum
 
         private WorkApproachQuery WorkApproach(StaffAgent worker, CreatureAgent target, FenceEdge? fence, float range, bool clearShot)
         {
+            // Invalidate before creating the query: the first reachability search
+            // after a construction edit must not clear the query it is filling.
+            RefreshRoutes();
             if (workApproaches.TryGetValue(worker, out var query) && query.Target == target
                 && System.Nullable.Equals(query.Fence, fence) && query.Range.Equals(range) && query.ClearShot == clearShot
                 && query.GridRevision == grid.Revision && query.FenceRevision == fences.Revision) return query;
@@ -342,6 +345,7 @@ namespace Mythologicum
         }
         private bool ApproachHandsOn(StaffAgent worker, CreatureAgent target)
         {
+            if(worker.Task==StaffTask.Healing)return ApproachTreatmentSpot(worker,target);
             if (!SetGoal(worker,target.Cell)) { Block(worker,"staff.status.hands_on_access_blocked_add_a_staff_gate"); return false; }
             return worker.Actor.Route.Count == 0 && AtNode(worker) && Distance(worker.Actor.transform.position,target.transform.position) <= tuning.handsOnRange;
         }
@@ -379,7 +383,7 @@ namespace Mythologicum
         }
         private void TickShots(float dt)
         { for (int i=shots.Count-1;i>=0;i--) if ((shots[i].Remaining -= dt) <= 0f) { UnityEngine.Object.Destroy(shots[i].Object); shots.RemoveAt(i); } }
-        private bool AtNode(StaffAgent worker) => Distance(worker.Actor.transform.position,Position(worker.Actor,worker.Actor.Cell)) < .03f;
+        private bool AtNode(StaffAgent worker) => Distance(worker.Actor.transform.position,StaffStopPosition(worker)) < .03f;
         private static void FinishSegment(StaffAgent worker)
         { if (worker.Actor.Route.Count > 1) worker.Actor.Route.RemoveRange(1,worker.Actor.Route.Count-1); worker.Actor.Goal = null; }
         private void Block(StaffAgent worker,string reason)

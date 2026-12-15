@@ -75,8 +75,14 @@ namespace Mythologicum
         [Min(.05f), Tooltip("Metres of space kept between a visitor's body and path edges.")]
         public float pathEdgeMargin = .08f;
         [Min(.01f)] public float crowdSettlingSpeed = .45f;
+        [Min(.1f), Tooltip("Briefly settle towards a varied standing spot after arrival, then stop pursuing it if occupied.")]
+        public float crowdSettleSeconds = 3f;
         [Min(.05f), Tooltip("When the final standing slot is occupied, allow arrival within this distance while already in the destination tile.")]
         public float crowdedArrivalDistance = .45f;
+        [Min(.1f), Tooltip("After this many seconds without getting closer, accept an ordinary walking waypoint once the visitor is safely inside its tile. Exact doors, seats and ladders are unaffected.")]
+        public float crowdedWaypointPatience = 1.5f;
+        [Min(.005f), Tooltip("Metres of improvement that reset the crowded-waypoint timer.")]
+        public float crowdProgressDistance = .03f;
         public CrowdAvoidanceSettings avoidance = new CrowdAvoidanceSettings { range = 2, strength = .9f, padding = .1f, anticipationSeconds = .5f };
         [Min(.1f)] public float walkSpeed = 1.6f;
         [Min(.1f)] public float runSpeed = 4.8f;

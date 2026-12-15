@@ -23,5 +23,10 @@ namespace Mythologicum
         internal WaterTroughRecord WaterTrough;
         internal float DecisionTimer, ActionTimer, ShotTimer;
         internal Vector2Int? Destination, MeetingPoint;
+        internal Vector3 CrowdGoal,CrowdCorrection,CrowdStop;
+        internal Vector2Int CrowdStopCell;
+        internal float AvoidanceAfter,CrowdBestDistance,CrowdBlockedSeconds;
+        internal bool HasCrowdGoal,HasCrowdStop;
+        internal int CrowdBypassSide;
     }
 }
