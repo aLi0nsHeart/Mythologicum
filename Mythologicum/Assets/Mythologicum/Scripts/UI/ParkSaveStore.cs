@@ -75,6 +75,7 @@ namespace Mythologicum
     [Serializable] public sealed class SavedResearch { public string species; public float progress; }
     [Serializable] public sealed class SavedActor
     {
+        public string personality;
         public bool hasMoveDestination,hasStaffTransport,hasTransportContainer,containerUnpacking;
         public int staffCarrier;
         public Vector2Int moveDestination;

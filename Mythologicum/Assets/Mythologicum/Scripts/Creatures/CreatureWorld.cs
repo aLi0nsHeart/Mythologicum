@@ -243,6 +243,8 @@ namespace Mythologicum
             agent.Wellbeing = new CreatureWellbeing(definition.Behaviour.initialHappiness);
             agent.Health = new CreatureHealth(definition.maximumHealth);
             agent.ExternallyControlled = externallyControlled;
+            agent.SetPersonality(!externallyControlled && !RestoringSave && definition.individualPersonalities
+                && (definition.tags & CreatureTags.Fish) == 0 ? definition.PersonalityRules.Choose(UnityEngine.Random.value) : null);
             agent.Cell = cell; agent.SourceDispenser = dispenser;
             agent.Activity = CreatureActivity.Resting;
             agent.StateTimer = PauseDuration(agent);
@@ -322,8 +324,8 @@ namespace Mythologicum
                 }
                 if (agent.CapturedBy != null && agent.CapturedBy.Alive)
                 {
-                    agent.Vitals.Tick(dt, agent.Definition.HungerRate, agent.Definition.fearGainPerSecond,
-                        agent.Definition.fearRecoveryPerSecond, true);
+                    agent.Vitals.Tick(dt, agent.Definition.HungerRate, agent.FearGain,
+                        agent.FearRecovery, true);
                     agent.Energy.Tick(dt, agent.Definition.energyDrainPerSecond * (weather?.ExhaustionMultiplier ?? 1), agent.Definition.strenuousEnergyMultiplier,
                         false, agent.Definition.sleepRecoveryPerSecond);
                     if (!agent.ExternallyControlled) UpdateWellbeing(agent, dt);
@@ -344,8 +346,8 @@ namespace Mythologicum
                     Think(agent);
                 }
                 CreatureDefinition definition = agent.Definition;
-                agent.Vitals.Tick(dt, definition.HungerRate, agent.NoiseFearRate>0?agent.NoiseFearRate:definition.fearGainPerSecond,
-                    definition.fearRecoveryPerSecond * (IsShelterProtected(agent) ? definition.Shelter.fearRecoveryMultiplier : 1),
+                agent.Vitals.Tick(dt, definition.HungerRate, agent.NoiseFearRate>0?agent.NoiseFearRate:agent.FearGain,
+                    agent.FearRecovery * (IsShelterProtected(agent) ? definition.Shelter.fearRecoveryMultiplier : 1),
                     agent.NoiseFearRate>0 || agent.Threat != null && agent.Threat.Alive && !IsShelterProtected(agent));
                 bool sleeping = agent.Activity == CreatureActivity.Sleeping
                     && HasSleepSite(agent);
@@ -461,7 +463,8 @@ namespace Mythologicum
             }
             CreatureDefinition data = agent.Definition;
             agent.EscapeChancePerMinute = CreatureEscape.Chance(agent.Vitals.Hunger, agent.Wellbeing.Agitation,
-                agent.Crowding, data.randomEscapeChance, data.hungryEscapeChance, data.agitatedEscapeChance, data.crowdedEscapeChance,
+                agent.Crowding, data.randomEscapeChance * agent.EscapePressure, data.hungryEscapeChance * agent.EscapePressure,
+                data.agitatedEscapeChance * agent.EscapePressure, data.crowdedEscapeChance * agent.EscapePressure,
                 data.Behaviour.escapeHungerStart, data.Behaviour.maximumEscapeChance);
             if (agent.EscapeIntent || time < agent.EscapeAfter || agent.Elevation > .01f
                 || agent.Activity == CreatureActivity.Sleeping
@@ -864,7 +867,8 @@ namespace Mythologicum
                 agent.Vitals.Thirst, definition.Thirst.needsWater, definition.Habitat.HasPreferences ? agent.BiomeSatisfaction : -1,
                 definition.Shelter.requiredForSleep ? Mathf.Min(agent.ShelterSatisfaction, agent.WaterSatisfaction)
                     : definition.Aquatic.canSwim && definition.Aquatic.preferredWaterArea > 0 ? agent.WaterSatisfaction : -1,
-                agent.Energy.Energy, definition.needsFood, needsRest: true), dt,
+                agent.Energy.Energy, definition.needsFood, needsRest: true,
+                herdDissatisfaction: CreaturePersonalityDefinition.Multiplier(agent.Personality.herdDissatisfaction)), dt,
                 definition.happinessChangePerSecond, definition.happinessThreshold, definition.Behaviour);
         }
 
@@ -910,7 +914,7 @@ namespace Mythologicum
                 if (prey.Health.Alive)
                 {
                     prey.DecisionTimer = 0f; prey.LastDanger = agent.transform.position; prey.HasDanger = true;
-                    prey.Vitals.Tick(agent.Definition.Behaviour.attackFearSeconds, 0f, prey.Definition.fearGainPerSecond, 0f, true);
+                    prey.Vitals.Tick(agent.Definition.Behaviour.attackFearSeconds, 0f, prey.FearGain, 0f, true);
                     ReleaseClaim(agent); agent.Activity = CreatureActivity.Resting;
                     agent.StateTimer = PauseDuration(agent); agent.DecisionTimer = agent.Definition.decisionInterval;
                     return;

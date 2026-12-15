@@ -77,7 +77,7 @@ namespace Mythologicum
         {
             if (species == null || !progress.ContainsKey(species)) return Loc.Text("research.creature.none");
             var text = new StringBuilder();
-            if(!string.IsNullOrEmpty(species.biography))text.Append(Loc.Resolve(species.biography)).Append("\n\n");
+            text.Append(CreatureBiography.Resolve(species, Progress(species))).Append("\n\n");
             int stages = UnlockedStages(species);
             text.Append(Loc.Format("research.creature.knowledge", species.DisplayName, Progress(species)));
             if (stages < 1) text.Append(Loc.Text("research.creature.observe"));

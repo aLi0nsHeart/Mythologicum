@@ -12,6 +12,17 @@ namespace Mythologicum
     public sealed class CreatureAgent : MonoBehaviour
     {
         public CreatureDefinition Definition { get; internal set; }
+        public string PersonalityId { get; private set; }
+        public CreaturePersonalityTrait Personality { get; private set; } = CreaturePersonalityTrait.Neutral;
+        internal void SetPersonality(string id)
+        {
+            PersonalityId = id;
+            Personality = Definition != null && !ExternallyControlled && Definition.individualPersonalities
+                && (Definition.tags & CreatureTags.Fish) == 0 ? Definition.PersonalityRules.Resolve(id) : CreaturePersonalityTrait.Neutral;
+        }
+        public float FearGain => Definition.fearGainPerSecond * CreaturePersonalityDefinition.Multiplier(Personality.fearGain);
+        public float FearRecovery => Definition.fearRecoveryPerSecond * CreaturePersonalityDefinition.Multiplier(Personality.fearRecovery);
+        public float EscapePressure => CreaturePersonalityDefinition.Multiplier(Personality.escapePressure);
         internal long PerceptionOrder;
         public string CaptureRegion { get; internal set; }
         public string Territory => CreatureTaxonomy.Territory(Definition,CaptureRegion);

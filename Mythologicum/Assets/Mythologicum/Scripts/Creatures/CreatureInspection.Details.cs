@@ -36,6 +36,10 @@ namespace Mythologicum
                     needs.Herd, selected.Companions + 1, herd, selected.Crowding * 100f,
                     selected.EscapeChancePerMinute * 100f, reasons, selected.EscapeStatus);
             if (selected.IsSedated) report += Loc.Format("creature.info.sedation", selected.SedationRemaining);
+            report += Loc.Format("creature.personality.details", selected.Personality.Name, selected.Personality.Description,
+                CreaturePersonalityDefinition.Multiplier(selected.Personality.fearGain),
+                CreaturePersonalityDefinition.Multiplier(selected.Personality.fearRecovery), selected.EscapePressure,
+                CreaturePersonalityDefinition.Multiplier(selected.Personality.herdDissatisfaction));
             if(definition.Aquatic.requiresLand)report+="\n"+Loc.Format("creature.inspection.aquatic_survival",selected.ReachableDryLandArea,selected.AquariumExposure,definition.Aquatic.maximumAquariumSeconds);
             if (selected.ScarecrowTarget.HasValue && (selected.Activity == CreatureActivity.Hunting || selected.Activity == CreatureActivity.Scaring))
                 report += Loc.Text("creature.scare.practice");

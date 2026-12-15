@@ -127,6 +127,7 @@ namespace Mythologicum
             window.RestoreFinance(saved.hasWindowFinance ? saved.windowFinance : null);
         }
         private SavedActor CaptureActor(CreatureAgent actor) => new SavedActor { species = actor.Definition.name,
+            personality = actor.PersonalityId,
             captureRegion=actor.CaptureRegion,
             hasWorldPosition = CaptureWorldPose(actor),
             worldPosition = actor.transform.position,
@@ -169,6 +170,8 @@ namespace Mythologicum
             // shelter homes and settled sleep poses are restored after all features.
             actor.Cell = saved.cell;
             actor.CaptureRegion=CreatureTaxonomy.CanonicalCaptureRegion(saved.captureRegion);
+            // Older parks have no individual trait and stay neutral instead of rerolling on each load.
+            actor.SetPersonality(saved.personality);
             actor.transform.position = creatureWorld.ProjectAquaticPosition(actor,grid.CellCenter(saved.cell));
             if (!actor.ExternallyControlled && saved.hasWorldPosition)
                 actor.transform.position = creatureWorld.ProjectAquaticPosition(actor, saved.worldPosition);

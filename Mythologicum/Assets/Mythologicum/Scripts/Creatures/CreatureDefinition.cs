@@ -26,8 +26,12 @@ namespace Mythologicum
         public string territory = "creature.territory.unknown";
         [Tooltip("One of the fixed 23 expedition region IDs containing that specific territory. Does not add a new map location.")]
         public string territoryRegion;
-        [Tooltip("Optional localized introductory text for the encyclopedia, before research discoveries.")]
+        [Tooltip("Optional localized full encyclopedia description, shown at 100% knowledge.")]
         public string biography;
+        [Tooltip("Optional localized rumours shown below 50% knowledge. Empty uses creature.biography.<asset name>.rumour from localization.csv.")]
+        public string rumourBiography;
+        [Tooltip("Optional localized description shown from 50% until 100% knowledge. Empty uses creature.biography.<asset name>.observed.")]
+        public string observedBiography;
         [Tooltip("Automatic derives the habitat category from swimming/flight settings. Overrides change labels, not movement rules.")]
         public CreatureHabitatCategory habitatCategory;
         public string Territory => Loc.Resolve(territory);
@@ -47,6 +51,13 @@ namespace Mythologicum
         public bool pettable;
         [Tooltip("Expedition rarity and difficulty tier, independent of combat threat.")]
         [Range(1, 5)] public int rating = 1;
+
+        [Header("Individual personality")]
+        [Tooltip("Disable for species that should have identical temperaments. External visitors and staff never roll creature traits.")]
+        public bool individualPersonalities = true;
+        [Tooltip("Optional species-specific weighted trait pool. Empty uses Creatures/PersonalitySettings.")]
+        public CreaturePersonalityDefinition personalities;
+        public CreaturePersonalityDefinition PersonalityRules => personalities != null ? personalities : CreaturePersonalityDefinition.Current;
 
         [Header("Health, combat and origin")]
         [HideInInspector, Tooltip("Legacy origin ID, retained for older profiles and save-history migration.")]

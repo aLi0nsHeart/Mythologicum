@@ -115,7 +115,7 @@ namespace Mythologicum
             Information.Set("origin", selected.Definition.Origin);
             Information.Set("diet", Loc.Enum(selected.Definition.DietCategory));
             Information.Set("habitat", Loc.Enum(selected.Definition.HabitatCategory));
-            Information.Set("activity", Loc.Enum(selected.Activity));
+            Information.Set("activity", Loc.Enum(selected.Activity), Loc.Format("creature.personality.inspection", selected.Personality.Name));
             Information.RefreshLayout();
             DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
             DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");

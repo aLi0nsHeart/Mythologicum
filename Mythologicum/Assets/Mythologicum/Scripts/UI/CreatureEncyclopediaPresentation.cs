@@ -60,9 +60,7 @@ namespace Mythologicum
             float width = Scroll.viewport.rect.width, y = 0, gap = view.Definition.creatureParagraphGap, sectionGap = view.Definition.creatureSectionGap;
             UnlockedStages = research.UnlockedStages(species);
             Loc.Set(overviewHeading, "ui.encyclopedia.creature.overview"); PlaceHeading(overviewHeading);
-            string biography = !string.IsNullOrEmpty(species.biography) ? species.biography : "creature.biography." + species.name.ToLowerInvariant();
-            Overview.text = !string.IsNullOrEmpty(species.biography) || Loc.Has(biography) ? Loc.Resolve(biography)
-                : Loc.Format("ui.encyclopedia.creature.introduction", species.DisplayName);
+            Overview.text = CreatureBiography.Resolve(species, research.Progress(species));
             PlaceBody(Overview); y += sectionGap;
             Loc.Set(factsHeading, "ui.encyclopedia.creature.facts"); PlaceHeading(factsHeading);
             float padding = view.Definition.creatureFactsPadding, column = (width - 3 * padding) * .5f, rowY = padding;
