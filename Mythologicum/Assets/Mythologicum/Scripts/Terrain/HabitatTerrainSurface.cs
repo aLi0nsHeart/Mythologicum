@@ -14,6 +14,9 @@ namespace Mythologicum
         private readonly Material material;
         private readonly Texture2D biomeMap;
         private readonly Color32[] pixels;
+        private readonly TerrainArtDefinition art;
+        private readonly BiomeBlendMap blends;
+        private float warp=float.NaN,noiseScale=float.NaN;
         private int habitatRevision = -1, terrainRevision = -1;
         private readonly Material waterMaterial;
         private readonly Dictionary<Vector2Int, RuntimeGroundMesh> waterChunks = new Dictionary<Vector2Int, RuntimeGroundMesh>();
@@ -24,6 +27,7 @@ namespace Mythologicum
         public HabitatTerrainSurface(SquareBuildGrid grid, TerrainArtDefinition art, Transform parent = null)
         {
             this.grid = grid ?? throw new ArgumentNullException(nameof(grid));
+            this.art=art;
             root = new GameObject("Habitat terrain surfaces");
             if (parent != null) root.transform.SetParent(parent, true);
             waterMaterial = AquariumMaterials.Water("Aquarium pool water", art != null ? art.water : null,
@@ -34,10 +38,11 @@ namespace Mythologicum
             biomeMap = new Texture2D(grid.Width, grid.Depth, TextureFormat.RGBA32, false, true)
                 { name = "Exclusive tile biome IDs", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             pixels = new Color32[grid.Width * grid.Depth];
+            blends=new BiomeBlendMap(grid.Width,grid.Depth,pixels,art!=null?art.biomeBorderBlend:1.6f,art!=null?art.biomeBlendPixelsPerTile:4);
+            BindBlends();
             material.SetTexture("_BiomeMap", biomeMap);
             material.SetVector("_Grid", new Vector4(grid.Origin.x, grid.Origin.z, grid.CellSize, 0));
             material.SetVector("_MapSize", new Vector4(grid.Width, grid.Depth, 0, 0));
-            material.SetFloat("_BorderBlend", art != null ? art.biomeBorderBlend : .28f);
             void Set(int index, Material source, Color tint)
             {
                 string textureProperty = source != null && source.HasProperty("_BaseMap") ? "_BaseMap" : "_MainTex";
@@ -74,16 +79,23 @@ namespace Mythologicum
         }
         public void Refresh()
         {
+            RefreshVisualSettings();
             int currentTerrain = grid.Terrain?.Revision ?? 0;
             if (habitatRevision == grid.Habitat.Revision && terrainRevision == currentTerrain) return;
             if (waterRevision != grid.Habitat.WaterRevision) RefreshWater();
-            // One byte per tile is the only biome authority sent to the GPU. The shader blends
-            // neighbours visually; no fractional biome state enters ecology or saved data.
+            // Exclusive IDs remain authoritative. The two display-only weight maps derive
+            // from those IDs; no fractional biome state enters ecology or saved data.
             if (habitatRevision != grid.Habitat.Revision)
             {
+                bool initial=habitatRevision<0;
+                var minimum=new Vector2Int(grid.Width,grid.Depth);var maximum=new Vector2Int(-1,-1);
                 for (int z = 0; z < grid.Depth; z++) for (int x = 0; x < grid.Width; x++)
-                    pixels[z * grid.Width + x] = new Color32((byte)grid.Habitat.BiomeAt(new Vector2Int(x, z)), 0, 0, 255);
-                biomeMap.SetPixels32(pixels); biomeMap.Apply(false, false);
+                {
+                    int index=z*grid.Width+x;var cell=new Vector2Int(x,z);byte id=(byte)grid.Habitat.BiomeAt(cell);
+                    if(!initial&&pixels[index].r==id)continue;
+                    pixels[index]=new Color32(id,0,0,255);minimum=Vector2Int.Min(minimum,cell);maximum=Vector2Int.Max(maximum,cell);
+                }
+                if(maximum.x>=0){biomeMap.SetPixels32(pixels);biomeMap.Apply(false,false);blends.Update(minimum,maximum);}
                 habitatRevision = grid.Habitat.Revision;
             }
             // Painting updates only the small ID texture: no collider cooking or mesh allocation.
@@ -95,6 +107,15 @@ namespace Mythologicum
                 terrainRevision = currentTerrain;
                 floorRevision = grid.Habitat.FloorRevision;
             }
+        }
+        private void BindBlends(){material.SetTexture("_BiomeWeights0",blends.First);material.SetTexture("_BiomeWeights1",blends.Second);}
+        public void RefreshVisualSettings()
+        {
+            if(blends.Configure(art!=null?art.biomeBorderBlend:1.6f,art!=null?art.biomeBlendPixelsPerTile:4))
+            {BindBlends();blends.Update(Vector2Int.zero,new Vector2Int(grid.Width-1,grid.Depth-1));}
+            float nextWarp=art!=null?Mathf.Clamp(art.biomeBlendWarp,0,.5f):.28f,nextScale=art!=null?Mathf.Max(.5f,art.biomeBlendNoiseScale):5;
+            if(warp==nextWarp&&noiseScale==nextScale)return;warp=nextWarp;noiseScale=nextScale;
+            material.SetFloat("_BiomeWarp",warp);material.SetFloat("_BiomeNoiseScale",noiseScale);
         }
         private void RefreshWater()
         {
@@ -133,6 +154,7 @@ namespace Mythologicum
         {
             if (root != null) UnityEngine.Object.Destroy(root);
             UnityEngine.Object.Destroy(material); UnityEngine.Object.Destroy(biomeMap);
+            blends.Dispose();
             UnityEngine.Object.Destroy(waterMaterial);
         }
     }

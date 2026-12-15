@@ -19,6 +19,7 @@ namespace Mythologicum
                 unlimited = economy.UnlimitedFunds, savedAt = DateTime.UtcNow.ToString("O"),
                 departedVisitors = visitorWorld.DepartedCount, lostVisitors = visitorWorld.LostCount };
             data.terrain=grid.Terrain?.Capture();
+            data.cityPark=grid.CityPark;
             data.hasWeather = true; data.weather = Weather.Capture();
             data.parkAlarmActive=visitorWorld.AlarmActive;
             data.pathKinds=new List<SavedPathKind>();
@@ -202,6 +203,7 @@ namespace Mythologicum
             GridHeightField checkTerrain=null;
             if(data.version>=3){checkTerrain=new GridHeightField(data.width,data.depth,data.cellSize);checkTerrain.Restore(data.terrain);}
             var checkGrid = new SquareBuildGrid(grid.Origin, data.cellSize, data.width, data.depth,checkTerrain);
+            checkGrid.CityPark=data.cityPark;
             if (data.hasHabitat && data.habitat == null) throw new InvalidDataException(Loc.Text("habitat.terrain.invalid_save"));
             checkGrid.Habitat.Restore(data.hasHabitat ? data.habitat : null);
             SpecialEnclosureConstruction.ValidateSave(data.specialEnclosures, data.width, data.depth);

@@ -131,6 +131,14 @@ namespace Mythologicum
         private readonly List<ParkBuildingRecord> records = new List<ParkBuildingRecord>();
         public IReadOnlyList<ParkBuildingRecord> Records => records;
         public ParkBuildingRecord Entrance { get; private set; }
+        private readonly List<ParkBuildingRecord> entrances=new List<ParkBuildingRecord>();
+        public IReadOnlyList<ParkBuildingRecord> Entrances=>entrances;
+        public Func<float> StarRating {get;set;}
+        public int EntranceLimit=>grid.CityPark?1+Math.Max(0,Math.Min(5,(int)Math.Floor(StarRating?.Invoke()??0))):1;
+        public bool CanAddEntrance=>entrances.Count<EntranceLimit;
+        public int OpenEntranceCount {get{int count=0;foreach(var entry in entrances)if(entry.IsOpen)count++;return count;}}
+        public ParkBuildingRecord ExitAt(Vector2Int cell)
+        {foreach(var entry in entrances)if(entry.IsOpen&&entry.Footprint.AccessCell==cell)return entry;return null;}
         public bool HasEntrance => Entrance != null;
         internal bool RestoringSave { get; set; }
         private int lastGridRevision = -1, lastFenceRevision = -1;
@@ -147,9 +155,14 @@ namespace Mythologicum
         {
             if (RestoringSave)
             {
-                if (footprint.Definition.kind == BuildingKind.ParkEntrance && HasEntrance) return false;
+                if (!grid.CityPark&&footprint.Definition.kind == BuildingKind.ParkEntrance && HasEntrance) return false;
             }
-            else if ((footprint.Definition.kind == BuildingKind.ParkEntrance) == HasEntrance) return false;
+            else if (footprint.Definition.kind == BuildingKind.ParkEntrance?!CanAddEntrance:!HasEntrance) return false;
+            if(grid.CityPark)
+            {
+                if(footprint.Definition.kind==BuildingKind.ParkEntrance&&!grid.BoundaryEntrance(footprint))return false;
+                if(footprint.Definition.kind!=BuildingKind.ParkEntrance)foreach(var cell in footprint.Cells())if(grid.OnMapEdge(cell))return false;
+            }
             foreach(var cell in footprint.Cells())if(grid.Tunnels.BankReserved(cell))return false;
             if(footprint.Definition.IsAquariumAttraction&&!footprint.IsFenceMounted)return false;
             if (!grid.Contains(footprint.AccessCell) || grid.ContentAt(footprint.AccessCell) == BuildCellContent.Building || (footprint.Definition.requiresWater ? !grid.Habitat.IsWater(footprint.AccessCell) : grid.Habitat.IsWater(footprint.AccessCell))) return false;
@@ -204,7 +217,7 @@ namespace Mythologicum
             foreach (Vector2Int cell in footprint.Cells()) grid.TryOccupy(cell, inWater: footprint.Definition.requiresWater||footprint.Definition.IsAquariumAttraction);
             var record = new ParkBuildingRecord(footprint);
             records.Add(record);
-            if (footprint.Definition.kind == BuildingKind.ParkEntrance) Entrance = record;
+            if (footprint.Definition.kind == BuildingKind.ParkEntrance){entrances.Add(record);if(Entrance==null)Entrance = record;}
             lastGridRevision = -1;
             Refresh();
             return record;
@@ -214,7 +227,7 @@ namespace Mythologicum
         {
             if (!records.Remove(record)) return false;
             foreach (Vector2Int cell in record.Footprint.Cells()) grid.TryRemove(cell, BuildCellContent.Building);
-            if (Entrance == record) Entrance = null;
+            entrances.Remove(record);if (Entrance == record) Entrance = entrances.Count>0?entrances[0]:null;
             record.IsOpen = false;
             lastGridRevision = -1;
             Refresh();
@@ -229,12 +242,11 @@ namespace Mythologicum
             connected.Clear();
             staffConnected.Clear();
             var pending = new Queue<Vector2Int>();
-            if (HasEntrance && HasUsableDoor(Entrance))
-            { if(grid.IsPublicPath(Entrance.Footprint.AccessCell)){connected.Add(Entrance.Footprint.AccessCell);pending.Enqueue(Entrance.Footprint.AccessCell);} }
+            foreach(var entry in entrances)if(HasUsableDoor(entry)&&grid.IsPublicPath(entry.Footprint.AccessCell)&&connected.Add(entry.Footprint.AccessCell))pending.Enqueue(entry.Footprint.AccessCell);
             while (pending.Count > 0)
                 foreach (Vector2Int next in ConstructionRouteGraph.PathNeighbors(pending.Dequeue(), grid, fences))
                     if (grid.IsPublicPath(next) && connected.Add(next)) pending.Enqueue(next);
-            if(HasEntrance&&HasUsableDoor(Entrance)){staffConnected.Add(Entrance.Footprint.AccessCell);pending.Enqueue(Entrance.Footprint.AccessCell);}
+            foreach(var entry in entrances)if(HasUsableDoor(entry)&&staffConnected.Add(entry.Footprint.AccessCell))pending.Enqueue(entry.Footprint.AccessCell);
             while(pending.Count>0)
                 foreach(var next in ConstructionRouteGraph.PathNeighbors(pending.Dequeue(),grid,fences))
                     if(grid.ContentAt(next)==BuildCellContent.Path&&staffConnected.Add(next))pending.Enqueue(next);

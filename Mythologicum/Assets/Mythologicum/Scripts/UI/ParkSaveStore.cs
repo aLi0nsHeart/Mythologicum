@@ -6,6 +6,7 @@ namespace Mythologicum
 {
     [Serializable] public sealed class ParkSaveData
     {
+        public bool cityPark;
         public int version = 3, width, depth, departedVisitors, lostVisitors;
         public SavedTerrain terrain;
         public bool hasWeather;

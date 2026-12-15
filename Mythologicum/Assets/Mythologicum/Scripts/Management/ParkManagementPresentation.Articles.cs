@@ -7,6 +7,7 @@ namespace Mythologicum
     {
         private readonly DatabaseArticlePresentation[] reportArticles = new DatabaseArticlePresentation[4];
         private DatabaseArticlePresentation.Metrics overviewCard, visitorsCard, typesCard, parkCard, cashCard, operationsCard, incomeCard, expensesCard, lifetimeCard, reputationCard, fairPricesCard;
+        private DatabaseArticlePresentation.Metrics entrancesCard;
         private UnityEngine.UI.Text periodNote, legacyVisitors;
         private int reportEmployees, reportLiving, articleLanguage = -1;
         private float reportUpkeep, nextArticleRefresh;
@@ -16,6 +17,8 @@ namespace Mythologicum
             overviewCard = stats.Card("Park overview", 2, K("funds"), K("stars"));
             stats.Heading("Visitor experience heading", "ui.park.article.visitors");
             visitorsCard = stats.Card("Visitor experience", 2, K("visitors"), K("satisfaction"), K("departed"), K("fatalities"), K("stranded"), K("admission_refusals"), K("service_complaints"));
+            stats.Heading("Park entrances heading","urban.management.entrances");
+            entrancesCard=stats.Card("Park entrances",3,"urban.management.built","urban.management.open","urban.management.slots");
             stats.Heading("Visitor interests heading", "ui.park.article.visitor_types");
             typesCard = stats.Card("Visitor interests", 2, K("thrill_seekers"), K("wonderlust"), K("adventurers"), K("children"));
             legacyVisitors = stats.Paragraph("Other visitor groups");
@@ -68,7 +71,8 @@ namespace Mythologicum
             if (page == 0)
             {
                 Values(overviewCard, Money(economy.Balance), Loc.Format("ui.park.value.stars", reputation.Stars));
-                Values(visitorsCard, Loc.Format("ui.park.value.capacity", visitors.Population, visitors.Definition.maximumVisitors), Percent(visitors.AverageSatisfaction), Count(visitors.DepartedCount), Count(visitors.LostCount), Count(visitors.StrandedCount), Count(visitors.RejectedAdmissions), Count(visitors.ExpensiveServiceRefusals));
+                Values(visitorsCard, Loc.Format("ui.park.value.capacity", visitors.Population, visitors.MaximumVisitors), Percent(visitors.AverageSatisfaction), Count(visitors.DepartedCount), Count(visitors.LostCount), Count(visitors.StrandedCount), Count(visitors.RejectedAdmissions), Count(visitors.ExpensiveServiceRefusals));
+                Values(entrancesCard,Count(buildings.Entrances.Count),Count(buildings.OpenEntranceCount),Count(buildings.EntranceLimit));
                 Values(typesCard, Count(visitorTypes[(int)VisitorType.ThrillSeekers]), Count(visitorTypes[(int)VisitorType.Wonderlust]), Count(visitorTypes[(int)VisitorType.Adventurers]), Count(visitorTypes[(int)VisitorType.Children]));
                 legacyVisitors.gameObject.SetActive(visitorTypes[(int)VisitorType.Legacy] > 0);
                 legacyVisitors.text = Loc.Format("park.visitor_types.general", visitorTypes[(int)VisitorType.Legacy]).Trim();

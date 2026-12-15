@@ -53,7 +53,7 @@ namespace Mythologicum
         public Rect styleHeadingRect = new Rect(50, 274, 700, 40);
         public Vector2 styleButtonOrigin = new Vector2(50, 322);
         public Vector2 styleButtonSize = new Vector2(230, 60);
-        public Rect advancedRect = new Rect(24, 410, 767, 218);
+        public Rect advancedRect = new Rect(24, 410, 767, 238);
         public Rect advancedHeadingRect = new Rect(50, 388, 700, 44);
         public Rect reliefLabelRect = new Rect(50, 450, 240, 40);
         public Rect widthLabelRect = new Rect(50, 504, 240, 40);
@@ -61,6 +61,10 @@ namespace Mythologicum
         public Rect reliefSliderRect = new Rect(300, 448, 450, 44);
         public Rect widthSliderRect = new Rect(300, 502, 450, 44);
         public Rect forestSliderRect = new Rect(300, 556, 450, 44);
+        public Rect pondLabelRect = new Rect(50,600,240,36);
+        public Vector2 pondButtonOrigin = new Vector2(300,600);
+        public Vector2 pondButtonSize = new Vector2(144,36);
+        [Min(0)] public float pondButtonGap = 8;
         [Header("Typography")]
         public Font font;
         [Min(12)] public int titleFontSize = 56;

@@ -27,6 +27,8 @@ namespace Mythologicum
         public Button RandomSeedButton { get; private set; }
         public IReadOnlyList<Button> SizeButtons => sizeButtons;
         public IReadOnlyList<Button> StyleButtons => styleButtons;
+        public IReadOnlyList<Button> PondButtons=>pondButtons;
+        private readonly List<Button> pondButtons=new List<Button>();
         public RawImage PreviewImage => preview;
         public GridHeightField PreviewField => previewField;
         public int PreviewGenerationCount { get; private set; }
@@ -64,7 +66,7 @@ namespace Mythologicum
             var root = ManagementWidgets.Modal(canvas, "New park setup");
             UIThemeElement.Mark(root, UIThemeRole.Ignore);
             active = root.AddComponent<NewGameSetup>();
-            active.options = lastUsed?.Clone() ?? new MapGenerationOptions(); active.start = start;
+            active.options = lastUsed?.Clone() ?? new MapGenerationOptions{cityPark=true}; active.start = start;
             active.Build(canvas); root.SetActive(true); root.transform.SetAsLastSibling();
             active.Refresh(); active.FlushPreview(); UIThemeApplicator.ApplyAll(canvas);
             Canvas.ForceUpdateCanvases(); active.RefreshLayout();
@@ -142,6 +144,14 @@ namespace Mythologicum
             hills = Slider(settings, "Hill height slider", Definition.reliefSliderRect, Definition.reliefRange.x, Definition.reliefRange.y, value => { options.relief = value; Refresh(); });
             hillWidth = Slider(settings, "Hill width slider", Definition.widthSliderRect, Definition.featureRange.x, Definition.featureRange.y, value => { options.featureSize = value; Refresh(); });
             forest = Slider(settings, "Forest density slider", Definition.forestSliderRect, 0, 1, value => { options.forestDensity = value; Refresh(); });
+            Label(settings,"Natural pond label",Definition.pondLabelRect,Definition.bodyFontSize,"urban.setup.pond",TextAnchor.MiddleCenter);
+            for(int i=0;i<3;i++)
+            {
+                var mode=(NaturalPondMode)i;
+                var position=Definition.pondButtonOrigin+Vector2.right*i*(Definition.pondButtonSize.x+Definition.pondButtonGap);
+                var button=Button(settings,"Natural pond "+mode,"urban.setup.pond."+mode,new Rect(position,Definition.pondButtonSize),()=>{options.ponds=mode;Refresh();});
+                Loc.Set(button.GetComponentInChildren<Text>(),"urban.setup.pond."+mode);pondButtons.Add(button);
+            }
             Panel(LayoutRoot, "Map preview title plaque", Definition.previewHeadingRect, Definition.paneRadius, Definition.trimThickness,
                 Definition.buttonPattern, Definition.buttonCrop, Definition.buttonTint);
             Label(LayoutRoot, "Map preview heading", Inset(Definition.previewHeadingRect, 6), Definition.headingFontSize, "ui.new_game_setup.map_preview", TextAnchor.MiddleCenter);
@@ -290,6 +300,7 @@ namespace Mythologicum
                 Loc.Set(hillsLabel, "ui.new_park.hill_height_value", options.relief);
                 Loc.Set(widthLabel, "ui.new_park.hill_width_value", options.featureSize);
                 Loc.Set(forestLabel, "ui.new_park.forest_density_value", options.forestDensity * 100);
+                for(int i=0;i<pondButtons.Count;i++)SetSelected(pondButtons[i],(int)options.ponds==i);
                 for (int i = 0; i < sizeButtons.Length; i++)
                 {
                     SetSelected(sizeButtons[i], options.width == Sizes[i]);
@@ -312,7 +323,7 @@ namespace Mythologicum
         }
         private static bool SameOptions(MapGenerationOptions a, MapGenerationOptions b)
             => a != null && b != null && a.seed == b.seed && a.width == b.width && a.depth == b.depth
-                && a.relief == b.relief && a.featureSize == b.featureSize && a.forestDensity == b.forestDensity;
+                && a.relief == b.relief && a.featureSize == b.featureSize && a.forestDensity == b.forestDensity&&a.cityPark==b.cityPark&&a.ponds==b.ponds;
         public void FlushPreview()
         { if (previewDirty && create != null && create.interactable) RegeneratePreview(); }
         private void RegeneratePreview()
@@ -335,13 +346,22 @@ namespace Mythologicum
                 float shade = Mathf.Clamp(.9f + (dz - dx) * .45f, .62f, 1.16f);
                 var color = Color.Lerp(Definition.lowGroundColor, Definition.highGroundColor, Mathf.Clamp01(h / 20f));
                 if (NatureGeneration.GroundIsSoil(Mathf.Floor(u) + .5f, Mathf.Floor(v) + .5f, options.seed)) color = Color.Lerp(color, Definition.soilColor, .55f);
+                if(options.cityPark)
+                {
+                    var biome=UrbanLandscapeGeneration.Biome(u,v,options.seed);
+                    if(biome==HabitatBiome.Dirt)color=Definition.soilColor;
+                    else if(biome==HabitatBiome.Thicket)color=Definition.forestColor;
+                    else if(biome==HabitatBiome.Stone)color=Definition.rockColor;
+                    else if(biome==HabitatBiome.Sand)color=new Color(.65f,.6f,.37f);
+                    if(h<UrbanParkDefinition.Current.naturalWaterLevel)color=new Color(.12f,.4f,.53f);
+                }
                 previewColors[z * pixels + x] = color * shade; previewColors[z * pixels + x].a = 1;
             }
             var terrainArt = Resources.Load<TerrainArtDefinition>("Terrain/TerrainArt");
             int band = terrainArt?.forest?.enabled == true ? terrainArt.forest.widthInCells : 0, forestSeed = terrainArt?.forest?.seed ?? 819;
-            var nature = NatureGeneration.Plan(options.width, options.depth, band, options.forestDensity, options.seed ^ forestSeed);
-            foreach (var cell in nature.Trees) Dot(cell, Definition.forestColor, 1);
-            foreach (var cell in nature.Rocks) Dot(cell, Definition.rockColor, 0);
+            var nature = options.cityPark?UrbanLandscapeGeneration.Nature(new MapGenerationOptions{width=options.width,depth=options.depth,forestDensity=options.forestDensity,seed=options.seed^forestSeed,cityPark=true}):NatureGeneration.Plan(options.width, options.depth, band, options.forestDensity, options.seed ^ forestSeed);
+            foreach (var cell in nature.Trees)if(!options.cityPark||previewField.Sample(cell.x+.5f,cell.y+.5f)>UrbanParkDefinition.Current.naturalWaterLevel)Dot(cell, Definition.forestColor, 1);
+            foreach (var cell in nature.Rocks)if(!options.cityPark||previewField.Sample(cell.x+.5f,cell.y+.5f)>UrbanParkDefinition.Current.naturalWaterLevel)Dot(cell, Definition.rockColor, 0);
             void Dot(Vector2Int cell, Color color, int radius)
             {
                 int cx = (int)((cell.x + .5f) / options.width * pixels), cz = (int)((cell.y + .5f) / options.depth * pixels);

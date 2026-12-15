@@ -28,7 +28,7 @@ namespace Mythologicum
         {
             var point = Position(guest.Actor, cell);
             // Scripted entries, seats, ladders and tunnel lips retain their exact authored pose.
-            if (CrowdControlled(guest) || guest.LeavingPark && buildings.Entrance != null && cell == buildings.Entrance.Footprint.AccessCell) return point;
+            if (CrowdControlled(guest) || guest.LeavingPark && buildings.ExitAt(cell)!=null) return point;
             uint hash = unchecked((uint)(guest.CrowdSeed ^ cell.x * 73856093 ^ cell.y * 19349663));
             hash ^= hash >> 16; hash *= 2246822519u; hash ^= hash >> 13;
             float spread = Mathf.Min(CrowdExtent(guest), grid.CellSize * Mathf.Clamp(Definition.walkingOffsetTiles, 0, .4f));

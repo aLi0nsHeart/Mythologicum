@@ -119,7 +119,7 @@ namespace Mythologicum
             foreach (var creature in creatures.Agents) if (creature.Alive && !creature.ExternallyControlled) living++;
             reportEmployees = employees; reportLiving = living; reportUpkeep = upkeep;
             summary.text = Loc.Format("park.park_management_presentation.funds_park_rating_5_stars_visitors", economy.Balance, reputation.Stars, visitors.Population);
-            statistics.text = Loc.Format("park.park_management_presentation.visitors_in_the_park_current_satisfaction_100_departed_vis", visitors.Population, visitors.Definition.maximumVisitors, visitors.AverageSatisfaction, visitors.DepartedCount, visitors.LostCount, visitors.StrandedCount, visitors.RejectedAdmissions, visitors.ExpensiveServiceRefusals);
+            statistics.text = Loc.Format("park.park_management_presentation.visitors_in_the_park_current_satisfaction_100_departed_vis", visitors.Population, visitors.MaximumVisitors, visitors.AverageSatisfaction, visitors.DepartedCount, visitors.LostCount, visitors.StrandedCount, visitors.RejectedAdmissions, visitors.ExpensiveServiceRefusals);
             Array.Clear(visitorTypes, 0, visitorTypes.Length);
             foreach (var visitor in visitors.Visitors)
                 if (visitor != null && visitor.Actor != null && visitor.Actor.Alive && (int)visitor.Type >= 0 && (int)visitor.Type < visitorTypes.Length)

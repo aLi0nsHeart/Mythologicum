@@ -21,8 +21,14 @@ namespace Mythologicum
         [Tooltip("Optional fixed aquarium-floor material. Empty uses tinted sand artwork.")] public Material aquariumFloor;
         public Color aquariumFloorTint = new Color(.63f,.65f,.56f);
         public Color swampTint = new Color(.2f,.29f,.15f);
-        [Range(.02f, .8f), Tooltip("Visual transition width at tile borders, as a fraction of a tile. Gameplay still uses one biome per tile.")]
-        public float biomeBorderBlend = .28f;
+        [Header("Visual biome transitions (gameplay still uses one biome per tile)")]
+        [Range(.2f,3f),Tooltip("Radius in tiles of the rounded visual blend. Larger values feather across more neighbouring tiles.")]
+        public float biomeBorderBlend = 1.6f;
+        [Range(2,8)] public int biomeBlendPixelsPerTile=4;
+        [Range(0,.5f),Tooltip("World-space boundary distortion, in tiles. Zero keeps smooth but regular boundaries.")]
+        public float biomeBlendWarp=.28f;
+        [Min(.5f),Tooltip("Size in metres of the broad boundary undulations.")]
+        public float biomeBlendNoiseScale=5;
         public Color dirtTint=new Color(.45f,.29f,.16f),thicketTint=new Color(.18f,.32f,.12f),stoneTint=new Color(.53f,.55f,.53f),sandTint=new Color(.82f,.72f,.44f);
         public Color waterTint=new Color(.13f,.47f,.61f,.7f);
         [Min(1f)] public float thicketCoverScale=1.45f;

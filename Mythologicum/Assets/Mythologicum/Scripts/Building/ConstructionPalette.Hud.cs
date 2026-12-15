@@ -186,7 +186,7 @@ namespace Mythologicum
                     details = details == purchase ? purchase : purchase + "\n" + details;
                 }
                 if (!hasEntrance && !choice.BeforeEntrance) details += "\n" + Loc.Text("park.construction_palette.place_the_park_entrance_first");
-                else if (choice.IsEntrance && hasEntrance) details += "\n" + Loc.Text("park.construction_palette.the_park_already_has_its_main_entrance");
+                else if (choice.IsEntrance && !CanChooseEntrance) details += "\n" + Loc.Text("urban.entrance.limit");
                 if (choice.Decoration != null) details += "\n" + Loc.Format("decoration.controls", choice.Decoration.DisplayName,
                     GameInput.KeyCaption(GameplayAction.RotateBuilding), choice.Decoration.constructionCost);
                 UIHoverTooltip.Attach(button, details);

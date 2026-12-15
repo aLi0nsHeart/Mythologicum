@@ -202,7 +202,7 @@ namespace Mythologicum
             if(target.HighwalkHunt?.Phase>0)return true;
             if (target.Definition.pettable && AuthorizedPettingCreature?.Invoke(target) == true) return false;
             if (target.Definition.Aquatic.canSwim && Buildings.Entrance != null)
-                return creatures.CanApproach(target,Buildings.Entrance.Footprint.AccessCell);
+            {foreach(var entry in Buildings.Entrances)if(entry.IsOpen&&creatures.CanApproach(target,entry.Footprint.AccessCell))return true;return false;}
             foreach (Vector2Int cell in GroundRegion(target.Cell)) if (Buildings.IsPathConnected(cell)&&!grid.Highwalks.Contains(cell)) return true;
             return false;
         }

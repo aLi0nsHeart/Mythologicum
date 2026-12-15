@@ -136,6 +136,13 @@ namespace Mythologicum
             Bounds bounds = ground.bounds;
             ChooseMap(bounds,out int mapWidth,out int mapDepth,out Vector3 origin);
             grid = new SquareBuildGrid(origin,cellSize,mapWidth,mapDepth,CreateTerrain(mapWidth,mapDepth));
+            grid.CityPark=ParkSaveStore.Pending!=null?ParkSaveStore.Pending.cityPark:mapOptions?.cityPark==true;
+            if(grid.CityPark&&ParkSaveStore.Pending==null)
+            {
+                grid.Habitat.ConfigureNaturalWater(true,grid.Origin.y+UrbanParkDefinition.Current.naturalWaterLevel);
+                grid.Habitat.SeedBiomes(cell=>UrbanLandscapeGeneration.Biome(cell.x,cell.y,mapOptions?.seed??grid.Terrain.Seed,
+                    grid.Habitat.IsNaturalPond(cell)||grid.Habitat.IsNaturalPond(cell+Vector2Int.up)||grid.Habitat.IsNaturalPond(cell+Vector2Int.down)||grid.Habitat.IsNaturalPond(cell+Vector2Int.left)||grid.Habitat.IsNaturalPond(cell+Vector2Int.right)));
+            }
             Material groundMaterial = ground.GetComponent<Renderer>().sharedMaterial;
             CreateTerrainSurface(groundMaterial);
             SceneTransition.ReportPreparation(.3f,"ui.loading.services");
@@ -256,6 +263,7 @@ namespace Mythologicum
                 ParkSaveStore.Pending = null;
                 RestorePark(saved);
             }
+            if(grid.CityPark)urbanSurroundings=new UrbanParkSurroundings(grid,buildingConstruction.Network,buildingMaterial);
             WeatherVisuals = ParkWeatherVisuals.Attach(Weather, GetComponent<IsometricCameraController>());
         }
 
@@ -287,6 +295,7 @@ namespace Mythologicum
             palette.ConfigureCreatureHolding(OpenCreatureHolding);
             palette.ConfigureDecorations(decorations.Settings, SelectDecoration);
             status = palette.Status;
+            palette.EntranceAvailable=()=>buildingConstruction.Network.CanAddEntrance;
             CreateTerrainEditingUI(canvas);
             foreach (Text label in canvas.GetComponentsInChildren<Text>())
                 if (label.text.Contains("WASD"))
@@ -296,7 +305,7 @@ namespace Mythologicum
         private void SelectBuilding(BuildingDefinition definition)
         {
             if (!Progression.BuildingUnlocked(definition.kind)) return;
-            if ((definition.kind == BuildingKind.ParkEntrance) == buildingConstruction.Network.HasEntrance) return;
+            if (definition.kind == BuildingKind.ParkEntrance?!buildingConstruction.Network.CanAddEntrance:!buildingConstruction.Network.HasEntrance) return;
             selectedBuilding = definition;
             buildingRotation = 0;
             SelectTool(Tool.Building);
@@ -497,6 +506,8 @@ namespace Mythologicum
         {
             if (!Progression.BuildingUnlocked(selectedBuilding.kind)) { SelectTool(Tool.None); return; }
             var footprint = new BuildingFootprint(selectedBuilding, cell, buildingRotation);
+            if(grid.CityPark&&selectedBuilding.kind==BuildingKind.ParkEntrance&&Mathf.Min(cell.x,cell.y,grid.Width-1-cell.x,grid.Depth-1-cell.y)<=UrbanParkDefinition.Current.flatBorderCells+2)
+            {footprint=grid.SnapEntrance(selectedBuilding,grid.CellCenter(cell));buildingRotation=footprint.Rotation;}
             bool valid = buildingConstruction.CanPlace(footprint) && !creatureWorld.Occupies(footprint);
             if (selectedBuilding.kind == BuildingKind.PettingZoo && !PettingFootprintValid(footprint)) valid = false;
             foreach (Vector2Int occupied in footprint.Cells()) if (trees.Occupies(occupied) || graves.Occupies(occupied)||scarecrows.Occupies(occupied)||rocks.Occupies(occupied)||HabitatFeatureAt(occupied)) valid = false;
@@ -513,6 +524,7 @@ namespace Mythologicum
             if (valid && !selectedBuilding.RequiresPathConnection)
                 status.text = Loc.Text("park.build_mode_controller.click_place_dispenser_r_rotate_cyan_tile_animal_release_po");
             if (!valid) status.text = Loc.Text("park.build_mode_controller.cannot_place_keep_footprint_and_entrance_clear_flattening");
+            if(grid.CityPark&&selectedBuilding.kind==BuildingKind.ParkEntrance)status.text=Loc.Format("urban.entrance.controls",buildingConstruction.Network.Entrances.Count,buildingConstruction.Network.EntranceLimit);
             if (valid) status.text += Loc.Format("park.build_mode_controller.cost", selectedBuilding.constructionCost);
             if (valid && !affordable) status.text = Loc.Format("park.build_mode_controller.not_enough_funds_need_enable_infinite_funds_to_build_freel", selectedBuilding.constructionCost);
             if (valid && affordable && mouse.leftButton.wasPressedThisFrame)
