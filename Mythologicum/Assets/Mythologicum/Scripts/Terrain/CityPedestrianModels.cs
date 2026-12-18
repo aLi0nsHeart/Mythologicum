@@ -45,14 +45,15 @@ namespace Mythologicum
         public IEnumerator Prepare()
         {
             if(prepared||disposed)yield break;
-            var shader=Resources.Load<Shader>("Terrain/CityPeople");
+            var template=Resources.Load<Material>("Terrain/CityPeopleMaterial");
+            var shader=template!=null?template.shader:Resources.Load<Shader>("Terrain/CityPeople");
             if(catalog!=null&&shader!=null&&shader.isSupported) {
                 var pool=catalog.adultVisitors;
                 if(pool==null||pool.Length==0)pool=catalog.civilians;
                 if(pool!=null)foreach(var prefab in pool) {
                     if(prefab==null||sources.Contains(prefab))continue;
                     if(!cache.TryGetValue(prefab,out var model)) {
-                        model=Bake(prefab,shader);cache.Add(prefab,model);
+                        model=Bake(prefab,shader,template);cache.Add(prefab,model);
                     }
                     if(model.parts.Count>0) {
                         model.references++;model.lastUse=++cacheClock;
@@ -65,7 +66,7 @@ namespace Mythologicum
             prepared=true;Prune();
         }
         public void PrepareImmediately(){var preparation=Prepare();while(preparation.MoveNext()){} }
-        private static Model Bake(GameObject prefab,Shader shader)
+        private static Model Bake(GameObject prefab,Shader shader,Material template)
         {
             var result=new Model{source=prefab};GameObject sampler=null;
             try {
@@ -100,7 +101,8 @@ namespace Mythologicum
                         var originals=skin.sharedMaterials;var materials=new Material[mesh.subMeshCount];
                         for(int submesh=0;submesh<materials.Length;submesh++) {
                             var original=submesh<originals.Length?originals[submesh]:null;
-                            var material=new Material(shader){name=prefab.name+" shared city palette",enableInstancing=true};
+                            var material=template!=null?new Material(template):new Material(shader);
+                            material.name=prefab.name+" shared city palette";material.enableInstancing=true;
                             string texture=original!=null&&original.HasProperty("_BaseMap")?"_BaseMap":"_MainTex";
                             if(original!=null&&original.HasProperty(texture)) {
                                 material.SetTexture("_BaseMap",original.GetTexture(texture));

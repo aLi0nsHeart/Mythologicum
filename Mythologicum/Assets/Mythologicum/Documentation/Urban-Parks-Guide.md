@@ -32,6 +32,8 @@ Pedestrians use one instanced draw per model/material part, plus up to two submi
 
 To check: look outward from each park corner, watch pedestrians and the second-ring tram, then switch to Mobile graphics and back. No park visitor/creature/staff totals should change. `Tests/Terrain/Unity/CityAmbienceNativeChecks.cs` runs rendered culling/quality/corner/route checks and records a native timing/allocation sample in the disposable validation project.
 
+Standalone builds must retain the instanced versions of the city shaders. `Resources/Terrain/CitySceneryMaterial.mat` and `CityPeopleMaterial.mat` explicitly enable GPU instancing; runtime city materials clone these shared templates. This lets Unity's build scanner retain the required variants. Merely storing shaders or a variant collection under Resources, or adding the shaders to Always Included Shaders, did not stop automatic instancing stripping. General shader stripping remains enabled, and no global Keep All setting is needed. Keep **Enable GPU Instancing** checked on both templates. `Tests/Terrain/Unity/CityAmbiencePlayerBuild.cs` and `CityAmbiencePlayerSmoke.cs` build and run a disposable Windows player, comparing actual pixels for the tram and reused visitor models and checking that Mobile quality still disables them.
+
 Settings affect newly generated parks. Saved terrain and natural water level are restored from the save; city presentation uses the current asset.
 
 ## Entrances and visitors

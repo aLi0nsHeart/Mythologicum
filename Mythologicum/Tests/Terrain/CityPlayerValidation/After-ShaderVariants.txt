@@ -1,0 +1,24 @@
+Compiling shader "Mythologicum/Decorative City Activity" pass "CityActivity" (vp)
+    Full variant space:         2
+    After settings filtering:   2
+    After built-in stripping:   2
+    After scriptable stripping: 2
+    Processed in 0.00 seconds
+Compiling shader "Mythologicum/Decorative City Activity" pass "CityActivity" (fp)
+    Full variant space:         2
+    After settings filtering:   2
+    After built-in stripping:   2
+    After scriptable stripping: 2
+    Processed in 0.00 seconds
+Compiling shader "Mythologicum/Instanced Visitor Walk Poses" pass "" (vp)
+    Full variant space:         2
+    After settings filtering:   2
+    After built-in stripping:   2
+    After scriptable stripping: 2
+    Processed in 0.00 seconds
+Compiling shader "Mythologicum/Instanced Visitor Walk Poses" pass "" (fp)
+    Full variant space:         2
+    After settings filtering:   2
+    After built-in stripping:   2
+    After scriptable stripping: 2
+    Processed in 0.00 seconds

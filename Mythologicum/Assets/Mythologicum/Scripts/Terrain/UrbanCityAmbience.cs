@@ -68,8 +68,10 @@ namespace Mythologicum
         private static float Hash(int value){uint x=unchecked((uint)value);x^=x>>16;x*=0x7feb352d;x^=x>>15;x*=0x846ca68b;x^=x>>16;return (x&0xffffff)/16777216f;}
         private void Initialize()
         {
-            var shader=Resources.Load<Shader>("Terrain/CityAmbience");if(shader==null||!shader.isSupported)return;
-            material=new Material(shader){name="Instanced decorative city activity",enableInstancing=true};
+            var template=Resources.Load<Material>("Terrain/CitySceneryMaterial");
+            var shader=template!=null?template.shader:Resources.Load<Shader>("Terrain/CityAmbience");if(shader==null||!shader.isSupported)return;
+            material=template!=null?new Material(template):new Material(shader);
+            material.name="Instanced decorative city activity";material.enableInstancing=true;
             if(crowd==null)crowd=new CityPedestrianModels(catalog,settings.pedestrianModelVariants);
             crowd.PrepareImmediately();tramMesh=CityAmbienceMeshes.Tram(settings);
             loop=new UrbanCityLoop(grid,city,settings.tramRing,settings.tramTurnRadius,ground+.01f);
