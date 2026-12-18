@@ -113,10 +113,9 @@ namespace Mythologicum
             if(page==5){RefreshSafetyReport();return;}
             if (page == 4 && weather != null) { RefreshWeather(); return; }
             var reputation = visitors.Reputation;
-            int employees = 0, living = 0; float upkeep = 0;
+            int employees = 0, living = creatures.ParkCreatureCount; float upkeep = 0;
             foreach (var building in buildings.Records) { employees += building.HiredCount; upkeep += building.UpkeepPerSecond * 60f; }
             upkeep += (viewingWindowCount?.Invoke() ?? 0) * ViewingWindowDefinition.Current.operatingCostPerSecond * 60f;
-            foreach (var creature in creatures.Agents) if (creature.Alive && !creature.ExternallyControlled) living++;
             reportEmployees = employees; reportLiving = living; reportUpkeep = upkeep;
             summary.text = Loc.Format("park.park_management_presentation.funds_park_rating_5_stars_visitors", economy.Balance, reputation.Stars, visitors.Population);
             statistics.text = Loc.Format("park.park_management_presentation.visitors_in_the_park_current_satisfaction_100_departed_vis", visitors.Population, visitors.MaximumVisitors, visitors.AverageSatisfaction, visitors.DepartedCount, visitors.LostCount, visitors.StrandedCount, visitors.RejectedAdmissions, visitors.ExpensiveServiceRefusals);

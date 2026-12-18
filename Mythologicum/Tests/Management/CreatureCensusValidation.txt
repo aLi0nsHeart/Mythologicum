@@ -1,0 +1,20 @@
+PASS: Unity imports all four census profiles
+PASS: Goat and fish tags exclude feeder species
+PASS: Mythical species remain eligible
+PASS: Restore Goat as a simulated actor
+PASS: Restore FishSchool as a simulated actor
+PASS: Restore Chupacabra as a simulated actor
+PASS: Restore Oni as a simulated actor
+PASS: Register an externally controlled actor
+PASS: Simulation population retains feeders and external actors; collection total excludes them
+PASS: Sedated owned creatures remain in collection totals
+PASS: The actual HUD creature counter excludes goats, fish and people
+PASS: The management statistics use the same creature census
+PASS: Dead creatures leave the collection total
+PASS: HUD refresh reflects deaths without counting feeders
+PASS: Viewable collection statistics also exclude feeder animals
+PASS: Reputation saves retain appeal while reporting the corrected counts
+PASS: Save-browser metadata excludes feeder stock in an existing-format save
+PASS: Saving retains every feeder animal for restoration
+PASS: Recovery-save metadata uses the same feeder exclusion
+PASS: 19 native creature census checks.

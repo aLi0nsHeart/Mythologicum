@@ -66,6 +66,8 @@ namespace Mythologicum
         public bool IsDomestic => (tags & (CreatureTags.Goat | CreatureTags.Fish)) != 0
             || mythology == CreatureMythology.Domestic
             || origin == "creature.origin.domestic" || origin == "Domestic";
+        /// <summary>Feeder animals and people are simulated actors, not part of the park's creature collection.</summary>
+        public bool CountsTowardsParkTotal => !IsDomestic && (tags & (CreatureTags.Visitor | CreatureTags.Staff)) == 0;
         [Min(1f)] public float maximumHealth = 100f;
         [Min(0f)] public float damage = 40f;
         [Tooltip("Visible creatures with a higher threat cause fear, subject to perception and safe barriers.")]

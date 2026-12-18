@@ -30,6 +30,8 @@ namespace Mythologicum
         public Vector2Int Cell { get; internal set; }
         public CreatureActivity Activity { get; internal set; }
         public bool Alive { get; internal set; } = true;
+        public bool CountsTowardsParkTotal => Alive && !ExternallyControlled && Health != null && Health.Alive
+            && Definition != null && Definition.CountsTowardsParkTotal;
         public bool PredatorDeterrent {get; internal set;}
         public bool SafetySheltered {get; internal set;}
         internal float NoiseFearRate,NoiseRange;

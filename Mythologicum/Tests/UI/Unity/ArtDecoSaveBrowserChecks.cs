@@ -43,7 +43,9 @@ public static class ArtDecoSaveBrowserChecks
                 string id = ParkSaveStore.NewManualSlotId(); owned.Add(id);
                 var data = new ParkSaveData { version = 1, width = 32 + i, depth = 48, cellSize = 2, balance = 12000 + i * 400,
                     parkName = i == 0 ? "The Grand Exhibition" : "Exhibition park " + (i + 1), savedAt = DateTime.UtcNow.AddMinutes(-i).ToString("O") };
-                data.creatures.Add(new SavedActor { species = "goat" });
+                data.creatures.Add(new SavedActor { species = "Chupacabra" });
+                data.creatures.Add(new SavedActor { species = "Goat" });
+                data.creatures.Add(new SavedActor { species = "FishSchool" });
                 repository.WriteManual(data, id);
                 if (i == 0) { data.balance += 100; repository.WriteManual(data, id); }
             }

@@ -39,8 +39,7 @@ namespace Mythologicum
             if (staff != null) foreach (var worker in staff.Staff)
                 if (worker != null && worker.Actor != null && worker.Actor.Alive && worker.Actor.Health != null && worker.Actor.Health.Alive)
                 { if (worker.Role == StaffRole.Zookeeper) counts[4]++; else if (worker.Role == StaffRole.Mercenary) counts[5]++; }
-            if (creatures != null) foreach (var creature in creatures.Agents)
-                if (creature != null && creature.Alive && creature.Health != null && creature.Health.Alive && !creature.ExternallyControlled) counts[6]++;
+            counts[6] = creatures?.ParkCreatureCount ?? 0;
             for (int i = 0; i < counts.Length; i++)
                 if (translated || shown[i] != counts[i])
                 { shown[i] = counts[i]; View.Counters[i + 1].text = counts[i].ToString("N0", Loc.Culture); }

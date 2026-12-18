@@ -44,6 +44,8 @@ namespace Mythologicum
         public int PopulationLimit { get; set; }
         internal bool RestoringSave { get; set; }
         public int Population { get { int count = 0; foreach (var agent in agents) if (agent.Alive) count++; return count; } }
+        /// <summary>Player-facing collection size. Population still includes every live actor for simulation limits.</summary>
+        public int ParkCreatureCount { get { int count = 0; foreach (var agent in agents) if (agent != null && agent.CountsTowardsParkTotal) count++; return count; } }
         public IReadOnlyList<CreatureAgent> Agents => agents;
         public float SimulationTime => time;
 

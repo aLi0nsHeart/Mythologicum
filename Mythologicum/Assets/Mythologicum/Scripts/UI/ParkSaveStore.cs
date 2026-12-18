@@ -283,7 +283,7 @@ namespace Mythologicum
                 ParkSaveData data = ParkSaveStore.ReadFile(path);
                 result.Name = ParkSaveStore.CleanName(data.parkName);
                 result.Width = data.width; result.Depth = data.depth; result.Funds = data.balance;
-                result.CreatureCount = data.creatures.Count; result.VisitorCount = data.visitors.Count;
+                result.CreatureCount = CountParkCreatures(data.creatures); result.VisitorCount = data.visitors.Count;
                 result.IsValid = true;
                 if (DateTime.TryParse(data.savedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime saved))
                     result.SavedUtc = saved.ToUniversalTime();
@@ -299,7 +299,7 @@ namespace Mythologicum
                     {
                         result.Name = ParkSaveStore.CleanName(backup.parkName);
                         result.Width = backup.width; result.Depth = backup.depth; result.Funds = backup.balance;
-                        result.CreatureCount = backup.creatures.Count; result.VisitorCount = backup.visitors.Count;
+                        result.CreatureCount = CountParkCreatures(backup.creatures); result.VisitorCount = backup.visitors.Count;
                         if (DateTime.TryParse(backup.savedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime backupDate))
                             result.SavedUtc = backupDate.ToUniversalTime();
                     }
@@ -307,6 +307,24 @@ namespace Mythologicum
                 catch (Exception error) when (error is IOException || error is ArgumentException || error is UnauthorizedAccessException) { }
             }
             return result;
+        }
+        private static int CountParkCreatures(IEnumerable<SavedActor> actors)
+        {
+            int count = 0;
+            var species = new Dictionary<string, CreatureDefinition>(StringComparer.Ordinal);
+            foreach (var actor in actors)
+            {
+                if (actor == null || string.IsNullOrEmpty(actor.species)) continue;
+                if (!species.TryGetValue(actor.species, out var definition))
+                {
+                    definition = Resources.Load<CreatureDefinition>("Creatures/" + actor.species);
+                    species[actor.species] = definition;
+                }
+                // Preserve unknown legacy species in metadata; loading the park
+                // still performs its usual full catalogue validation.
+                if (definition == null || definition.CountsTowardsParkTotal) count++;
+            }
+            return count;
         }
         public ParkSaveData Read(string id, bool backup = false)
             => ParkSaveStore.ReadFile(SaveSlotPaths.Resolve(directory, id) + (backup ? ".bak" : ""));

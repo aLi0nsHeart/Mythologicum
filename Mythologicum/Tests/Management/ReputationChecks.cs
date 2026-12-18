@@ -38,6 +38,7 @@ public static class ReputationChecks
 
         fresh.UpdateExhibition(new[] { new ParkExhibit("Goat", 1, 1000, true) });
         Check(fresh.ExhibitionScore <= 4f && fresh.Stars < .25f, "Domestic goat spam cannot produce a highly rated exhibition");
+        Check(fresh.DisplayedCreatures == 0 && fresh.DisplayedSpecies == 0, "Feeder animals do not inflate displayed creature or species statistics");
         var one = new ParkReputation();
         one.UpdateExhibition(new[] { new ParkExhibit("Chupacabra", 2) });
         var duplicate = new ParkReputation();
@@ -56,6 +57,10 @@ public static class ReputationChecks
             new ParkExhibit("Yurei", 3, 2), new ParkExhibit("Oni", 5, 3) });
         Equal(4f, park.DisplayedSpecies, "Only distinct species count toward variety");
         Equal(9f, park.DisplayedCreatures, "Exhibition creature count includes every displayed specimen");
+        var withFeeders = new ParkReputation();
+        withFeeders.UpdateExhibition(new[] { new ParkExhibit("Chupacabra", 2, 3), new ParkExhibit("Goat", 1, 50, true), new ParkExhibit("FishSchool", 1, 100, true) });
+        Equal(3f, withFeeders.DisplayedCreatures, "Mixed collections exclude both goats and fish from creature totals");
+        Equal(1f, withFeeders.DisplayedSpecies, "Mixed collections exclude feeder species from species totals");
         Check(park.Stars > 4f && park.Stars <= 5f, "Current mythical collection can support a highly rated park");
         float before = park.Stars, fairBefore = park.RecommendedAdmissionPrice;
         park.ReportDeparture(100f);

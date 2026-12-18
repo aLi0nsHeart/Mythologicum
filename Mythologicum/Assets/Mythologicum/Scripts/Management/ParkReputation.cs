@@ -69,14 +69,15 @@ namespace Mythologicum
                         Math.Max(1, Math.Min(5, item.rating)), Math.Min(1000000, item.count), item.domestic));
                 }
             double value = 0d, domesticValue = 0d;
-            DisplayedCreatures = 0; DisplayedMythicalSpecies = 0; DisplayedSpecies = exhibits.Count;
+            DisplayedCreatures = 0; DisplayedMythicalSpecies = 0; DisplayedSpecies = 0;
             foreach (ParkExhibit item in exhibits.Values)
             {
-                DisplayedCreatures = (int)Math.Min(int.MaxValue, (long)DisplayedCreatures + item.count);
                 if (item.domestic) domesticValue += Rules.domesticSpeciesAppeal
                     + Rules.domesticExtraSpecimenAppeal * Math.Min(Rules.domesticExtraSpecimenLimit, item.count - 1);
                 else
                 {
+                    DisplayedCreatures = (int)Math.Min(int.MaxValue, (long)DisplayedCreatures + item.count);
+                    DisplayedSpecies++;
                     DisplayedMythicalSpecies++;
                     value += item.rating * (double)Rules.appealPerCreatureRating
                         * (1d + Rules.extraSpecimenBonus * Math.Min(Rules.extraSpecimenLimit, item.count - 1));
