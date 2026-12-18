@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -151,30 +152,35 @@ namespace Mythologicum
         private static void EnsureLoaded()
         {
             if (bindings != null) return;
-            bindings = (Key[])defaults.Clone();
+            bindings = new Key[defaults.Length];
+            var used = new HashSet<Key>();
+            // Reserve valid explicit choices first. A default belonging to a
+            // different action must not steal an existing customized shortcut.
             for (int i = 0; i < bindings.Length; i++)
             {
-                var key = (Key)PlayerPrefs.GetInt(Prefix + (GameplayAction)i, (int)defaults[i]);
-                if (AllowedKey(key, (GameplayAction)i)) bindings[i] = key;
+                if (!PlayerPrefs.HasKey(Prefix + (GameplayAction)i)) continue;
+                var key = (Key)PlayerPrefs.GetInt(Prefix + (GameplayAction)i);
+                if (AllowedKey(key, (GameplayAction)i) && used.Add(key)) bindings[i] = key;
             }
-            // Existing players may already use I or O for a customized shortcut.
-            // Give newly added, unconfigured actions an unused key instead of
-            // making one key trigger two construction menus.
-            for (int i = (int)GameplayAction.Attractions; i < bindings.Length; i++)
+            // Restore unconfigured/invalid/duplicate entries to defaults where
+            // possible. In particular Q/Q rotation bindings cancel each other.
+            // Reserve every free default before assigning fallback keys.
+            for (int i = 0; i < bindings.Length; i++)
+                if (bindings[i] == Key.None && used.Add(defaults[i])) bindings[i] = defaults[i];
+            bool repaired = false;
+            for (int i = 0; i < bindings.Length; i++)
             {
-                if (PlayerPrefs.HasKey(Prefix + (GameplayAction)i)) continue;
-                bool used = false;
-                for (int j = 0; j < bindings.Length; j++) if (i != j && bindings[j] == bindings[i]) { used = true; break; }
-                if (!used) continue;
-                foreach (Key candidate in Enum.GetValues(typeof(Key)))
+                if (bindings[i] == Key.None)
                 {
-                    if (candidate < Key.A || candidate > Key.Z) continue;
-                    if (!AllowedKey(candidate, (GameplayAction)i)) continue;
-                    bool available = true;
-                    for (int j = 0; j < bindings.Length; j++) if (i != j && bindings[j] == candidate) { available = false; break; }
-                    if (available) { bindings[i] = candidate; break; }
+                    foreach (Key candidate in Enum.GetValues(typeof(Key)))
+                        if (candidate >= Key.A && candidate <= Key.Z && AllowedKey(candidate, (GameplayAction)i) && used.Add(candidate))
+                        { bindings[i] = candidate; break; }
                 }
+                string preference = Prefix + (GameplayAction)i;
+                if (!PlayerPrefs.HasKey(preference) || PlayerPrefs.GetInt(preference) == (int)bindings[i]) continue;
+                PlayerPrefs.SetInt(preference, (int)bindings[i]); repaired = true;
             }
+            if (repaired) { PlayerPrefs.Save(); Debug.Log("[GameInput] Repaired invalid or conflicting saved keyboard shortcuts; valid custom bindings were preserved."); }
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession() { bindings = null; completion = null; captureHandler = null; captureRevision = 0; suppressedFrame = -1; Revision = 0; }

@@ -31,6 +31,7 @@ namespace Mythologicum
         private bool hasFollowTarget;
         private bool framingSelection;
         private bool fitSelectionBounds = true;
+        private int rotationDiagnosticSamples;
 
         public Transform FollowingTarget => followingTarget;
         public bool IsFollowing => followingTarget != null && followingTarget.gameObject.activeInHierarchy
@@ -52,6 +53,7 @@ namespace Mythologicum
             Keyboard keys = Keyboard.current;
             InputField input = EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null
                 ? EventSystem.current.currentSelectedGameObject.GetComponent<InputField>() : null;
+            float previousYaw = yaw;
             if (!inputBlocked && keys != null && (input == null || !input.isFocused))
             {
                 float horizontal = (GameInput.Held(GameplayAction.MoveRight) ? 1 : 0)
@@ -96,6 +98,23 @@ namespace Mythologicum
                 focusPoint.z = Mathf.Clamp(focusPoint.z, mapMinimum.y, mapMaximum.y);
             }
             ApplyPose();
+            LogRotationInput(keys, inputBlocked, input != null && input.isFocused, previousYaw);
+        }
+
+        // A handful of press-edge samples help diagnose machine-specific keyboard
+        // failures in standalone Player.log, without per-frame logging or text contents.
+        private void LogRotationInput(Keyboard keys, bool blocked, bool editing, float previousYaw)
+        {
+            if (keys == null || editing || rotationDiagnosticSamples >= 4 || SettingsPresentation.IsOpen || GameSaveMenu.IsOpen || SceneTransition.IsLoading) return;
+            var left = keys[GameInput.GetKey(GameplayAction.RotateLeft)];
+            var right = keys[GameInput.GetKey(GameplayAction.RotateRight)];
+            if (!left.wasPressedThisFrame && !right.wasPressedThisFrame && !keys.qKey.wasPressedThisFrame && !keys.eKey.wasPressedThisFrame) return;
+            rotationDiagnosticSamples++;
+            Debug.Log($"[CameraInput] layout={keys.keyboardLayout}; bindings={left.keyCode}/{right.keyCode}; "
+                + $"held={left.isPressed}/{right.isPressed}; rawQE={keys.qKey.isPressed}/{keys.eKey.isPressed}; "
+                + $"blocked={blocked}; modifier={GameInput.CommandModifierHeld}; capture={GameInput.IsCapturing}; "
+                + $"speed={rotationSpeed}; sensitivity={GameSettings.RotationSensitivity}; dt={Time.unscaledDeltaTime:R}; "
+                + $"yaw={previousYaw:R}->{yaw:R}; unity={Application.unityVersion}");
         }
 
         public Vector3 SavedFocus => focusPoint;
@@ -161,6 +180,9 @@ namespace Mythologicum
 
         private void ApplyPose()
         {
+            // Rotation remains bounded even after restoring an old park. Otherwise
+            // float precision at a large accumulated heading can erase small steps.
+            yaw = Mathf.Repeat(yaw, 360f);
             var park=GetComponent<BuildModeController>();
             if(park?.Terrain!=null && !IsFollowing)focusPoint.y=park.CameraElevation(focusPoint);
             transform.rotation = Quaternion.Euler(tilt, yaw, 0f);

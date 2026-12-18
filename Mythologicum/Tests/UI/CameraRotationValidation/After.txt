@@ -1,0 +1,13 @@
+PASS: Fresh preferences rotate correctly in both directions
+PASS: Duplicate persisted rotation bindings are repaired before they can cancel the rotation axis
+PASS: A broken Q/Q pair recovers to Q/E without resetting movement controls
+PASS: The repaired binding survives restarting the control loader
+PASS: Valid customized shortcuts are preserved and drive actual camera rotation
+PASS: Explicit custom shortcuts take priority over conflicting unconfigured defaults
+PASS: The complete migrated shortcut map is unique and valid
+PASS: Invalid saved modifier and unknown key values recover to working rotation defaults
+PASS: Very large saved headings cannot swallow small rotation steps through float precision loss
+PASS: Deliberately holding both rotation keys still cancels rotation
+PASS: Command modifiers continue to suppress gameplay shortcuts
+PASS: Key capture continues to block camera controls
+PASS: 12 camera input and preference checks.

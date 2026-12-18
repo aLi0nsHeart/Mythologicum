@@ -1,0 +1,5 @@
+PASS: Fresh preferences rotate correctly in both directions
+FAIL: System.Exception: Duplicate persisted rotation bindings are repaired before they can cancel the rotation axis
+  at CameraRotationNativeChecks.Check (System.Boolean yes, System.String why) [0x0001f] in F:\Projekte\Games\Unity\Mythologicum\Mythologicum\LocalCache\SaveValidation\Assets\Editor\CameraRotationNativeChecks.cs:22 
+  at CameraRotationNativeChecks+<Run>d__13.MoveNext () [0x001ce] in F:\Projekte\Games\Unity\Mythologicum\Mythologicum\LocalCache\SaveValidation\Assets\Editor\CameraRotationNativeChecks.cs:81 
+  at CameraRotationNativeChecks+<>c.<.cctor>b__11_1 () [0x00036] in F:\Projekte\Games\Unity\Mythologicum\Mythologicum\LocalCache\SaveValidation\Assets\Editor\CameraRotationNativeChecks.cs:46 
