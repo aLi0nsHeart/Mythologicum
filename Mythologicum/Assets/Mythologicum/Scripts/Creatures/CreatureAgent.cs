@@ -33,7 +33,6 @@ namespace Mythologicum
         public bool PredatorDeterrent {get; internal set;}
         public bool SafetySheltered {get; internal set;}
         internal float NoiseFearRate,NoiseRange;
-        internal HighwalkHuntState HighwalkHunt;
         public CreatureWellbeing Wellbeing { get; internal set; } = new CreatureWellbeing();
         public float AccessibleArea { get; internal set; }
         public int NearbyTrees { get; internal set; }

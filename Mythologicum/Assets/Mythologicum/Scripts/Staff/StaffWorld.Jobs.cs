@@ -199,7 +199,6 @@ namespace Mythologicum
 
         private bool IsExposed(CreatureAgent target)
         {
-            if(target.HighwalkHunt?.Phase>0)return true;
             if (target.Definition.pettable && AuthorizedPettingCreature?.Invoke(target) == true) return false;
             if (target.Definition.Aquatic.canSwim && Buildings.Entrance != null)
             {foreach(var entry in Buildings.Entrances)if(entry.IsOpen&&creatures.CanApproach(target,entry.Footprint.AccessCell))return true;return false;}

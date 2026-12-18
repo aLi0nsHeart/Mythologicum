@@ -294,7 +294,7 @@ namespace Mythologicum
             palette.ConfigureAquariumTunnel(()=>SelectTool(Tool.AquariumTunnel));
             palette.ConfigureHighwalk(()=>SelectTool(Tool.Highwalk));
             grid.Highwalks.Clearance=cell=>trees.Occupies(cell)||creatureWorld.IsClear(cell);
-            paths.CanRemoveHighwalk=record=>!creatureWorld.Agents.Any(a=>a.Alive&&(a.HighwalkHunt?.Record==record||a.ExternallyControlled&&(record.cells.Contains(a.Cell)||a.Route.Any(record.cells.Contains))));
+            paths.CanRemoveHighwalk=record=>!creatureWorld.Agents.Any(a=>a.Alive&&a.ExternallyControlled&&(record.cells.Contains(a.Cell)||a.Route.Any(record.cells.Contains)));
             palette.ConfigurePathTypes(kind=>{selectedPathKind=kind;SelectTool(Tool.Path);});
             paths.CanRemoveTunnel=record=>!creatureWorld.Agents.Any(a=>a.Alive&&a.ExternallyControlled&&!a.Definition.Aquatic.canSwim&&(record.cells.Contains(a.Cell)||a.Route.Any(record.cells.Contains)));
             palette.ConfigureHabitatTools(() => SelectTool(Tool.WaterTrough), () => SelectTool(Tool.Cave));

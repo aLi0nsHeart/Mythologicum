@@ -132,10 +132,10 @@ using Object=UnityEngine.Object;
         bool climbed=false;
         for(int n=0;n<350&&guest.Actor.Alive;n++)
         {creatures.Tick(.1f);climbed|=hunter.Activity==CreatureActivity.ClimbingHighwalk||hunter.transform.position.y>span.level;yield return null;}
-        Check(climbed&&!guest.Actor.Alive,"climber scales the supports and attacks a visitor on the actual elevated deck; climbed="+climbed+" activity="+hunter.Activity+" position="+hunter.transform.position+" visitor="+guest.Actor.transform.position+" health="+guest.Actor.Health.Current+" hunger="+hunter.Vitals.Hunger+" energy="+hunter.Energy.Energy+" state="+Field<object>(hunter,"HighwalkHunt")+" canSee="+creatures.CanSee(hunter,guest.Actor,100));
+        Check(!climbed&&guest.Actor.Alive,"highwalk visitors remain safe from hungry climbing predators");
         var flyerDefinition=catalog.First(c=>c.Flight.canFly);Check(creatures.TrySpawn(flyerDefinition,V(24,16)),"spawn a flying predator near the highwalk");var flyer=creatures.Agents.Last();
         var person=creatures.SpawnExternal(guest.Actor.Definition,V(24,13));PlaceActor(grid,person,V(25,14),true);PlaceActor(grid,flyer,V(25,14),true);
-        Check(creatures.CanSee(flyer,person,100)&&(bool)Call(creatures,"CanInteract",flyer,person),"flying predators retain physical access to elevated visitors");creatures.RemoveExternal(person);creatures.ApplyDamage(flyer,100000);
+        Check(!creatures.CanSee(flyer,person,100)&&!(bool)Call(creatures,"CanInteract",flyer,person),"highwalk visitors remain protected even from flying predators at deck height");creatures.RemoveExternal(person);creatures.ApplyDamage(flyer,100000);
         speaker.SpeakerMuted=false;var goat=catalog.Single(c=>c.name=="Goat");Check(creatures.TrySpawn(goat,V(39,30)),"spawn goat in speaker range");var frightened=creatures.Agents.Last();
         for(int n=0;n<12;n++){creatures.Tick(.1f);yield return null;}
         Check(frightened.Vitals.Fear>0&&frightened.Activity==CreatureActivity.Fleeing,"active loudspeaker raises fear and invokes normal fleeing behaviour");

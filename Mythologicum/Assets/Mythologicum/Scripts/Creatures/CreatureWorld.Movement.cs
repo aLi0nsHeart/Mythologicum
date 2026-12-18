@@ -115,7 +115,6 @@ namespace Mythologicum
         }
         private void RefreshPursuit(CreatureAgent actor)
         {
-            if(actor.HighwalkHunt!=null)return;
             if (actor.Motion.Recovering) return;
             var motion = actor.Motion; var prey = actor.Prey;
             if (actor.Activity != CreatureActivity.Hunting || prey == null || !prey.Alive || prey.CapturedBy != null

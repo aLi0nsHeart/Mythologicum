@@ -201,7 +201,8 @@ namespace Mythologicum
         {
             if (pathExposure.TryGetValue(cell, out bool exposed)) return exposed;
             var region = ordinaryMovement.Reachable(cell, grid.Width * grid.Depth);
-            foreach (var ground in region) if (buildings.IsPathConnected(ground)) { exposed = true; break; }
+            foreach (var ground in region)
+                if (!grid.Highwalks.Contains(ground) && buildings.IsPathConnected(ground)) { exposed = true; break; }
             foreach (var ground in region) pathExposure[ground] = exposed;
             return exposed;
         }

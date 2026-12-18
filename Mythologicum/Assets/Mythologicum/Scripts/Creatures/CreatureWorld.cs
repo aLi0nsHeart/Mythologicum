@@ -132,7 +132,7 @@ namespace Mythologicum
         {
             if (observer == null || target == null || !observer.Alive || !target.Alive || range < 0f) return false;
             if(target.SafetySheltered || target.PredatorDeterrent && observer.Definition.HuntsPrey) return false;
-            if(observer.Definition.HuntsPrey&&HighwalkOf(target)!=null&&!CanReachHighwalk(observer))return false;
+            if(observer.Definition.HuntsPrey && HighwalkProtected(target))return false;
             range *= weather?.SightMultiplier ?? 1;
             if (observer.CarriedBy != null || target.CarriedBy != null || AquariumProtected(target)) return false;
             if (observer.IsUnderground || target.IsUnderground || IsHiddenInShelter(observer) || IsHiddenInShelter(target)) return false;
@@ -306,7 +306,7 @@ namespace Mythologicum
                 agent.Motion.ShorelineBlendRemaining = Mathf.Max(0, agent.Motion.ShorelineBlendRemaining - dt);
                 if (agent.Motion.ShorelineBlendRemaining <= 0) agent.Motion.ShorelineVisualOffset = Vector3.zero;
                 TickFlightMotion(agent, dt);
-                if(agent.HighwalkHunt==null||agent.HighwalkHunt.Phase==0)ContinueNavigationRecovery(agent);
+                ContinueNavigationRecovery(agent);
                 agent.Motion.VisualImpactRemaining = Mathf.Max(0, agent.Motion.VisualImpactRemaining - dt);
                 if (!agent.Alive || agent.IsSedated || agent.CarriedBy != null || agent.CapturedBy != null)
                 { agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
@@ -338,8 +338,8 @@ namespace Mythologicum
                 if (agent.Activity != CreatureActivity.Sleeping) agent.Exploration.Tick(dt);
                 agent.DecisionTimer -= dt;
                 agent.WanderTimer -= dt;
-                bool traversing = TickHighwalkHunt(agent,dt)||TickPounce(agent, dt) || TickHuntingPerch(agent, dt) || TickAquaticHunt(agent, dt) || TickTraversal(agent, dt);
-                if (traversing && agent.HighwalkHunt?.Phase!=2 && agent.Activity != CreatureActivity.DraggingPrey && agent.Activity != CreatureActivity.Pouncing)
+                bool traversing = TickPounce(agent, dt) || TickHuntingPerch(agent, dt) || TickAquaticHunt(agent, dt) || TickTraversal(agent, dt);
+                if (traversing && agent.Activity != CreatureActivity.DraggingPrey && agent.Activity != CreatureActivity.Pouncing)
                 { agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
                 if (!traversing && agent.Motion.ImpactRemaining <= 0 && agent.DecisionTimer <= 0f)
                 {
@@ -369,7 +369,7 @@ namespace Mythologicum
                 if (!traversing) { Move(agent, dt); Feed(agent, dt); TickDrinking(agent, dt); }
                 UpdateWellbeing(agent, dt);
                 TickEscape(agent, dt);
-                if(agent.HighwalkHunt==null)CheckNavigationProgress(agent);
+                CheckNavigationProgress(agent);
                 RefreshVisual(agent);
             }
             for (int i = agents.Count - 1; i >= 0; i--)
@@ -757,7 +757,6 @@ namespace Mythologicum
 
         private bool Hunt(CreatureAgent agent)
         {
-            if(TryStartHighwalkHunt(agent))return true;
             if (UsesAquaticHunt(agent) && agent.Definition.Aquatic.ambushFromWater) return HuntAquatic(agent);
             if (TryLurePrey(agent)) return true;
             if (agent.Definition.Stalking.enabled) return HuntStalking(agent);

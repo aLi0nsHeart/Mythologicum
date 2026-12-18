@@ -19,7 +19,7 @@ namespace Mythologicum
             && !actor.Definition.feedsOnFear;
 
         private bool AquaticPreyAvailable(CreatureAgent hunter, CreatureAgent prey) => prey != null && prey != hunter
-            && prey.Alive && prey.Health.Alive && !prey.PredatorDeterrent && !prey.SafetySheltered && !prey.IsSedated && prey.CarriedBy == null && !prey.IsUnderground
+            && prey.Alive && prey.Health.Alive && !prey.PredatorDeterrent && !prey.SafetySheltered && !HighwalkProtected(prey) && !prey.IsSedated && prey.CarriedBy == null && !prey.IsUnderground
             && !IsHiddenInShelter(prey) && (prey.CapturedBy == null || prey.CapturedBy == hunter)
             && (hunter.Definition.EdiblePreyTags & prey.Definition.tags) != 0;
 
