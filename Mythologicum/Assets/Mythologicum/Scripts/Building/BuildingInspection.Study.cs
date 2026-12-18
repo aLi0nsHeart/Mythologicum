@@ -49,13 +49,17 @@ namespace Mythologicum
         {
             studyMatches.Clear();string query=StudySearch.text.Trim();
             foreach(var definition in species)if(definition!=null&&(query.Length==0||definition.DisplayName.IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0))studyMatches.Add(definition);
-            studyMatches.Sort((a,b)=>string.Compare(a.DisplayName,b.DisplayName,StringComparison.CurrentCultureIgnoreCase));
+            studyMatches.Sort((a,b)=> {
+                int allowed = (staff.Progression?.AllowsSpeciesStudy(b.name) ?? true).CompareTo(staff.Progression?.AllowsSpeciesStudy(a.name) ?? true);
+                return allowed != 0 ? allowed : string.Compare(a.DisplayName,b.DisplayName,StringComparison.CurrentCultureIgnoreCase);
+            });
             int count=Math.Max(1,(studyMatches.Count+8)/9);studyPage=Mathf.Clamp(studyPage,0,count-1);
             for(int i=0;i<studyButtons.Count;i++)
             {
                 int index=studyPage*9+i;var button=studyButtons[i];button.gameObject.SetActive(index<studyMatches.Count);
                 if(index>=studyMatches.Count)continue;
                 var label=button.GetComponentInChildren<Text>();label.text=studyMatches[index].DisplayName;label.font=LocalizationFonts.For(frame.Definition.font,label.text);
+                button.interactable = staff.Progression?.AllowsSpeciesStudy(studyMatches[index].name) ?? true;
                 (button as ArtDecoPatternButton)?.SetChosen(staff.ResearchTarget(selected)==studyMatches[index]);
             }
             studyEmpty.gameObject.SetActive(studyMatches.Count==0);studyPageText.text=Loc.Format("amenity.ui.page",studyPage+1,count);

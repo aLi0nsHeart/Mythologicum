@@ -14,7 +14,7 @@ namespace Mythologicum
             creatureWorld.PrepareAerialSnapshot();
             var actorSaves = new Dictionary<CreatureAgent, SavedActor>();
             var savedCreatures = new List<CreatureAgent>();
-            var data = new ParkSaveData { width = grid.Width, depth = grid.Depth, cellSize = grid.CellSize,
+            var data = new ParkSaveData { hasTutorial = Tutorial != null, tutorial = Tutorial?.Capture(), width = grid.Width, depth = grid.Depth, cellSize = grid.CellSize,
                 balance = economy.Balance, income = economy.Income, expenses = economy.Expenses,
                 unlimited = economy.UnlimitedFunds, savedAt = DateTime.UtcNow.ToString("O"),
                 departedVisitors = visitorWorld.DepartedCount, lostVisitors = visitorWorld.LostCount };
@@ -197,6 +197,10 @@ namespace Mythologicum
         }
         public void ValidateSave(ParkSaveData data)
         {
+            if (data.hasTutorial) {
+                if (data.tutorial == null) throw new InvalidDataException(Loc.Text("tutorial.invalid_save"));
+                TutorialController.Validate(data.tutorial);
+            }
             if (data.hasWeather) ParkWeather.Validate(data.weather);
             ParkEconomy.ValidateSnapshot(data.finance);ParkReputation.ValidateSnapshot(data.reputation);
             if(data.rejectedAdmissions<0||data.expensiveServiceRefusals<0)throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_visitor_pricing_feedback"));

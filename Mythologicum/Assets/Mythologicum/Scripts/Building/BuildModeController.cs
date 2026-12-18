@@ -119,6 +119,9 @@ namespace Mythologicum
 
         private IEnumerator PreparePark()
         {
+            startingTutorial = ParkSaveStore.Pending == null && TutorialController.NewGameRequested;
+            loadingTutorial = ParkSaveStore.Pending?.hasTutorial == true ? ParkSaveStore.Pending.tutorial : null;
+            TutorialController.NewGameRequested = false;
             SceneTransition.ReportPreparation(.05f,"ui.loading.terrain");
             yield return null;
             if (ground == null)
@@ -185,6 +188,7 @@ namespace Mythologicum
             if (visitorSettings == null)
             { visitorSettings = ScriptableObject.CreateInstance<VisitorDefinition>(); ownsVisitorSettings = true; }
             economy = new ParkEconomy(parkSettings.economy);
+            if (startingTutorial) economy.Restore(TutorialDefinition.Current.startingFunds, 0, 0, false);
             DeveloperMode.Changed += ApplyDeveloperMode;
             ApplyDeveloperMode(DeveloperMode.Enabled);
             visitorWorld = new VisitorWorld(grid, fences.Layout, buildingConstruction.Network, creatureWorld, visitorSettings, economy,
@@ -271,6 +275,7 @@ namespace Mythologicum
             }
             Railways?.RestoreViews();
             WeatherVisuals = ParkWeatherVisuals.Attach(Weather, GetComponent<IsometricCameraController>());
+            if (startingTutorial || loadingTutorial != null) Tutorial = TutorialController.Attach(this, loadingTutorial);
         }
 
         private void ApplyDeveloperMode(bool enabled)
