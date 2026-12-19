@@ -22,15 +22,19 @@ namespace Mythologicum
         private void InitializeSpecialist(StaffAgent worker)
         {
             worker.Home.SpecialistSalaryPerSecond+=SalaryExtra(worker);
-            worker.Actor.PredatorDeterrent=worker.Role==StaffRole.Zookeeper&&Progression?.KeeperPredatorDeterrent==true;
+            worker.Actor.Health.Invulnerable = TutorialProtectionEnabled;
+            worker.Actor.PredatorDeterrent=TutorialProtectionEnabled || worker.Role==StaffRole.Zookeeper&&Progression?.KeeperPredatorDeterrent==true;
             if(worker.Home.Footprint.Definition.kind==BuildingKind.Watchtower)
             {worker.Home.GarrisonInitialized=true;PositionSniper(worker);}
         }
         private void RefreshKeeperProtection()
         {
-            bool enabled=Progression?.KeeperPredatorDeterrent==true;
-            foreach(var worker in workers)if(worker.Role==StaffRole.Zookeeper&&worker.Actor!=null&&worker.Actor.PredatorDeterrent!=enabled)
-                creatures.SetPredatorDeterrent(worker.Actor,enabled);
+            foreach(var worker in workers) {
+                if (worker.Actor == null) continue;
+                worker.Actor.Health.Invulnerable = TutorialProtectionEnabled;
+                bool enabled = TutorialProtectionEnabled || worker.Role == StaffRole.Zookeeper && Progression?.KeeperPredatorDeterrent == true;
+                if (worker.Actor.PredatorDeterrent != enabled) creatures.SetPredatorDeterrent(worker.Actor,enabled);
+            }
         }
         private void StaffWatchtowerGarrisons()
         {

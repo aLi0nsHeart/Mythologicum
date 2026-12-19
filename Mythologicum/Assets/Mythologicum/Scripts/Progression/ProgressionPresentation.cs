@@ -116,6 +116,7 @@ namespace Mythologicum
         }
         private void SelectRegion(ExpeditionRegion region)
         {
+            if (!progression.AllowsRegionChoice(region.id)) return;
             selectedRegion=region.id;Refresh();
         }
         private void LayoutMapPins()
@@ -149,6 +150,7 @@ namespace Mythologicum
             foreach(var pin in pins)
             {
                 var region=pin.Key;
+                pin.Value.interactable = progression.AllowsRegionChoice(region.id);
                 mapView.SetSelected(pin.Value,region.id==selectedRegion,progression.HasAccess(region.id));
             }
         }
@@ -240,22 +242,24 @@ namespace Mythologicum
 
         private void RefreshMap()
         {
+            if (!string.IsNullOrEmpty(progression.GuidedChoices?.Region)) selectedRegion = progression.GuidedChoices.Region;
+            if (!string.IsNullOrEmpty(progression.GuidedChoices?.Difficulty)) selectedDifficulty = progression.GuidedChoices.Difficulty;
             ResolveHome(BuildingKind.ExpeditionCentre);
             RefreshRegionChoices();RefreshTeams();RefreshSelectedMission();
-            teamCount=Mathf.Clamp(teamCount,1,Math.Max(1,progression.AvailableTeams));
+            teamCount=Mathf.Clamp(teamCount,1,Math.Max(1,Math.Min(progression.AvailableTeams,progression.GuidedChoices?.MaximumTeams??int.MaxValue)));
             bool open=progression.CanUse(home,BuildingKind.ExpeditionCentre);
             buyTeam.GetComponentInChildren<Text>().text=Loc.Format("park.progression_presentation.buy_team_2", progression.NextTeamCost);
-            buyTeam.interactable=open&&progression.Teams<progression.Rules.maximumTeams&&economy.CanAfford(progression.NextTeamCost);
+            buyTeam.interactable=progression.AllowsTeamPurchase&&open&&progression.Teams<progression.Rules.maximumTeams&&economy.CanAfford(progression.NextTeamCost);
             var region=progression.Region(selectedRegion);var d=progression.Difficulty(selectedDifficulty);bool available=progression.RegionHasCreatures(selectedRegion);
             var mission=progression.ActiveMission(selectedRegion);
             bool busy=mission!=null;
             foreach(var choice in difficulties)
             {
-                choice.Value.interactable=!busy;
+                choice.Value.interactable=!busy&&progression.AllowsDifficultyChoice(choice.Key.id);
                 mapView.SetSelected(choice.Value,choice.Key.id==(busy?mission.difficulty:selectedDifficulty));
             }
             fewerTeams.interactable=!busy&&teamCount>1;
-            moreTeams.interactable=!busy&&teamCount<progression.AvailableTeams;
+            moreTeams.interactable=!busy&&teamCount<progression.AvailableTeams&&(progression.GuidedChoices==null||teamCount<progression.GuidedChoices.MaximumTeams);
             assignedTeamsText.text=Loc.Format("expedition.view.assigned_teams",busy?mission.teams:Math.Min(teamCount,progression.AvailableTeams));
             if (region == null || d == null)
             {
@@ -267,13 +271,14 @@ namespace Mythologicum
             bool access=progression.HasAccess(selectedRegion);
             RegionDetails.Show(region,access);
             buyRegion.GetComponentInChildren<Text>().text=access?Loc.Text("park.progression_presentation.location_unlocked"):Loc.Format("park.progression_presentation.buy_location_2", region.accessCost.ToString("0"));
-            buyRegion.interactable=open&&available&&!access&&economy.CanAfford(region.accessCost);
+            buyRegion.interactable=progression.AllowsRegionChoice(selectedRegion)&&open&&available&&!access&&economy.CanAfford(region.accessCost);
             var eligible=progression.Eligible(selectedRegion,selectedDifficulty);
             missionPreview.text=busy?Loc.Format("expedition.view.active_preview",progression.Difficulty(mission.difficulty)?.DisplayName??mission.difficulty,
                 mission.teams,mission.chance*100,mission.duration,mission.quantity)
                 :Loc.Format("expedition.map.preview",100*progression.Chance(selectedDifficulty,teamCount),progression.PlannedMissionSeconds(expeditionHome,d),teamCount*d.costPerTeam,
                     d.minimumRating,d.maximumRating,progression.ExpeditionQuantity(d),eligible.Count>0?Loc.Format("expedition.view.eligible_species_count",eligible.Count):Loc.Text("park.progression_presentation.no_eligible_creatures_for_this_difficulty"));
-            string block=busy?"expedition.view.location_busy":!open?(home==null?"expedition.view.build_centre":"expedition.view.connect_centre")
+            string block=!progression.AllowsRegionChoice(selectedRegion)||!progression.AllowsDifficultyChoice(selectedDifficulty)?"tutorial.choice_locked"
+                :busy?"expedition.view.location_busy":!open?(home==null?"expedition.view.build_centre":"expedition.view.connect_centre")
                 :!available?"expedition.view.empty_region":!access?"expedition.view.buy_permit":eligible.Count==0?"expedition.view.choose_difficulty"
                 :progression.AvailableTeams<teamCount?"expedition.view.no_teams":!economy.CanAfford(teamCount*d.costPerTeam)?"expedition.view.insufficient_funds":null;
             result.text=block==null?"":Loc.Text(block);

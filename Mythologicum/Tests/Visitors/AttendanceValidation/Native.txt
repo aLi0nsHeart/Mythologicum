@@ -1,0 +1,26 @@
+Native Unity 6000.0.74f1, 2026-12-19
+Disposable project: LocalCache/SaveValidation
+
+PASS: VisitorAttendanceNativeChecks.Start -- 49 assertions.
+Controlled healthy four-entrance park, 600 simulation seconds, peak/final 240
+visitors despite a deliberately full three-actor animal/staff quota. Checked
+entrance scaling, appeal, price rejection, independent quotas (including staff
+with both Staff and Visitor tags), capacity, no forced guest removal after an
+entrance closes, alarms, staggered admissions, longer patience and saved mood
+compatibility. Unity imported all changed DefaultVisitors fields, including
+visitor types after the contiguous mood block.
+
+PASS: VisitorBalanceNativeChecks.Start
+- VisitorModelChecks: 40 assertions
+- VisitorTypeChecks: 8,134 assertions
+- EconomyChecks: 53 assertions
+- BalanceChecks: 130 startup/accounting/attendance-estimate assertions
+- VisitorArrivalNativeChecks.RunChecks: 153 native arrival regression assertions
+- VisitorTypeSaveValidation: 29 actual scene/JSON save-load assertions, including
+  discovery history, current mythology migration, needs, patience and all types.
+
+The attendance workload uses lightweight actors and controlled healthy needs;
+240 is evidence that the old plateau/actor competition is gone, not a guarantee
+that every real park fills. Capacity, prices, safety, amenities and actual guest
+experiences still apply. The test is not a GPU/rendered-FPS benchmark.
+Designer scenes, models and the player's save files were not edited.

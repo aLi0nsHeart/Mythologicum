@@ -28,21 +28,32 @@ about 174/min including base upkeep and continuous supplies, versus 507/min befo
 
 ## Revenue assumptions
 
-The actual visitor profile offers a potential arrival every eight seconds:
-7.5 arrivals/min at neutral starting reputation. An accepted 15-unit ticket gives
-112.5/min before population or entrance constraints. Even assuming every visitor
-stays the maximum 300 seconds, the 30-visitor capacity permits a long-run turnover
-of 6/min, or 90/min in admission revenue. This leaves about 24/min over the modest
-66/min overhead before food sales.
+The actual visitor profile offers a potential arrival every eight seconds per
+entrance's worth of demand: 7.5 arrivals/min at neutral starting reputation with
+one entrance. Each extra open entrance adds another 1x arrival multiplier, while
+capacity still doubles per extra entrance. Reputation (including exhibit appeal),
+safety and admission prices continue to adjust demand. Arrivals remain staggered
+to at most one new visitor per simulation tick.
+
+**DefaultVisitors > Mood > Patience Seconds** is now 240, with a 900-second absolute
+maximum stay. Holding satisfaction at 71% gives about 278 seconds of patience
+before type-specific modifiers; a fully satisfied ordinary guest can stay about
+600 seconds. Needs, prices, weather and danger still affect actual stays. With a
+30-visitor capacity, the ordinary 71% scenario permits about 6.48 admissions/min,
+or 97.2/min at the starter ticket of 15, covering the modest 66/min overhead.
+At the absolute fifteen-minute limit, ticket-only turnover is just two/min;
+that deliberately conservative extreme needs service/attraction income or more
+entrances. Longer satisfied stays must not be presented as ticket-only profit.
 
 Very poor satisfaction without deaths reduces the potential demand multiplier to
 0.7, giving 78.75/min admission revenue at accepted starter prices. Death penalties,
 excessive prices, disconnected paths and blocked entrances can reduce revenue
 further: profitable operation still requires a functioning park.
 
-At five stars, fair admission is 40. Even the conservative six visitors/min can
-produce 240/min, enough to cover the 174/min fully staffed scenario. This is a
-planning estimate, not a guarantee of attendance.
+At five stars, fair admission is 40. With two open entrances, capacity is 60;
+ten-minute happy visits permit six visitors/min and 240/min in ticket income,
+enough to cover the 174/min fully staffed scenario. This is a planning estimate,
+not a guarantee of attendance or a reason to hire all staff immediately.
 
 A kiosk starts at 8 per meal and 3/min upkeep; 0.375 meals/min covers its base
 upkeep. Its two service slots and three-second service time can handle baseline
@@ -60,9 +71,16 @@ optional advanced fences and subsequent expedition attempts. At 66/min, this is
 over 20 minutes of overhead even with no admissions. The initial park needs fewer
 buildings because kiosk and rest construction follow their technology unlocks.
 
-`BalanceChecks` reads the actual visitor asset, checks startup and capacity
-assumptions, and runs the real finance/building accounting for ten simulated
-minutes with ticket sales and physical feeder-stock top-ups. It also checks that
+`BalanceChecks` reads the actual visitor asset, checks startup, patience, capacity
+and expansion assumptions, and runs the real finance/building accounting for ten
+simulated minutes with a controlled ticket-sale workload and physical feeder-stock
+top-ups. That ledger workload is not an attendance simulation. It also checks that
 maximum staffing requires a developed park, rather than making every employee
 slot immediately affordable. Further playtesting should tune these values as
 visitor populations, additional services and species are expanded.
+
+`VisitorAttendanceNativeChecks.Start` exercises actual admissions and visitor
+movement for ten simulation minutes in a controlled healthy four-entrance park,
+with a deliberately full three-actor animal/staff quota. It checks growth past
+100 visitors, the 240 admission cap, closing an entrance without deleting guests,
+price rejection, alarms, bounded arrivals and imported Unity balance settings.

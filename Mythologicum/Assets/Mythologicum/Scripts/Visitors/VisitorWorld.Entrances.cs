@@ -5,7 +5,7 @@ namespace Mythologicum
 {
     public sealed partial class VisitorWorld
     {
-        private int admissionEntranceIndex,baseActorLimit,lastVisitorCapacity=-1;
+        private int admissionEntranceIndex;
         private readonly Dictionary<Vector2Int,VisitorArrivalPaths> entrancePaths=new Dictionary<Vector2Int,VisitorArrivalPaths>();
         private readonly Stack<VisitorArrivalPaths> spareEntrancePaths=new Stack<VisitorArrivalPaths>();
         private readonly List<Vector2Int> obsoleteEntrancePaths=new List<Vector2Int>();
@@ -63,9 +63,6 @@ namespace Mythologicum
         private void UpdateAdmissionCapacity()
         {
             PrepareEntrancePaths();
-            if(!grid.CityPark)return;int capacity=MaximumVisitors;if(lastVisitorCapacity==capacity)return;lastVisitorCapacity=capacity;
-            long limit=(long)baseActorLimit+Math.Max(0,capacity-Definition.maximumVisitors);
-            creatures.PopulationLimit=(int)Math.Min(int.MaxValue,Math.Max(creatures.Population,limit));
         }
     }
 }

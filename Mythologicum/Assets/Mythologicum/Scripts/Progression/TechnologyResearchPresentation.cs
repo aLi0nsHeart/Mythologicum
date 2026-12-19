@@ -144,6 +144,7 @@ namespace Mythologicum
         { ResolveCentre(); if (centres.Count > 0) Home = centres[(centres.IndexOf(Home) + direction + centres.Count) % centres.Count]; Refresh(); }
         private void SelectCategory(string id)
         {
+            if (progression.GuidedChoices != null && (string.IsNullOrEmpty(progression.GuidedChoices.Technology) || Catalog.CategoryFor(progression.GuidedChoices.Technology).id != id)) return;
             if (SelectedCategoryId != id) { SelectedCategoryId = id; SelectedTechnologyId = null; itemPage = 0; itemsDirty = true; }
             Refresh();
         }
@@ -158,6 +159,8 @@ namespace Mythologicum
                 if (category != null && HasItems(category.id) && !categories.Exists(c => c.id == category.id)) categories.Add(category);
             foreach (var technology in progression.Rules.technologies)
             { if(technology.legacyOnly) continue; var category = Catalog.CategoryFor(technology.id); if (!categories.Exists(c => c.id == category.id)) categories.Add(category); }
+            if (!string.IsNullOrEmpty(progression.GuidedChoices?.Technology))
+                categoryPage = Mathf.Max(0, categories.FindIndex(c => c.id == Catalog.CategoryFor(progression.GuidedChoices.Technology).id)) / Mathf.Max(1, Catalog.categoriesPerPage);
             if (!categories.Exists(c => c.id == SelectedCategoryId))
             { SelectedCategoryId = categories.Count > 0 ? categories[0].id : null; SelectedTechnologyId = null; itemPage = 0; }
             ManagementWidgets.Clear(view.Navigation); categoryButtons.Clear(); categoryIds.Clear();
@@ -183,6 +186,8 @@ namespace Mythologicum
             categoryItems.Clear();
             foreach (var technology in progression.Rules.technologies)
                 if (!technology.legacyOnly && Catalog.CategoryFor(technology.id).id == SelectedCategoryId) categoryItems.Add(technology);
+            if (!string.IsNullOrEmpty(progression.GuidedChoices?.Technology))
+                itemPage = Mathf.Max(0, categoryItems.FindIndex(t => t.id == progression.GuidedChoices.Technology)) / PageSize;
             itemPage = Mathf.Clamp(itemPage, 0, ItemPageCount - 1);
             if (!categoryItems.Exists(technology => technology.id == SelectedTechnologyId)) SelectedTechnologyId = categoryItems.Count > 0 ? categoryItems[0].id : null;
             ManagementWidgets.Clear(grid); itemButtons.Clear(); itemStatus.Clear();
@@ -211,19 +216,28 @@ namespace Mythologicum
         }
         public void Refresh()
         {
+            string guidedTechnology = progression.GuidedChoices?.Technology;
+            if (!string.IsNullOrEmpty(guidedTechnology) && SelectedTechnologyId != guidedTechnology) {
+                SelectedTechnologyId = guidedTechnology; SelectedCategoryId = Catalog.CategoryFor(guidedTechnology).id;
+                navigationDirty = itemsDirty = true; itemPage = 0;
+            }
             if (!IsOpen) return; ResolveCentre();
             int signature = Loc.Revision ^ Catalog.gridColumns ^ Catalog.gridRows * 31 ^ Catalog.categoriesPerPage * 1291;
             foreach (var technology in progression.Rules.technologies) signature = unchecked(signature * 397 ^ technology.id.GetHashCode() ^ Catalog.CategoryFor(technology.id).id.GetHashCode());
             if (signature != catalogSignature) { catalogSignature = signature; navigationDirty = true; }
             if (navigationDirty) RebuildNavigation();
             if (itemsDirty) RebuildItems();
-            for (int i = 0; i < categoryButtons.Count; i++) ((ArtDecoPatternButton)categoryButtons[i]).SetChosen(categoryIds[i] == SelectedCategoryId);
+            for (int i = 0; i < categoryButtons.Count; i++) {
+                categoryButtons[i].interactable = progression.GuidedChoices == null || !string.IsNullOrEmpty(guidedTechnology) && categoryIds[i] == Catalog.CategoryFor(guidedTechnology).id;
+                ((ArtDecoPatternButton)categoryButtons[i]).SetChosen(categoryIds[i] == SelectedCategoryId);
+            }
             for (int i = 0; i < itemButtons.Count; i++)
             {
                 var technology = itemButtons[i].Key;
                 bool completed = progression.Completed(technology.id), chosen = technology.id == SelectedTechnologyId;
                 bool unlocked = progression.ResearchBlock(Home, technology.id).Length == 0;
                 var button = (ArtDecoPatternButton)itemButtons[i].Value;
+                button.interactable = progression.AllowsResearchChoice(technology.id);
                 button.SetNormalTextColor(completed ? Catalog.completedColor : unlocked ? view.Definition.gold : Catalog.lockedColor);
                 button.SetChosen(chosen);
                 itemStatus[i].gameObject.SetActive(completed); itemStatus[i].color = Catalog.completedColor;

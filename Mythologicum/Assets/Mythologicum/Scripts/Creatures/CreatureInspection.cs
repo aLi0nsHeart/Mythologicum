@@ -26,6 +26,7 @@ namespace Mythologicum
         public GameObject DeveloperDetailsRoot => developerDetailsRoot;
         public Text DeveloperDetailsText => text;
         public Button RetireButton => retireButton;
+        public CreatureAgent Selected => selected;
         public Button SedateButton => sedateButton;
         public Button MoveButton => moveButton;
         public Button EncyclopediaButton => encyclopediaButton;

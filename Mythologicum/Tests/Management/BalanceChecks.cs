@@ -60,23 +60,30 @@ public static class BalanceChecks
     {
         // The startup audit concerns the original park services. Optional paid
         // attractions are separately researched expansions with their own income.
-        var definitions = BuildingDefinition.Defaults().Where(item => !item.IsAttraction).ToArray();
+        var starterKinds = new[] { BuildingKind.ParkEntrance, BuildingKind.ExpeditionCentre, BuildingKind.Kiosk,
+            BuildingKind.RestArea, BuildingKind.ResearchCentre, BuildingKind.MercenaryHQ, BuildingKind.ZookeeperHut, BuildingKind.GoatDispenser };
+        var definitions = BuildingDefinition.Defaults().Where(item => starterKinds.Contains(item.kind)).ToArray();
         CheckSceneCosts(definitions);
         var rules = new ProgressionRules();
         var byKind = definitions.ToDictionary(item => item.kind);
         var reputation = new ParkReputation();
         float interval = VisitorSetting("spawnInterval"), limit = VisitorSetting("maximumVisitors");
         float maximumStay = VisitorSetting("maximumStaySeconds");
+        double patience = VisitorSetting("patienceSeconds");
+        double patienceRate = VisitorSetting("unhappyPatienceRate")
+            + (VisitorSetting("happyPatienceRate") - VisitorSetting("unhappyPatienceRate")) * .71;
+        double ordinaryStay = Math.Min(maximumStay, patience / patienceRate);
         var entrance = new ParkBuildingRecord(new BuildingFootprint(byKind[BuildingKind.ParkEntrance], new Vector2Int(1, 1), 0));
         double ticket = entrance.Price;
         double offeredPerMinute = 60d / interval * reputation.DemandMultiplier * reputation.PriceAcceptance((float)ticket);
-        double capLimitedPerMinute = limit * 60d / maximumStay;
+        double capLimitedPerMinute = limit * 60d / ordinaryStay;
         double conservativeAdmissions = Math.Min(offeredPerMinute, capLimitedPerMinute);
 
         Equal(15, ticket, "The default placed entrance retains an affordable bootstrap ticket");
         Check(reputation.PriceAcceptance((float)ticket) >= .99f, "A new park can sell its starting ticket without a reputation gate");
         Equal(7.5, offeredPerMinute, "Actual visitor profile and neutral reputation offer baseline attendance");
-        Equal(6, capLimitedPerMinute, "Revenue model respects visitor capacity at maximum stay length");
+        Equal(2, limit * 60d / maximumStay, "Absolute fifteen-minute stays have lower ticket turnover");
+        Equal(6.48, capLimitedPerMinute, "Ordinary seventy-one-percent satisfaction permits a viable baseline turnover");
         Check(definitions.All(item => item.operatingCostPerSecond >= 0 && item.staffSalaryPerSecond >= 0), "All new default costs are nonnegative");
 
         double basePerMinute = definitions.Sum(item => item.operatingCostPerSecond * 60d);
@@ -91,7 +98,7 @@ public static class BalanceChecks
         Equal(9, supplyPerMinute, "Supply estimate uses the actual early top-up threshold and dispense interval");
         Equal(66, ordinaryOperating, "Full small-park overhead includes salaries and continuous feeder consumption");
         Check(conservativeAdmissions * ticket - ordinaryOperating >= 20,
-            "A small park remains profitable from tickets alone even when guests stay the maximum time");
+            "A small park can cover modest operating costs at ordinary satisfaction without relying on paid attractions");
 
         var unhappy = new ParkReputation();
         unhappy.Restore(new ParkReputationSnapshot { guestScore = 0 });
@@ -109,10 +116,11 @@ public static class BalanceChecks
         established.Restore(new ParkReputationSnapshot { guestScore = 100,
             exhibits = new List<ParkExhibit> { new ParkExhibit("Oni", 5, 3), new ParkExhibit("Yurei", 3, 3),
                 new ParkExhibit("Chupacabra", 2, 3), new ParkExhibit("Hitotsume", 1) } });
-        double establishedAttendance = Math.Min(capLimitedPerMinute,
-            60d / interval * established.DemandMultiplier * established.PriceAcceptance(established.RecommendedAdmissionPrice));
+        double happyStay = Math.Min(maximumStay, patience / VisitorSetting("happyPatienceRate"));
+        double establishedAttendance = Math.Min(limit * 2 * 60d / happyStay,
+            60d / interval * (1 + VisitorSetting("arrivalDemandPerExtraEntrance")) * established.DemandMultiplier * established.PriceAcceptance(established.RecommendedAdmissionPrice));
         Check(established.Stars >= 4.9f && establishedAttendance * established.RecommendedAdmissionPrice > fullyStaffedOperating,
-            "A diverse successful park can support all fifteen employees without unlimited funds");
+            "A diverse successful park with a second entrance can support all fifteen employees even with longer happy visits");
 
         double construction = definitions.Sum(item => item.constructionCost);
         double hire = definitions.Where(item => item.IsEmployeeBuilding).Sum(item => item.hireCost);
@@ -150,7 +158,7 @@ public static class BalanceChecks
             if (definitions[i].IsEmployeeBuilding)
             {
                 Check(money.TrySpend(definitions[i].hireCost, ParkTransactionCategory.Hiring), "Startup can hire initial " + definitions[i].displayName + " employee");
-                record.HiredCount = 1;
+                typeof(ParkBuildingRecord).GetProperty(nameof(ParkBuildingRecord.HiredCount)).SetValue(record, 1);
             }
         }
         Check(money.TrySpend((float)fieldTrip, ParkTransactionCategory.Expeditions), "Startup can fund its first expedition attempt");

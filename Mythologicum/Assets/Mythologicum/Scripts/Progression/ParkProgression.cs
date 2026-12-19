@@ -37,9 +37,22 @@ namespace Mythologicum
         public List<ParkNotice> notices=new List<ParkNotice>();
     }
     /// <summary>Purchases, reserved expedition teams, acquired animals and permanent technology unlocks.</summary>
+    /// <summary>Optional choices for a guided lesson. Null leaves ordinary parks unrestricted.</summary>
+    public sealed class GuidedProgressionChoices
+    {
+        public string Technology, Region, Difficulty, StudySpecies;
+        public int MaximumTeams = 1;
+    }
+
     public sealed partial class ParkProgression
     {
         public ProgressionRules Rules { get; }
+        public GuidedProgressionChoices GuidedChoices { get; set; }
+        public bool AllowsResearchChoice(string id) => GuidedChoices == null || !string.IsNullOrEmpty(id) && GuidedChoices.Technology == id;
+        public bool AllowsRegionChoice(string id) => GuidedChoices == null || !string.IsNullOrEmpty(GuidedChoices.Region) && GuidedChoices.Region == ExpeditionRegionMigration.CanonicalId(id);
+        public bool AllowsDifficultyChoice(string id) => GuidedChoices == null || !string.IsNullOrEmpty(GuidedChoices.Difficulty) && GuidedChoices.Difficulty == id;
+        public bool AllowsSpeciesStudy(string id) => GuidedChoices == null || !string.IsNullOrEmpty(GuidedChoices.StudySpecies) && GuidedChoices.StudySpecies == id;
+        public bool AllowsTeamPurchase => GuidedChoices == null || !string.IsNullOrEmpty(GuidedChoices.Region) && Teams < GuidedChoices.MaximumTeams;
         public NotificationInbox Inbox { get; }
         private readonly ParkEconomy economy;
         private readonly ParkBuildingNetwork buildings;
@@ -131,21 +144,22 @@ namespace Mythologicum
         public bool BuyTeam(ParkBuildingRecord home)
         {
             float cost=NextTeamCost;
-            if(!CanUse(home,BuildingKind.ExpeditionCentre)||Teams>=Rules.maximumTeams||!economy.TrySpend(cost,ParkTransactionCategory.Expeditions))return false;
+            if(!AllowsTeamPurchase||!CanUse(home,BuildingKind.ExpeditionCentre)||Teams>=Rules.maximumTeams||!economy.TrySpend(cost,ParkTransactionCategory.Expeditions))return false;
             home.RecordExpense(cost);
             Teams++;Revision++;return true;
         }
         public bool BuyAccess(ParkBuildingRecord home,string region)
         {
             var r=Region(region);
-            if(!CanUse(home,BuildingKind.ExpeditionCentre)||r==null||HasAccess(region)||!RegionHasCreatures(region)||!economy.TrySpend(r.accessCost,ParkTransactionCategory.Expeditions))return false;
+            if(!AllowsRegionChoice(region)||!CanUse(home,BuildingKind.ExpeditionCentre)||r==null||HasAccess(region)||!RegionHasCreatures(region)||!economy.TrySpend(r.accessCost,ParkTransactionCategory.Expeditions))return false;
             home.RecordExpense(r.accessCost);
             access.Add(r.id);Revision++;return true;
         }
         public bool Launch(ParkBuildingRecord home,string region,string difficulty,int teams)
         {
             var d=Difficulty(difficulty);var eligible=Eligible(region,difficulty);
-            if(!CanUse(home,BuildingKind.ExpeditionCentre)||!HasAccess(region)||ActiveMission(region)!=null||d==null||eligible.Count==0||teams<1||teams>AvailableTeams
+            if(!AllowsRegionChoice(region)||!AllowsDifficultyChoice(difficulty)||GuidedChoices!=null&&teams>GuidedChoices.MaximumTeams
+                ||!CanUse(home,BuildingKind.ExpeditionCentre)||!HasAccess(region)||ActiveMission(region)!=null||d==null||eligible.Count==0||teams<1||teams>AvailableTeams
                 ||!economy.TrySpend(d.costPerTeam*teams,ParkTransactionCategory.Expeditions))return false;
             home.RecordExpense(d.costPerTeam*teams);
             float chance=Chance(difficulty,teams);
@@ -185,6 +199,7 @@ namespace Mythologicum
             var t=Technology(id);
             if(t==null||t.legacyOnly)return Loc.Text("park.park_progression.unknown_project");
             if(Completed(id))return Loc.Text("park.park_progression.completed");
+            if(!AllowsResearchChoice(id))return Loc.Text("tutorial.choice_locked");
             if(!CanUse(home,BuildingKind.ResearchCentre))return Loc.Text("park.park_progression.reconnect_this_research_centre");
             if(home.HiredCount<1)return Loc.Text("park.park_progression.hire_a_researcher_first");
             foreach(string prerequisite in t.prerequisites)if(!Completed(prerequisite))return Loc.Format("park.park_progression.requires", (Technology(prerequisite)?.DisplayName??prerequisite));

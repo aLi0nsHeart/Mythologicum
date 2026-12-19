@@ -1,0 +1,446 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fd5349922814bf58139caede30b07c1, type: 3}
+  m_Name: FirstParkTutorial
+  m_EditorClassIdentifier: 
+  map:
+    width: 32
+    depth: 32
+    seed: 1851
+    relief: 0
+    featureSize: 28
+    forestDensity: 0.06
+    cityPark: 1
+    ponds: 1
+  startingFunds: 30000
+  expeditionDifficulty: survey
+  maximumExpeditionTeams: 1
+  checkInterval: 0.25
+  cameraMoveDistance: 3
+  cameraRotateDegrees: 15
+  cameraZoomDistance: 1
+  minimumEnclosureArea: 100
+  managerPortrait: {fileID: 21300000, guid: d766a6cd5770e2e46b1f924c5b3e9efc, type: 3}
+  font: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+  managerName: tutorial.manager
+  referenceSize: {x: 1920, y: 1080}
+  objectivesRect:
+    serializedVersion: 2
+    x: 18
+    y: 68
+    width: 360
+    height: 180
+  objectiveTitleRect:
+    serializedVersion: 2
+    x: 14
+    y: 12
+    width: 332
+    height: 30
+  objectiveTextRect:
+    serializedVersion: 2
+    x: 14
+    y: 48
+    width: 332
+    height: 78
+  objectiveProgressRect:
+    serializedVersion: 2
+    x: 14
+    y: 142
+    width: 210
+    height: 26
+  reviewRect:
+    serializedVersion: 2
+    x: 250
+    y: 137
+    width: 94
+    height: 30
+  dialogueRect:
+    serializedVersion: 2
+    x: 700
+    y: 712
+    width: 1040
+    height: 340
+  portraitRect:
+    serializedVersion: 2
+    x: 18
+    y: 16
+    width: 175
+    height: 308
+  managerRect:
+    serializedVersion: 2
+    x: 218
+    y: 16
+    width: 796
+    height: 34
+  textRect:
+    serializedVersion: 2
+    x: 218
+    y: 56
+    width: 796
+    height: 196
+  continueRect:
+    serializedVersion: 2
+    x: 830
+    y: 278
+    width: 184
+    height: 42
+  endRect:
+    serializedVersion: 2
+    x: 218
+    y: 278
+    width: 180
+    height: 42
+  titleSize: 26
+  bodySize: 24
+  objectiveSize: 22
+  steps:
+  - id: welcome
+    title: tutorial.welcome.title
+    dialogue: tutorial.welcome.dialogue
+    objective: tutorial.welcome.objective
+    goal: 0
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: camera_move
+    title: tutorial.camera_move.title
+    dialogue: tutorial.camera_move.dialogue
+    objective: tutorial.camera_move.objective
+    goal: 1
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: camera_rotate
+    title: tutorial.camera_rotate.title
+    dialogue: tutorial.camera_rotate.dialogue
+    objective: tutorial.camera_rotate.objective
+    goal: 2
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: camera_zoom
+    title: tutorial.camera_zoom.title
+    dialogue: tutorial.camera_zoom.dialogue
+    objective: tutorial.camera_zoom.objective
+    goal: 3
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: entrance
+    title: tutorial.entrance.title
+    dialogue: tutorial.entrance.dialogue
+    objective: tutorial.entrance.objective
+    goal: 4
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: paths
+    title: tutorial.paths.title
+    dialogue: tutorial.paths.dialogue
+    objective: tutorial.paths.objective
+    goal: 5
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: laboratory
+    title: tutorial.laboratory.title
+    dialogue: tutorial.laboratory.dialogue
+    objective: tutorial.laboratory.objective
+    goal: 5
+    building: 5
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: researchers
+    title: tutorial.researchers.title
+    dialogue: tutorial.researchers.dialogue
+    objective: tutorial.researchers.objective
+    goal: 6
+    building: 0
+    role: 0
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: food_research
+    title: tutorial.food_research.title
+    dialogue: tutorial.food_research.dialogue
+    objective: tutorial.food_research.objective
+    goal: 7
+    building: 0
+    role: 2
+    technology: food-service
+    region: 
+    species: 
+    quantity: 1
+  - id: kiosk
+    title: tutorial.kiosk.title
+    dialogue: tutorial.kiosk.dialogue
+    objective: tutorial.kiosk.objective
+    goal: 5
+    building: 2
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: rest_research
+    title: tutorial.rest_research.title
+    dialogue: tutorial.rest_research.dialogue
+    objective: tutorial.rest_research.objective
+    goal: 7
+    building: 0
+    role: 2
+    technology: visitor-rest
+    region: 
+    species: 
+    quantity: 1
+  - id: rest_area
+    title: tutorial.rest_area.title
+    dialogue: tutorial.rest_area.dialogue
+    objective: tutorial.rest_area.objective
+    goal: 5
+    building: 4
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: containment_research
+    title: tutorial.containment_research.title
+    dialogue: tutorial.containment_research.dialogue
+    objective: tutorial.containment_research.objective
+    goal: 7
+    building: 0
+    role: 2
+    technology: spiked-fences
+    region: 
+    species: 
+    quantity: 1
+  - id: enclosure
+    title: tutorial.enclosure.title
+    dialogue: tutorial.enclosure.dialogue
+    objective: tutorial.enclosure.objective
+    goal: 8
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 1
+  - id: keeper_station
+    title: tutorial.keeper_station.title
+    dialogue: tutorial.keeper_station.dialogue
+    objective: tutorial.keeper_station.objective
+    goal: 5
+    building: 7
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: keepers
+    title: tutorial.keepers.title
+    dialogue: tutorial.keepers.dialogue
+    objective: tutorial.keepers.objective
+    goal: 6
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: staff_gate
+    title: tutorial.staff_gate.title
+    dialogue: tutorial.staff_gate.dialogue
+    objective: tutorial.staff_gate.objective
+    goal: 9
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 1
+  - id: habitat
+    title: tutorial.habitat.title
+    dialogue: tutorial.habitat.dialogue
+    objective: tutorial.habitat.objective
+    goal: 10
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 1
+  - id: expedition_centre
+    title: tutorial.expedition_centre.title
+    dialogue: tutorial.expedition_centre.dialogue
+    objective: tutorial.expedition_centre.objective
+    goal: 5
+    building: 1
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: expedition
+    title: tutorial.expedition.title
+    dialogue: tutorial.expedition.dialogue
+    objective: tutorial.expedition.objective
+    goal: 11
+    building: 0
+    role: 2
+    technology: 
+    region: central-america
+    species: Chupacabra
+    quantity: 1
+  - id: capture
+    title: tutorial.capture.title
+    dialogue: tutorial.capture.dialogue
+    objective: tutorial.capture.objective
+    goal: 12
+    building: 0
+    role: 2
+    technology: 
+    region: central-america
+    species: Chupacabra
+    quantity: 1
+  - id: delivery
+    title: tutorial.delivery.title
+    dialogue: tutorial.delivery.dialogue
+    objective: tutorial.delivery.objective
+    goal: 13
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 2
+  - id: creature
+    title: tutorial.creature.title
+    dialogue: tutorial.creature.dialogue
+    objective: tutorial.creature.objective
+    goal: 14
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 1
+  - id: study
+    title: tutorial.study.title
+    dialogue: tutorial.study.dialogue
+    objective: tutorial.study.objective
+    goal: 21
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 1
+  - id: encyclopedia
+    title: tutorial.encyclopedia.title
+    dialogue: tutorial.encyclopedia.dialogue
+    objective: tutorial.encyclopedia.objective
+    goal: 16
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 1
+  - id: visitors
+    title: tutorial.visitors.title
+    dialogue: tutorial.visitors.dialogue
+    objective: tutorial.visitors.objective
+    goal: 15
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: sedation
+    title: tutorial.sedation.title
+    dialogue: tutorial.sedation.dialogue
+    objective: tutorial.sedation.objective
+    goal: 17
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 1
+  - id: relocation
+    title: tutorial.relocation.title
+    dialogue: tutorial.relocation.dialogue
+    objective: tutorial.relocation.objective
+    goal: 18
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 1
+  - id: transport
+    title: tutorial.transport.title
+    dialogue: tutorial.transport.dialogue
+    objective: tutorial.transport.objective
+    goal: 19
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: Chupacabra
+    quantity: 1
+  - id: finances
+    title: tutorial.finances.title
+    dialogue: tutorial.finances.dialogue
+    objective: tutorial.finances.objective
+    goal: 20
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1
+  - id: finish
+    title: tutorial.finish.title
+    dialogue: tutorial.finish.dialogue
+    objective: tutorial.finish.objective
+    goal: 0
+    building: 0
+    role: 2
+    technology: 
+    region: 
+    species: 
+    quantity: 1

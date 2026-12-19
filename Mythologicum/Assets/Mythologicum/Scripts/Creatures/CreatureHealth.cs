@@ -8,6 +8,7 @@ namespace Mythologicum
         public float Maximum { get; }
         public float Current { get; private set; }
         public bool Alive => Current > 0f;
+        public bool Invulnerable { get; set; }
 
         public CreatureHealth(float maximum)
         {
@@ -18,6 +19,7 @@ namespace Mythologicum
         /// <summary>Returns damage actually applied, never more than the remaining health.</summary>
         public float Damage(float amount)
         {
+            if (Invulnerable) return 0f;
             float applied = Math.Min(Current, NonNegative(amount));
             Current -= applied;
             return applied;

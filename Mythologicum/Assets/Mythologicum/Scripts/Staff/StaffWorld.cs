@@ -55,6 +55,13 @@ namespace Mythologicum
             Research = new SpeciesResearch(species, this.tuning.discoveries);
         }
 
+        public bool TutorialProtectionEnabled { get; private set; }
+        public void SetTutorialProtection(bool enabled)
+        {
+            TutorialProtectionEnabled = enabled;
+            RefreshKeeperProtection();
+        }
+
         public bool TryHire(ParkBuildingRecord home, MercenaryType type = MercenaryType.Rifleman)
         {
             Buildings.Refresh();
@@ -116,6 +123,7 @@ namespace Mythologicum
             && researchTargets.TryGetValue(home, out var species) ? species : null;
         public bool SetResearchTarget(ParkBuildingRecord home, CreatureDefinition species)
         {
+            if (species != null && Progression?.AllowsSpeciesStudy(species.name) == false) return false;
             if (home == null || !Buildings.Contains(home) || home.Footprint.Definition.kind != BuildingKind.ResearchCentre || species == null) return false;
             researchTargets[home] = species;
             foreach (StaffAgent worker in workers) if (worker.Home == home) ClearJob(worker);

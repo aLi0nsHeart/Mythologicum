@@ -7,6 +7,9 @@ namespace Mythologicum
     [Serializable] public sealed class ParkSaveData
     {
         public bool cityPark;
+        // Unity may represent a null nested serializable object as an empty object.
+        public bool hasTutorial;
+        public TutorialSave tutorial;
         public int version = 3, width, depth, departedVisitors, lostVisitors;
         public SavedTerrain terrain;
         public bool hasWeather;

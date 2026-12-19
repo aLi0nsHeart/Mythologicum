@@ -12,11 +12,22 @@ namespace Mythologicum
             NewGameSetup.Open(canvas,StartConfiguredGame);
         }
         public void StartConfiguredGame(MapGenerationOptions options)
+            => StartNewPark(options, false);
+
+        public void StartTutorial()
+        {
+            if (SettingsPresentation.IsOpen || SceneTransition.IsLoading) return;
+            var definition = TutorialDefinition.Current;
+            if (definition == null) { Debug.LogError("Tutorial configuration is missing.", this); return; }
+            StartNewPark(definition.map, true);
+        }
+        private void StartNewPark(MapGenerationOptions options, bool tutorial)
         {
             if(SceneTransition.IsLoading)return;
             if(options==null||!options.Validate(out _))throw new System.ArgumentException("Invalid new-game map settings.",nameof(options));
             SettingsPresentation.CloseActive();GameSettings.Save();
             NewGameSetup.Pending=options.Clone();
+            TutorialController.NewGameRequested = tutorial;
             ParkSaveStore.Pending = null;
             SceneTransition.Load("GameScene");
         }
@@ -25,6 +36,7 @@ namespace Mythologicum
             if(SceneTransition.IsLoading)return;
             SettingsPresentation.CloseActive();GameSettings.Save();
             NewGameSetup.Pending=null;
+            TutorialController.NewGameRequested = false;
             SceneTransition.Load("MainMenuScene");
         }
 
