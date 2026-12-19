@@ -8,7 +8,7 @@ namespace Mythologicum
         private Vector3 AvoidanceDirection(CreatureAgent actor, Vector3 direction, float speed, bool volume, bool preview = false)
         {
             var motion = actor.Motion; var settings = actor.Definition.Locomotion.avoidance;
-            if (settings == null || !settings.enabled || speed <= 0 || motion.Recovering || motion.ActivePassage != null) return direction;
+            if (settings == null || !settings.enabled || speed <= 0 || motion.Recovering || motion.CrowdRecovery.Active || motion.ActivePassage != null) return direction;
             if (!preview && time >= motion.AvoidanceAfter)
             {
                 float phase = (unchecked((uint)actor.GetInstanceID()) % 17) / 16f;

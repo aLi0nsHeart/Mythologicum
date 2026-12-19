@@ -65,6 +65,9 @@ public static class CrowdAvoidanceValidation
         profile.visualPrefab = null; profile.bodyScale = new Vector3(.6f, .5f, .6f);
         profile.needsFood = false; profile.energyDrainPerSecond = 0;
         var simulation = ScriptableObject.CreateInstance<CreatureSimulationDefinition>(); simulation.populationLimit = 2000; simulation.placementSpacingTiles = 0;
+        // This suite checks ordinary collision/separation guarantees. Timed soft
+        // overlap is exercised separately by ActorRecoveryNativeChecks.
+        simulation.actorRecovery.enabled = false;
         var grid = new SquareBuildGrid(new Vector3(1000, 0, -1000), 2, 60, 60);
         var fences = new FenceLayout(grid); var buildings = new ParkBuildingNetwork(grid, fences);
         var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));

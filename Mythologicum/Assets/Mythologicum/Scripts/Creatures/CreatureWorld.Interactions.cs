@@ -5,6 +5,7 @@ namespace Mythologicum
     public sealed partial class CreatureWorld
     {
         public InteractionSpots Interactions {get;}=new InteractionSpots();
+        public ActorRecoverySettings RecoverySettings => simulation.actorRecovery ?? (simulation.actorRecovery = new ActorRecoverySettings());
         public InteractionSpotSettings InteractionSettings=>simulation.interactionSpots??(simulation.interactionSpots=new InteractionSpotSettings());
         private float interactionCleanupAfter;
         public bool InteractionPositionClear(CreatureAgent actor,Vector3 anchor,Vector3 point)

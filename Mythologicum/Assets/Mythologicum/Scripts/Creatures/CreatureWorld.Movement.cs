@@ -83,6 +83,13 @@ namespace Mythologicum
         }
         private void Move(CreatureAgent actor, float dt)
         {
+            var goal = actor.Motion.Destination ?? actor.Motion.LastRequestedGoal;
+            bool wasRecovering = actor.Motion.CrowdRecovery.Active;
+            bool crowdRecovery = actor.Motion.CrowdRecovery.Tick(actor.transform.position, goal ?? actor.transform.position, dt, RecoverySettings,
+                goal.HasValue && RecoveryEligible(actor) && !actor.Motion.AwaitingSurface
+                    && (actor.Motion.Path.Count > 0 || actor.Activity == CreatureActivity.Searching));
+            if (crowdRecovery && !wasRecovering && !actor.Motion.Recovering && goal.HasValue) TryOverlapEscape(actor, goal.Value);
+            if (MoveOverlapEscape(actor, dt)) return;
             if (MoveSocializing(actor,dt)) return;
             if(actor.Activity==CreatureActivity.Drinking||actor.Activity==CreatureActivity.Grazing) {
                 actor.Motion.Velocity=Vector3.zero;actor.Motion.DesiredSpeed=actor.Motion.RequestedSpeed=0;return;
