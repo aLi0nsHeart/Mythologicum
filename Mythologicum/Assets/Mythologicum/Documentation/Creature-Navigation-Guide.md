@@ -590,3 +590,38 @@ budgets. The current 100-actor runtime limit is unchanged. The Editor's thread
 allocation counter failed its support probe, so recorded zero-byte values must
 not be interpreted as proof of zero allocations. Retained-heap and actor/navmesh
 cleanup were checked separately.
+
+## Automatic recovery from local obstructions
+
+`Resources/Creatures/SimulationSettings` now exposes **Stuck actor recovery**
+for creatures, visitors and staff. Defaults are four simulation seconds without
+useful progress, three seconds of relaxed crowd collision, a six-second cooldown
+and a maximum four-metre search for a way out of an overlapping prop. Progress
+checks survive changes of destination and passing side, so repeatedly choosing
+another approach does not indefinitely postpone recovery. Normal idle/working
+poses, sedation and scripted transitions do not activate it. Pausing also pauses
+these timers.
+
+Humans temporarily ignore other actors and follow their existing authorized
+route. Staff can also pass a prop or fence post encroaching on that corridor;
+the route still checks every fence/gate crossing and ladder permission. Visitors
+remain within their current path corridor. Normal avoidance resumes when the
+short recovery ends or the actor stops travelling. This intentionally allows
+brief visual overlap instead of making the player fire or relocate an actor.
+
+Autonomous creatures retain world-space movement and physical containment.
+If stuck inside an existing dispenser/prop, a bounded local search finds a clear
+point outside the original overlap. The animal moves there continuously, then
+replans towards its original destination. Only the original prop/footprint can
+be ignored: new obstacles, fences, tank edges, water depth and ground slope are
+still checked. Recovery cannot invent a route through a closed enclosure or put
+an aquatic animal onto land. If no safe local exit exists, ordinary backoff and
+unreachable-target handling remain responsible. Airborne creatures relax crowd
+steering but retain their existing flight obstacle recovery.
+
+`Tests/Creatures/Unity/ActorRecoveryNativeChecks.cs` contains native Play-mode
+checks for timed recovery, stationary crowds, normal routes, closed fences,
+aquatic feeder overlaps and resuming the original target. Its
+`StartWithRegressions` entry also runs the staff interaction, crowd avoidance,
+obstacle recovery and movement transition suites in the disposable validation
+project.

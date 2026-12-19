@@ -311,7 +311,7 @@ namespace Mythologicum
                 ContinueNavigationRecovery(agent);
                 agent.Motion.VisualImpactRemaining = Mathf.Max(0, agent.Motion.VisualImpactRemaining - dt);
                 if (!agent.Alive || agent.IsSedated || agent.CarriedBy != null || agent.CapturedBy != null)
-                { agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
+                { agent.Motion.CrowdRecovery.Reset(); agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
                 if (!agent.Alive)
                 { agent.CorpseTimer -= dt; RefreshVisual(agent); continue; }
                 if (!agent.ExternallyControlled && !TickAquaticSurvival(agent,dt)) continue;

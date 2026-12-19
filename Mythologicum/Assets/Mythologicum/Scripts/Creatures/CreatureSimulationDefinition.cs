@@ -29,6 +29,8 @@ namespace Mythologicum
         public float placementSpacingTiles = .7f;
         [Header("Shared interaction positions")]
         public InteractionSpotSettings interactionSpots=new InteractionSpotSettings();
+        [Header("Stuck actor recovery (creatures, visitors and staff)")]
+        public ActorRecoverySettings actorRecovery = new ActorRecoverySettings();
         [Header("Inspection (does not change physical collision)")]
         [Min(0),Tooltip("Extra clickable screen pixels around actor bounds at 1080p. Scales with screen height.")]
         public float inspectionPaddingPixels=14;

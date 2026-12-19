@@ -26,6 +26,7 @@ namespace Mythologicum
         private void SettleStaff(StaffAgent worker,float dt)
         {
             var actor=worker.Actor;actor.Motion.Velocity=Vector3.zero;actor.Motion.RequestedSpeed=0;
+            actor.Motion.CrowdRecovery.Reset();
             if(actor.DrivingTransport!=null||actor.AttractionPoseControlled||worker.Task==StaffTask.Healing||worker.Task==StaffTask.Repairing
                 ||worker.Task==StaffTask.Restocking||worker.Task==StaffTask.RefillingWater)return;
             var from=actor.transform.position;
@@ -71,6 +72,8 @@ namespace Mythologicum
                 else if(heading.sqrMagnitude>.01f)goal+=Vector3.Cross(Vector3.up,heading.normalized)*offset;
             }
             float distance=Distance(from,goal);
+            bool recovering=actor.Motion.CrowdRecovery.Tick(from,goal,dt,creatures.RecoverySettings,
+                actor.Alive&&!actor.IsSedated&&actor.CarriedBy==null&&actor.CapturedBy==null&&distance>.01f);
             if(!worker.HasCrowdGoal||(worker.CrowdGoal-goal).sqrMagnitude>.0001f) {
                 worker.HasCrowdGoal=true;worker.CrowdGoal=goal;worker.CrowdBestDistance=distance;worker.CrowdBlockedSeconds=0;worker.CrowdBypassSide=0;worker.AvoidanceAfter=0;
             }
@@ -82,7 +85,7 @@ namespace Mythologicum
             if(stalled&&!precise&&!treatment&&grid.WorldToCell(from)!=next) {
                 worker.CrowdBypassSide=worker.CrowdBypassSide<0?1:-1;worker.CrowdBlockedSeconds=0;worker.AvoidanceAfter=0;
             }
-            if(worker.CrowdBypassSide!=0&&!precise&&!treatment) {
+            if(!recovering&&worker.CrowdBypassSide!=0&&!precise&&!treatment) {
                 var heading=grid.CellCenter(next)-grid.CellCenter(actor.Cell);heading.y=0;
                 if(heading.sqrMagnitude>.01f) {
                     var side=Vector3.Cross(Vector3.up,heading.normalized);
@@ -91,16 +94,16 @@ namespace Mythologicum
             }
             var preferred=Vector3.MoveTowards(from,steeringGoal,speed*dt)-from;
             CreatureAgent ignore=worker.Task==StaffTask.FetchingCreature&&worker.Target!=null&&worker.Target.IsSedated?worker.Target:null;
-            if(workQueryTime>=worker.AvoidanceAfter) {
+            if(!recovering&&workQueryTime>=worker.AvoidanceAfter) {
                 worker.AvoidanceAfter=workQueryTime+Mathf.Max(.05f,tuning.avoidance?.refreshSeconds??.12f);
                 var lookAheadVelocity=preferred/Mathf.Max(.001f,dt);
                 if(treatment||actor.Route.Count==1)lookAheadVelocity=Vector3.ClampMagnitude(lookAheadVelocity,distance/Mathf.Max(.05f,tuning.avoidance?.anticipationSeconds??.45f));
                 worker.CrowdCorrection=staffCrowd.Correction(actor,lookAheadVelocity,tuning.avoidance,false,worker.CrowdBypassSide<0?-1:1,ignore);
             }
             var velocity=preferred/Mathf.Max(.001f,dt);
-            if(!precise&&tuning.avoidance?.enabled==true)velocity+=worker.CrowdCorrection*speed;
+            if(!recovering&&!precise&&tuning.avoidance?.enabled==true)velocity+=worker.CrowdCorrection*speed;
             var desired=from+Vector3.ClampMagnitude(velocity,speed)*dt;
-            var proposed=staffCrowd.ConstrainStep(actor,from,desired,tuning.avoidance,ignore);
+            var proposed=recovering?desired:staffCrowd.ConstrainStep(actor,from,desired,tuning.avoidance,ignore);
             if(precise) {
                 if((proposed-desired).sqrMagnitude>.000001f) {proposed=from;actor.Motion.RequestedSpeed=0;} // Queue at exact gates/portals, never slide into their fence.
             }
@@ -110,10 +113,10 @@ namespace Mythologicum
                 float minX=Mathf.Min(Mathf.Min(a.x,b.x)-ex,from.x),maxX=Mathf.Max(Mathf.Max(a.x,b.x)+ex,from.x);
                 float minZ=Mathf.Min(Mathf.Min(a.z,b.z)-ez,from.z),maxZ=Mathf.Max(Mathf.Max(a.z,b.z)+ez,from.z);
                 var unclamped=proposed;proposed.x=Mathf.Clamp(proposed.x,minX,maxX);proposed.z=Mathf.Clamp(proposed.z,minZ,maxZ);
-                if((proposed-unclamped).sqrMagnitude>.000001f)proposed=staffCrowd.ConstrainStep(actor,from,proposed,tuning.avoidance,ignore);
+                if(!recovering&&(proposed-unclamped).sqrMagnitude>.000001f)proposed=staffCrowd.ConstrainStep(actor,from,proposed,tuning.avoidance,ignore);
                 var cell=grid.WorldToCell(proposed);
                 if((cell!=actor.Cell&&cell!=next)||proposed.x<minX-.001f||proposed.x>maxX+.001f||proposed.z<minZ-.001f||proposed.z>maxZ+.001f
-                    ||!creatures.InteractionPositionClear(actor,from,proposed))proposed=from;
+                    ||!recovering&&!creatures.InteractionPositionClear(actor,from,proposed))proposed=from;
             }
             actor.transform.position=grid.Highwalks.Contains(next)||grid.Highwalks.Contains(actor.Cell)?proposed:creatures.ProjectAquaticPosition(actor,proposed);
             actor.Motion.Velocity=(actor.transform.position-from)/Mathf.Max(.001f,dt);

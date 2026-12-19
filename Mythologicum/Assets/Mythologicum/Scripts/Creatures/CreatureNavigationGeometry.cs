@@ -9,7 +9,7 @@ namespace Mythologicum
     /// Authoring adapter: exports terrain triangles and physical barriers in metres.
     /// Construction cells describe the world, but never become path nodes or movement waypoints.
     /// </summary>
-    internal sealed class CreatureNavigationGeometry
+    internal sealed partial class CreatureNavigationGeometry
     {
         private readonly SquareBuildGrid grid;
         private readonly FenceLayout fences;

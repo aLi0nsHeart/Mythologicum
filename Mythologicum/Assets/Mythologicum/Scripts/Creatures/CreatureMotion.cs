@@ -86,6 +86,8 @@ namespace Mythologicum
         internal float RecoveryUntil;
         internal float RecoveryBestRemaining;
         public int RecoveryAttempts { get; internal set; }
+        public readonly ActorRecovery CrowdRecovery = new ActorRecovery();
+        internal CreatureOverlapEscape OverlapEscape;
         internal readonly List<Vector3> BlockedGoals = new List<Vector3>();
         internal readonly List<float> BlockedUntil = new List<float>();
         public readonly CreatureMotionPath Path = new CreatureMotionPath();
@@ -99,6 +101,9 @@ namespace Mythologicum
         public CreaturePassageLink ActivePassage { get; internal set; }
         public void Clear()
         { Path.Clear(); Destination = null; ActivePassage = null; PursuitActive = false; TrackedPrey = null;
+            // CrowdRecovery observes actual movement across replans/retargets. The
+            // owning mover resets it on idle, sedation or scripted pose control.
+            OverlapEscape = null;
             AvoidanceAfter = 0; AvoidanceCorrection = Vector3.zero;
             Recovering = ProgressObserved = false; LastRequestedGoal = RecoveryGoal = null; RecoveryAttempts = 0; }
     }

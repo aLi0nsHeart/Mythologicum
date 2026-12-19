@@ -1,0 +1,19 @@
+Native Unity 6000.0.74f1, 2026-12-19
+Disposable project: LocalCache/SaveValidation
+Entry point: ActorRecoveryNativeChecks.StartWithRegressions
+PASS: 382 actor recovery assertions, plus these complete regression suites:
+- StaffInteractionNativeChecks
+- CrowdAvoidanceValidation (ordinary separation, recovery disabled)
+- CreatureObstacleRecoveryValidation
+- MovementTransitionValidation
+
+New cases cover delayed activation despite retargeting, normal travel, timeout,
+cooldown and idle reset; keeper and visitor routes blocked by stationary bodies;
+visitor path containment; a closed fence invalidating a human route; automatic
+simulation detection of an aquatic animal trapped inside a feeder footprint;
+continuous escape within tank water, resuming the original destination and
+rejecting an escape through a closed tank perimeter. The existing serialized
+simulation asset also imports the new adjustable defaults successfully.
+
+No designer scenes or art were edited. These are native simulation/physics
+checks, not a claim about every layout in existing player saves or rendered FPS.
