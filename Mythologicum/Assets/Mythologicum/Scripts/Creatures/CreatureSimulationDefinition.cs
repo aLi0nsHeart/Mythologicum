@@ -23,7 +23,7 @@ namespace Mythologicum
         }
 
         [Header("Population and placement")]
-        [Min(1), Tooltip("Maximum number of living creature actors, including visitors and staff using the shared creature simulation.")]
+        [Min(1), Tooltip("Maximum number of living animals (including feeder prey), staff and delivery actors. Visitors use their separate admission capacity in DefaultVisitors.")]
         public int populationLimit = 100;
         [Min(0f), Tooltip("Minimum separation from another living actor when spawning or relocating, as a fraction of a grid tile.")]
         public float placementSpacingTiles = .7f;

@@ -42,8 +42,10 @@ namespace Mythologicum
         internal void RestoreFeedbackCounts(int rejected, int serviceRefusals)
         { RejectedAdmissions = Math.Max(0, rejected); ExpensiveServiceRefusals = Math.Max(0, serviceRefusals); }
         public float AdmissionAcceptance => EntranceAcceptance();
+        public float ArrivalDemandMultiplier => Reputation.DemandMultiplier * (1f
+            + Mathf.Max(0, buildings.OpenEntranceCount - 1) * VisitorInterests.NonNegative(Definition.arrivalDemandPerExtraEntrance));
         public float ExpectedArrivalsPerMinute => !AlarmActive && buildings.OpenEntranceCount>0
-            ? 60f / Mathf.Max(.1f, Definition.spawnInterval) * Reputation.DemandMultiplier * AdmissionAcceptance : 0f;
+            ? 60f / Mathf.Max(.1f, Definition.spawnInterval) * ArrivalDemandMultiplier * AdmissionAcceptance : 0f;
         public IReadOnlyList<VisitorAgent> Visitors => visitors;
         public int Population => visitors.Count;
         public int DepartedCount { get; private set; }
@@ -62,7 +64,7 @@ namespace Mythologicum
             this.creatures = creatures; this.economy = economy;
             Definition = definition;
             Reputation = reputation ?? new ParkReputation();
-            buildings.StarRating=()=>Reputation.Stars;baseActorLimit=creatures.PopulationLimit;
+            buildings.StarRating=()=>Reputation.Stars;
             navigation = new VisitorNavigation(grid, fences, creatures.IsClear, cacheConnections: true);
             arrivalPaths = new VisitorArrivalPaths(grid, fences, navigation);
             sight = new CreatureNavigation(grid, fences, creatures.IsClear);
@@ -206,7 +208,7 @@ namespace Mythologicum
             UpdateAdmissionCapacity();
             if (!AlarmActive && buildings.OpenEntranceCount>0 && Population < MaximumVisitors)
             {
-                arrivalTimer -= dt * Reputation.DemandMultiplier;
+                arrivalTimer -= dt * ArrivalDemandMultiplier;
                 if (arrivalTimer <= 0f)
                 {
                     TrySpawn(); arrivalTimer = Mathf.Max(0.1f, Definition.spawnInterval);

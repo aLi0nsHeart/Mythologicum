@@ -535,12 +535,13 @@ namespace Mythologicum
                 buildingConstruction.Network.Refresh();
                 specialEnclosures?.Restore(data.specialEnclosures);
                 RefreshSpecialEnclosures();
-                // Restore all saved actors even if the designer has since lowered the shared population cap.
+                // Preserve saved animals, staff and couriers even if their cap was
+                // lowered. Saved visitors have a separate admission quota.
                 int deliveryActors = 0;
                 if (data.creatureDeliveries != null) foreach (var delivery in data.creatureDeliveries)
                     deliveryActors += (delivery.hasCourier ? 1 : 0) + (delivery.hasCargo ? 1 : 0);
                 creatureWorld.PopulationLimit = Math.Max(creatureWorld.PopulationLimit,
-                    data.creatures.Count + data.staff.Count + data.visitors.Count + deliveryActors);
+                    data.creatures.Count + data.staff.Count + deliveryActors);
                 if(data.aquariumTunnels!=null)foreach(var tunnel in data.aquariumTunnels)if(!paths.TryPlaceTunnel(tunnel,true))throw new InvalidDataException(Loc.Text("aquarium.tunnel.invalid_save"));
                 if(data.highwalks!=null)foreach(var highwalk in data.highwalks)if(!paths.TryPlaceHighwalk(highwalk,true))throw new InvalidDataException(Loc.Text("paths.highwalk.invalid_save"));
                 // Restore staff without charging hiring fees, including temporarily disconnected homes.

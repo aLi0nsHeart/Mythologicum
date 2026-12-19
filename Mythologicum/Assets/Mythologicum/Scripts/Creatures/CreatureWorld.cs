@@ -44,7 +44,12 @@ namespace Mythologicum
         public int PopulationLimit { get; set; }
         internal bool RestoringSave { get; set; }
         public int Population { get { int count = 0; foreach (var agent in agents) if (agent.Alive) count++; return count; } }
-        /// <summary>Player-facing collection size. Population still includes every live actor for simulation limits.</summary>
+        /// <summary>Animals and staff share this quota; visitor admission has its own displayed capacity.</summary>
+        public int NonVisitorPopulation { get { int count = 0; foreach (var agent in agents)
+            if (agent.Alive && !(agent.ExternallyControlled && UsesVisitorAdmission(agent.Definition))) count++; return count; } }
+        private static bool UsesVisitorAdmission(CreatureDefinition definition) => definition != null
+            && (definition.tags & CreatureTags.Visitor) != 0 && (definition.tags & CreatureTags.Staff) == 0;
+        /// <summary>Player-facing collection size, excluding feeder prey and humans.</summary>
         public int ParkCreatureCount { get { int count = 0; foreach (var agent in agents) if (agent != null && agent.CountsTowardsParkTotal) count++; return count; } }
         public IReadOnlyList<CreatureAgent> Agents => agents;
         public float SimulationTime => time;
@@ -113,7 +118,7 @@ namespace Mythologicum
         private bool CanSpawn(CreatureDefinition definition, Vector2Int cell, bool ignorePopulationLimit)
         {
             RefreshNavigation();
-            if ((!ignorePopulationLimit && Population >= PopulationLimit)
+            if ((!ignorePopulationLimit && NonVisitorPopulation >= PopulationLimit)
                 || (definition == null ? !navigation.IsWalkable(cell) : !CanOccupy(definition, cell))) return false;
             Vector3 point = grid.CellCenter(cell);
             foreach (CreatureAgent other in agents)
@@ -153,7 +158,8 @@ namespace Mythologicum
         /// <summary>Registers a visible, huntable actor whose decisions and movement belong to another controller.</summary>
         public CreatureAgent SpawnExternal(CreatureDefinition definition, Vector2Int cell, GameObject visualPrefab = null)
         {
-            if (!TrySpawnActor(definition, cell, null, visualPrefab, true)) return null;
+            bool visitor = UsesVisitorAdmission(definition);
+            if (!TrySpawnActor(definition, cell, null, visualPrefab, true, ignorePopulationLimit: visitor)) return null;
             CreatureAgent actor = agents[agents.Count - 1];
             return actor;
         }
@@ -225,7 +231,7 @@ namespace Mythologicum
             GameObject visualPrefab, bool externallyControlled, bool carriedSpawn = false, bool ignorePopulationLimit = false)
         {
             if (definition == null || (RestoringSave ? !grid.Contains(cell)
-                : carriedSpawn ? !grid.Contains(cell) || Population >= PopulationLimit : !CanSpawn(definition, cell, ignorePopulationLimit))) return false;
+                : carriedSpawn ? !grid.Contains(cell) || NonVisitorPopulation >= PopulationLimit : !CanSpawn(definition, cell, ignorePopulationLimit))) return false;
             var go = new GameObject(Loc.InternalName(definition.displayName));
             go.name = Loc.InternalName(definition.displayName);
             go.transform.SetParent(root.transform);

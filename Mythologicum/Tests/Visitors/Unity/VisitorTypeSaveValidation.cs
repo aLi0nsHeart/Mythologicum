@@ -107,7 +107,10 @@ public static class VisitorTypeSaveValidation
         {
             var guest = park.Visitors.Visitors.Single(item => item.Type == type);
             Check(guest.ObservedSpecies.SetEquals(new[] { "Unicorn", "Wolpertinger" })
-                && guest.ObservedOrigins.SetEquals(new[] { "creature.origin.central_europe" }), "Loading preserves discovery history: " + type);
+                && guest.ObservedOrigins.SetEquals(new[] {
+                    Resources.Load<CreatureDefinition>("Creatures/Unicorn").OriginKey,
+                    Resources.Load<CreatureDefinition>("Creatures/Wolpertinger").OriginKey }),
+                "Loading preserves discovered species and migrates legacy geography to mythology: " + type);
             Check(Mathf.Approximately(guest.Actor.Vitals.Hunger, 34) && Mathf.Approximately(guest.Actor.Vitals.Fear, 11)
                 && Mathf.Approximately(guest.Mood.Satisfaction, 77) && Mathf.Approximately(guest.Mood.VisitProgress, .18f),
                 "Loading preserves needs, satisfaction and patience: " + type);

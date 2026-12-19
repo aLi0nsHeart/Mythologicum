@@ -9,7 +9,7 @@ namespace Mythologicum
         [Tooltip("Satisfaction of a newly arriving visitor, before any experiences. 0-100.")]
         [Range(0, 100)] public float initialSatisfaction = 60f;
         [Tooltip("Base patience budget in simulation seconds. Satisfaction changes how quickly it is spent.")]
-        [Min(.1f)] public float patienceSeconds = 120f;
+        [Min(.1f)] public float patienceSeconds = 240f;
         [Range(0, 100)] public float hungerDiscomfortThreshold = 50f;
         [Range(.1f, 100)] public float tiredDiscomfortThreshold = 30f;
         [Tooltip("Satisfaction points gained per second while watching a creature.")]
@@ -37,6 +37,8 @@ namespace Mythologicum
 
         [Header("Arrivals")]
         [Min(.1f)] public float spawnInterval = 8f;
+        [Min(0), Tooltip("Additional arrival demand per extra open entrance. 1 means two open entrances attract twice the arrivals; park reputation, appeal and prices still apply.")]
+        public float arrivalDemandPerExtraEntrance = 1f;
         [Min(0)] public int maximumVisitors = 30;
         [HideInInspector] public float ticketPrice = 15f; // Legacy data; the entrance now owns its editable price.
         [Header("Visitor types")]
@@ -99,7 +101,7 @@ namespace Mythologicum
         [Header("Visit")]
         [Min(.1f)] public float watchingSeconds = 6f;
         [Min(0f)] public float minimumStaySeconds = 30f;
-        [Min(.1f)] public float maximumStaySeconds = 300f;
+        [Min(.1f)] public float maximumStaySeconds = 900f;
         [Header("Viewing choices")]
         [Tooltip("Seconds before a visitor wants to watch the same individual again.")]
         [Min(0)] public float exhibitRevisitSeconds = 30f;
@@ -134,6 +136,8 @@ namespace Mythologicum
 
         private void OnValidate()
         {
+            spawnInterval = Mathf.Max(.1f, VisitorInterests.Factor(spawnInterval));
+            arrivalDemandPerExtraEntrance = VisitorInterests.NonNegative(arrivalDemandPerExtraEntrance);
             maximumStaySeconds = Mathf.Max(minimumStaySeconds, maximumStaySeconds);
             comfortableEnergy = Mathf.Max(restThreshold, comfortableEnergy);
             mood ??= new VisitorMoodRules();

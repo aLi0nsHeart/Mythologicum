@@ -92,7 +92,7 @@ namespace Mythologicum
             if (definition == null || string.IsNullOrEmpty(definition.name) || !species.ContainsKey(definition.name))
                 return Loc.Text("delivery.block.species");
             if (progression.Stock(definition.name) < 1) return Loc.Text("delivery.block.stock");
-            if (nextId == int.MaxValue || creatures.Population > creatures.PopulationLimit - 2) return Loc.Text("delivery.block.population");
+            if (nextId == int.MaxValue || creatures.NonVisitorPopulation > creatures.PopulationLimit - 2) return Loc.Text("delivery.block.population");
             return "";
         }
         public bool CanDeliver(ParkBuildingRecord home, CreatureDefinition definition, Vector2Int destination)
@@ -260,7 +260,7 @@ namespace Mythologicum
                     foreach (var other in orders)
                         if (other.Home == order.Home && other.Phase != CreatureDeliveryPhase.Queued) active++;
                     if (active >= Math.Max(1, settings.maxConcurrentPerCentre)) continue;
-                    if (creatures.Population > creatures.PopulationLimit - 2 || !navigation.IsWalkable(order.Home.Footprint.AccessCell)
+                    if (creatures.NonVisitorPopulation > creatures.PopulationLimit - 2 || !navigation.IsWalkable(order.Home.Footprint.AccessCell)
                         || !creatures.CanSpawn(order.Home.Footprint.AccessCell))
                     { order.StatusId = "delivery.status.waiting_exit"; continue; }
                     if (!FindApproach(order.Home.Footprint.AccessCell, order.Destination, out var approach, out _))
