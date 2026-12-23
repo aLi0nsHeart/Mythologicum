@@ -19,7 +19,7 @@ namespace Mythologicum
             && !actor.Definition.feedsOnFear;
 
         private bool AquaticPreyAvailable(CreatureAgent hunter, CreatureAgent prey) => prey != null && prey != hunter
-            && prey.Alive && prey.Health.Alive && !prey.IsSedated && prey.CarriedBy == null && !prey.IsUnderground
+            && prey.Alive && prey.Health.Alive && !prey.PredatorDeterrent && !prey.SafetySheltered && !HighwalkProtected(prey) && !prey.IsSedated && prey.CarriedBy == null && !prey.IsUnderground
             && !IsHiddenInShelter(prey) && (prey.CapturedBy == null || prey.CapturedBy == hunter)
             && (hunter.Definition.EdiblePreyTags & prey.Definition.tags) != 0;
 
@@ -169,7 +169,9 @@ namespace Mythologicum
                 if (!grid.Habitat.IsAquaticHabitat(actor.Cell)) { StopAquaticHunt(actor); return true; }
                 if (actor.StateTimer > 0) return true;
                 // The kill happens only after physically reaching water and completing the struggle.
-                prey.Health.Damage(prey.Health.Current); prey.CapturedBy = null;
+                prey.Health.Damage(prey.Health.Current);
+                if (prey.Health.Alive) { StopAquaticHunt(actor); return true; }
+                prey.CapturedBy = null;
                 ReleaseClaim(prey); prey.Alive = false; prey.Activity = CreatureActivity.Dying;
                 prey.ClearMovementPath(); prey.Goal = null;
                 prey.CorpseTimer = actor.Definition.feedingSeconds + simulation.corpseAfterFeedingSeconds;

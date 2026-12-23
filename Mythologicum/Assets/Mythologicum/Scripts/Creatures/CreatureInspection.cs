@@ -8,7 +8,7 @@ namespace Mythologicum
     public sealed partial class CreatureInspection : IDisposable
     {
         private readonly GameObject panel, normalRoot, developerDetailsRoot;
-        private readonly Text title, info, text, pageLabel, retireLabel, sedateLabel, moveLabel;
+        private readonly Text title, text, pageLabel, retireLabel, sedateLabel, moveLabel;
         private readonly CreaturePopupPresentation frame;
         private readonly Button retireButton, sedateButton, moveButton, encyclopediaButton;
         private readonly List<string> detailsPages = new List<string>();
@@ -22,10 +22,11 @@ namespace Mythologicum
         private string detailsSignature;
         public RectTransform PanelRect => (RectTransform)panel.transform;
         public GameObject InfoRoot => normalRoot;
-        public Text InfoText => info;
+        public PortraitInformation Information { get; }
         public GameObject DeveloperDetailsRoot => developerDetailsRoot;
         public Text DeveloperDetailsText => text;
         public Button RetireButton => retireButton;
+        public CreatureAgent Selected => selected;
         public Button SedateButton => sedateButton;
         public Button MoveButton => moveButton;
         public Button EncyclopediaButton => encyclopediaButton;
@@ -49,25 +50,29 @@ namespace Mythologicum
             title.rectTransform.offsetMin = new Vector2(8, 4); title.rectTransform.offsetMax = new Vector2(-8, -4);
             title.alignment = TextAnchor.MiddleCenter;
             title.resizeTextForBestFit = true; title.resizeTextMaxSize = title.fontSize; title.resizeTextMinSize = 18;
-            normalRoot = ManagementWidgets.Rect(content, "Creature information and actions", Vector2.zero, new Vector2(350, 466)).gameObject;
-            var infoHeading = Label(normalRoot.transform, "Creature info heading", Vector2.zero, new Vector2(350, 32), frame.Definition.headingFontSize);
-            Loc.Set(infoHeading, "creature.inspection.info_heading"); infoHeading.alignment = TextAnchor.MiddleCenter;
-            var actionsHeading = Label(normalRoot.transform, "Creature actions heading", new Vector2(0, 188), new Vector2(350, 32), frame.Definition.headingFontSize);
+            normalRoot = ManagementWidgets.Rect(content, "Creature information and actions", Vector2.zero, new Vector2(350, frame.FooterControlsY)).gameObject;
+            Information = new PortraitInformation(frame, 2);
+            Information.Add("territory", "portrait.fact.territory", 0);
+            Information.Add("origin", "portrait.fact.origin", 0, 1);
+            Information.Add("diet", "portrait.fact.diet", 1);
+            Information.Add("habitat", "portrait.fact.habitat", 1, 1);
+            Information.Add("activity", "portrait.fact.activity", 2);
+            Information.Add("personality", "portrait.fact.personality", 2, 1);
+            var actionsHeading = Label(normalRoot.transform, "Creature actions heading", new Vector2(0, frame.ActionsStart), new Vector2(350, 32), frame.Definition.headingFontSize);
             Loc.Set(actionsHeading, "creature.inspection.actions_heading"); actionsHeading.alignment = TextAnchor.MiddleCenter;
-            info = Label(normalRoot.transform, "Creature basic information", new Vector2(10, 42), new Vector2(330, 140), frame.Definition.bodyFontSize);
-            encyclopediaButton = ActionButton(normalRoot.transform, "Creature encyclopedia", 229, () => encyclopedia?.Invoke(selected.Definition));
-            retireButton = ActionButton(normalRoot.transform, "Retire", 285, () => retire?.Invoke(selected));
-            sedateButton = ActionButton(normalRoot.transform, "Sedate", 341, () => sedate?.Invoke(selected));
-            moveButton = ActionButton(normalRoot.transform, "Move", 397, () => move?.Invoke(selected));
+            encyclopediaButton = ActionButton(normalRoot.transform, "Creature encyclopedia", frame.ActionsStart + 44, () => encyclopedia?.Invoke(selected.Definition));
+            retireButton = ActionButton(normalRoot.transform, "Retire", frame.ActionsStart + 100, () => retire?.Invoke(selected));
+            sedateButton = ActionButton(normalRoot.transform, "Sedate", frame.ActionsStart + 156, () => sedate?.Invoke(selected));
+            moveButton = ActionButton(normalRoot.transform, "Move", frame.ActionsStart + 212, () => move?.Invoke(selected));
             retireLabel = retireButton.GetComponentInChildren<Text>(); sedateLabel = sedateButton.GetComponentInChildren<Text>(); moveLabel = moveButton.GetComponentInChildren<Text>();
-            developerDetailsRoot = ManagementWidgets.Rect(content, "Creature developer report", Vector2.zero, new Vector2(350, 520)).gameObject;
-            text = Label(developerDetailsRoot.transform, "Creature diagnostic information", Vector2.zero, new Vector2(350, 466), 18);
-            PreviousDetailsButton = ManagementWidgets.Button(developerDetailsRoot.transform, "Previous creature report", new Vector2(0, 488), new Vector2(36, 30), () => ChangeDetails(-1), 18);
+            developerDetailsRoot = ManagementWidgets.Rect(content, "Creature developer report", Vector2.zero, frame.Content.sizeDelta).gameObject;
+            text = Label(developerDetailsRoot.transform, "Creature diagnostic information", Vector2.zero, new Vector2(350, frame.FooterControlsY - 18), 18);
+            PreviousDetailsButton = ManagementWidgets.Button(developerDetailsRoot.transform, "Previous creature report", new Vector2(0, frame.FooterControlsY), new Vector2(36, 30), () => ChangeDetails(-1), 18);
             PreviousDetailsButton.GetComponentInChildren<Text>().text = "<";
-            NextDetailsButton = ManagementWidgets.Button(developerDetailsRoot.transform, "Next creature report", new Vector2(160, 488), new Vector2(36, 30), () => ChangeDetails(1), 18);
+            NextDetailsButton = ManagementWidgets.Button(developerDetailsRoot.transform, "Next creature report", new Vector2(160, frame.FooterControlsY), new Vector2(36, 30), () => ChangeDetails(1), 18);
             NextDetailsButton.GetComponentInChildren<Text>().text = ">";
-            pageLabel = Label(developerDetailsRoot.transform, "Creature report page", new Vector2(44, 488), new Vector2(108, 30), 17); pageLabel.alignment = TextAnchor.MiddleCenter;
-            DeveloperTabButton = ManagementWidgets.Button(content, "Creature developer details", new Vector2(214, 488), new Vector2(136, 30), () => ShowDeveloperDetails(!developerView), 16);
+            pageLabel = Label(developerDetailsRoot.transform, "Creature report page", new Vector2(44, frame.FooterControlsY), new Vector2(108, 30), 17); pageLabel.alignment = TextAnchor.MiddleCenter;
+            DeveloperTabButton = ManagementWidgets.Button(content, "Creature developer details", new Vector2(214, frame.FooterControlsY), new Vector2(136, 30), () => ShowDeveloperDetails(!developerView), 16);
             frame.StyleButton(PreviousDetailsButton); frame.StyleButton(NextDetailsButton); frame.StyleButton(DeveloperTabButton);
             DeveloperMode.Changed += DeveloperChanged; panel.SetActive(false);
         }
@@ -108,8 +113,13 @@ namespace Mythologicum
             bool show = inspecting && selected != null && selected.Alive; panel.SetActive(show); if (!show) return;
             frame.RefreshLayout(); if (!DeveloperMode.Enabled) developerView = false;
             title.text = selected.Definition.DisplayName;
-            info.text = Loc.Format("creature.inspection.taxonomy",selected.Territory,selected.Definition.Origin,
-                Loc.Enum(selected.Definition.DietCategory),Loc.Enum(selected.Definition.HabitatCategory),Loc.Enum(selected.Activity));
+            Information.Set("territory", selected.Territory);
+            Information.Set("origin", selected.Definition.Origin);
+            Information.Set("diet", Loc.Enum(selected.Definition.DietCategory));
+            Information.Set("habitat", Loc.Enum(selected.Definition.HabitatCategory));
+            Information.Set("activity", Loc.Enum(selected.Activity));
+            Information.Set("personality", selected.Personality.Name);
+            Information.RefreshLayout();
             DeveloperTabButton.gameObject.SetActive(DeveloperMode.Enabled);
             DeveloperTabButton.GetComponentInChildren<Text>().text = Loc.Text(developerView ? "amenity.ui.back" : "amenity.ui.developer");
             normalRoot.SetActive(!developerView); developerDetailsRoot.SetActive(developerView);

@@ -153,6 +153,9 @@ namespace Mythologicum
                 int index = Index(x, z);
                 if (locks.ContainsKey(index))
                 { reason = Loc.Text("park.grid_height_field.buildings_and_their_entrance_foundations_cannot_be_reshape"); return false; }
+                if(grid.CityBorderNode(x,z)){reason=Loc.Text("urban.border.terrain_locked");return false;}
+                if(grid.Highwalks.ProtectsTerrainNode(x,z))
+                {reason=Loc.Text("paths.highwalk.terrain_locked");return false;}
 
                 float current = heights[index], step = amount * weight, next;
                 if (mode == TerrainBrushMode.Raise) next = current + step;
@@ -228,6 +231,7 @@ namespace Mythologicum
                 float bottom = Math.Min(heights[index], surface - depth * influence);
                 if (!Finite(bottom) || Math.Abs(bottom) > 10000f) { reason = Loc.Text("habitat.terrain.invalid_water"); return false; }
                 if (Math.Abs(bottom - heights[index]) <= .00001f) continue;
+                if(grid.CityBorderNode(x,z)){reason=Loc.Text("urban.border.terrain_locked");return false;}
                 if (locks.ContainsKey(index)) { reason = Loc.Text("habitat.terrain.water_blocked"); return false; }
                 proposed.Add(index, bottom);
             }
@@ -274,6 +278,7 @@ namespace Mythologicum
                     || !cells.Contains(node + Vector2Int.down) || !cells.Contains(node + Vector2Int.left + Vector2Int.down)) continue;
                 int index = Index(node.x, node.y);
                 float target = Math.Min(heights[index], surface - depth);
+                if(grid.CityBorderNode(node.x,node.y)&&Math.Abs(target-heights[index])>.00001f){reason=Loc.Text("urban.border.terrain_locked");return false;}
                 if (!Finite(target) || Math.Abs(target) > 10000 || locks.ContainsKey(index))
                 { reason = Loc.Text("habitat.terrain.water_blocked"); return false; }
                 if (Math.Abs(target - heights[index]) <= .00001f) continue;
@@ -316,7 +321,7 @@ namespace Mythologicum
             double sum=0;float? constrained=null;
             foreach(int i in nodes)
             {
-                sum+=heights[i];if(!locks.ContainsKey(i))continue;
+                sum+=heights[i];if(!locks.ContainsKey(i)&&!grid.CityBorderNode(i%(Width+1),i/(Width+1)))continue;
                 if(constrained.HasValue&&Math.Abs(constrained.Value-heights[i])>.001f)return false;
                 constrained=heights[i];
             }
@@ -330,10 +335,13 @@ namespace Mythologicum
             foreach(int i in nodes)
             {
                 int nx=i%(Width+1),nz=i/(Width+1);
+                // The authored flat perimeter is already a finished foundation. Do not
+                // lower its hillside shoulder or disturb it when levelling nearby buildings.
+                if(grid.CityBorderNode(nx,nz))continue;
                 for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)
                 {
                     int x=nx+dx,z=nz+dz;if(x<0||z<0||x>Width||z>Depth)continue;
-                    int neighbor=Index(x,z);if(nodes.Contains(neighbor)||locks.ContainsKey(neighbor))continue;
+                    int neighbor=Index(x,z);if(nodes.Contains(neighbor)||locks.ContainsKey(neighbor)||grid.CityBorderNode(x,z))continue;
                     p.Changes[neighbor]=(heights[neighbor]+p.Level)*.5f;
                 }
             }

@@ -38,7 +38,7 @@ namespace Mythologicum
                 }
                 return material;
             }
-            cageMaterial = Make("Aviary cage", rules.cageColor); glassMaterial = Make("Aquarium retaining glass", rules.aquariumWallColor);
+            cageMaterial = Make("Aviary cage", rules.cageColor); glassMaterial = AquariumMaterials.Glass("Aquarium retaining glass", rules.aquariumWallColor, false);
         }
         public void Refresh(SpecialEnclosureMap map)
         {

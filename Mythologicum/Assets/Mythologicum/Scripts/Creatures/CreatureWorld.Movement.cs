@@ -83,6 +83,17 @@ namespace Mythologicum
         }
         private void Move(CreatureAgent actor, float dt)
         {
+            var goal = actor.Motion.Destination ?? actor.Motion.LastRequestedGoal;
+            bool wasRecovering = actor.Motion.CrowdRecovery.Active;
+            bool crowdRecovery = actor.Motion.CrowdRecovery.Tick(actor.transform.position, goal ?? actor.transform.position, dt, RecoverySettings,
+                goal.HasValue && RecoveryEligible(actor) && !actor.Motion.AwaitingSurface
+                    && (actor.Motion.Path.Count > 0 || actor.Activity == CreatureActivity.Searching));
+            if (crowdRecovery && !wasRecovering && !actor.Motion.Recovering && goal.HasValue) TryOverlapEscape(actor, goal.Value);
+            if (MoveOverlapEscape(actor, dt)) return;
+            if (MoveSocializing(actor,dt)) return;
+            if(actor.Activity==CreatureActivity.Drinking||actor.Activity==CreatureActivity.Grazing) {
+                actor.Motion.Velocity=Vector3.zero;actor.Motion.DesiredSpeed=actor.Motion.RequestedSpeed=0;return;
+            }
             if (FlightEnabled(actor)) { MoveFlying(actor, dt); return; }
             if (SwimmingEnabled(actor) && waterNavigation.Deep(actor.transform.position)) { MoveSwimming(actor, dt); return; }
             RefreshPursuit(actor);
@@ -350,7 +361,7 @@ namespace Mythologicum
         private Vector3 PursuitPosition(CreatureAgent prey) => prey.transform.position;
         private void Flee(CreatureAgent actor)
         {
-            float safe = actor.Definition.fleeSafeDistance;
+            float safe = Mathf.Max(actor.Definition.fleeSafeDistance,actor.NoiseRange+grid.CellSize);
             if (actor.MovementWaypointCount > 0 && actor.Motion.Destination.HasValue
                 && HorizontalDistance(actor.Motion.Destination.Value, actor.LastDanger) >= safe) return;
             Vector3 away = actor.transform.position - actor.LastDanger; away.y = 0;
@@ -388,14 +399,38 @@ namespace Mythologicum
         private bool CanReachWorld(CreatureAgent actor, Vector3 point)
             => !MovementGoalBlocked(actor, point) && pathfinder.FindPath(TravelProfile(actor), actor.transform.position, point,
                 CreaturePassage.None, movementScratch) == CreaturePathResult.Complete;
-        private bool WorldLineClear(Vector3 from, Vector3 to)
+        private readonly RaycastHit[] guardSightHits=new RaycastHit[32];
+        private bool WorldLineClear(Vector3 from, Vector3 to, ParkBuildingRecord guardPost=null)
         {
-            if (Physics.Linecast(from, to, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            if(guardPost==null)
+            {if (Physics.Linecast(from, to, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;}
+            else
+            {
+                var ray=to-from;float length=ray.magnitude;
+                int count=length>.001f?Physics.RaycastNonAlloc(from,ray/length,guardSightHits,length,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore):0;
+                if(count==guardSightHits.Length)return false;
+                for(int hit=0;hit<count;hit++)
+                    if(guardSightHits[hit].collider.GetComponentInParent<BuildingSelection>()?.Record!=guardPost)return false;
+            }
             int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(from, to) / Mathf.Max(.1f, simulation.navigationSightSpacing)));
             for (int i = 0; i <= steps; i++)
             {
                 var point = Vector3.Lerp(from, to, (float)i / steps);
-                if (grid.ContentAt(grid.WorldToCell(point)) == BuildCellContent.Building || grid.GroundHeight(point) > point.y + .01f) return false;
+                var cell=grid.WorldToCell(point);
+                if(grid.ContentAt(cell)==BuildCellContent.Building)
+                {
+                    if(buildings==null)return false;
+                    bool found=false;
+                    for(int index=0;index<buildings.Records.Count;index++)
+                    {
+                        var building=buildings.Records[index];
+                        if(!building.Footprint.Contains(cell))continue;
+                        found=true;
+                        if(building!=guardPost&&point.y<=building.Footprint.Center(grid).y+building.Footprint.Definition.height)return false;
+                    }
+                    if(!found)return false;
+                }
+                if (grid.GroundHeight(point) > point.y + .01f) return false;
             }
             return true;
         }

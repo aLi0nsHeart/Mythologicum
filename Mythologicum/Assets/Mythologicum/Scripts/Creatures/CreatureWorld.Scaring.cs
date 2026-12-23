@@ -24,7 +24,7 @@ namespace Mythologicum
                 foreach (var cell in environment.ScarecrowCells)
                 {
                     if (!local.Contains(cell) || !navigation.HasLineOfSight(agent.Cell, cell)) continue;
-                    float current = HorizontalDistance(agent.transform.position, grid.CellCenter(cell));
+                    float current = HorizontalDistance(agent.transform.position, grid.Scenery.ResourcePosition(grid,cell));
                     if (current > agent.Definition.visionRange) continue;
                     if (current < distance || current == distance && (!closest.HasValue || cell.y < closest.Value.y
                         || cell.y == closest.Value.y && cell.x < closest.Value.x))
@@ -37,7 +37,7 @@ namespace Mythologicum
                     {
                         FinishSegment(agent);
                         if (agent.MovementWaypointCount > 0) { agent.Activity = CreatureActivity.Hunting; return true; }
-                        BeginScare(agent, grid.CellCenter(closest.Value));
+                        BeginScare(agent, grid.Scenery.ResourcePosition(grid,closest.Value));
                         agent.ScareSucceeded = true;
                         return true;
                     }

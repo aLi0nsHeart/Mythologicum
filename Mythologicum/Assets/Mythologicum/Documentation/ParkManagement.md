@@ -1,5 +1,12 @@
 # Park management
 
+Creature totals in the HUD, management statistics and save browser count the
+living mythical collection. Domestic feeder goats and fish, visitors and staff
+are excluded. Viewable creature/species totals also exclude feeders; their
+existing domestic exhibition appeal is unchanged. Feeder animals still simulate,
+occupy the actor budget and save/load normally. Enclosure diet counts continue
+to describe all animals physically inside, including feeder prey.
+
 The bottom **Park management** button is available before the park entrance is
 placed. It opens Statistics, Finances, Prices & budget, and Star rating. Simulation
 continues while the window is open. Close or Escape returns to the park; pressing

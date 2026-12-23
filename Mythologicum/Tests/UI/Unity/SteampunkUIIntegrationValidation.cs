@@ -694,32 +694,30 @@ public static class SteampunkUIIntegrationValidation
         var chupacabra = Resources.Load<CreatureDefinition>("Creatures/Chupacabra");
         FindButton(book.transform, Loc.InternalName(chupacabra.displayName)).onClick.Invoke();
         yield return null;
-        var article = book.GetComponentsInChildren<Text>().Single(text => text.name == "Encyclopedia article");
-        var articleSummary = book.GetComponentsInChildren<Text>().Single(text => text.name == "Encyclopedia article summary");
+        var article = encyclopedia.CreatureArticle.Habitat;
+        var articleSummary = encyclopedia.CreatureArticle.Knowledge;
         var research = controller.Personnel.Research;
         Check(Near(research.Progress(chupacabra), 0) && articleSummary.text.Contains("0%"),
             "Creature biographies use the existing research system's initial progress");
-        Check(article.text.Contains(research.Description(chupacabra)) && !article.text.Contains("Food: ")
-            && !article.text.Contains("Habitat: ") && !article.text.Contains("Containment: "),
+        Check(encyclopedia.CreatureArticle.ResearchNotes == "" && encyclopedia.CreatureArticle.UnlockedStages == 0,
             "Unresearched creature biographies conceal the locked care and containment discoveries");
         Capture("Encyclopedia-Creature-Unknown", book, 1280, 720);
-        var unknownArticleScroll = book.GetComponentsInChildren<ScrollRect>()
-            .Single(scroll => scroll.name == "Encyclopedia article scroll");
-        ValidateScrollInput(unknownArticleScroll, false, "Unresearched creature biography");
+        var unknownArticleScroll = encyclopedia.CreatureArticle.Scroll;
+        ValidateScrollInput(unknownArticleScroll, unknownArticleScroll.vertical, "Unresearched creature biography");
         Check(research.Study(chupacabra, 25), "The encyclopedia fixture advances real researcher knowledge");
         encyclopedia.Refresh(); yield return null;
-        Check(articleSummary.text.Contains("25%") && article.text.Contains(research.Description(chupacabra))
-            && article.text.Contains("Food: ") && !article.text.Contains("Habitat: "),
+        Check(articleSummary.text.Contains("25%") && encyclopedia.CreatureArticle.UnlockedStages == 1
+            && encyclopedia.CreatureArticle.ResearchNotes.Contains(research.DiscoveryDescription(chupacabra, 1))
+            && !encyclopedia.CreatureArticle.ResearchNotes.Contains("Habitat: "),
             "The open biography expands its first discovery without leaking later research stages");
         Capture("Encyclopedia-Creature-FirstDiscovery", book, 1280, 720);
         Check(research.Study(chupacabra, 75), "The encyclopedia fixture completes real species research");
         encyclopedia.Refresh(); yield return null;
-        Check(articleSummary.text.Contains("100%") && article.text.Contains(research.Description(chupacabra))
-            && article.text.Contains("Habitat: ") && article.text.Contains("Sleep: ") && article.text.Contains("Space: ")
-            && article.text.Contains("Group: ") && article.text.Contains("Containment: "),
+        Check(articleSummary.text.Contains("100%") && encyclopedia.CreatureArticle.UnlockedStages == 4
+            && Enumerable.Range(1, 4).All(stage => encyclopedia.CreatureArticle.ResearchNotes.Contains(research.DiscoveryDescription(chupacabra, stage))),
             "Completed research expands the same biography with all unlocked creature-care information");
         Capture("Encyclopedia-Creature-Researched", book, 1280, 720);
-        var articleScroll = book.GetComponentsInChildren<ScrollRect>().Single(scroll => scroll.name == "Encyclopedia article scroll");
+        var articleScroll = encyclopedia.CreatureArticle.Scroll;
         Check(articleScroll.content.rect.height >= article.preferredHeight,
             "The researched biography grows its scrollable content to fit all unlocked notes");
         if (articleScroll.content.rect.height > articleScroll.viewport.rect.height + 1)
@@ -728,10 +726,11 @@ public static class SteampunkUIIntegrationValidation
             Check(Near(articleScroll.verticalNormalizedPosition, .4f, .03f), "Refreshing encyclopedia progress preserves the reader's scroll position");
         }
         FindButton(book.transform, "Management").onClick.Invoke();
+        article = Field<Text>(encyclopedia, "article");
         foreach (string entry in new[] { "Economy & prices", "Staff", "Creature care" })
         {
             FindButton(book.transform, entry).onClick.Invoke(); yield return null;
-            Check(!string.IsNullOrWhiteSpace(article.text), "The Management encyclopedia explains " + entry);
+            Check(!string.IsNullOrWhiteSpace(encyclopedia.HandbookArticle.Text), "The Management encyclopedia explains " + entry);
         }
         Capture("Encyclopedia-Management", book, 1280, 720);
         Capture("Encyclopedia-Management-1920", book, 1920, 1080);

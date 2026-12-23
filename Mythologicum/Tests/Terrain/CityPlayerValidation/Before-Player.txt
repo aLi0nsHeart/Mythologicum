@@ -1,0 +1,6 @@
+Device: NVIDIA GeForce RTX 3060 Ti; API Direct3D11; instancing True; quality PC
+Tram changed pixels: 90
+FAIL after 6: System.Exception: the tram actually changes rendered pixels after player stripping
+  at CityAmbiencePlayerSmoke.Check (System.Boolean yes, System.String why) [0x00003] in <30b3f026a1ce410da9f2f2b3118ee33d>:0 
+  at CityAmbiencePlayerSmoke+<Run>d__13.MoveNext () [0x0045a] in <30b3f026a1ce410da9f2f2b3118ee33d>:0 
+  at CityAmbiencePlayerSmoke+<Guard>d__10.MoveNext () [0x00062] in <30b3f026a1ce410da9f2f2b3118ee33d>:0 

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   people: {fileID: 11400000, guid: 699756794611c714eb65bf9af704dc5a, type: 2}
   spawnInterval: 8
+  arrivalDemandPerExtraEntrance: 1
   maximumVisitors: 30
   prewarmVisitorModels: 1
   arrivalPathCellsPerFrame: 256
@@ -39,7 +40,23 @@ MonoBehaviour:
   decisionInterval: 0.5
   watchingSeconds: 6
   minimumStaySeconds: 30
-  maximumStaySeconds: 300
+  maximumStaySeconds: 900
+  mood:
+    initialSatisfaction: 60
+    patienceSeconds: 240
+    hungerDiscomfortThreshold: 50
+    tiredDiscomfortThreshold: 30
+    watchingGainPerSecond: 0.8
+    serviceGainPerSecond: 0.6
+    baselineLossPerSecond: 0.04
+    maximumHungerLossPerSecond: 0.9
+    thirstDiscomfortThreshold: 55
+    maximumThirstLossPerSecond: 0.9
+    maximumTiredLossPerSecond: 0.8
+    maximumFearLossPerSecond: 2.5
+    unhappyPatienceRate: 2
+    happyPatienceRate: 0.4
+    leaveSatisfactionThreshold: 15
   typeSettings:
   - type: 1
     displayName: visitor.type.thrill_seekers

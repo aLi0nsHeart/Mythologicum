@@ -1,0 +1,287 @@
+PASS: The real main-menu Tutorial button is enabled
+PASS: Tutorial starts directly on its fixed small city-park map
+PASS: Training map has no ponds and uses its dedicated finite starting capital
+PASS: Imported silhouette and BebasNeue are used by the manager dialogue
+PASS: All tutorial steps have stable unique IDs
+PASS: Every title, instruction and objective has an English localization ID
+PASS: Tutorial instructions need no scrolling
+PASS: Manager welcomes the new director and the top-left box shows the current objective
+PASS: The compact Briefing button has visible glyphs
+PASS: The manager silhouette remains centered in its frame
+PASS: Dialogue text uses the blue exhibition surface instead of red fabric
+PASS: The right-shifted dialogue clears the construction and action buttons
+PASS: Player briefings explain the visible undo button and omit developer mode
+PASS: Reached tutorial task: welcome
+PASS: Reached tutorial task: camera_move
+PASS: Actual gameplay completes task: camera_move
+PASS: Reached tutorial task: camera_rotate
+PASS: Actual gameplay completes task: camera_rotate
+PASS: Reached tutorial task: camera_zoom
+PASS: Actual gameplay completes task: camera_zoom
+PASS: Reached tutorial task: entrance
+PASS: An unfulfilled construction objective cannot be clicked through
+PASS: Place the actual boundary park entrance
+PASS: Actual gameplay completes task: entrance
+PASS: Reached tutorial task: paths
+PASS: Lay the entrance's public access tile
+PASS: Actual gameplay completes task: paths
+PASS: Reached tutorial task: laboratory
+PASS: Place actual ResearchCentre footprint
+PASS: Find a physical public approach to (5, 7)
+PASS: Construct public path (16, 6)
+PASS: Construct public path (16, 7)
+PASS: Construct public path (15, 7)
+PASS: Construct public path (14, 7)
+PASS: Construct public path (13, 7)
+PASS: Construct public path (12, 7)
+PASS: Construct public path (11, 7)
+PASS: Construct public path (10, 7)
+PASS: Construct public path (9, 7)
+PASS: Construct public path (8, 7)
+PASS: Construct public path (7, 7)
+PASS: Construct public path (6, 7)
+PASS: Construct public path (5, 7)
+PASS: Actual gameplay completes task: laboratory
+PASS: Reached tutorial task: researchers
+PASS: Hire a real researcher
+PASS: Actual gameplay completes task: researchers
+PASS: Tutorial researchers are protected immediately when hired
+PASS: Both direct predator damage and world damage leave tutorial staff alive
+PASS: Reached tutorial task: food_research
+PASS: Only the required technology is selectable: food-service
+PASS: Unrelated research categories are greyed out
+PASS: Unrelated research is also blocked before spending money
+PASS: Start real technology food-service
+PASS: Actual gameplay completes task: food_research
+PASS: Reached tutorial task: kiosk
+PASS: Place actual Kiosk footprint
+PASS: Find a physical public approach to (11, 7)
+PASS: Actual gameplay completes task: kiosk
+PASS: Reached tutorial task: rest_research
+PASS: Only the required technology is selectable: visitor-rest
+PASS: Unrelated research categories are greyed out
+PASS: Unrelated research is also blocked before spending money
+PASS: Start real technology visitor-rest
+PASS: Actual gameplay completes task: rest_research
+PASS: Reached tutorial task: rest_area
+PASS: Place actual RestArea footprint
+PASS: Find a physical public approach to (6, 13)
+PASS: Construct public path (16, 8)
+PASS: Construct public path (16, 9)
+PASS: Construct public path (16, 10)
+PASS: Construct public path (16, 11)
+PASS: Construct public path (16, 12)
+PASS: Construct public path (16, 13)
+PASS: Construct public path (15, 13)
+PASS: Construct public path (14, 13)
+PASS: Construct public path (13, 13)
+PASS: Construct public path (12, 13)
+PASS: Construct public path (11, 13)
+PASS: Construct public path (10, 13)
+PASS: Construct public path (9, 13)
+PASS: Construct public path (8, 13)
+PASS: Construct public path (7, 13)
+PASS: Construct public path (6, 13)
+PASS: Actual gameplay completes task: rest_area
+PASS: Reached tutorial task: containment_research
+PASS: Only the required technology is selectable: spiked-fences
+PASS: Unrelated research categories are greyed out
+PASS: Unrelated research is also blocked before spending money
+PASS: Start real technology spiked-fences
+PASS: Actual gameplay completes task: containment_research
+PASS: Reached tutorial task: enclosure
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: South enclosure fence
+PASS: North enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: West enclosure fence
+PASS: East enclosure fence
+PASS: Actual gameplay completes task: enclosure
+PASS: Reached tutorial task: keeper_station
+PASS: Place actual ZookeeperHut footprint
+PASS: Find a physical public approach to (11, 14)
+PASS: Construct public path (16, 14)
+PASS: Construct public path (15, 14)
+PASS: Construct public path (14, 14)
+PASS: Construct public path (13, 14)
+PASS: Construct public path (12, 14)
+PASS: Construct public path (11, 14)
+PASS: Actual gameplay completes task: keeper_station
+PASS: Reached tutorial task: keepers
+PASS: Hire a real zookeeper
+PASS: Actual gameplay completes task: keepers
+PASS: Newly hired tutorial zookeepers cannot be killed
+PASS: Reached tutorial task: staff_gate
+PASS: Mount a gate on the secure enclosure
+PASS: Find a physical public approach to (18, 20)
+PASS: Construct public path (17, 5)
+PASS: Construct public path (18, 5)
+PASS: Construct public path (18, 6)
+PASS: Construct public path (18, 7)
+PASS: Construct public path (18, 8)
+PASS: Construct public path (18, 9)
+PASS: Construct public path (18, 10)
+PASS: Construct public path (18, 11)
+PASS: Construct public path (18, 12)
+PASS: Construct public path (18, 13)
+PASS: Construct public path (18, 14)
+PASS: Construct public path (18, 15)
+PASS: Construct public path (18, 16)
+PASS: Construct public path (18, 17)
+PASS: Construct public path (18, 18)
+PASS: Construct public path (18, 19)
+PASS: Construct public path (18, 20)
+PASS: Actual gameplay completes task: staff_gate
+PASS: Reached tutorial task: habitat
+PASS: Add climbing/sleeping trees
+PASS: Add a filled water trough
+PASS: Add an enclosure goat feeder without requiring a path
+PASS: Actual gameplay completes task: habitat
+PASS: Reached tutorial task: expedition_centre
+PASS: Place actual ExpeditionCentre footprint
+PASS: Find a physical public approach to (6, 23)
+PASS: Construct public path (16, 15)
+PASS: Construct public path (16, 16)
+PASS: Construct public path (16, 17)
+PASS: Construct public path (16, 18)
+PASS: Construct public path (16, 19)
+PASS: Construct public path (16, 20)
+PASS: Construct public path (16, 21)
+PASS: Construct public path (16, 22)
+PASS: Construct public path (16, 23)
+PASS: Construct public path (15, 23)
+PASS: Construct public path (14, 23)
+PASS: Construct public path (13, 23)
+PASS: Construct public path (12, 23)
+PASS: Construct public path (11, 23)
+PASS: Construct public path (10, 23)
+PASS: Construct public path (9, 23)
+PASS: Construct public path (8, 23)
+PASS: Construct public path (7, 23)
+PASS: Construct public path (6, 23)
+PASS: Actual gameplay completes task: expedition_centre
+PASS: Reached tutorial task: expedition
+PASS: Only the training expedition region is selectable
+PASS: Only the Survey difficulty is selectable
+PASS: Wrong expedition purchases cannot spend training funds
+PASS: Buy the actual training team and permit
+PASS: Extra team purchases are restricted to the configured training limit
+PASS: Launch the actual training-region Survey
+PASS: Actual gameplay completes task: expedition
+PASS: Reached tutorial task: capture
+PASS: Actual gameplay completes task: capture
+PASS: Reached tutorial task: delivery
+PASS: Create two actual owned creatures in the prepared enclosure
+PASS: Actual gameplay completes task: delivery
+PASS: Chupacabras exclude protected tutorial keepers from hunting
+PASS: Reached tutorial task: creature
+PASS: Actual gameplay completes task: creature
+PASS: Reached tutorial task: study
+PASS: The species study picker greys out unrelated creatures
+PASS: The study restriction is enforced outside its UI too
+PASS: Assign the actual species study target
+PASS: Actual gameplay completes task: study
+PASS: Reached tutorial task: encyclopedia
+PASS: Actual gameplay completes task: encyclopedia
+PASS: Reached tutorial task: visitors
+PASS: The actual exhibition admits a visitor
+PASS: Tutorial protection does not make visitors invincible
+PASS: Actual gameplay completes task: visitors
+PASS: Reached tutorial task: sedation
+PASS: Sedate the real creature for the safe drill
+PASS: Actual gameplay completes task: sedation
+PASS: Reached tutorial task: relocation
+PASS: Queue a genuine keeper relocation order
+PASS: Actual gameplay completes task: relocation
+PASS: Reached tutorial task: transport
+PASS: A queued move is not mistaken for completed transportation
+PASS: Actual park JSON preserves the current objective, dismissed briefing and relocation drill target
+PASS: A real scene reload resumes the tutorial without resetting or granting fresh funds
+PASS: Loading an active tutorial reapplies staff protection
+PASS: The current manager briefing can be reopened after loading
+PASS: The localized briefing fits without scrolling: welcome (114/176)
+PASS: The localized briefing fits without scrolling: camera_move (86/176)
+PASS: The localized briefing fits without scrolling: camera_rotate (86/176)
+PASS: The localized briefing fits without scrolling: camera_zoom (86/176)
+PASS: The localized briefing fits without scrolling: entrance (114/176)
+PASS: The localized briefing fits without scrolling: paths (114/176)
+PASS: The localized briefing fits without scrolling: laboratory (114/176)
+PASS: The localized briefing fits without scrolling: researchers (114/176)
+PASS: The localized briefing fits without scrolling: food_research (114/176)
+PASS: The localized briefing fits without scrolling: kiosk (114/176)
+PASS: The localized briefing fits without scrolling: rest_research (86/176)
+PASS: The localized briefing fits without scrolling: rest_area (86/176)
+PASS: The localized briefing fits without scrolling: containment_research (114/176)
+PASS: The localized briefing fits without scrolling: enclosure (142/176)
+PASS: The localized briefing fits without scrolling: keeper_station (114/176)
+PASS: The localized briefing fits without scrolling: keepers (86/176)
+PASS: The localized briefing fits without scrolling: staff_gate (114/176)
+PASS: The localized briefing fits without scrolling: habitat (114/176)
+PASS: The localized briefing fits without scrolling: expedition_centre (114/176)
+PASS: The localized briefing fits without scrolling: expedition (142/176)
+PASS: The localized briefing fits without scrolling: capture (114/176)
+PASS: The localized briefing fits without scrolling: delivery (114/176)
+PASS: The localized briefing fits without scrolling: creature (114/176)
+PASS: The localized briefing fits without scrolling: study (114/176)
+PASS: The localized briefing fits without scrolling: encyclopedia (114/176)
+PASS: The localized briefing fits without scrolling: visitors (142/176)
+PASS: The localized briefing fits without scrolling: sedation (142/176)
+PASS: The localized briefing fits without scrolling: relocation (114/176)
+PASS: The localized briefing fits without scrolling: transport (114/176)
+PASS: The localized briefing fits without scrolling: finances (142/176)
+PASS: The localized briefing fits without scrolling: finish (114/176)
+PASS: Ending the tutorial requires confirmation
+PASS: Cancelling End tutorial removes the modal and keeps progress
+PASS: Ending tutorial hides guidance and persists the decision while keeping the park playable
+PASS: Ending the lesson removes its staff protection and progression restrictions
+PASS: A real restored keeper transport completes the relocation objective
+PASS: Reached tutorial task: finances
+PASS: Actual gameplay completes task: finances
+PASS: Reached tutorial task: finish
+PASS: The final manager briefing completes every tutorial task
+PASS: Completing tutorial restores normal progression choices
+PASS: Free Play does not inherit tutorial guidance or training funds
+PASS: Free Play receives neither invincibility nor tutorial choice restrictions
+PASS: Free Play JSON explicitly marks tutorial progress absent
+PASS: Loading Free Play ignores Unity's empty nested tutorial object
+PASS: 286 tutorial, real gameplay checks, UI and save continuity assertions.

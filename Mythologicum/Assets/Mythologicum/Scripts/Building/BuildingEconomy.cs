@@ -15,8 +15,7 @@ namespace Mythologicum
                 float cost = (float)Math.Min(float.MaxValue, (double)rate * dt);
                 building.RecordOperatingExpense(cost);
                 float baseRate = Amount(building.Footprint.Definition.operatingCostPerSecond);
-                float salaries = (float)Math.Min(float.MaxValue,
-                    building.HiredCount * (double)Amount(building.Footprint.Definition.staffSalaryPerSecond));
+                float salaries = building.SalariesPerSecond;
                 economy.Tick(dt, baseRate, ParkTransactionCategory.BuildingUpkeep);
                 economy.Tick(dt, salaries, ParkTransactionCategory.Salary);
             }

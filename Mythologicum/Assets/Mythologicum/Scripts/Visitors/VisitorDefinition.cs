@@ -9,7 +9,7 @@ namespace Mythologicum
         [Tooltip("Satisfaction of a newly arriving visitor, before any experiences. 0-100.")]
         [Range(0, 100)] public float initialSatisfaction = 60f;
         [Tooltip("Base patience budget in simulation seconds. Satisfaction changes how quickly it is spent.")]
-        [Min(.1f)] public float patienceSeconds = 120f;
+        [Min(.1f)] public float patienceSeconds = 240f;
         [Range(0, 100)] public float hungerDiscomfortThreshold = 50f;
         [Range(.1f, 100)] public float tiredDiscomfortThreshold = 30f;
         [Tooltip("Satisfaction points gained per second while watching a creature.")]
@@ -17,6 +17,8 @@ namespace Mythologicum
         [Min(0)] public float serviceGainPerSecond = .6f;
         [Min(0)] public float baselineLossPerSecond = .04f;
         [Min(0)] public float maximumHungerLossPerSecond = .9f;
+        [Range(0, 100)] public float thirstDiscomfortThreshold = 55f;
+        [Min(0)] public float maximumThirstLossPerSecond = .9f;
         [Min(0)] public float maximumTiredLossPerSecond = .8f;
         [Min(0)] public float maximumFearLossPerSecond = 2.5f;
         [Tooltip("Patience spent per second by a visitor at zero satisfaction.")]
@@ -35,6 +37,8 @@ namespace Mythologicum
 
         [Header("Arrivals")]
         [Min(.1f)] public float spawnInterval = 8f;
+        [Min(0), Tooltip("Additional arrival demand per extra open entrance. 1 means two open entrances attract twice the arrivals; park reputation, appeal and prices still apply.")]
+        public float arrivalDemandPerExtraEntrance = 1f;
         [Min(0)] public int maximumVisitors = 30;
         [HideInInspector] public float ticketPrice = 15f; // Legacy data; the entrance now owns its editable price.
         [Header("Visitor types")]
@@ -58,6 +62,11 @@ namespace Mythologicum
         [Range(0f, 100f)] public float hungerThreshold = 50f;
         [Range(0f, 100f)] public float restThreshold = 30f;
         [Range(0f, 100f)] public float comfortableEnergy = 85f;
+        [Header("Hydration (kiosks include refreshments)")]
+        [Range(0, 100)] public float initialThirst = 15f;
+        [Min(0)] public float thirstPerSecond = .2f;
+        [Range(0, 100)] public float thirstThreshold = 55f;
+        [Range(0, 100)] public float refreshmentRelief = 70f;
 
         [Header("Movement and perception")]
         [Tooltip("Stable per-person walking/standing variation, as a fraction of a tile. Clamped inside walkable tile edges.")]
@@ -68,8 +77,14 @@ namespace Mythologicum
         [Min(.05f), Tooltip("Metres of space kept between a visitor's body and path edges.")]
         public float pathEdgeMargin = .08f;
         [Min(.01f)] public float crowdSettlingSpeed = .45f;
+        [Min(.1f), Tooltip("Briefly settle towards a varied standing spot after arrival, then stop pursuing it if occupied.")]
+        public float crowdSettleSeconds = 3f;
         [Min(.05f), Tooltip("When the final standing slot is occupied, allow arrival within this distance while already in the destination tile.")]
         public float crowdedArrivalDistance = .45f;
+        [Min(.1f), Tooltip("After this many seconds without getting closer, accept an ordinary walking waypoint once the visitor is safely inside its tile. Exact doors, seats and ladders are unaffected.")]
+        public float crowdedWaypointPatience = 1.5f;
+        [Min(.005f), Tooltip("Metres of improvement that reset the crowded-waypoint timer.")]
+        public float crowdProgressDistance = .03f;
         public CrowdAvoidanceSettings avoidance = new CrowdAvoidanceSettings { range = 2, strength = .9f, padding = .1f, anticipationSeconds = .5f };
         [Min(.1f)] public float walkSpeed = 1.6f;
         [Min(.1f)] public float runSpeed = 4.8f;
@@ -86,7 +101,7 @@ namespace Mythologicum
         [Header("Visit")]
         [Min(.1f)] public float watchingSeconds = 6f;
         [Min(0f)] public float minimumStaySeconds = 30f;
-        [Min(.1f)] public float maximumStaySeconds = 300f;
+        [Min(.1f)] public float maximumStaySeconds = 900f;
         [Header("Viewing choices")]
         [Tooltip("Seconds before a visitor wants to watch the same individual again.")]
         [Min(0)] public float exhibitRevisitSeconds = 30f;
@@ -121,6 +136,8 @@ namespace Mythologicum
 
         private void OnValidate()
         {
+            spawnInterval = Mathf.Max(.1f, VisitorInterests.Factor(spawnInterval));
+            arrivalDemandPerExtraEntrance = VisitorInterests.NonNegative(arrivalDemandPerExtraEntrance);
             maximumStaySeconds = Mathf.Max(minimumStaySeconds, maximumStaySeconds);
             comfortableEnergy = Mathf.Max(restThreshold, comfortableEnergy);
             mood ??= new VisitorMoodRules();

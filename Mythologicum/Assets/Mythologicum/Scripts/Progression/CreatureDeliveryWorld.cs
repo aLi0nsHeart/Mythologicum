@@ -92,7 +92,7 @@ namespace Mythologicum
             if (definition == null || string.IsNullOrEmpty(definition.name) || !species.ContainsKey(definition.name))
                 return Loc.Text("delivery.block.species");
             if (progression.Stock(definition.name) < 1) return Loc.Text("delivery.block.stock");
-            if (nextId == int.MaxValue || creatures.Population > creatures.PopulationLimit - 2) return Loc.Text("delivery.block.population");
+            if (nextId == int.MaxValue || creatures.NonVisitorPopulation > creatures.PopulationLimit - 2) return Loc.Text("delivery.block.population");
             return "";
         }
         public bool CanDeliver(ParkBuildingRecord home, CreatureDefinition definition, Vector2Int destination)
@@ -236,7 +236,7 @@ namespace Mythologicum
                 }
                 if (order.Phase == CreatureDeliveryPhase.Outbound && (order.Cargo == null || !order.Cargo.Alive || order.Cargo.CarriedBy != carrier))
                 {
-                    if (order.Cargo != null) creatures.ReleaseTransportOwnership(order.Cargo);
+                    if (order.Cargo != null){if(order.Cargo.CarriedBy==carrier)creatures.CancelCarry(order.Cargo);creatures.ReleaseTransportOwnership(order.Cargo);}
                     order.Cargo = null; SetPhase(order, CreatureDeliveryPhase.Returning, "delivery.status.returning");
                 }
                 if (order.Phase == CreatureDeliveryPhase.Returning && !buildings.Contains(order.Home))
@@ -260,7 +260,7 @@ namespace Mythologicum
                     foreach (var other in orders)
                         if (other.Home == order.Home && other.Phase != CreatureDeliveryPhase.Queued) active++;
                     if (active >= Math.Max(1, settings.maxConcurrentPerCentre)) continue;
-                    if (creatures.Population > creatures.PopulationLimit - 2 || !navigation.IsWalkable(order.Home.Footprint.AccessCell)
+                    if (creatures.NonVisitorPopulation > creatures.PopulationLimit - 2 || !navigation.IsWalkable(order.Home.Footprint.AccessCell)
                         || !creatures.CanSpawn(order.Home.Footprint.AccessCell))
                     { order.StatusId = "delivery.status.waiting_exit"; continue; }
                     if (!FindApproach(order.Home.Footprint.AccessCell, order.Destination, out var approach, out _))
@@ -281,6 +281,8 @@ namespace Mythologicum
         {
             var actor = order.Carrier;
             if (actor == null || order.Cargo == null) return;
+            if(!creatures.AssembleTransport(order.Cargo,dt))
+            {order.StatusId=order.Cargo.TransportRig.IsTank?"transport.loading_tank":"transport.loading_cage";creatures.RefreshExternal(actor);return;}
             if (order.RetryAfter <= 0)
             {
                 order.RetryAfter = Mathf.Max(.05f, settings.retrySeconds);
@@ -304,6 +306,8 @@ namespace Mythologicum
             ConfigureCargo(order);
             if (actor.Cell == order.ApproachCell && actor.Route.Count == 0 && AtNode(actor))
             {
+                if(!creatures.UnpackTransport(order.Cargo,dt))
+                {order.StatusId="transport.unpacking";creatures.RefreshExternal(actor);return;}
                 if (!creatures.DropCarried(order.Cargo, order.Destination, order.ApproachCell != order.Destination))
                 { order.StatusId = "delivery.status.drop_blocked"; return; }
                 order.Cargo.SedationRemaining = Mathf.Max(0, settings.wakeAfterDropSeconds);
@@ -351,7 +355,7 @@ namespace Mythologicum
             Vector3 goal = grid.ActorPosition(next, actor.Definition.bodyScale.y), direction = goal - actor.transform.position;
             direction.y = 0;
             if (direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.LookRotation(direction);
-            actor.transform.position = Vector3.MoveTowards(actor.transform.position, goal, Mathf.Max(.1f, settings.walkSpeed) * dt);
+            actor.transform.position = Vector3.MoveTowards(actor.transform.position, goal, Mathf.Max(.1f, settings.walkSpeed)*(actor.DrivingTransport!=null?actor.DrivingTransport.SpeedMultiplier:1) * dt);
             if (grid.Terrain != null) actor.transform.position = grid.ProjectToGround(actor.transform.position, actor.Definition.bodyScale.y);
             if ((actor.transform.position - goal).sqrMagnitude < .0001f) { actor.Cell = next; actor.Route.RemoveAt(0); }
             actor.Activity = CreatureActivity.Wandering;

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   populationLimit: 100
   placementSpacingTiles: 0.7
+  inspectionPaddingPixels: 14
   grassRegrowthSeconds: 20
   carryPickupRange: 2.5
   corpseSeconds: 3

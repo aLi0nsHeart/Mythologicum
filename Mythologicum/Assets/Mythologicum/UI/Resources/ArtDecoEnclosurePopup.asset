@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79daeb3f0171492e9badda7412ff2af0, type: 3}
+  m_Name: ArtDecoEnclosurePopup
+  m_EditorClassIdentifier:
+  frame: {fileID: 11400000, guid: 016893bfa7924287a8c2b10a1890efcd, type: 2}
+  columnGap: 16
+  cardPadding: 14
+  headingHeight: 38
+  rowHeight: 31
+  biomeBarHeight: 4
+  metricLabelFraction: 0.45
+  headingSize: 24
+  labelSize: 19
+  valueSize: 21
+  statusSize: 20
+  specialStatusSize: 17
+  metricRowHeight: 28
+  metricIconSize: 20
+  metricIconGap: 6
+  censusInterval: 0.25
+  carnivores: {fileID: 21300000, guid: 8477e019237bf44b987eebcbc408d5dc, type: 3}
+  herbivores: {fileID: 21300000, guid: 6f1de7d8d2a428e48b7cb9288c5f7ce3, type: 3}
+  zookeepers: {fileID: 21300000, guid: fc029bf130e8b47c0b6343bd7f4f9f51, type: 3}
+  mercenaries: {fileID: 21300000, guid: 367065669e818429cbdbccfe973c1935, type: 3}
+  visitors: {fileID: 21300000, guid: 51bc3ee4967bd4500bf2916869d7d0fc, type: 3}
+  biomeColors:
+  - {r: 0.52, g: 0.72, b: 0.3, a: 1}
+  - {r: 0.65, g: 0.43, b: 0.26, a: 1}
+  - {r: 0.22, g: 0.49, b: 0.28, a: 1}
+  - {r: 0.64, g: 0.69, b: 0.72, a: 1}
+  - {r: 0.88, g: 0.75, b: 0.41, a: 1}
+  - {r: 0.46, g: 0.57, b: 0.24, a: 1}
+  - {r: 0.35, g: 0.73, b: 0.83, a: 1}

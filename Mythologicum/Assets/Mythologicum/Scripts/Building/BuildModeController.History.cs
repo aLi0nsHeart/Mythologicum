@@ -12,6 +12,7 @@ namespace Mythologicum
     {
         private sealed class ConstructionSnapshot
         {
+            public readonly Dictionary<Vector2Int,PathKind> pathKinds=new Dictionary<Vector2Int,PathKind>();
             public readonly HashSet<Vector2Int> paths = new HashSet<Vector2Int>(), trees = new HashSet<Vector2Int>(), graves = new HashSet<Vector2Int>(), rocks = new HashSet<Vector2Int>(), scarecrows = new HashSet<Vector2Int>();
             public readonly Dictionary<FenceEdge, SavedFence> fences = new Dictionary<FenceEdge, SavedFence>();
             public readonly HashSet<ParkBuildingRecord> buildings = new HashSet<ParkBuildingRecord>();
@@ -30,6 +31,7 @@ namespace Mythologicum
             public TerrainUndoPatch terrain;
             public HabitatUndoPatch habitat;
             public List<Vector2Int> paths, trees, graves, rocks, scarecrows;
+            public List<Vector2Int> repaved=new List<Vector2Int>();
             public List<Vector2Int> caves, troughs;
             public List<FenceEdge> fences;
             public List<ParkBuildingRecord> buildings;
@@ -38,7 +40,7 @@ namespace Mythologicum
             public bool charged;
             public double purchasedAt;
             public FinanceWindowBucket receipt;
-            public bool Changed => terrain.Count > 0 || habitat.Count > 0 || paths.Count + trees.Count + graves.Count + rocks.Count + scarecrows.Count + fences.Count + buildings.Count + caves.Count + troughs.Count + decorations.Count > 0;
+            public bool Changed => terrain.Count > 0 || habitat.Count > 0 || repaved.Count>0 || paths.Count + trees.Count + graves.Count + rocks.Count + scarecrows.Count + fences.Count + buildings.Count + caves.Count + troughs.Count + decorations.Count > 0;
         }
         private readonly List<ConstructionUndo> constructionHistory = new List<ConstructionUndo>();
         private ConstructionSnapshot pendingConstruction;
@@ -91,6 +93,7 @@ namespace Mythologicum
                 terrain = new TerrainUndoPatch(before.terrain?.heights, after.terrain?.heights),
                 habitat = new HabitatUndoPatch(before.habitat, after.habitat),
                 paths = after.paths.Except(before.paths).ToList(), trees = after.trees.Except(before.trees).ToList(),
+                repaved=after.pathKinds.Keys.Where(cell=>before.pathKinds.TryGetValue(cell,out var old)&&old!=after.pathKinds[cell]).ToList(),
                 graves = after.graves.Except(before.graves).ToList(), rocks = after.rocks.Except(before.rocks).ToList(),
                 scarecrows = after.scarecrows.Except(before.scarecrows).ToList(),
                 caves = after.caves.Except(before.caves).ToList(), troughs = after.troughs.Keys.Except(before.troughs.Keys).ToList(),
@@ -121,6 +124,7 @@ namespace Mythologicum
             {
                 var cell = new Vector2Int(x, y);
                 if (grid.ContentAt(cell) == BuildCellContent.Path) result.paths.Add(cell);
+                if(grid.ContentAt(cell)==BuildCellContent.Path)result.pathKinds[cell]=grid.PathKindAt(cell);
                 if (trees.Occupies(cell)) result.trees.Add(cell);
                 if (graves.Occupies(cell)) result.graves.Add(cell);
                 if (scarecrows != null && scarecrows.Occupies(cell)) result.scarecrows.Add(cell);
@@ -154,6 +158,8 @@ namespace Mythologicum
         private bool ValidateConstructionUndo(ConstructionUndo action, out SavedTerrain targetTerrain, out string reason)
         {
             targetTerrain = grid.Terrain?.Capture(); reason = "";
+            foreach(var cell in action.repaved)if(grid.ContentAt(cell)!=BuildCellContent.Path||grid.PathKindAt(cell)!=action.after.pathKinds[cell])
+            {reason="park.build_mode_controller__history.a_path_in_this_action_has_changed_undo_cannot_replace_newe";return false;}
             if (!action.habitat.TryRevert(grid.Habitat.Capture(), out var targetHabitat))
             { reason = "habitat.undo.changed"; return false; }
             foreach (var cell in action.caves)
@@ -194,6 +200,7 @@ namespace Mythologicum
             }
             if (action.cost > economy.Expenses) { reason = "park.build_mode_controller__history.the_original_construction_transaction_is_no_longer_availab"; return false; }
             var protectedCells = new HashSet<Vector2Int>(action.trees.Concat(action.graves).Concat(action.paths).Concat(action.rocks).Concat(action.scarecrows));
+            protectedCells.UnionWith(action.repaved);
             protectedCells.UnionWith(action.habitat.FloorCells);
             protectedCells.UnionWith(action.caves); protectedCells.UnionWith(action.troughs);
             foreach (var record in action.decorations) protectedCells.Add(record.Cell);
@@ -259,6 +266,7 @@ namespace Mythologicum
             {
                 foreach (var building in action.buildings) buildingConstruction.TryRemove(building);
                 foreach (var cell in action.paths) paths.TryRemove(cell);
+                foreach(var cell in action.repaved)paths.TryPlace(cell,action.before.pathKinds[cell]);
                 foreach (var cell in action.trees) trees.TryRemove(cell);
                 foreach (var cell in action.graves) graves.TryRemove(cell);
                 foreach (var cell in action.scarecrows) scarecrows.TryRemove(cell);

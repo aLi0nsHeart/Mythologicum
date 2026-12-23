@@ -122,8 +122,8 @@ namespace Mythologicum
                 if (ApproachRanged(worker,worker.Target,tuning.shootingRange) && ShootSedative(worker, worker.Target))
                 { worker.Target.SedationRequested = false; worker.Target.StaffStatus = "staff.status.sedated_ready_to_move"; ClearJob(worker); }
             }
-            else if (worker.Task == StaffTask.FetchingCreature || worker.Task == StaffTask.CarryingCreature)
-                MoveCreature(worker);
+            else if (worker.Task == StaffTask.FetchingCreature || worker.Task == StaffTask.CarryingCreature||worker.Task==StaffTask.LoadingCreature||worker.Task==StaffTask.UnloadingCreature)
+                MoveCreature(worker,dt);
             else if (worker.Task == StaffTask.Healing)
             {
                 CreatureAgent target = worker.Target;
@@ -167,7 +167,7 @@ namespace Mythologicum
             }
         }
 
-        private void MoveCreature(StaffAgent worker)
+        private void MoveCreature(StaffAgent worker,float dt)
         {
             CreatureAgent target = worker.Target;
             if (!ValidCreature(target) || !target.IsSedated || !target.MoveRequestedDestination.HasValue)
@@ -181,11 +181,16 @@ namespace Mythologicum
                 SetStatus(worker, StaffTask.CarryingCreature, "staff.status.carrying", target.Definition.displayName);
             }
             if (target.CarriedBy != worker.Actor) { ClearJob(worker); return; }
+            if(!creatures.AssembleTransport(target,dt))
+            {worker.Actor.Route.Clear();worker.Actor.Goal=null;SetStatus(worker,StaffTask.LoadingCreature,target.TransportRig.IsTank?"transport.loading_tank":"transport.loading_cage");return;}
+            SetStatus(worker,StaffTask.CarryingCreature,"staff.status.carrying",target.Definition.displayName);
             Vector2Int destination = target.MoveRequestedDestination.Value;
             if (!SetGoal(worker,destination)) { Block(worker,"staff.status.drop_off_cannot_be_reached_restore_staff_access"); return; }
             target.StaffStatus = "staff.status.being_carried_to_the_selected_location";
             if (worker.Actor.Cell == destination && AtNode(worker) && worker.Actor.Route.Count == 0)
             {
+                if(!creatures.UnpackTransport(target,dt))
+                {SetStatus(worker,StaffTask.UnloadingCreature,"transport.unpacking");return;}
                 if (creatures.DropCarried(target,destination))
                 { target.MoveRequestedDestination = null; target.StaffStatus = "staff.status.moved_resting_under_sedation"; ClearJob(worker); }
                 else worker.Status = "staff.status.drop_off_occupied_waiting_for_clear_ground";
@@ -196,8 +201,8 @@ namespace Mythologicum
         {
             if (target.Definition.pettable && AuthorizedPettingCreature?.Invoke(target) == true) return false;
             if (target.Definition.Aquatic.canSwim && Buildings.Entrance != null)
-                return creatures.CanApproach(target,Buildings.Entrance.Footprint.AccessCell);
-            foreach (Vector2Int cell in GroundRegion(target.Cell)) if (Buildings.IsPathConnected(cell)) return true;
+            {foreach(var entry in Buildings.Entrances)if(entry.IsOpen&&creatures.CanApproach(target,entry.Footprint.AccessCell))return true;return false;}
+            foreach (Vector2Int cell in GroundRegion(target.Cell)) if (Buildings.IsPathConnected(cell)&&!grid.Highwalks.Contains(cell)) return true;
             return false;
         }
         private HashSet<Vector2Int> GroundRegion(Vector2Int start)
@@ -211,21 +216,22 @@ namespace Mythologicum
         }
         private void JoinGroup(StaffAgent leader, CreatureAgent target)
         {
-            int needed = target.IsSedated ? 1 : Mathf.Max(1,Mathf.CeilToInt(target.Definition.threat / Mathf.Max(1f,tuning.mercenaryStrength)));
+            float required = target.IsSedated ? 1 : Mathf.Max(1,target.Definition.threat);
             var group = new List<StaffAgent>();
+            float strength=0;
             foreach (StaffAgent other in workers)
-                if (other.Role == StaffRole.Mercenary && other.Actor.Alive && other.Home.IsOpen && other.Target == target) group.Add(other);
-            if (!group.Contains(leader)) group.Add(leader);
+                if (MobileMercenary(other) && other.Target == target) {group.Add(other);strength+=Strength(other);}
+            if (!group.Contains(leader)) {group.Add(leader);strength+=Strength(leader);}
             foreach (StaffAgent other in workers)
             {
-                if (group.Count >= needed) break;
-                if (other.Role == StaffRole.Mercenary && other.Actor.Alive && other.Home.IsOpen && other.Target == null && !group.Contains(other)) group.Add(other);
+                if (strength >= required) break;
+                if (MobileMercenary(other) && other.Target == null && !group.Contains(other)) {group.Add(other);strength+=Strength(other);}
             }
             Vector2Int meeting = group[0].MeetingPoint ?? MeetingPoint(leader,target);
             foreach (StaffAgent member in group)
             {
                 member.Target = target; member.MeetingPoint = meeting;
-                SetStatus(member,StaffTask.Regrouping,"staff.status.regrouping", group.Count, needed);
+                SetStatus(member,StaffTask.Regrouping,"staff.status.regrouping", group.Count, Mathf.Max(group.Count,Mathf.CeilToInt(required/Mathf.Max(1,strength/group.Count))));
             }
         }
         private Vector2Int MeetingPoint(StaffAgent worker, CreatureAgent target)
@@ -245,11 +251,11 @@ namespace Mythologicum
             if (!ValidCreature(target) || target.CarriedBy != null
                 || (!target.RetirementRequested && (target.IsSedated || !IsExposed(target))))
             { ClearJob(worker); return; }
-            int needed = target.IsSedated ? 1 : Mathf.Max(1,Mathf.CeilToInt(target.Definition.threat / Mathf.Max(1f,tuning.mercenaryStrength)));
+            float required = target.IsSedated ? 1 : Mathf.Max(1,target.Definition.threat),strength=0;
             var group = new List<StaffAgent>();
             foreach (StaffAgent other in workers)
-                if (other.Role == StaffRole.Mercenary && other.Actor.Alive && other.Home.IsOpen && other.Target == target) group.Add(other);
-            if (group.Count < needed)
+                if (MobileMercenary(other) && other.Target == target) {group.Add(other);strength+=Strength(other);}
+            if (strength < required)
             { JoinGroup(worker,target); SetGoal(worker,worker.MeetingPoint.Value); return; }
             bool assembled = true;
             foreach (StaffAgent other in group)
@@ -259,9 +265,9 @@ namespace Mythologicum
             foreach (StaffAgent other in group)
                 SetStatus(other,target.RetirementRequested ? StaffTask.Retiring : StaffTask.Hunting,
                     target.RetirementRequested ? "staff.status.responding_to_retirement_order" : "staff.status.hunting_an_escaped_creature");
-            if (ApproachRanged(worker,target,tuning.shootingRange,true) && worker.ShotTimer <= 0f)
+            if (ApproachRanged(worker,target,Range(worker),true) && worker.ShotTimer <= 0f)
             {
-                Shoot(worker,target,false); creatures.ApplyDamage(target,tuning.mercenaryDamage);
+                Shoot(worker,target,false); creatures.ApplyDamage(target,Damage(worker));
                 if (!target.Alive) target.RetirementRequested = false;
             }
         }
@@ -285,6 +291,9 @@ namespace Mythologicum
 
         private WorkApproachQuery WorkApproach(StaffAgent worker, CreatureAgent target, FenceEdge? fence, float range, bool clearShot)
         {
+            // Invalidate before creating the query: the first reachability search
+            // after a construction edit must not clear the query it is filling.
+            RefreshRoutes();
             if (workApproaches.TryGetValue(worker, out var query) && query.Target == target
                 && System.Nullable.Equals(query.Fence, fence) && query.Range.Equals(range) && query.ClearShot == clearShot
                 && query.GridRevision == grid.Revision && query.FenceRevision == fences.Revision) return query;
@@ -335,6 +344,7 @@ namespace Mythologicum
         }
         private bool ApproachHandsOn(StaffAgent worker, CreatureAgent target)
         {
+            if(worker.Task==StaffTask.Healing)return ApproachTreatmentSpot(worker,target);
             if (!SetGoal(worker,target.Cell)) { Block(worker,"staff.status.hands_on_access_blocked_add_a_staff_gate"); return false; }
             return worker.Actor.Route.Count == 0 && AtNode(worker) && Distance(worker.Actor.transform.position,target.transform.position) <= tuning.handsOnRange;
         }
@@ -359,7 +369,7 @@ namespace Mythologicum
         }
         private void Shoot(StaffAgent worker, CreatureAgent target, bool sedative)
         {
-            worker.ShotTimer = Mathf.Max(.1f,tuning.shotInterval);
+            worker.ShotTimer = Mathf.Max(.1f,sedative?tuning.shotInterval:Weapon(worker.MercenaryType)?.shotInterval??tuning.shotInterval);
             Vector3 direction = target.transform.position - worker.Actor.transform.position; direction.y = 0f;
             if (direction.sqrMagnitude > .001f) worker.Actor.transform.rotation = Quaternion.LookRotation(direction);
             if (shotMaterial == null) shotMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default"));
@@ -372,7 +382,7 @@ namespace Mythologicum
         }
         private void TickShots(float dt)
         { for (int i=shots.Count-1;i>=0;i--) if ((shots[i].Remaining -= dt) <= 0f) { UnityEngine.Object.Destroy(shots[i].Object); shots.RemoveAt(i); } }
-        private bool AtNode(StaffAgent worker) => Distance(worker.Actor.transform.position,Position(worker.Actor,worker.Actor.Cell)) < .03f;
+        private bool AtNode(StaffAgent worker) => Distance(worker.Actor.transform.position,StaffStopPosition(worker)) < .03f;
         private static void FinishSegment(StaffAgent worker)
         { if (worker.Actor.Route.Count > 1) worker.Actor.Route.RemoveRange(1,worker.Actor.Route.Count-1); worker.Actor.Goal = null; }
         private void Block(StaffAgent worker,string reason)
@@ -392,6 +402,7 @@ namespace Mythologicum
         }
         private CreatureAgent WorkerDanger(StaffAgent worker)
         {
+            if(worker.Role==StaffRole.Zookeeper && worker.Actor.PredatorDeterrent) return null;
             CreatureAgent best = null; float distance = float.MaxValue;
             foreach (CreatureAgent target in creatures.Agents)
             {

@@ -190,7 +190,7 @@ Zookeepers automatically look for injured creatures, damaged standing fences and
 
 - **Healing:** keepers restore **20 health per second** while treating a patient. They sedate dangerous patients before approaching for treatment.
 - **Fence repair:** a keeper restores **30 fence health per second**. The fence must still exist; a completely destroyed segment must be rebuilt by the player.
-- **Goat feeders:** each dispenser starts with **6 releases** in stock. Stock is consumed only when a goat is successfully released. Keepers deliver supplies when stock is low; a delivery takes **3 seconds** at the feeder and costs **12** by default. An empty feeder waits for supplies. The existing live-goat limit and release interval still apply.
+- **Goat feeders:** each dispenser starts with **6 releases** in stock. Stock is consumed only when a goat is successfully released. Keepers deliver supplies when stock is low; a delivery takes **3 seconds** at the feeder and costs **12** by default. An empty feeder waits for supplies. Dispensers pause at **5 living goats in the same fence area**, counting goats from every source, including manual placement and other feeders. Deaths or escapes free a place for a release at the normal interval; existing surplus goats are left alone. Buildings and vegetation do not split this shared limit, and unfenced feeders share their connected area. Adjust the target through **DefaultBuildings → Goat dispenser → Maximum Dispensed**. Fish feeders retain their individual live-school limit.
 
 Personnel can be frightened or attacked. A path connection to a workplace does not guarantee that every enclosure or job is reachable or safe.
 

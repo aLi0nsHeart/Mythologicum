@@ -37,7 +37,7 @@ namespace Mythologicum
         public bool Sedate(CreatureAgent actor, float seconds = 90f)
         {
             if (!RegisteredLiving(actor) || actor.ExternallyControlled || actor.CarriedBy != null
-                || Mathf.Abs(actor.Elevation) > .01f || actor.Activity == CreatureActivity.ClimbingFence
+                || Mathf.Abs(actor.Elevation) > .01f&&!actor.Definition.Aquatic.canSwim || actor.Activity == CreatureActivity.ClimbingFence
                 || actor.Activity == CreatureActivity.PhasingFence || float.IsNaN(seconds)
                 || actor.InBurrow || BurrowTraversal(actor.Activity)
                 || float.IsInfinity(seconds) || seconds <= 0f) return false;
@@ -68,12 +68,14 @@ namespace Mythologicum
         public bool BeginCarry(CreatureAgent actor, CreatureAgent carrier)
         {
             if (!RegisteredLiving(actor) || !RegisteredLiving(carrier) || actor == carrier || !actor.IsSedated
-                || actor.CarriedBy != null || Mathf.Abs(actor.Elevation) > .01f
+                || actor.CarriedBy != null || carrier.DrivingTransport!=null || Mathf.Abs(actor.Elevation) > .01f&&!actor.Definition.Aquatic.canSwim
                 || HorizontalDistance(actor.transform.position, carrier.transform.position) > simulation.carryPickupRange
                 || actor.Cell != carrier.Cell && !navigation.CanCross(carrier.Cell, actor.Cell)) return false;
             ClearCombatLinks(actor);
             actor.CarriedBy = carrier; actor.ClearMovementPath(); actor.Goal = null;
             actor.Activity = CreatureActivity.Carried; actor.StaffStatus = "creature.staff.being_carried_by_a_zookeeper";
+            RefreshVisual(actor);
+            actor.TransportRig=actor.gameObject.AddComponent<CreatureTransportRig>();actor.TransportRig.Initialize(actor,carrier,material);
             FollowCarrier(actor, carrier);
             RefreshVisual(actor);
             return true;
@@ -95,7 +97,7 @@ namespace Mythologicum
         internal bool ReturnTransportCargo(CreatureAgent actor)
         {
             if (actor == null || !transportCargo.Remove(actor) || !registeredActors.Contains(actor)) return false;
-            actor.CarriedBy = null; ClearCombatLinks(actor); RemoveActor(actor); return true;
+            EndTransport(actor);actor.CarriedBy = null; ClearCombatLinks(actor); RemoveActor(actor); return true;
         }
 
         internal void ReleaseTransportOwnership(CreatureAgent actor) => transportCargo.Remove(actor);
@@ -120,6 +122,7 @@ namespace Mythologicum
                 if (fences.HasFence(edge) && !fences.IsGate(edge)) return false;
             }
             transportCargo.Remove(actor);
+            EndTransport(actor);
             actor.CarriedBy = null; actor.Cell = cell; actor.Elevation = 0f;
             actor.transform.position = GroundPosition(actor, cell);
             actor.Activity = CreatureActivity.Sedated; actor.MoveRequestedDestination = null;
@@ -132,8 +135,12 @@ namespace Mythologicum
         {
             if (actor == null || actor.CarriedBy == null) return;
             CreatureAgent carrier = actor.CarriedBy;
-            actor.Cell = carrier.Cell; actor.CarriedBy = null; actor.Elevation = 0f;
-            actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position);
+            var drop=carrier.Cell;
+            if(actor.Definition.Aquatic.waterOnly&&!actor.Definition.Aquatic.CanOccupy(grid,drop)&&actor.TransportRig!=null
+                &&actor.Definition.Aquatic.CanOccupy(grid,actor.TransportRig.SourceCell))drop=actor.TransportRig.SourceCell;
+            EndTransport(actor);transportCargo.Remove(actor);
+            actor.Cell = drop; actor.CarriedBy = null; actor.Elevation = 0f;
+            actor.transform.position = GroundPosition(actor,drop);
             actor.MoveRequestedDestination = null;
             actor.Cell = grid.WorldToCell(actor.transform.position);
             if (actor.Alive)
@@ -163,9 +170,13 @@ namespace Mythologicum
         private void FollowCarrier(CreatureAgent actor, CreatureAgent carrier)
         {
             actor.Cell = carrier.Cell;
-            actor.transform.position = carrier.transform.position + Vector3.up * 1.2f + carrier.transform.right * .6f;
-            actor.transform.rotation = carrier.transform.rotation;
+            if(actor.TransportRig!=null)actor.TransportRig.PoseCargo();
+            else actor.transform.SetPositionAndRotation(carrier.transform.position,carrier.transform.rotation);
         }
+        private void EndTransport(CreatureAgent actor)
+        {if(actor.TransportRig!=null){var driver=actor.CarriedBy;actor.TransportRig.Release();actor.TransportRig=null;if(driver!=null)RefreshVisual(driver);}}
+        public bool AssembleTransport(CreatureAgent actor,float dt)=>actor?.TransportRig!=null&&actor.TransportRig.AdvanceAssembly(dt);
+        public bool UnpackTransport(CreatureAgent actor,float dt)=>actor?.TransportRig!=null&&actor.TransportRig.AdvanceUnpacking(dt);
 
         private bool TickStaffControl(CreatureAgent actor, float dt)
         {
@@ -175,7 +186,7 @@ namespace Mythologicum
                 {
                     FollowCarrier(actor, actor.CarriedBy);
                     actor.Activity = CreatureActivity.Carried;
-                    actor.Vitals.Tick(dt, actor.Definition.HungerRate, 0f, actor.Definition.fearRecoveryPerSecond, false);
+                    actor.Vitals.Tick(dt, actor.Definition.HungerRate, 0f, actor.FearRecovery, false);
                     actor.Energy.Tick(dt, 0f, 1f, true, actor.Definition.sleepRecoveryPerSecond);
                     RefreshVisual(actor); return true;
                 }
@@ -183,7 +194,7 @@ namespace Mythologicum
             }
             if (!actor.IsSedated) return false;
             actor.Activity = CreatureActivity.Sedated;
-            actor.Vitals.Tick(dt, actor.Definition.HungerRate, 0f, actor.Definition.fearRecoveryPerSecond, false);
+            actor.Vitals.Tick(dt, actor.Definition.HungerRate, 0f, actor.FearRecovery, false);
             actor.Energy.Tick(dt, 0f, 1f, true, actor.Definition.sleepRecoveryPerSecond);
             actor.SedationRemaining = Mathf.Max(0f, actor.SedationRemaining - dt);
             if (actor.SedationRemaining <= 0f)

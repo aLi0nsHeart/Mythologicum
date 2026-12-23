@@ -6,12 +6,23 @@ namespace Mythologicum
         SeekingSleep, ClimbingTree, Sleeping, DescendingTree, ClimbingFence, FailedClimb, Socializing, Escaping,
         AttackingFence, PhasingFence, Scaring, EnteringGrave, LeavingGrave, Sedated, Carried, FailedPhase,
         EnteringBurrow, LeavingBurrow, BurrowingFence, FailedBurrow, SeekingWater, Drinking, DraggingPrey, DrowningPrey,
-        Stalking, Luring, FailedFlight, Ambushing, SeekingLand, Pouncing, Circling, BuildingNest, CarryingPrey, Swooping, Surfacing }
+        Stalking, Luring, FailedFlight, Ambushing, SeekingLand, Pouncing, Circling, BuildingNest, CarryingPrey, Swooping, Surfacing, ClimbingHighwalk, DescendingHighwalk }
 
     /// <summary>Individual runtime state. Species rules live in the shared profile asset.</summary>
     public sealed class CreatureAgent : MonoBehaviour
     {
         public CreatureDefinition Definition { get; internal set; }
+        public string PersonalityId { get; private set; }
+        public CreaturePersonalityTrait Personality { get; private set; } = CreaturePersonalityTrait.Neutral;
+        internal void SetPersonality(string id)
+        {
+            PersonalityId = id;
+            Personality = Definition != null && !ExternallyControlled && Definition.individualPersonalities
+                && (Definition.tags & CreatureTags.Fish) == 0 ? Definition.PersonalityRules.Resolve(id) : CreaturePersonalityTrait.Neutral;
+        }
+        public float FearGain => Definition.fearGainPerSecond * CreaturePersonalityDefinition.Multiplier(Personality.fearGain);
+        public float FearRecovery => Definition.fearRecoveryPerSecond * CreaturePersonalityDefinition.Multiplier(Personality.fearRecovery);
+        public float EscapePressure => CreaturePersonalityDefinition.Multiplier(Personality.escapePressure);
         internal long PerceptionOrder;
         public string CaptureRegion { get; internal set; }
         public string Territory => CreatureTaxonomy.Territory(Definition,CaptureRegion);
@@ -19,6 +30,11 @@ namespace Mythologicum
         public Vector2Int Cell { get; internal set; }
         public CreatureActivity Activity { get; internal set; }
         public bool Alive { get; internal set; } = true;
+        public bool CountsTowardsParkTotal => Alive && !ExternallyControlled && Health != null && Health.Alive
+            && Definition != null && Definition.CountsTowardsParkTotal;
+        public bool PredatorDeterrent {get; internal set;}
+        public bool SafetySheltered {get; internal set;}
+        internal float NoiseFearRate,NoiseRange;
         public CreatureWellbeing Wellbeing { get; internal set; } = new CreatureWellbeing();
         public float AccessibleArea { get; internal set; }
         public int NearbyTrees { get; internal set; }
@@ -46,6 +62,8 @@ namespace Mythologicum
         public bool IsSedated { get; internal set; }
         public float SedationRemaining { get; internal set; }
         public CreatureAgent CarriedBy { get; internal set; }
+        public CreatureTransportRig TransportRig {get;internal set;}
+        internal CreatureTransportRig DrivingTransport;
         public bool RetirementRequested { get; internal set; }
         public bool SedationRequested { get; internal set; }
         public Vector2Int? MoveRequestedDestination { get; internal set; }
@@ -117,6 +135,7 @@ namespace Mythologicum
         internal Vector2Int TraversalFrom, TraversalTo;
         internal FenceEdge? AttemptFence;
         internal CreatureAgent SocialPartner;
+        internal Vector3 SocialPosition;
 
         internal ParkBuildingRecord SourceDispenser;
     }

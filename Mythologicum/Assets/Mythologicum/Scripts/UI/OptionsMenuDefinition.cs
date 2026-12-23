@@ -36,13 +36,19 @@ namespace Mythologicum
         public Rect viewportRect = new Rect(34, 24, 900, 520);
         public Rect scrollbarRect = new Rect(958, 4, 30, 586);
         [Min(100)] public float contentWidth = 900;
-        [Min(20)] public float sectionHeadingHeight = 56;
+        [Min(20)] public float sectionHeadingHeight = 48;
         [Min(12)] public int sectionHeadingFontSize = 36;
-        [Min(40)] public float rowHeight = 54;
-        [Min(0)] public float sectionGap = 12;
-        public Rect labelRectInRow = new Rect(30, 9, 390, 36);
-        public Rect sliderRectInRow = new Rect(494, 1, 360, 52);
-        public Rect dropdownRectInRow = new Rect(444, 4, 410, 46);
+        [Min(40)] public float rowHeight = 52;
+        [Min(0)] public float sectionGap = 16;
+        [Header("Section divider lines")]
+        [Min(0)] public float sectionHeadingInset = 30;
+        [Min(0)] public float sectionDividerGap = 18;
+        [Min(1)] public float sectionDividerThickness = 3;
+        [Range(.2f,.9f)] public float sectionHeadingMaximumWidth = .65f;
+        [Header("Aligned option controls")]
+        public Rect labelRectInRow = new Rect(30, 8, 390, 36);
+        public Rect sliderRectInRow = new Rect(444, 0, 410, 52);
+        public Rect dropdownRectInRow = new Rect(444, 3, 410, 46);
         [Tooltip("Cancel, Reset defaults and Apply, in that order. Reference-layout coordinates.")]
         public Rect[] actionRects =
         {

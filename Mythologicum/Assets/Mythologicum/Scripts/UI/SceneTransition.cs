@@ -188,6 +188,7 @@ namespace Mythologicum
         {
             StopAllCoroutines();
             ParkSaveStore.Pending = null; NewGameSetup.Pending = null;
+            TutorialController.NewGameRequested = false;
             failed = preparing = prepared = false;
             StartFlow("MainMenuScene", true);
         }

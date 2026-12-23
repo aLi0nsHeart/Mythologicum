@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 953c32dde7144fce813692e1855bfe8e, type: 3}
+  m_Name: Highwalk
+  m_EditorClassIdentifier:
+  clearance: 6
+  costPerTile: 2
+  maximumTiles: 80
+  deckThickness: .18
+  railingHeight: 1.1
+  stiltWidth: .16
+  creatureClimbSeconds: 3
+  deckColor: {r: .58, g: .42, b: .25, a: 1}
+  structureColor: {r: .22, g: .3, b: .3, a: 1}

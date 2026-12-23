@@ -52,7 +52,7 @@ namespace Mythologicum
             if (!suitable || !Registry.TryAdd(cell, kind, offset)) return false;
             var root = new GameObject(kind == ConstructedShelterKind.Cave ? "Cave shelter" : "Burrow mound");
             root.name = kind == ConstructedShelterKind.Nest ? "Creature-built nest" : root.name;
-            root.transform.SetParent(parent, false); root.transform.position = grid.CellCenter(cell) + Vector3.up * offset;
+            root.transform.SetParent(parent, false); root.transform.position = (kind==ConstructedShelterKind.Nest?grid.Scenery.ResourcePosition(grid,cell):grid.CellCenter(cell)) + Vector3.up * offset;
             if (kind == ConstructedShelterKind.Cave) CreateCaveVisual(root.transform);
             else if (kind == ConstructedShelterKind.Nest) CreateNestVisual(root.transform);
             else CreateBurrowVisual(root.transform);
@@ -66,7 +66,7 @@ namespace Mythologicum
         public bool TryRemove(Vector2Int cell) => views.TryGetValue(cell, out var root) && root != null && root.GetComponent<DemolitionTarget>().Demolish();
         public List<SavedShelter> Capture() => Registry.Capture();
         public bool Restore(SavedShelter saved) => saved != null && Enum.IsDefined(typeof(ConstructedShelterKind), saved.kind) && TryPlace(saved.cell, saved.kind, saved.height);
-        public void RefreshTerrain() { foreach (var pair in views) if (pair.Value != null) pair.Value.transform.position = grid.CellCenter(pair.Key) + Vector3.up * Registry.HeightAt(pair.Key); }
+        public void RefreshTerrain() { foreach (var pair in views) if (pair.Value != null) pair.Value.transform.position = (Registry.Contains(pair.Key,ConstructedShelterKind.Nest)?grid.Scenery.ResourcePosition(grid,pair.Key):grid.CellCenter(pair.Key)) + Vector3.up * Registry.HeightAt(pair.Key); }
         private void CreateNestVisual(Transform owner)
         {
             for (int i = 0; i < 16; i++)

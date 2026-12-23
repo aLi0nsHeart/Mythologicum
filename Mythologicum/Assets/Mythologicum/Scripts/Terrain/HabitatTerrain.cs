@@ -29,6 +29,8 @@ namespace Mythologicum
     }
     [Serializable] public sealed class SavedHabitatTerrain
     {
+        public bool naturalWaterEnabled;
+        public float naturalWaterLevel;
         public int version = 4;
         public List<SavedBiomeCell> biomes = new List<SavedBiomeCell>();
         public List<SavedWaterCell> water = new List<SavedWaterCell>();
@@ -36,7 +38,7 @@ namespace Mythologicum
     }
 
     /// <summary>One biome per tile, plus an independent water surface for constructed tanks. Legacy water imports as swamp.</summary>
-    public sealed class HabitatTerrain
+    public sealed partial class HabitatTerrain
     {
         public const float ActiveWaterDepth = .05f;
         private readonly SquareBuildGrid grid;
@@ -57,10 +59,10 @@ namespace Mythologicum
             this.grid = grid ?? throw new ArgumentNullException(nameof(grid));
             int count = checked(grid.Width * grid.Depth);
             biomes = new HabitatBiome[count]; painted = new bool[count];
-            if (grid.Terrain != null) grid.Terrain.Changed += () => Revision++;
+            if (grid.Terrain != null) grid.Terrain.Changed += () => {Revision++;RefreshNaturalWater();};
         }
         private int Index(Vector2Int cell) => cell.y * grid.Width + cell.x;
-        public bool IsAquariumFloor(Vector2Int cell) => HasTankFloor(cell) || HasWaterSurface(cell);
+        public bool IsAquariumFloor(Vector2Int cell) => HasTankFloor(cell) || tankWater.ContainsKey(cell);
         public HabitatBiome BiomeAt(Vector2Int cell) => IsAquariumFloor(cell) ? HabitatBiome.Aquarium
             : grid.Contains(cell) ? biomes[Index(cell)] : HabitatBiome.Grass;
         public bool HasBiomeOverride(Vector2Int cell) => IsAquariumFloor(cell) || grid.Contains(cell) && painted[Index(cell)];
@@ -72,14 +74,13 @@ namespace Mythologicum
             get { for (int z = 0; z < grid.Depth; z++) for (int x = 0; x < grid.Width; x++)
                 { var cell = new Vector2Int(x, z); if (IsSwamp(cell)) yield return cell; } }
         }
-        public bool HasWaterSurface(Vector2Int cell) => tankWater.ContainsKey(cell);
+        public bool HasWaterSurface(Vector2Int cell) => tankWater.ContainsKey(cell)||naturalWater.Contains(cell);
         public bool IsWater(Vector2Int cell) => WaterDepth(cell) > ActiveWaterDepth;
         public bool HasWater(Vector2Int cell) => IsWater(cell);
-        public float WaterLevel(Vector2Int cell) => tankWater.TryGetValue(cell, out var level) ? grid.Origin.y + level : float.NaN;
-        public float WaterDepth(Vector2Int cell) => tankWater.TryGetValue(cell, out var level)
-            ? Math.Max(0, grid.Origin.y + level - grid.CellCenter(cell).y) : 0;
-        public IEnumerable<Vector2Int> WaterCells { get { foreach (var cell in tankWater.Keys) if (IsWater(cell)) yield return cell; } }
-        public IEnumerable<Vector2Int> WaterSurfaceCells => tankWater.Keys;
+        public float WaterLevel(Vector2Int cell) => tankWater.TryGetValue(cell, out var level) ? grid.Origin.y + level : naturalWater.Contains(cell)?NaturalWaterLevel:float.NaN;
+        public float WaterDepth(Vector2Int cell) => HasWaterSurface(cell)?Math.Max(0,WaterLevel(cell)-grid.CellCenter(cell).y):0;
+        public IEnumerable<Vector2Int> WaterCells { get { foreach (var cell in WaterSurfaceCells) if (IsWater(cell)) yield return cell; } }
+        public IEnumerable<Vector2Int> WaterSurfaceCells {get{foreach(var cell in tankWater.Keys)yield return cell;foreach(var cell in naturalWater)yield return cell;}}
         public IEnumerable<Vector2Int> AquaticCells
         {
             get { foreach (var cell in SwampCells) if (!IsWater(cell)) yield return cell; foreach (var cell in WaterCells) yield return cell; }
@@ -127,6 +128,7 @@ namespace Mythologicum
             if (floorChanged) FloorRevision++;
             if (waterChanged) WaterRevision++;
             if (maximum.x >= 0) Touch(minimum, maximum);
+            RefreshNaturalWater();
             return true;
         }
 
@@ -179,7 +181,7 @@ namespace Mythologicum
 
         public SavedHabitatTerrain Capture()
         {
-            var saved = new SavedHabitatTerrain();
+            var saved = new SavedHabitatTerrain{naturalWaterEnabled=NaturalWaterEnabled,naturalWaterLevel=NaturalWaterLevel-grid.Origin.y};
             for (int z = 0; z < grid.Depth; z++) for (int x = 0; x < grid.Width; x++)
             {
                 var cell = new Vector2Int(x, z); int index = Index(cell);
@@ -192,6 +194,7 @@ namespace Mythologicum
         public static void ValidateSave(SavedHabitatTerrain saved, int width, int depth)
         {
             if (saved == null) return;
+            if(saved.naturalWaterEnabled&&(!Finite(saved.naturalWaterLevel)||Math.Abs(saved.naturalWaterLevel)>10000))throw new InvalidDataException(Loc.Text("habitat.terrain.invalid_save"));
             if ((saved.version < 1 || saved.version > 4) || width < 1 || depth < 1 || saved.biomes == null || saved.water == null
                 || saved.biomes.Count > width * depth || saved.water.Count > width * depth)
                 throw new InvalidDataException(Loc.Text("habitat.terrain.invalid_save"));
@@ -228,6 +231,7 @@ namespace Mythologicum
                 if (saved.version >= 4 && saved.floors != null) foreach (var item in saved.floors) tankFloors.Add(item.cell, item.level);
             }
             Touch(Vector2Int.zero, new Vector2Int(grid.Width - 1, grid.Depth - 1));
+            ConfigureNaturalWater(saved?.naturalWaterEnabled==true,grid.Origin.y+(saved?.naturalWaterLevel??0));
         }
         private bool ValidBrush(Vector2 center, float radius) => Finite(center.x) && Finite(center.y) && Finite(radius) && radius > 0f
             && radius <= Math.Max(grid.Width, grid.Depth) * 2 && center.x >= 0 && center.y >= 0 && center.x <= grid.Width && center.y <= grid.Depth;

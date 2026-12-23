@@ -56,3 +56,38 @@ MonoBehaviour:
   blurRadius: 6
   backdropDarkening: 0.2
   backdropRefreshSeconds: 0.2
+  creatureArticleRect:
+    serializedVersion: 2
+    x: 12
+    y: 86
+    width: 606
+    height: 726
+  creatureSectionGap: 26
+  creatureParagraphGap: 14
+  creatureFactsPadding: 16
+  creatureProgressHeight: 12
+  handbookArticleRect:
+    serializedVersion: 2
+    x: 12
+    y: 86
+    width: 606
+    height: 726
+  managementArticleRect:
+    serializedVersion: 2
+    x: 12
+    y: 86
+    width: 606
+    height: 726
+  articleSectionGap: 26
+  articleParagraphGap: 14
+  articleCardPadding: 16
+  actionPattern: {fileID: 21300000, guid: 108cf3c6636764947a2110d8a5067787, type: 3}
+  actionHighlightPattern: {fileID: 21300000, guid: b26ae5e8771520a4b8ad6c1b8423e1b8, type: 3}
+  actionCrop:
+    serializedVersion: 2
+    x: 0.01953125
+    y: 0
+    width: 0.9628906
+    height: 0.78125
+  actionTint: {r: 0.43, g: 0.59, b: 0.63, a: 1}
+  actionHighlightText: {r: 1, g: 1, b: 1, a: 1}

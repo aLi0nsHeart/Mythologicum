@@ -14,15 +14,13 @@ namespace Mythologicum
         private readonly PeopleDefinition people;
         private readonly StaffNavigation navigation;
         private readonly StaffNavigation swimmingNavigation;
-        private readonly StaffNavigation aquaticCarryNavigation;
         private bool swimmingEnabled;
         private int waterRevision = -1, floorRevision = -1;
-        private StaffNavigation NavigationFor(StaffAgent worker) => worker?.Role != StaffRole.Zookeeper ? navigation
-            : worker.Target != null && worker.Target.CarriedBy == worker.Actor && worker.Target.Definition.Aquatic.waterOnly ? aquaticCarryNavigation : swimmingNavigation;
+        private StaffNavigation NavigationFor(StaffAgent worker) => worker?.Role != StaffRole.Zookeeper ? navigation : swimmingNavigation;
         private readonly Queue<Vector2Int> workPending;
         private HashSet<Vector2Int> workVisited;
         private readonly CreatureNavigation groundNavigation;
-        private readonly Dictionary<StaffRole, CreatureDefinition> profiles = new Dictionary<StaffRole, CreatureDefinition>();
+        private readonly Dictionary<int, CreatureDefinition> profiles = new Dictionary<int, CreatureDefinition>();
         private readonly List<StaffAgent> workers = new List<StaffAgent>();
         private readonly Dictionary<ParkBuildingRecord, CreatureDefinition> researchTargets = new Dictionary<ParkBuildingRecord, CreatureDefinition>();
         private readonly Dictionary<Vector2Int, HashSet<Vector2Int>> groundRegions = new Dictionary<Vector2Int, HashSet<Vector2Int>>();
@@ -51,18 +49,24 @@ namespace Mythologicum
             if (this.tuning == null) { this.tuning = ScriptableObject.CreateInstance<StaffDefinition>(); ownsTuning = true; }
             navigation = new StaffNavigation(grid, fences, creatures.IsClear);
             swimmingNavigation = new StaffNavigation(grid, fences, creatures.IsStaffCellClear, () => swimmingEnabled);
-            aquaticCarryNavigation = new StaffNavigation(grid, fences, creatures.IsStaffCellClear, () => swimmingEnabled, waterOnly: true);
             int capacity = checked(grid.Width * grid.Depth);
             workPending = new Queue<Vector2Int>(capacity);
             groundNavigation = new CreatureNavigation(grid, fences, creatures.IsClear);
             Research = new SpeciesResearch(species, this.tuning.discoveries);
         }
 
-        public bool TryHire(ParkBuildingRecord home)
+        public bool TutorialProtectionEnabled { get; private set; }
+        public void SetTutorialProtection(bool enabled)
+        {
+            TutorialProtectionEnabled = enabled;
+            RefreshKeeperProtection();
+        }
+
+        public bool TryHire(ParkBuildingRecord home, MercenaryType type = MercenaryType.Rifleman)
         {
             Buildings.Refresh();
-            if (home == null || !Buildings.Contains(home) || !home.IsOpen || !home.Footprint.Definition.IsEmployeeBuilding
-                || home.HiredCount >= home.Footprint.Definition.staffCapacity || !economy.CanAfford(home.Footprint.Definition.hireCost)) return false;
+            type = HireType(home,type);
+            if (!string.IsNullOrEmpty(HireUnavailableReason(home,type))) return false;
             StaffRole role = RoleFor(home.Footprint.Definition.kind);
             CreatureAgent actor = null;
             foreach (Vector2Int cell in ReachableWorkCells(home.Footprint.AccessCell))
@@ -71,39 +75,42 @@ namespace Mythologicum
                 if (!creatures.CanSpawn(cell)) continue;
                 GameObject model = people == null ? null : role == StaffRole.Mercenary ? people.police
                     : role == StaffRole.Researcher ? people.doctor : people.worker;
-                actor = creatures.SpawnExternal(Profile(role), cell, model);
+                actor = creatures.SpawnExternal(Profile(role,type), cell, model);
                 if (actor != null) break;
             }
             if (actor == null) return false;
-            float cost = home.Footprint.Definition.hireCost;
+            float cost = HireCost(home,type);
             economy.TrySpend(cost, ParkTransactionCategory.Hiring); home.RecordExpense(cost); home.HiredCount++;
             var worker = actor.gameObject.AddComponent<StaffAgent>();
-            worker.Actor = actor; worker.Home = home; worker.Role = role;
-            workers.Add(worker); UseLocomotionController(actor);
+            worker.Actor = actor; worker.Home = home; worker.Role = role; worker.MercenaryType = type;
+            workers.Add(worker); UseLocomotionController(actor); InitializeSpecialist(worker);
             return true;
         }
 
-        public string HireUnavailableReason(ParkBuildingRecord home)
+        public string HireUnavailableReason(ParkBuildingRecord home, MercenaryType type = MercenaryType.Rifleman)
         {
             if (home == null || !Buildings.Contains(home)) return Loc.Text("staff.hire.select_building");
             if (!home.Footprint.Definition.IsEmployeeBuilding) return Loc.Text("staff.hire.no_staff");
             if (!home.IsOpen) return Loc.Text("staff.hire.path_required");
             if (home.HiredCount >= home.Capacity) return Loc.Text("staff.hire.capacity");
-            if (!economy.CanAfford(home.Footprint.Definition.hireCost)) return Loc.Text("staff.hire.funds");
+            type = HireType(home,type);
+            if (!HireTypeAvailable(home,type)) return Loc.Text("security.hire.research_required");
+            if (!economy.CanAfford(HireCost(home,type))) return Loc.Text("staff.hire.funds");
             return "";
         }
 
-        internal StaffAgent RestoreEmployee(ParkBuildingRecord home, Vector2Int cell)
+        internal StaffAgent RestoreEmployee(ParkBuildingRecord home, Vector2Int cell, MercenaryType type = MercenaryType.Rifleman)
         {
             // Restoring existing personnel must not silently remove workers when the designer lowers the current hiring limit.
             if (!Buildings.Contains(home) || !home.Footprint.Definition.IsEmployeeBuilding || !grid.Contains(cell)) return null;
             StaffRole role = RoleFor(home.Footprint.Definition.kind);
+            type = HireType(home,type);
             GameObject model = people == null ? null : role == StaffRole.Mercenary ? people.police : role == StaffRole.Researcher ? people.doctor : people.worker;
-            var actor = creatures.SpawnExternal(Profile(role), cell, model);
+            var actor = creatures.SpawnExternal(Profile(role,type), cell, model);
             if (actor == null) return null;
             var worker = actor.gameObject.AddComponent<StaffAgent>();
-            worker.Actor = actor; worker.Home = home; worker.Role = role;
-            home.RestoreEmployeeCount(home.HiredCount + 1); workers.Add(worker); UseLocomotionController(actor); return worker;
+            worker.Actor = actor; worker.Home = home; worker.Role = role; worker.MercenaryType = type;
+            home.RestoreEmployeeCount(home.HiredCount + 1); workers.Add(worker); UseLocomotionController(actor); InitializeSpecialist(worker); return worker;
         }
 
         public bool Fire(ParkBuildingRecord home)
@@ -116,6 +123,7 @@ namespace Mythologicum
             && researchTargets.TryGetValue(home, out var species) ? species : null;
         public bool SetResearchTarget(ParkBuildingRecord home, CreatureDefinition species)
         {
+            if (species != null && Progression?.AllowsSpeciesStudy(species.name) == false) return false;
             if (home == null || !Buildings.Contains(home) || home.Footprint.Definition.kind != BuildingKind.ResearchCentre || species == null) return false;
             researchTargets[home] = species;
             foreach (StaffAgent worker in workers) if (worker.Home == home) ClearJob(worker);
@@ -149,15 +157,19 @@ namespace Mythologicum
         private bool MoveRouteAvailable(CreatureAgent target, Vector2Int destination)
         {
             RefreshRoutes();
-            return (target.Definition.Aquatic.waterOnly ? aquaticCarryNavigation : swimmingEnabled ? swimmingNavigation : navigation)
+            return (swimmingEnabled ? swimmingNavigation : navigation)
                 .FindPath(target.Cell,destination).Count > 0;
         }
+        internal void RestoreMove(StaffAgent worker,CreatureAgent target,Vector2Int destination)
+        {worker.Target=target;target.MoveRequestedDestination=destination;SetStatus(worker,StaffTask.CarryingCreature,"staff.status.carrying",target.Definition.displayName);}
 
         public void Tick(float dt)
         {
             if (dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt)) return;
             workQueryTime += dt;
             Buildings.Refresh(); RefreshRoutes(); TickShots(dt);
+            staffCrowd.Rebuild(creatures.Agents);
+            RefreshKeeperProtection(); StaffWatchtowerGarrisons();
             for (int i = workers.Count - 1; i >= 0; i--)
             {
                 StaffAgent worker = workers[i]; CreatureAgent actor = worker.Actor;
@@ -167,6 +179,8 @@ namespace Mythologicum
                 { ClearJob(worker); ForgetLadder(worker); SetStatus(worker, StaffTask.Blocked, "staff.status.caught_by_a_creature"); continue; }
                 if (!worker.Home.IsOpen)
                 { ClearJob(worker); ContinueLadder(worker, dt); creatures.RefreshExternal(actor); SetStatus(worker, StaffTask.Blocked, "staff.status.workplace_disconnected_from_the_entrance"); continue; }
+                if (worker.Home.Footprint.Definition.kind == BuildingKind.Watchtower)
+                { TickWatchtower(worker); creatures.RefreshExternal(actor); continue; }
                 CreatureAgent danger = WorkerDanger(worker);
                 actor.Vitals.Tick(dt, 0f, tuning.fearGainPerSecond, tuning.fearRecoveryPerSecond, danger != null);
                 actor.Energy.Tick(dt, 0f, 1f, false, 0f);
@@ -202,21 +216,27 @@ namespace Mythologicum
         }
 
         private static StaffRole RoleFor(BuildingKind kind) => kind == BuildingKind.ResearchCentre ? StaffRole.Researcher
-            : kind == BuildingKind.MercenaryHQ ? StaffRole.Mercenary : StaffRole.Zookeeper;
-        private CreatureDefinition Profile(StaffRole role)
+            : kind == BuildingKind.MercenaryHQ || kind == BuildingKind.Watchtower ? StaffRole.Mercenary : StaffRole.Zookeeper;
+        private CreatureDefinition Profile(StaffRole role, MercenaryType type = MercenaryType.Rifleman)
         {
-            if (profiles.TryGetValue(role, out var result)) return result;
+            int key=(int)role*10+(int)type;
+            if (profiles.TryGetValue(key, out var result)) return result;
             result = ScriptableObject.CreateInstance<CreatureDefinition>();
             result.displayName = "enum.StaffRole." + role; result.origin = "creature.origin.human"; result.diet = CreatureDiet.None;
             result.tags = CreatureTags.Staff | CreatureTags.Visitor;
             result.maximumHealth = tuning.maximumHealth; result.damage = role == StaffRole.Mercenary ? tuning.mercenaryDamage : 0f;
             result.threat = role == StaffRole.Mercenary ? tuning.mercenaryStrength : tuning.civilianThreat;
+            if(role == StaffRole.Mercenary)
+            {
+                result.displayName="security.mercenary."+type;
+                var weapon=Weapon(type);if(weapon!=null){result.damage=weapon.damage;result.threat=weapon.strength;}
+            }
             result.hungerPerSecond = 0f; result.energyDrainPerSecond = 0f;
             result.minimumSpace = 0f; result.bodyScale = new Vector3(.5f,.85f,.5f);
             result.color = role == StaffRole.Mercenary ? new Color(.2f,.25f,.7f) : new Color(.9f,.8f,.3f);
             result.manuallyPlaceable = false;
             if (role == StaffRole.Zookeeper) { result.Aquatic.canSwim = true; result.Aquatic.swimInSwamp = false; result.Aquatic.preferWater = false; result.Aquatic.swimmingBodyOffset = tuning.swimmingBodyOffset; }
-            profiles[role] = result; return result;
+            profiles[key] = result; return result;
         }
         private void UseLocomotionController(CreatureAgent actor)
         {
@@ -240,12 +260,15 @@ namespace Mythologicum
             StaffAgent worker = workers[index]; ClearJob(worker);
             ForgetLadder(worker);
             worker.Home.HiredCount = Mathf.Max(0, worker.Home.HiredCount - 1);
+            worker.Home.SpecialistSalaryPerSecond = worker.Home.HiredCount==0?0:worker.Home.SpecialistSalaryPerSecond-SalaryExtra(worker);
             // Dead bodies remain in the shared world until feeding/death presentation finishes.
             if (worker.Actor != null && worker.Actor.Alive) creatures.RemoveExternal(worker.Actor);
             workers.RemoveAt(index);
         }
         private void ClearJob(StaffAgent worker)
         {
+            creatures.Interactions.Release(worker.Actor,InteractionKind.Treatment);
+            worker.HasCrowdGoal=false;worker.CrowdBlockedSeconds=0;
             workApproaches.Remove(worker);
             StopLadder(worker);
             if (worker.Target != null && worker.Target.CarriedBy == worker.Actor) creatures.CancelCarry(worker.Target);
@@ -255,6 +278,7 @@ namespace Mythologicum
             if (worker.Actor != null)
             {
                 worker.Actor.Route.Clear(); worker.Actor.Goal = null;
+                worker.Actor.Motion.RequestedSpeed=0;
                 if (!ladderTravels.ContainsKey(worker)) worker.Actor.Motion.Velocity = Vector3.zero;
             }
             SetStatus(worker, StaffTask.Idle, "staff.status.ready_for_work");
@@ -281,7 +305,7 @@ namespace Mythologicum
             foreach (StaffAgent worker in workers)
             {
                 worker.DecisionTimer = 0f;
-                if (worker.Actor.Route.Count > 0 && !NavigationFor(worker).CanCross(worker.Actor.Cell, worker.Actor.Route[0]))
+                if (worker.Actor.Route.Count > 0 && worker.Actor.Route[0]!=worker.Actor.Cell && !NavigationFor(worker).CanCross(worker.Actor.Cell, worker.Actor.Route[0]))
                 { StopLadder(worker); worker.Actor.Route.Clear(); worker.Actor.Goal = null;
                     if (!ladderTravels.ContainsKey(worker)) worker.Actor.transform.position = Position(worker.Actor, worker.Actor.Cell); }
             }
@@ -305,8 +329,10 @@ namespace Mythologicum
             Vector2Int from = moving ? actor.Route[0] : actor.Cell;
             var route = navigation.FindPath(from, target, pathsOnly);
             if (route.Count == 0) return false;
+            if(actor.Goal!=target) {worker.HasCrowdGoal=false;worker.CrowdBlockedSeconds=0;}
             actor.Route.Clear(); actor.Goal = target;
             for (int i = moving ? 0 : 1; i < route.Count; i++) actor.Route.Add(route[i]);
+            if(actor.Route.Count==0&&!AtNode(worker))actor.Route.Add(target);
             return true;
         }
         private void Move(StaffAgent worker, float dt)
@@ -314,28 +340,28 @@ namespace Mythologicum
             CreatureAgent actor = worker.Actor;
             if (ContinueLadder(worker, dt)) return;
             var navigation = NavigationFor(worker);
-            if (actor.Route.Count == 0) { actor.Motion.Velocity = Vector3.zero; return; }
+            if (actor.Route.Count == 0) { SettleStaff(worker,dt); return; }
             Vector2Int next = actor.Route[0];
-            if (!navigation.CanCross(actor.Cell, next)) { actor.Route.Clear(); actor.Goal = null; actor.Motion.Velocity = Vector3.zero; worker.DecisionTimer = 0f; return; }
+            if (next!=actor.Cell&&!navigation.CanCross(actor.Cell, next)) { actor.Route.Clear(); actor.Goal = null; actor.Motion.Velocity = Vector3.zero; worker.DecisionTimer = 0f; return; }
             if (MoveOnLadder(worker, next, dt)) return;
             Vector3 goal = Position(actor,next), direction = goal - actor.transform.position; direction.y = 0f;
             if (direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.RotateTowards(actor.transform.rotation,
                 Quaternion.LookRotation(direction), tuning.turningDegreesPerSecond * dt);
             float speed = worker.Task == StaffTask.Fleeing || worker.Task == StaffTask.Hunting || worker.Task == StaffTask.Retiring
                 ? tuning.runSpeed : tuning.walkSpeed;
+            if(actor.DrivingTransport!=null)speed*=actor.DrivingTransport.SpeedMultiplier;
             if (grid.Habitat.IsWater(actor.Cell) || grid.Habitat.IsWater(next)) speed = tuning.swimSpeed;
             var edge = actor.Cell.x != next.x ? new FenceEdge(new Vector2Int(Mathf.Max(actor.Cell.x,next.x),actor.Cell.y),false)
                 : new FenceEdge(new Vector2Int(actor.Cell.x,Mathf.Max(actor.Cell.y,next.y)),true);
             if (fences.HasFence(edge) && fences.IsGate(edge)) speed *= tuning.gateSpeedMultiplier;
             if (actor.Route.Count == 1) speed = Mathf.Min(speed, Mathf.Sqrt(2 * Mathf.Max(.1f,tuning.travelBraking) * Vector3.Distance(actor.transform.position,goal)));
-            speed = Mathf.MoveTowards(actor.Motion.Speed, speed, Mathf.Max(.1f, speed < actor.Motion.Speed ? tuning.travelBraking : tuning.travelAcceleration) * dt);
-            var origin = actor.transform.position;
-            actor.transform.position = Vector3.MoveTowards(actor.transform.position, goal, Mathf.Max(.1f,speed)*dt);
-            actor.transform.position = creatures.ProjectAquaticPosition(actor, actor.transform.position);
-            actor.Motion.Velocity = (actor.transform.position-origin)/Mathf.Max(.001f,dt);
-            if ((actor.transform.position-goal).sqrMagnitude < .0001f) { actor.Cell=next; actor.Route.RemoveAt(0); }
+            // Contact slides reduce actual velocity. Do not restart acceleration from
+            // that reduced value every frame, or a worker cannot build a useful sidestep.
+            speed = Mathf.MoveTowards(actor.Motion.RequestedSpeed, speed, Mathf.Max(.1f, speed < actor.Motion.RequestedSpeed ? tuning.travelBraking : tuning.travelAcceleration) * dt);
+            actor.Motion.RequestedSpeed=speed;
+            MoveStaffInCrowd(worker,next,goal,Mathf.Max(.1f,speed),dt);
         }
-        private Vector3 Position(CreatureAgent actor, Vector2Int cell) => creatures.ProjectAquaticPosition(actor,grid.CellCenter(cell));
+        private Vector3 Position(CreatureAgent actor, Vector2Int cell) => grid.Highwalks.Contains(cell)?grid.Highwalks.Position(cell,actor.Definition.bodyScale.y):creatures.ProjectAquaticPosition(actor,grid.CellCenter(cell));
         private static float Distance(Vector3 a, Vector3 b) => new Vector2(a.x-b.x,a.z-b.z).magnitude;
         public void Dispose()
         {

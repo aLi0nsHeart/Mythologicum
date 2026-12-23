@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c42491180b974f80b167fd8f8476c481, type: 3}
+  m_Name: ExpeditionRailway
+  m_EditorClassIdentifier:
+  enabled: 1
+  travelSeconds: 20
+  headwaySeconds: 4
+  constructionSeconds: 6
+  dockingSeconds: 3
+  minimumTrackLength: 380
+  segmentLength: 2
+  sleeperSpacing: 1.8
+  trackGauge: 1.4
+  laneSeparation: 4
+  bendOffset: 3
+  bendLength: 24
+  avenueMargin: 2
+  stationInset: 4
+  railColor: {r: 0.18, g: 0.21, b: 0.22, a: 1}
+  sleeperColor: {r: 0.22, g: 0.16, b: 0.1, a: 1}
+  tramPrefab: {fileID: 0}
+  tramScale: {x: 1, y: 1, z: 1}
+  tramYaw: 0
+  placeholderSize: {x: 2.4, y: 3.4, z: 7.5}
+  bodyColor: {r: 0.12, g: 0.29, b: 0.22, a: 1}
+  trimColor: {r: 0.75, g: 0.63, b: 0.35, a: 1}
+  windowColor: {r: 0.16, g: 0.24, b: 0.27, a: 1}
+  smokeColor: {r: 0.7, g: 0.68, b: 0.6, a: 0.7}
+  smokeLifetime: 1.6
+  smokeSize: 1.4
+  smokeInterval: 0.12

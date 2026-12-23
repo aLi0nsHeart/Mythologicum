@@ -6,8 +6,10 @@ namespace Mythologicum
     {
         public static GameHudDefinition Current => Resources.Load<GameHudDefinition>("ArtDecoGameHud");
         public Font font;
-        [Header("Art Deco frame artwork")]
-        public Sprite leftFrame, rightFrame, leftCorner, rightCorner;
+        [Tooltip("Shared portrait palette, burgundy buttons and teal panel styling.")] public ExhibitionSkinDefinition skin;
+        [Header("Legacy frame artwork (references retained)")]
+        public Sprite leftFrame, rightFrame;
+        [Header("Top-bar ornaments")] public Sprite leftCorner, rightCorner;
         public Sprite leftTabTop, leftTabMiddle, leftTabBottom, rightTabTop, rightTabMiddle, rightTabBottom;
         [Header("PictoIcon navigation")]
         public Sprite construction, management, encyclopedia, research, expeditions, mail, unreadMail, stop;
@@ -17,6 +19,7 @@ namespace Mythologicum
         [Header("Geometry in canvas units")]
         public float topBarHeight = 48;
         public float metricsWidth = 1065;
+        [Min(32)] public float weatherCounterWidth = 48;
         public Vector2 leftDockSize = new Vector2(396, 268);
         public Vector2 rightDockSize = new Vector2(350, 265);
         public Vector2 leftDockOffset, rightDockOffset;
@@ -32,9 +35,18 @@ namespace Mythologicum
         [Min(60)] public float visitorCounterWidth = 72;
         [Min(0)] public float visitorCounterGap = 2;
         [Min(0)] public float visitorGroupGap = 24;
+        [Header("Construction dock decoration")]
+        public Sprite constructionFrame;
+        [Tooltip("Normalized crop removes the frame texture's transparent margins.")]
+        public Rect constructionFrameCrop = new Rect(.33984375f, .123046875f, .64453125f, .82421875f);
+        public Vector4 constructionFrameBorder = new Vector4(140, 90, 180, 145);
+        [Min(.1f)] public float constructionFrameArtworkScale = 3;
+        public Vector2 constructionFrameOverhang = new Vector2(26, 38);
         [Header("Construction choices")]
         [Min(104)] public float choicesHeight = 124;
-        [Min(0)] public float choiceGap = 6;
+        [Min(0)] public float choiceGap = 4;
+        [Min(12)] public float choicePageArrowWidth = 20;
+        [Min(0)] public float choicePanelPadding = 4, choicePageArrowGap = 4, choiceDockGap = 6;
         [Min(10)] public int choiceFontSize = 12;
         [Min(20)] public float choiceCaptionHeight = 24;
         [Min(0)] public float choiceIconPadding = 4;
@@ -57,12 +69,12 @@ namespace Mythologicum
         [Min(14)] public int labelFontSize = 22;
         [Min(.05f), Tooltip("Count live actors at this real-time interval, rather than scanning the park every frame.")]
         public float censusInterval = .25f;
-        [Header("Colours")]
+        [Header("Legacy palette (use the shared Skin palette)")]
         public Color background = new Color(.07f, .025f, .025f, .99f);
         public Color gold = new Color(.88f, .72f, .38f, 1);
         public Color text = new Color(1, .95f, .80f, 1);
         public Color selected = new Color(.56f, .92f, .79f, 1);
         public Color disabled = new Color(.34f, .32f, .28f, 1);
-        public Color alert = new Color(.85f, .19f, .12f, 1);
+        [Header("Unread notification badge")] public Color alert = new Color(.85f, .19f, .12f, 1);
     }
 }

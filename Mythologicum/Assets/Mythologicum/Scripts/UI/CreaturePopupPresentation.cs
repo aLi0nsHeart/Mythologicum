@@ -12,6 +12,11 @@ namespace Mythologicum
         public CreaturePopupDefinition Definition { get; private set; }
         public RectTransform Content { get; private set; }
         public RectTransform Header { get; private set; }
+        public RectTransform InformationContent { get; private set; }
+        public float FooterControlsY { get; private set; }
+        public Rect ArtworkArea { get; private set; }
+        public Rect InformationArea { get; private set; }
+        public Rect ActionsArea { get; private set; }
         public float InformationHeight { get; private set; }
         public float ActionsStart { get; private set; }
         private RectTransform canvasRect;
@@ -39,7 +44,7 @@ namespace Mythologicum
             Picture(transform, "Creature crest", Definition.crestRect, Definition.crest,
                 new Rect(.015625f, 0, .96875f, .8359375f));
             // A rounded crown and square base give the paired birds their own recessed niche.
-            var art = Definition.artworkRect;
+            var art = Definition.artworkRect; art.y = Definition.headerRect.yMax + Definition.sectionGap; ArtworkArea = art;
             var arch = Shape(transform, "Burgundy bird niche", art, Definition.recess, art.width * .5f, 0);
             arch.roundBottom = false;
             Shape(transform, "Bird niche gold surround", art, Definition.gold, art.width * .5f, 5).roundBottom = false;
@@ -54,7 +59,13 @@ namespace Mythologicum
             var infoArea = subject == PortraitInspectionSubject.Visitor ? Definition.visitorInfoRect
                 : subject == PortraitInspectionSubject.Staff ? Definition.staffInfoRect : Definition.infoRect;
             var actionsArea = subject == PortraitInspectionSubject.Staff ? Definition.staffActionsRect : Definition.actionsRect;
+            infoArea.y = art.yMax + Definition.sectionGap;
+            actionsArea.y = infoArea.yMax + Definition.sectionGap;
+            InformationArea = infoArea; ActionsArea = actionsArea;
             infoArtwork = Panel(transform, "Creature info plaque", infoArea, Definition.burgundyPattern, Color.white, 18, 3).gameObject;
+            var informationPattern = infoArtwork.transform.Find("Pattern mask/Pattern")?.GetComponent<RawImage>();
+            if (informationPattern != null) informationPattern.color = new Color(1, 1, 1, Definition.infoPatternOpacity);
+            InformationContent = ManagementWidgets.Rect(infoArtwork.transform, "Portrait fact sections", Vector2.zero, infoArea.size);
             if (subject != PortraitInspectionSubject.Visitor)
             {
                 actionsArtwork = Panel(transform, "Creature actions surround", actionsArea, null, Definition.recess, 18, 2).gameObject;
@@ -62,14 +73,16 @@ namespace Mythologicum
                 actionsArtwork.transform.Find("Backing").GetComponent<LoadingScreenRoundedGraphic>().color = new Color(.03f, .12f, .13f, .35f);
                 HeadingRules(actionsArtwork.transform, actionsArea.width, 18);
             }
-            HeadingRules(infoArtwork.transform, infoArea.width, 22);
             Picture(transform, "Creature footer crest", new Rect(size.x * .5f - 45, size.y - 23, 90, 38), Definition.crest,
                 new Rect(.015625f, 0, .96875f, .8359375f));
-            Content = ManagementWidgets.Rect(transform, "Creature popup content", Definition.contentRect.position, Definition.contentRect.size);
-            Content.localScale = new Vector3(Definition.contentRect.width / 350, Definition.contentRect.height / 520, 1);
-            Content.sizeDelta = new Vector2(350, 520);
-            InformationHeight = infoArea.height / Content.localScale.y;
-            ActionsStart = (actionsArea.y - Definition.contentRect.y) / Content.localScale.y;
+            Content = ManagementWidgets.Rect(transform, "Creature popup content", new Vector2(Definition.contentRect.x, infoArea.y), Definition.contentRect.size);
+            float contentScale = Mathf.Max(.01f, Definition.contentRect.width / 350);
+            Content.localScale = Vector3.one * contentScale;
+            Content.sizeDelta = new Vector2(350, Definition.contentRect.height / contentScale);
+            InformationHeight = infoArea.height / contentScale;
+            ActionsStart = (actionsArea.y - infoArea.y) / contentScale;
+            float sectionBottom = subject == PortraitInspectionSubject.Visitor ? infoArea.yMax : actionsArea.yMax;
+            FooterControlsY = (sectionBottom + Definition.sectionGap - infoArea.y) / contentScale;
             RefreshLayout();
         }
         private void HeadingRules(Transform parent, float width, float y)
@@ -96,17 +109,10 @@ namespace Mythologicum
         }
         public void StyleButton(Button button)
         {
-            UIThemeElement.Mark(button.gameObject, UIThemeRole.Ignore); UIIcon.Attach(button, UIIconKind.None);
-            button.GetComponent<Image>().color = Color.clear;
-            var label = button.GetComponentInChildren<Text>(); StyleLabel(label, label.fontSize);
-            label.alignment = TextAnchor.MiddleCenter;
-            label.resizeTextForBestFit = true; label.resizeTextMaxSize = label.fontSize; label.resizeTextMinSize = 12;
-            var size = ((RectTransform)button.transform).sizeDelta;
-            var art = Panel(button.transform, "Burgundy action button", new Rect(Vector2.zero, size), Definition.burgundyPattern, Color.white, 9, 2);
-            art.SetAsFirstSibling(); art.Find("Backing").GetComponent<LoadingScreenRoundedGraphic>().raycastTarget = true;
-            var colors = button.colors; colors.normalColor = Definition.text; colors.highlightedColor = colors.selectedColor = Color.white;
-            colors.pressedColor = Definition.highlight; colors.disabledColor = Definition.disabledText; colors.colorMultiplier = 1;
-            button.targetGraphic = label; button.colors = colors;
+            UIIcon.Attach(button,UIIconKind.None);
+            var label=button.GetComponentInChildren<Text>();StyleLabel(label,label.fontSize);label.alignment=TextAnchor.MiddleCenter;
+            label.resizeTextForBestFit=true;label.resizeTextMaxSize=label.fontSize;label.resizeTextMinSize=12;
+            ExhibitionButtonSkin.Apply(button,ExhibitionSkinDefinition.Current,label);
         }
         private RectTransform Panel(Transform parent, string name, Rect area, Sprite pattern, Color tint, float radius, float stroke)
         {

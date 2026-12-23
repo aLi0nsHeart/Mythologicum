@@ -99,12 +99,6 @@ MonoBehaviour:
     y: 817
     width: 552
     height: 48
-  closeRect:
-    serializedVersion: 2
-    x: 1540
-    y: 150
-    width: 160
-    height: 50
   cancelRect:
     serializedVersion: 2
     x: 220
@@ -164,12 +158,12 @@ MonoBehaviour:
     x: 24
     y: 410
     width: 767
-    height: 218
+    height: 238
   advancedHeadingRect:
     serializedVersion: 2
     x: 50
     y: 388
-    width: 310
+    width: 700
     height: 44
   reliefLabelRect:
     serializedVersion: 2
@@ -208,6 +202,15 @@ MonoBehaviour:
     width: 450
     height: 44
   referenceSize: {x: 1920, y: 1080}
+  pondLabelRect:
+    serializedVersion: 2
+    x: 50
+    y: 600
+    width: 240
+    height: 36
+  pondButtonOrigin: {x: 300, y: 600}
+  pondButtonSize: {x: 144, y: 36}
+  pondButtonGap: 8
   sizeButtonOrigin: {x: 50, y: 70}
   sizeButtonSize: {x: 230, y: 70}
   styleButtonOrigin: {x: 50, y: 322}
@@ -218,6 +221,8 @@ MonoBehaviour:
   buttonGap: 12
   titleFontSize: 56
   headingFontSize: 36
+  headingLineGap: 18
+  headingLineThickness: 3
   buttonFontSize: 30
   sizeButtonFontSize: 24
   bodyFontSize: 28
@@ -239,7 +244,7 @@ MonoBehaviour:
   goldHighlight: {r: 1, g: .9, b: .63, a: 1}
   recessColor: {r: .13, g: .045, b: .045, a: 1}
   textColor: {r: 1, g: .94, b: .79, a: 1}
-  selectedTextColor: {r: .14, g: .075, b: .025, a: 1}
+  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
   disabledColor: {r: .44, g: .42, b: .34, a: 1}
   errorColor: {r: 1, g: .6, b: .36, a: 1}
   lowGroundColor: {r: .31, g: .47, b: .24, a: 1}

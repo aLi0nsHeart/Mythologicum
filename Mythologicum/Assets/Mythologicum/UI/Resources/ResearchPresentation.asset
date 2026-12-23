@@ -137,8 +137,67 @@ MonoBehaviour:
     categoryId: attractions
     icon: {fileID: 21300000, guid: 60e28a09442874ed298add7bd021790a, type: 3}
     fallbackIcon: 1
+  - technologyId: shotgunners
+    categoryId: staff
+    icon: {fileID: 21300000, guid: 5cadb9aad5c174941a60131e25f62a8c, type: 3}
+    fallbackIcon: 11
+  - technologyId: watchtowers
+    categoryId: staff
+    icon: {fileID: 21300000, guid: ea8b1ec5072714c7f946a01477a57a1a, type: 3}
+    fallbackIcon: 11
+  - technologyId: bunkers
+    categoryId: staff
+    icon: {fileID: 21300000, guid: 9d68179d032ed4dc58aaeacf648aadbc, type: 3}
+    fallbackIcon: 11
+  - technologyId: keeper-deterrent
+    categoryId: staff
+    icon: {fileID: 21300000, guid: 7d519f7cdd48c4a01b301b7b1b11b9ee, type: 3}
+    fallbackIcon: 11
+  - technologyId: ornamental-paths
+    categoryId: amenities
+    icon: {fileID: 21300000, guid: d5027398622e448778df8ff527a93448, type: 3}
+    fallbackIcon: 1
+  - technologyId: staff-paths
+    categoryId: staff
+    icon: {fileID: 21300000, guid: 924f43b8a99d145dfb4fbbb105aeed83, type: 3}
+    fallbackIcon: 1
+  - technologyId: scenic-paths
+    categoryId: amenities
+    icon: {fileID: 21300000, guid: 683d11a40faa74b1aaa85e6641a6d489, type: 3}
+    fallbackIcon: 1
+  - technologyId: highwalks
+    categoryId: attractions
+    icon: {fileID: 21300000, guid: 20b6b442cc752400ab38eb2d2594e0b0, type: 3}
+    fallbackIcon: 1
+  - technologyId: acoustic-deterrents
+    categoryId: containment
+    icon: {fileID: 21300000, guid: ca27141a0b81148a1903066db91c2877, type: 3}
+    fallbackIcon: 1
+  - technologyId: field-transport
+    categoryId: expeditions
+    icon: {fileID: 21300000, guid: d904b246eb38345e9ab0f3caa792b8fd, type: 3}
+    fallbackIcon: 1
+  - technologyId: heavy-transport
+    categoryId: expeditions
+    icon: {fileID: 21300000, guid: 2a91b9ceb8d104fc584cd92a4b586cde, type: 3}
+    fallbackIcon: 1
+  windowLayout:
+    referenceSize: {x: 1480, y: 1000}
+    navigationRect: {serializedVersion: 2, x: 32, y: 252, width: 230, height: 500}
+    contentRect: {serializedVersion: 2, x: 286, y: 208, width: 1162, height: 580}
+    ornamentWidth: 160
+    scrollNavigation: 0
+    useLoadingBackground: 1
+  centreRect: {serializedVersion: 2, x: 32, y: 132, width: 1416, height: 60}
+  gridRect: {serializedVersion: 2, x: 12, y: 8, width: 330, height: 534}
+  iconsCardRect: {serializedVersion: 2, x: 0, y: 0, width: 354, height: 590}
+  detailsCardRect: {serializedVersion: 2, x: 366, y: 0, width: 790, height: 590}
+  descriptionRect: {serializedVersion: 2, x: 384, y: 124, width: 758, height: 204}
+  projectRect: {serializedVersion: 2, x: 32, y: 810, width: 1416, height: 124}
+  categoriesPerPage: 6
+  tileGap: 12
   gridColumns: 3
-  gridRows: 4
+  gridRows: 5
   iconPadding: 8
   selectedColor: {r: 1, g: 0.82, b: 0.36, a: 1}
   lockedColor: {r: 0.47, g: 0.45, b: 0.42, a: 0.75}

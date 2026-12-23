@@ -123,6 +123,19 @@ bindings are refused. Escape cancels capture and remains available for closing
 menus; arrow keys remain alternate camera controls. Camera zoom uses the mouse
 wheel. **Reset defaults** restores the standard settings and shortcuts.
 
+Saved shortcuts are validated together on startup. Invalid values and duplicate
+bindings are repaired, preserving valid explicit custom choices. This prevents
+two rotation actions assigned to the same key from cancelling each other.
+Camera headings are kept within one revolution, including when restoring older
+parks, so accumulated rotation cannot lose precision.
+
+For machine-specific rotation failures, the first four rotation/Q/E press events
+per gameplay camera write `[CameraInput]` lines to `Player.log`. These record the
+keyboard layout, resolved bindings, pressed states, input blocking, rotation
+speed/sensitivity, frame time and heading change. They omit text-field contents
+and do not log every frame. On Windows the log is normally at
+`%USERPROFILE%/AppData/LocalLow/DefaultCompany/Mythologicum/Player.log`.
+
 The **UI scale** slider in Settings changes the whole interface. Font, colour,
 artwork and authored layout controls remain in the [UI designer guide](UI-Designer-Guide.md).
 Settings persist on this computer through Unity's PlayerPrefs.

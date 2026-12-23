@@ -53,43 +53,43 @@ MonoBehaviour:
   artworkRect:
     serializedVersion: 2
     x: 90
-    y: 84
+    y: 88
     width: 270
     height: 240
   infoRect:
     serializedVersion: 2
     x: 30
-    y: 350
+    y: 344
     width: 390
     height: 184
   actionsRect:
     serializedVersion: 2
     x: 30
-    y: 538
+    y: 544
     width: 390
     height: 284
   contentRect:
     serializedVersion: 2
     x: 50
-    y: 350
+    y: 344
     width: 350
-    height: 520
+    height: 530
   visitorInfoRect:
     serializedVersion: 2
     x: 30
-    y: 350
+    y: 344
     width: 390
-    height: 472
+    height: 484
   staffInfoRect:
     serializedVersion: 2
     x: 30
-    y: 350
+    y: 344
     width: 390
     height: 340
   staffActionsRect:
     serializedVersion: 2
     x: 30
-    y: 694
+    y: 700
     width: 390
     height: 128
   screenMargin: {x: 24, y: 24}
@@ -109,3 +109,14 @@ MonoBehaviour:
   cornerRadius: 28
   frameWidth: 6
   trim: 2
+  sectionGap: 16
+  factPadding: 14
+  factRowGap: 8
+  factColumnGap: 14
+  factValueGap: 3
+  factHeadingFontSize: 18
+  factDetailFontSize: 19
+  factMinimumFontSize: 14
+  factHeadingHeight: 20
+  factDividerHeight: 3
+  infoPatternOpacity: 0.45

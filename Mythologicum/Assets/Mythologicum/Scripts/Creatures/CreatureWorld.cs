@@ -44,6 +44,13 @@ namespace Mythologicum
         public int PopulationLimit { get; set; }
         internal bool RestoringSave { get; set; }
         public int Population { get { int count = 0; foreach (var agent in agents) if (agent.Alive) count++; return count; } }
+        /// <summary>Animals and staff share this quota; visitor admission has its own displayed capacity.</summary>
+        public int NonVisitorPopulation { get { int count = 0; foreach (var agent in agents)
+            if (agent.Alive && !(agent.ExternallyControlled && UsesVisitorAdmission(agent.Definition))) count++; return count; } }
+        private static bool UsesVisitorAdmission(CreatureDefinition definition) => definition != null
+            && (definition.tags & CreatureTags.Visitor) != 0 && (definition.tags & CreatureTags.Staff) == 0;
+        /// <summary>Player-facing collection size, excluding feeder prey and humans.</summary>
+        public int ParkCreatureCount { get { int count = 0; foreach (var agent in agents) if (agent != null && agent.CountsTowardsParkTotal) count++; return count; } }
         public IReadOnlyList<CreatureAgent> Agents => agents;
         public float SimulationTime => time;
 
@@ -111,7 +118,7 @@ namespace Mythologicum
         private bool CanSpawn(CreatureDefinition definition, Vector2Int cell, bool ignorePopulationLimit)
         {
             RefreshNavigation();
-            if ((!ignorePopulationLimit && Population >= PopulationLimit)
+            if ((!ignorePopulationLimit && NonVisitorPopulation >= PopulationLimit)
                 || (definition == null ? !navigation.IsWalkable(cell) : !CanOccupy(definition, cell))) return false;
             Vector3 point = grid.CellCenter(cell);
             foreach (CreatureAgent other in agents)
@@ -131,6 +138,9 @@ namespace Mythologicum
         public bool CanSee(CreatureAgent observer, CreatureAgent target, float range)
         {
             if (observer == null || target == null || !observer.Alive || !target.Alive || range < 0f) return false;
+            if(target.SafetySheltered || target.PredatorDeterrent && observer.Definition.HuntsPrey) return false;
+            if(observer.Definition.HuntsPrey && HighwalkProtected(target))return false;
+            range *= weather?.SightMultiplier ?? 1;
             if (observer.CarriedBy != null || target.CarriedBy != null || AquariumProtected(target)) return false;
             if (observer.IsUnderground || target.IsUnderground || IsHiddenInShelter(observer) || IsHiddenInShelter(target)) return false;
             if (IsConcealedPredator(target) && !(target.Definition.Stalking.waitInCover && target.Activity == CreatureActivity.Ambushing
@@ -141,20 +151,23 @@ namespace Mythologicum
                     || SwimmingEnabled(target) && waterNavigation.Deep(target.transform.position)
                     ? Vector3.Distance(observer.transform.position, target.transform.position) : HorizontalDistance(observer.transform.position, target.transform.position)) <= range
                 && WorldLineClear(InteractionPosition(observer) + Vector3.up * (observer.Definition.bodyScale.y * .5f),
-                    InteractionPosition(target) + Vector3.up * (target.Definition.bodyScale.y * .5f));
+                    InteractionPosition(target) + Vector3.up * (target.Definition.bodyScale.y * .5f),
+                    observer.AttractionHost?.Footprint.Definition.kind==BuildingKind.Watchtower?observer.AttractionHost:null);
         }
 
         /// <summary>Registers a visible, huntable actor whose decisions and movement belong to another controller.</summary>
         public CreatureAgent SpawnExternal(CreatureDefinition definition, Vector2Int cell, GameObject visualPrefab = null)
         {
-            if (!TrySpawnActor(definition, cell, null, visualPrefab, true)) return null;
+            bool visitor = UsesVisitorAdmission(definition);
+            if (!TrySpawnActor(definition, cell, null, visualPrefab, true, ignorePopulationLimit: visitor)) return null;
             CreatureAgent actor = agents[agents.Count - 1];
             return actor;
         }
 
         public void RefreshExternal(CreatureAgent actor)
         {
-            if (actor != null && actor.ExternallyControlled && registeredActors.Contains(actor)) RefreshVisual(actor);
+            if (actor != null && actor.ExternallyControlled && registeredActors.Contains(actor))
+            {actor.DrivingTransport?.PoseCargo();RefreshVisual(actor);}
         }
 
         /// <summary>Removes an external actor at departure and safely cancels any outstanding predation references.</summary>
@@ -166,6 +179,7 @@ namespace Mythologicum
 
         private void RemoveActor(CreatureAgent actor)
         {
+            EndTransport(actor);
             foreach (CreatureAgent carried in agents) if (carried.CarriedBy == actor) CancelCarry(carried);
             ReleaseClaim(actor);
             actor.Alive = false;
@@ -217,7 +231,7 @@ namespace Mythologicum
             GameObject visualPrefab, bool externallyControlled, bool carriedSpawn = false, bool ignorePopulationLimit = false)
         {
             if (definition == null || (RestoringSave ? !grid.Contains(cell)
-                : carriedSpawn ? !grid.Contains(cell) || Population >= PopulationLimit : !CanSpawn(definition, cell, ignorePopulationLimit))) return false;
+                : carriedSpawn ? !grid.Contains(cell) || NonVisitorPopulation >= PopulationLimit : !CanSpawn(definition, cell, ignorePopulationLimit))) return false;
             var go = new GameObject(Loc.InternalName(definition.displayName));
             go.name = Loc.InternalName(definition.displayName);
             go.transform.SetParent(root.transform);
@@ -237,6 +251,8 @@ namespace Mythologicum
             agent.Wellbeing = new CreatureWellbeing(definition.Behaviour.initialHappiness);
             agent.Health = new CreatureHealth(definition.maximumHealth);
             agent.ExternallyControlled = externallyControlled;
+            agent.SetPersonality(!externallyControlled && !RestoringSave && definition.individualPersonalities
+                && (definition.tags & CreatureTags.Fish) == 0 ? definition.PersonalityRules.Choose(UnityEngine.Random.value) : null);
             agent.Cell = cell; agent.SourceDispenser = dispenser;
             agent.Activity = CreatureActivity.Resting;
             agent.StateTimer = PauseDuration(agent);
@@ -284,10 +300,12 @@ namespace Mythologicum
             if (float.IsNaN(deltaTime) || float.IsInfinity(deltaTime)) return;
             float dt = Mathf.Max(0f, deltaTime);
             time += dt;
+            RefreshInteractions();
             foragePlants?.TickPlantFood(dt);
             TickPredatorIntents();
             RefreshNavigation();
             TickDispensers(dt);
+            RefreshSpeakers();
             RefreshFlightNests();
             crowd.Rebuild(agents);
             // Consumption marks prey dead immediately; cleanup happens after this stable iteration.
@@ -299,7 +317,7 @@ namespace Mythologicum
                 ContinueNavigationRecovery(agent);
                 agent.Motion.VisualImpactRemaining = Mathf.Max(0, agent.Motion.VisualImpactRemaining - dt);
                 if (!agent.Alive || agent.IsSedated || agent.CarriedBy != null || agent.CapturedBy != null)
-                { agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
+                { agent.Motion.CrowdRecovery.Reset(); agent.Motion.Velocity = Vector3.zero; agent.Motion.RequestedSpeed = 0; }
                 if (!agent.Alive)
                 { agent.CorpseTimer -= dt; RefreshVisual(agent); continue; }
                 if (!agent.ExternallyControlled && !TickAquaticSurvival(agent,dt)) continue;
@@ -307,7 +325,7 @@ namespace Mythologicum
                 if (!agent.Definition.needsFood && agent.Vitals.Hunger != 0f)
                     agent.Vitals.Restore(0f, agent.Vitals.Fear);
                 if (!agent.ExternallyControlled)
-                { agent.Vitals.TickThirst(dt, agent.Definition.Thirst); TickAquaticHydration(agent, dt); }
+                { agent.Vitals.TickThirst(dt * (weather?.ThirstMultiplier ?? 1), agent.Definition.Thirst); TickAquaticHydration(agent, dt); }
                 if (TickStaffControl(agent, dt))
                 {
                     if (!agent.ExternallyControlled) UpdateWellbeing(agent, dt);
@@ -315,14 +333,15 @@ namespace Mythologicum
                 }
                 if (agent.CapturedBy != null && agent.CapturedBy.Alive)
                 {
-                    agent.Vitals.Tick(dt, agent.Definition.HungerRate, agent.Definition.fearGainPerSecond,
-                        agent.Definition.fearRecoveryPerSecond, true);
-                    agent.Energy.Tick(dt, agent.Definition.energyDrainPerSecond, agent.Definition.strenuousEnergyMultiplier,
+                    agent.Vitals.Tick(dt, agent.Definition.HungerRate, agent.FearGain,
+                        agent.FearRecovery, true);
+                    agent.Energy.Tick(dt, agent.Definition.energyDrainPerSecond * (weather?.ExhaustionMultiplier ?? 1), agent.Definition.strenuousEnergyMultiplier,
                         false, agent.Definition.sleepRecoveryPerSecond);
                     if (!agent.ExternallyControlled) UpdateWellbeing(agent, dt);
                     RefreshVisual(agent); continue;
                 }
                 if (agent.ExternallyControlled) { RefreshVisual(agent); continue; }
+                HearSpeakers(agent);
                 agent.StateTimer -= dt;
                 if (agent.Activity != CreatureActivity.Sleeping) agent.Exploration.Tick(dt);
                 agent.DecisionTimer -= dt;
@@ -336,9 +355,9 @@ namespace Mythologicum
                     Think(agent);
                 }
                 CreatureDefinition definition = agent.Definition;
-                agent.Vitals.Tick(dt, definition.HungerRate, definition.fearGainPerSecond,
-                    definition.fearRecoveryPerSecond * (IsShelterProtected(agent) ? definition.Shelter.fearRecoveryMultiplier : 1),
-                    agent.Threat != null && agent.Threat.Alive && !IsShelterProtected(agent));
+                agent.Vitals.Tick(dt, definition.HungerRate, agent.NoiseFearRate>0?agent.NoiseFearRate:agent.FearGain,
+                    agent.FearRecovery * (IsShelterProtected(agent) ? definition.Shelter.fearRecoveryMultiplier : 1),
+                    agent.NoiseFearRate>0 || agent.Threat != null && agent.Threat.Alive && !IsShelterProtected(agent));
                 bool sleeping = agent.Activity == CreatureActivity.Sleeping
                     && HasSleepSite(agent);
                 float energyMultiplier = agent.Activity == CreatureActivity.Socializing ? definition.socializingEnergyMultiplier
@@ -354,7 +373,7 @@ namespace Mythologicum
                         ? definition.strenuousEnergyMultiplier : 1f;
                 if (FlightEnabled(agent) && agent.IsAirborne)
                     energyMultiplier = Mathf.Max(energyMultiplier, agent.Motion.Velocity.y > .1f ? definition.Flight.climbingEnergyMultiplier : definition.Flight.flightEnergyMultiplier);
-                agent.Energy.Tick(dt, definition.energyDrainPerSecond, energyMultiplier, sleeping, definition.sleepRecoveryPerSecond);
+                agent.Energy.Tick(dt, definition.energyDrainPerSecond * (weather?.ExhaustionMultiplier ?? 1), energyMultiplier, sleeping, definition.sleepRecoveryPerSecond);
                 if (!traversing) { Move(agent, dt); Feed(agent, dt); TickDrinking(agent, dt); }
                 UpdateWellbeing(agent, dt);
                 TickEscape(agent, dt);
@@ -379,7 +398,7 @@ namespace Mythologicum
             agent.Threat = ClosestVisible(agent, definition.fearedTags);
             if (agent.Threat != null) { agent.LastDanger = agent.Threat.transform.position; agent.HasDanger = true; }
             bool stillUnsafe = agent.HasDanger && HorizontalDistance(agent.transform.position, agent.LastDanger) < definition.fleeSafeDistance;
-            if (agent.Threat != null || (stillUnsafe && agent.Vitals.Fear > 0f && agent.Vitals.Fear >= definition.fleeThreshold))
+            if (agent.NoiseFearRate>0 || agent.Threat != null || (stillUnsafe && agent.Vitals.Fear > 0f && agent.Vitals.Fear >= definition.fleeThreshold))
             {
                 if (agent.Motion.Recovering) FinishSegment(agent);
                 ReleaseClaim(agent);
@@ -409,9 +428,10 @@ namespace Mythologicum
             if (agent.Activity == CreatureActivity.Fleeing)
             { FinishSegment(agent); agent.Activity = CreatureActivity.Resting; agent.StateTimer = PauseDuration(agent); }
             if (!stillUnsafe || agent.Vitals.Fear < definition.fleeThreshold) agent.HasDanger = false;
-            if (agent.Activity == CreatureActivity.Socializing && agent.StateTimer > 0f && agent.SocialPartner != null
-                && agent.SocialPartner.Alive && HorizontalDistance(agent.transform.position, agent.SocialPartner.transform.position) <= definition.Behaviour.socialInteractionRange
-                && agent.Vitals.Hunger < definition.huntThreshold) return;
+            if (agent.Activity == CreatureActivity.Socializing) {
+                if (ContinueSocializing(agent)) return;
+                EndSocializing(agent);
+            }
             if (TrySeekFood(agent)) return;
             if (!definition.needsFood || agent.Vitals.Hunger < definition.huntThreshold) ReleaseClaim(agent);
             agent.GrazeTimer = 0f;
@@ -419,15 +439,7 @@ namespace Mythologicum
             if (agent.Activity != CreatureActivity.Resting)
             { agent.Activity = CreatureActivity.Resting; agent.StateTimer = PauseDuration(agent); }
             if (agent.StateTimer > 0f) return;
-            if (definition.minimumCompanions > 0)
-                foreach (CreatureAgent other in agents)
-                    if (other != agent && other.Alive && other.Definition == definition
-                        && HorizontalDistance(other.transform.position, agent.transform.position) <= definition.Behaviour.socialInteractionRange
-                        && StrictRegion(agent).Contains(other.Cell))
-                    {
-                        agent.SocialPartner = other; agent.Activity = CreatureActivity.Socializing;
-                        agent.StateTimer = definition.socializingSeconds; return;
-                    }
+            if (definition.minimumCompanions > 0 && TryBeginSocializing(agent)) return;
             if (TryPreferWater(agent)) return;
             if (TryWanderWorld(agent, false))
                 agent.Activity = CreatureActivity.Wandering;
@@ -453,7 +465,8 @@ namespace Mythologicum
             }
             CreatureDefinition data = agent.Definition;
             agent.EscapeChancePerMinute = CreatureEscape.Chance(agent.Vitals.Hunger, agent.Wellbeing.Agitation,
-                agent.Crowding, data.randomEscapeChance, data.hungryEscapeChance, data.agitatedEscapeChance, data.crowdedEscapeChance,
+                agent.Crowding, data.randomEscapeChance * agent.EscapePressure, data.hungryEscapeChance * agent.EscapePressure,
+                data.agitatedEscapeChance * agent.EscapePressure, data.crowdedEscapeChance * agent.EscapePressure,
                 data.Behaviour.escapeHungerStart, data.Behaviour.maximumEscapeChance);
             if (agent.EscapeIntent || time < agent.EscapeAfter || agent.Elevation > .01f
                 || agent.Activity == CreatureActivity.Sleeping
@@ -608,7 +621,7 @@ namespace Mythologicum
             }
             agent.SleepTree = tree;
             agent.Activity = CreatureActivity.SeekingSleep;
-            if (agent.Cell == tree.Value && agent.MovementWaypointCount == 0) BeginTreeTraversal(agent, true);
+            if (AtResource(agent,tree.Value) && agent.MovementWaypointCount == 0) BeginTreeTraversal(agent, true);
             else SetGoal(agent, tree.Value);
         }
 
@@ -855,7 +868,8 @@ namespace Mythologicum
                 agent.Vitals.Thirst, definition.Thirst.needsWater, definition.Habitat.HasPreferences ? agent.BiomeSatisfaction : -1,
                 definition.Shelter.requiredForSleep ? Mathf.Min(agent.ShelterSatisfaction, agent.WaterSatisfaction)
                     : definition.Aquatic.canSwim && definition.Aquatic.preferredWaterArea > 0 ? agent.WaterSatisfaction : -1,
-                agent.Energy.Energy, definition.needsFood, needsRest: true), dt,
+                agent.Energy.Energy, definition.needsFood, needsRest: true,
+                herdDissatisfaction: CreaturePersonalityDefinition.Multiplier(agent.Personality.herdDissatisfaction)), dt,
                 definition.happinessChangePerSecond, definition.happinessThreshold, definition.Behaviour);
         }
 
@@ -901,7 +915,7 @@ namespace Mythologicum
                 if (prey.Health.Alive)
                 {
                     prey.DecisionTimer = 0f; prey.LastDanger = agent.transform.position; prey.HasDanger = true;
-                    prey.Vitals.Tick(agent.Definition.Behaviour.attackFearSeconds, 0f, prey.Definition.fearGainPerSecond, 0f, true);
+                    prey.Vitals.Tick(agent.Definition.Behaviour.attackFearSeconds, 0f, prey.FearGain, 0f, true);
                     ReleaseClaim(agent); agent.Activity = CreatureActivity.Resting;
                     agent.StateTimer = PauseDuration(agent); agent.DecisionTimer = agent.Definition.decisionInterval;
                     return;
@@ -936,7 +950,9 @@ namespace Mythologicum
             agent.GrazeTimer += dt;
             if (agent.GrazeTimer >= agent.Definition.grazeSeconds)
             {
-                if (foragePlants?.TryEatPlant(agent.Cell) == true) agent.Vitals.Eat(agent.Definition.foodRelief);
+                var source=Interactions.TryGet(agent,InteractionKind.Grazing,time,out var feedingSpot)?feedingSpot.Source:agent.Cell;
+                if (foragePlants?.TryEatPlant(source) == true) agent.Vitals.Eat(agent.Definition.foodRelief);
+                Interactions.Release(agent,InteractionKind.Grazing);
                 agent.GrazeTimer = 0f; agent.Activity = CreatureActivity.Resting;
                 agent.StateTimer = PauseDuration(agent); agent.DecisionTimer = 0f;
             }
@@ -949,7 +965,7 @@ namespace Mythologicum
             && (!(SwimmingEnabled(agent) && waterNavigation.Deep(agent.transform.position)
                     || SwimmingEnabled(target) && waterNavigation.Deep(target.transform.position))
                 || Vector3.Distance(agent.transform.position, target.transform.position) <= agent.Definition.interactionRange)
-            && Mathf.Abs(target.Elevation) <= 0.01f && Mathf.Abs(agent.Elevation) <= 0.01f
+            && ElevatedContactAllowed(agent,target)
             && target.Activity != CreatureActivity.ClimbingFence && agent.Activity != CreatureActivity.ClimbingFence
             && target.Activity != CreatureActivity.PhasingFence && agent.Activity != CreatureActivity.PhasingFence
             && !target.IsUnderground && !agent.IsUnderground && !IsHiddenInShelter(target) && !IsHiddenInShelter(agent)
@@ -967,11 +983,18 @@ namespace Mythologicum
 
         private void RefreshVisual(CreatureAgent agent)
         {
+            // Root facing also applies to imported models, which use another animation branch.
+            if(agent.Activity==CreatureActivity.Socializing&&agent.SocialPartner!=null) {
+                var facing=agent.SocialPartner.transform.position-agent.transform.position;facing.y=0;
+                if(facing.sqrMagnitude>.001f)agent.transform.rotation=Quaternion.LookRotation(facing);
+            }
+            if(agent.DrivingTransport!=null&&agent.DrivingTransport.AssemblyProgress>=1&&!agent.DrivingTransport.Unpacking)agent.Activity=CreatureActivity.Resting;
             var motion = agent.Motion;
             if (motion.ImpactVisualApplied)
             { agent.Body.localScale = motion.OriginalVisualScale; motion.ImpactVisualApplied = false; }
             Animate(agent); AnimateFlight(agent); AnimateSwimming(agent); AnimatePredatorIntent(agent);
             AnimateShoreline(agent);
+            agent.DrivingTransport?.PoseDriver();
             if (agent.Alive && !agent.IsSedated && agent.CarriedBy == null && motion.VisualImpactRemaining > 0)
             {
                 float phase = motion.VisualImpactRemaining / Mathf.Max(.05f, agent.Definition.Locomotion.splatRecoverySeconds);
@@ -1030,7 +1053,7 @@ namespace Mythologicum
                 rotation = Quaternion.Euler(-25f + wave * 10f, 0f, wave * 6f);
                 offset = new Vector3(0.5f, 0f, 0f);
             }
-            else if (agent.Activity == CreatureActivity.ClimbingFence)
+            else if (agent.Activity == CreatureActivity.ClimbingFence||agent.Activity==CreatureActivity.ClimbingHighwalk||agent.Activity==CreatureActivity.DescendingHighwalk)
                 rotation = Quaternion.Euler(-25f + wave * 14f, 0f, 0f);
             else if (agent.Activity == CreatureActivity.FailedClimb || agent.Activity == CreatureActivity.FailedFlight)
             {
@@ -1096,6 +1119,7 @@ namespace Mythologicum
                 : agent.Activity == CreatureActivity.Sleeping || agent.IsSedated ? "stand_to_sit"
                 : agent.Activity == CreatureActivity.Grazing || agent.Activity == CreatureActivity.Feeding || agent.Activity == CreatureActivity.Drinking ? "eating"
                 : agent.Activity == CreatureActivity.Attacking || agent.Activity == CreatureActivity.AttackingFence ? "attack"
+                : agent.DrivingTransport!=null ? "idle"
                 : LocomotionVisible(agent) || agent.AttractionWalking ? (agent.Activity == CreatureActivity.Fleeing
                     || agent.Activity == CreatureActivity.Hunting ? "run_forward" : "walk_forward")
                 : "idle";
@@ -1147,11 +1171,11 @@ namespace Mythologicum
                 if (building.IsOpen && building.FeedStock > 0) remaining -= dt;
                 if (remaining <= 0f && building.FeedStock > 0)
                 {
-                    int living = 0;
-                    foreach (CreatureAgent agent in agents) if (agent.Alive && agent.SourceDispenser == building) living++;
                     CreatureDefinition goat = definition.dispensedCreature != null ? definition.dispensedCreature : definition.requiresWater ? defaultFish : defaultGoat;
+                    var region = definition.kind == BuildingKind.GoatDispenser ? DispenserRegion(building.Footprint.Anchor) : null;
+                    int living = LivingDispenserStock(building, goat, region);
                     if (living < definition.maximumDispensed && goat != null)
-                        foreach (Vector2Int cell in DispenserNavigation(goat).Reachable(building.Footprint.AccessCell, definition.dispenseSearchSteps))
+                        foreach (Vector2Int cell in DispenserReleaseCells(building, goat, region))
                             if (TrySpawn(goat, cell, building)) { building.ConsumeFeed(); break; }
                     remaining = definition.dispenseInterval;
                 }
@@ -1163,7 +1187,9 @@ namespace Mythologicum
         }
 
         private Vector3 GroundPosition(CreatureAgent agent, Vector2Int cell) =>
-            ProjectAquaticPosition(agent,grid.CellCenter(cell));
+            ProjectAquaticPosition(agent,grid.Scenery.ResourcePosition(grid,cell));
+        private bool AtResource(CreatureAgent actor,Vector2Int cell)=>actor.Cell==cell&&(!grid.Scenery.HasCornerAt(cell)
+            ||HorizontalDistance(actor.transform.position,GroundPosition(actor,cell))<=Mathf.Max(.12f,simulation.navigationArrivalDistance*2));
         private void GroundActor(CreatureAgent actor)
         {
             if (SwimmingEnabled(actor) && actor.SwimmingState?.Initialized == true && !SwimmingControlled(actor) && waterNavigation.Deep(actor.transform.position))

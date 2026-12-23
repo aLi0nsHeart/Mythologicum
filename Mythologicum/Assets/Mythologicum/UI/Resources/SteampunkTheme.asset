@@ -288,4 +288,22 @@ MonoBehaviour:
   cursorTexture: {fileID: 2800000, guid: 5ba420e01ed539f4cb4987dbd5d7512b, type: 3}
   cursorHotspot: {x: 2, y: 2}
   background: {fileID: 2800000, guid: b464ee8350ce3984aa31ea54d12d9236, type: 3}
-  textOverrides: []
+  textOverrides:
+  - elementNameOrPath: Save browser/Art Deco save browser layout/Selected park panel/Selected
+      park statistics
+    screenName: 
+    appearance:
+      font: {fileID: 12800000, guid: 843d03ef8be16da4d96629804d86d7f3, type: 3}
+      fontSize: 22
+      sizeScale: 1
+      overrideColor: 1
+      color: {r: 0.97, g: 0.94, b: 0.86, a: 1}
+      overrideFontStyle: 1
+      fontStyle: 0
+      overrideAlignment: 1
+      alignment: 1
+      overrideLineSpacing: 1
+      lineSpacing: 1
+      fitMode: 1
+      minimumFontSize: 16
+      shrinkRange: 6

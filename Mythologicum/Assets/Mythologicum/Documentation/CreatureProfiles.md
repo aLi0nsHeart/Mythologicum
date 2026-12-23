@@ -16,6 +16,20 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 
 These are prototype balancing values. Chupacabra damage equals goat health, so one successful strike kills a full-health goat. A non-lethal strike reduces health rather than automatically killing its target. **Attack Seconds** controls strike timing. There is no automatic resurrection. **Origin** identifies the species' setting; it does not assign an enclosure or change combat by itself.
 
+## Encyclopedia pages
+
+Creature encyclopedia pages present a short introduction, territory, mythological
+origin, diet, habitat category and exhibition rating. Care notes remain linked to
+the existing diet, habitat, social and containment research discoveries; browsing
+does not grant knowledge. Ground preferences appear with habitat research.
+
+Default introductions are English entries named `creature.biography.<asset name in
+lowercase>` in `Resources/Localization/localization.csv`. The species profile's
+**Biography** field overrides that default with a localization ID or literal text.
+The article geometry and spacing are editable in **UI > Resources >
+ArtDecoDatabase**, under **Creature Encyclopedia Articles**. All new labels use
+that definition's font and the normal localization fallbacks.
+
 ## Hunger, fear and health
 
 Hunger runs from **0 (full)** to **100 (starving)**. **Initial Hunger**, **Hunger Per Second**, **Hunt Threshold** and **Food Relief** tune the feeding loop. Goat grazing uses **Graze Seconds**; carnivores pursue matching **Prey Tags**. The Chupacabra and goat retain their existing food rules. Yurei starts at 20 hunger and gains 0.15 per second; Oni gains 4 per second.

@@ -1,5 +1,74 @@
 # Performance
 
+## Visitor navigation workspace and connection reuse
+
+Visitor decisions share one reusable ordered-BFS workspace instead of creating a
+queue, visited hash set and temporary reachable-path list for every guest. The
+public `VisitorNavigation.Reachable` API still returns an owned list; only the
+synchronous visitor decision loop reuses its scratch result.
+
+The production visitor navigator opts into lazy outgoing-connection caches for
+public paths and panic ground travel separately. Grid/fence revisions invalidate
+them, including reported physical obstacles, terrain, biomes, water, path types,
+gates, tunnels and highwalks. Connections are directed: passengers can still leave
+a closed tunnel/highwalk without permitting new visitors to enter it. Arbitrary
+clearance predicates remain uncached by default. An opted-in external caller must
+report physical edits through `grid.NotifyPhysicalChange()` or call
+`VisitorNavigation.Invalidate()`.
+
+This changes search work, not decisions, intervals, A* costs or tie-breaking.
+Creatures retain their independent world-space navigation. Persistent workspace
+storage is shared per visitor navigator, not per visitor: 8 bytes per map cell for
+the integer queue/visit stamps, plus up to 2 bytes per cell for lazy connection
+caches and the reusable reachable-list capacity. No individual full-map route
+cache is retained for each guest.
+
+The 15 December 2026 comparison in
+`Tests/Performance/Baselines/2026-12-15-VisitorNavigation` ran the same four native
+stress workloads before and after the change. Mean simulation CPU times fell by
+17–25%; 95th-percentile times fell by 24–54%. The crowded 750-actor case went from
+30.60 to 23.05 ms mean and 57.26 to 37.79 ms at the 95th percentile. All workloads
+retained their exact populations, ongoing creature movement and zero invalid
+positions, out-of-map samples, leftover actors or navigation settings.
+
+These are Editor CPU simulation measurements with procedural actors. Rendering,
+GPU, complete UI, imported art and autosaves are excluded; they are not game FPS
+claims. Existing profiler-marker recording was enabled in both comparison runs.
+The allocation counter was unavailable, so no numerical allocation reduction is
+claimed. Source-level reusable buffers remove the identified repeated collection
+creation without claiming that the whole simulation allocates nothing.
+
+`Tests/Performance/Unity/VisitorNavigationPerformanceValidation.cs` compares exact
+ordered BFS results and weighted A* routes against uncached/reference searches,
+including construction changes, slopes, staff-only paths, gates, aquarium water,
+highwalk/tunnel additions, closures and demolition, mutable physical clearance,
+mixed travel modes, visit-stamp rollover and owned-result lifetime. It also runs
+the existing exhaustive visitor viewing-choice checks.
+
+## Live UI adjustments and periodic scans
+
+Saved geometry and typography exceptions retain their normal hierarchy suffix,
+screen scope and last-matching-rule priority. Their path keys are normalized only
+when edited. Matching compares the relevant end of the hierarchy directly instead
+of constructing a complete hierarchy path for every rule and every control.
+Layout discovery also reads each control's name once across all candidate rules.
+No persistent target/hierarchy cache is used, so renaming, reparenting, enabling or
+editing a rule still takes effect during play.
+
+A December 11, 2026 Editor comparison on a copied 50-by-50 park with 1,512 UI
+rectangles and 16 saved geometry exceptions measured the periodic UI scan at
+78.0 ms median before this change and 7.5 ms afterwards. The scan runs every
+0.2 real seconds, including when information panels are closed. Matching alone
+fell from 72.6 ms to 3.1 ms. Weather appearances and all designer exceptions were
+retained. These are isolated callback timings, not a claim about whole-game FPS;
+the benchmark also exercises sunny, rainy and foggy rendering separately.
+
+`Tests/Performance/Unity/BranchPerformanceValidation.cs` captures the callback
+and synchronized rendering comparisons in a disposable project. Supply a copied
+save as `LocalCache/BranchPerformance/Park.json`; reports stay in that disposable
+project. `Tests/UI/Unity/UIOverrideMatchingValidation.cs` checks the matching
+against the previous implementation and exercises live geometry/text editing.
+
 The first optimization pass shares visitor exhibit visibility checks during each
 simulation tick, uses indexed grid occupancy and revision-checked terrain centre
 heights, and removes allocating search-frontier nodes and BFS neighbour iterators.

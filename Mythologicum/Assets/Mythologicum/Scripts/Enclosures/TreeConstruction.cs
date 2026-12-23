@@ -29,25 +29,32 @@ namespace Mythologicum
 
         public bool Occupies(Vector2Int cell) => trees.ContainsKey(cell);
         internal bool TryRemove(Vector2Int cell) => trees.TryGetValue(cell, out var root) && root.GetComponent<DemolitionTarget>().Demolish();
-        public void RefreshTerrain(){foreach(var pair in trees)pair.Value.transform.position=grid.CellCenter(pair.Key);}
+        public void RefreshTerrain(){foreach(var pair in trees)pair.Value.transform.position=grid.Scenery.Get(SceneryKind.Tree,pair.Key).Position(grid);}
 
-        public bool CanPlace(Vector2Int cell)
+        public bool CanPlace(Vector2Int cell)=>CanPlace(new SceneryAnchor(cell));
+        public bool CanPlace(SceneryAnchor anchor)
         {
+            var cell=anchor.Cell;
+            if(!grid.Scenery.Available(anchor))return false;
             if (disposed || !grid.IsAvailable(cell) || Occupies(cell) || environment.TreesAt(cell) > 0
                 || environment.GravestonesAt(cell) > 0 || environment.ScarecrowsAt(cell) > 0) return false;
+            if(anchor.AtVertex)return SceneryPlacement.Clear(grid,anchor,new Vector3(1.6f,3,1.6f));
             return !Physics.CheckBox(grid.CellCenter(cell) + Vector3.up * 1.5f,
                 new Vector3(Mathf.Max(0.01f, grid.CellSize / 2f - 0.08f), 1.49f,
                     Mathf.Max(0.01f, grid.CellSize / 2f - 0.08f)),
                 Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
-        public bool TryPlace(Vector2Int cell,GameObject prefab=null,float height=3.4f,float yaw=0)
+        public bool TryPlace(Vector2Int cell,GameObject prefab=null,float height=3.4f,float yaw=0)=>TryPlace(new SceneryAnchor(cell),prefab,height,yaw);
+        public bool TryPlace(SceneryAnchor anchor,GameObject prefab=null,float height=3.4f,float yaw=0)
         {
+            var cell=anchor.Cell;
             Physics.SyncTransforms();
-            if (!CanPlace(cell) || !environment.AddTree(cell)) return false;
+            if (!CanPlace(anchor) || !environment.AddTree(cell)) return false;
+            grid.Scenery.Add(SceneryKind.Tree,anchor);
             var root = new GameObject($"Tree [{cell.x}, {cell.y}]");
             root.transform.SetParent(parent, false);
-            root.transform.position = grid.CellCenter(cell);
+            root.transform.position = anchor.Position(grid);
             if(prefab!=null){nextPrefab=prefab;nextHeight=height;nextYaw=yaw;}
             CreateVisual(root.transform);
             float treeHeight=nextPrefab!=null?nextHeight:3f;
@@ -64,6 +71,7 @@ namespace Mythologicum
                 environment.RemoveTree(cell);
                 trees.Remove(cell);
                 appearances.Remove(cell);
+                grid.Scenery.Remove(SceneryKind.Tree,cell);
             });
             return true;
         }
@@ -109,11 +117,12 @@ namespace Mythologicum
         {
             var result=new List<SavedTreeVisual>();foreach(var a in appearances.Values)result.Add(new SavedTreeVisual{cell=a.cell,prefab=a.prefab,height=a.height,yaw=a.yaw});return result;
         }
-        public bool RestoreTree(Vector2Int cell,SavedTreeVisual appearance)
+        public bool RestoreTree(Vector2Int cell,SavedTreeVisual appearance)=>RestoreTree(new SceneryAnchor(cell),appearance);
+        public bool RestoreTree(SceneryAnchor anchor,SavedTreeVisual appearance)
         {
             GameObject prefab=null;
             if(appearance!=null&&vegetation?.trees!=null)foreach(var choice in vegetation.trees)if(choice!=null&&choice.name==appearance.prefab){prefab=choice;break;}
-            return TryPlace(cell,prefab,appearance?.height??3.4f,appearance?.yaw??0);
+            return TryPlace(anchor,prefab,appearance?.height??3.4f,appearance?.yaw??0);
         }
 
         private static void Part(Transform parent, string name, PrimitiveType primitive, Vector3 position,
@@ -135,6 +144,7 @@ namespace Mythologicum
             foreach (var pair in trees)
             {
                 environment.RemoveTree(pair.Key);
+                grid.Scenery.Remove(SceneryKind.Tree,pair.Key);
                 if (pair.Value != null) UnityEngine.Object.Destroy(pair.Value);
             }
             trees.Clear();

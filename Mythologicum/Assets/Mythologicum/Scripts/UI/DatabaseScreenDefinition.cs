@@ -1,6 +1,16 @@
 using UnityEngine;
 namespace Mythologicum
 {
+    [System.Serializable]
+    public sealed class DatabaseWindowLayout
+    {
+        public Vector2 referenceSize = new Vector2(1480, 1000);
+        public Rect navigationRect = new Rect(32, 252, 230, 500);
+        public Rect contentRect = new Rect(286, 208, 1162, 580);
+        [Min(1)] public float ornamentWidth = 160;
+        public bool scrollNavigation;
+        public bool useLoadingBackground = true;
+    }
     [CreateAssetMenu(menuName = "Mythologicum/UI/Database screens", fileName = "ArtDecoDatabase")]
     public sealed class DatabaseScreenDefinition : ScriptableObject
     {
@@ -31,5 +41,20 @@ namespace Mythologicum
         public Color text = new Color(1, .95f, .86f, 1);
         public Color selected = new Color(.55f, .08f, .05f, 1);
         public Color disabled = new Color(.45f, .41f, .33f, 1);
+        [Header("Creature encyclopedia articles")]
+        public Rect creatureArticleRect = new Rect(12, 86, 606, 726);
+        [Min(0)] public float creatureSectionGap = 26;
+        [Min(0)] public float creatureParagraphGap = 14;
+        [Min(0)] public float creatureFactsPadding = 16;
+        [Min(4)] public float creatureProgressHeight = 12;
+        [Header("Handbook and park reports")]
+        public Rect handbookArticleRect = new Rect(12, 86, 606, 726);
+        public Rect managementArticleRect = new Rect(12, 86, 606, 726);
+        [Min(0)] public float articleSectionGap = 26, articleParagraphGap = 14, articleCardPadding = 16;
+        [Header("Report action buttons")]
+        public Sprite actionPattern, actionHighlightPattern;
+        public Rect actionCrop = new Rect(.01953125f, 0, .9628906f, .78125f);
+        public Color actionTint = new Color(.43f, .59f, .63f, 1);
+        public Color actionHighlightText = Color.white;
     }
 }

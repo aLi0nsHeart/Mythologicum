@@ -61,8 +61,12 @@ namespace Mythologicum.Editor
                 "Travel, perception, shooting, healing, repairs, sedation, creature observation and discovery milestones. Hiring costs, capacity and salaries belong to each building.");
             Add("Expeditions & technology", "Progression/DefaultProgression",
                 "Initial unlocks and specimen stock, teams, region permits, mission rewards/durations/chances, technology costs, prerequisites and upgrade effects. Keep existing IDs stable so saved parks can identify projects and species.");
+            Add("Expedition railway", "Progression/ExpeditionRailway",
+                "City tram prefab, scale and orientation, tracks, curved station approaches, gradual construction, travel, train spacing and smoke. Existing missions retain their saved travel timings.");
             Add("Shared creature simulation", "Creatures/SimulationSettings",
                 "Shared actor capacity, placement spacing, grazing regrowth, transport and corpse removal. Population/regrowth settings apply when a park starts; species-specific needs are in the individual creature assets below.");
+            Add("Creature personalities", "Creatures/PersonalitySettings",
+                "Weighted individual temperaments and their fear, escape-pressure and herd-dissatisfaction modifiers. Keep trait IDs stable for saves. New animals roll once; older saved animals remain neutral. Species assets can override the pool or opt out.");
             Add("Terrain & brush", "Terrain/DefaultTerrain",
                 "Generation defaults, movement/path slopes, uphill travel cost, foundation earthwork and terrain brush ranges. Existing saves retain their terrain; test map generation with a new park.");
             Add("Vegetation & habitat", "Environment/Vegetation",

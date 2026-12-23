@@ -1,0 +1,11 @@
+Unity 6000.0.74f1 native Editor validation, 2026-12-15.
+Existing visitor model reuse update.
+Disposable project: LocalCache/SaveValidation, graphical Windows Player target.
+
+Quality presets: Mobile, PC; target Player
+Native activity Tick sample: 0,0850 ms/frame, 0 managed bytes over 120 frames; cap 48, 4 existing models, at most 8 draw submissions.
+PASS: 80 city corner, route, visibility, quality, bounded cost and presentation checks.
+
+Rendered screenshots inspected: City-Reused-People.png and City-Activity-Detail.png (LocalCache/SaveValidation).
+Checks include actual visitor catalog identity, shared pose cache, original vertex counts/palette textures, walking motion, culling, low quality, pause and no added simulation agents.
+CPU timing isolates the activity Tick; it is not an end-to-end GPU/FPS benchmark. No standalone executable was run. Both shader variants imported successfully.

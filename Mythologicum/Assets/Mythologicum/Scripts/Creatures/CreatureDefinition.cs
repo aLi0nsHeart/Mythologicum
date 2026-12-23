@@ -15,6 +15,8 @@ namespace Mythologicum
         [Header("Species")]
         public string displayName = "creature.name.new";
         public string DisplayName => Loc.Resolve(displayName);
+        [Min(0),Tooltip("Response to acoustic deterrents. Zero makes this species immune to loudspeakers.")]
+        public float noiseSensitivity=1;
         public CreatureDiet diet;
         public bool HuntsPrey => diet==CreatureDiet.Carnivore || diet==CreatureDiet.Pescatarian;
         public CreatureDiet DietCategory => !needsFood ? CreatureDiet.None : feedsOnFear ? CreatureDiet.Fear : diet;
@@ -24,8 +26,12 @@ namespace Mythologicum
         public string territory = "creature.territory.unknown";
         [Tooltip("One of the fixed 23 expedition region IDs containing that specific territory. Does not add a new map location.")]
         public string territoryRegion;
-        [Tooltip("Optional localized introductory text for the encyclopedia, before research discoveries.")]
+        [Tooltip("Optional localized full encyclopedia description, shown at 100% knowledge.")]
         public string biography;
+        [Tooltip("Optional localized rumours shown below 50% knowledge. Empty uses creature.biography.<asset name>.rumour from localization.csv.")]
+        public string rumourBiography;
+        [Tooltip("Optional localized description shown from 50% until 100% knowledge. Empty uses creature.biography.<asset name>.observed.")]
+        public string observedBiography;
         [Tooltip("Automatic derives the habitat category from swimming/flight settings. Overrides change labels, not movement rules.")]
         public CreatureHabitatCategory habitatCategory;
         public string Territory => Loc.Resolve(territory);
@@ -46,6 +52,13 @@ namespace Mythologicum
         [Tooltip("Expedition rarity and difficulty tier, independent of combat threat.")]
         [Range(1, 5)] public int rating = 1;
 
+        [Header("Individual personality")]
+        [Tooltip("Disable for species that should have identical temperaments. External visitors and staff never roll creature traits.")]
+        public bool individualPersonalities = true;
+        [Tooltip("Optional species-specific weighted trait pool. Empty uses Creatures/PersonalitySettings.")]
+        public CreaturePersonalityDefinition personalities;
+        public CreaturePersonalityDefinition PersonalityRules => personalities != null ? personalities : CreaturePersonalityDefinition.Current;
+
         [Header("Health, combat and origin")]
         [HideInInspector, Tooltip("Legacy origin ID, retained for older profiles and save-history migration.")]
         public string origin = "creature.origin.unknown";
@@ -53,6 +66,8 @@ namespace Mythologicum
         public bool IsDomestic => (tags & (CreatureTags.Goat | CreatureTags.Fish)) != 0
             || mythology == CreatureMythology.Domestic
             || origin == "creature.origin.domestic" || origin == "Domestic";
+        /// <summary>Feeder animals and people are simulated actors, not part of the park's creature collection.</summary>
+        public bool CountsTowardsParkTotal => !IsDomestic && (tags & (CreatureTags.Visitor | CreatureTags.Staff)) == 0;
         [Min(1f)] public float maximumHealth = 100f;
         [Min(0f)] public float damage = 40f;
         [Tooltip("Visible creatures with a higher threat cause fear, subject to perception and safe barriers.")]
@@ -330,6 +345,10 @@ namespace Mythologicum
         [Header("Socializing and local exploration")]
         [Min(.1f), Tooltip("Maximum distance in metres for starting and continuing a social interaction.")]
         public float socialInteractionRange = 3f;
+        [Min(.05f), Tooltip("Clear space in metres between the two creatures' body radii while socializing.")]
+        public float socialBodyGap = .3f;
+        [Range(.1f,1f), Tooltip("Fraction of walking speed used to settle into a social position.")]
+        public float socialPositionSpeed = .5f;
         [HideInInspector, Min(1), Tooltip("Legacy wander search budget. Movement now uses wanderRadiusMetres.")]
         public int wanderSearchSteps = 4;
         [Min(.1f), Tooltip("World-space wandering radius in metres, independent of construction tile size.")]

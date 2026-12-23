@@ -5,6 +5,7 @@ namespace Mythologicum
     public sealed partial class BuildModeController
     {
         public ParkProgression Progression { get; private set; }
+        public ExpeditionRailwayWorld Railways {get;private set;}
         private ProgressionPresentation management;
         private ParkManagementPresentation parkManagement;
         private NotificationPresentation notifications;
@@ -20,7 +21,9 @@ namespace Mythologicum
             var ratings=new Dictionary<string,int>();foreach(var creature in creatureCatalog)ratings[creature.name]=creature.rating;
             Progression=new ParkProgression(definition!=null?definition.rules:new ProgressionRules(),economy,buildingConstruction.Network,ratings,
                 ()=>Random.value,id=>Species(id)?.displayName??id);
+            if(grid.CityPark)Railways=new ExpeditionRailwayWorld(grid,buildingConstruction.Network,Progression,buildingMaterial);
             staffWorld.Progression=Progression;
+            visitorWorld.SafetyProgression=Progression;
             fences.Layout.Opened+=edge=>{
                 if(!creatureWorld.RestoringSave)Progression.Inbox.PostLocalized("opened-fence",ParkNoticeKind.FenceOpened,"park.notification.fence_opened",
                     "park.notification.fence_opened_body",edge.CellA);
@@ -34,8 +37,9 @@ namespace Mythologicum
         {
             Canvas.ForceUpdateCanvases();var canvas=SceneTransition.GameplayCanvas;
             parkStatus=new ParkStatusPresentation(canvas,economy,visitorWorld,creatureWorld,staffWorld);
-            management=new ProgressionPresentation(canvas,Progression,staffWorld,economy,id=>Species(id)?.DisplayName??id);
+            management=new ProgressionPresentation(canvas,Progression,staffWorld,economy,id=>Species(id)?.DisplayName??id,id=>OpenCreatureEncyclopedia(Species(id)));
             parkManagement=new ParkManagementPresentation(canvas,buildingConstruction.Network,visitorWorld,creatureWorld,economy);
+            parkManagement.ConfigureWeather(Weather);
             parkManagement.ConfigureViewingWindows(() => { int count = 0; foreach (var edge in fences.Layout.Windows) count++; return count; });
             overlays=new ParkOverlayPresentation(canvas,grid,fences.Layout,buildingConstruction.Network,enclosureMap,creatureWorld.IsClear);
             alerts=new ParkAlertMonitor(grid,fences.Layout,buildingConstruction.Network,creatureWorld,visitorWorld,staffWorld,enclosureMap,Progression.Inbox);
@@ -47,6 +51,7 @@ namespace Mythologicum
                 management.Close();parkManagement.Close();encyclopedia.Close();SelectTool(Tool.None);GetComponent<IsometricCameraController>()?.FocusOn(grid.CellCenter(cell));
             },()=>{SelectTool(Tool.None);management.Close();parkManagement.Close();encyclopedia.Close();},externalHud:true);
             var hud = parkStatus.View;
+            hud.ConfigureWeather(Weather, () => { OpenParkManagement(); parkManagement.OpenWeather(); });
             hud.ConfigureNavigation(OpenParkManagement, OpenEncyclopedia,
                 () => OpenTechnologies(null), () => OpenExpeditions(null), OpenPauseMenu);
             hud.ConfigureOverlays(ChooseHudOverlay, () => overlays.Mode);

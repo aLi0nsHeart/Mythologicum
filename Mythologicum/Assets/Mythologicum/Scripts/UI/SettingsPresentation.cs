@@ -28,6 +28,18 @@ namespace Mythologicum
         private bool refreshing, dropdownWasOpen;
         private GameObject lastSelection;
         private float nextRow;
+        private sealed class SectionTitle
+        {
+            public RectTransform Root;
+            public Text Caption;
+            public Image Left, Right;
+            public string LastCaption;
+        }
+        private readonly List<SectionTitle> sectionTitles = new List<SectionTitle>();
+        private Vector4 headingGeometry, headingTypography;
+        private Color headingColor;
+        private Font headingFont;
+        private int headingLanguage = -1;
         public OptionsMenuDefinition Definition { get; private set; }
         public SettingsDraft Draft { get; private set; }
         public RectTransform LayoutRoot { get; private set; }
@@ -102,7 +114,9 @@ namespace Mythologicum
             LayoutRoot = ManagementWidgets.Rect(transform, "Art Deco options layout", Vector2.zero, Definition.referenceSize);
             LayoutRoot.anchorMin = LayoutRoot.anchorMax = LayoutRoot.pivot = new Vector2(.5f, .5f);
             bodyFill = MakeImage("Options interior", Definition.bodyRect, null, Definition.backgroundColor, false);
+            ExhibitionSurface.Fill(bodyFill.rectTransform,"Options teal interior",ExhibitionSkinDefinition.Current,false,false,0);
             HeaderImage = MakeImage("Options patterned header", Definition.headerRect, Definition.header, Color.white);
+            HeaderImage.color=Color.clear; ExhibitionSurface.Fill(HeaderImage.rectTransform,"Options blue title",ExhibitionSkinDefinition.Current,false,false,30).UseBluePlaque();
             FrameImage = MakeImage("Options blue frame and crest", Definition.frameRect, Definition.frame, Color.white);
             for (int i = 0; i < 4; i++) border.Add(MakeImage("Options gold border " + i, Rect.zero, null, Definition.goldColor, false));
             title = art.Label(LayoutRoot, "Options title", Definition.titleRect, Definition.titleFontSize);
@@ -181,10 +195,48 @@ namespace Mythologicum
         private void Section(string name, string key)
         {
             if (nextRow > 0) nextRow += Definition.sectionGap;
-            var heading = art.Label(SettingsContent, name + " section", new Rect(30, nextRow, Definition.contentWidth - 60, Definition.sectionHeadingHeight), Definition.sectionHeadingFontSize);
-            heading.alignment = TextAnchor.MiddleCenter;
-            heading.color = Definition.goldColor; Loc.Set(heading, key); Register(heading);
+            var root=ManagementWidgets.Rect(SettingsContent,name+" divider row",new Vector2(Definition.sectionHeadingInset,nextRow),
+                new Vector2(Definition.contentWidth-2*Definition.sectionHeadingInset,Definition.sectionHeadingHeight));
+            var heading=art.Label(root,name+" section",new Rect(Vector2.zero,root.sizeDelta),Definition.sectionHeadingFontSize);
+            heading.alignment=TextAnchor.MiddleCenter;heading.horizontalOverflow=HorizontalWrapMode.Wrap;
+            heading.verticalOverflow=VerticalWrapMode.Truncate;heading.resizeTextForBestFit=true;
+            Loc.Set(heading,key);Register(heading);
+            sectionTitles.Add(new SectionTitle {Root=root,Caption=heading,Left=Divider("Left divider"),Right=Divider("Right divider")});
+            Image Divider(string side)
+            {
+                var line=ManagementWidgets.Rect(root,side,Vector2.zero,Vector2.zero).gameObject.AddComponent<Image>();
+                line.raycastTarget=false;UIThemeElement.Mark(line.gameObject,UIThemeRole.Ignore);return line;
+            }
             nextRow += Definition.sectionHeadingHeight;
+        }
+        private void RefreshSectionTitles()
+        {
+            var geometry=new Vector4(Definition.contentWidth,Definition.sectionHeadingInset,Definition.sectionDividerGap,Definition.sectionDividerThickness);
+            var typography=new Vector4(Definition.sectionHeadingHeight,Definition.sectionHeadingFontSize,Definition.bodyFontSize,Definition.sectionHeadingMaximumWidth);
+            var font=Definition.bodyFont!=null?Definition.bodyFont:UITheme.BodyFont;
+            bool changed=headingLanguage!=Loc.Revision||headingGeometry!=geometry||headingTypography!=typography||headingColor!=Definition.goldColor||headingFont!=font;
+            headingLanguage=Loc.Revision;headingGeometry=geometry;headingTypography=typography;headingColor=Definition.goldColor;headingFont=font;
+            foreach(var section in sectionTitles)
+            {
+                var caption=section.Caption;
+                if(!changed&&section.LastCaption==caption.text)continue;
+                section.LastCaption=caption.text;
+                float width=Mathf.Max(1,Definition.contentWidth-2*Definition.sectionHeadingInset),height=Definition.sectionHeadingHeight;
+                section.Root.sizeDelta=new Vector2(width,height);
+                section.Root.anchoredPosition=new Vector2(Definition.sectionHeadingInset,section.Root.anchoredPosition.y);
+                caption.font=LocalizationFonts.For(font,caption.text);caption.fontSize=caption.resizeTextMaxSize=Definition.sectionHeadingFontSize;
+                caption.resizeTextMinSize=Mathf.Min(Definition.bodyFontSize,Definition.sectionHeadingFontSize);caption.color=Definition.goldColor;
+                float textWidth=Mathf.Clamp(caption.preferredWidth+2,1,width*Definition.sectionHeadingMaximumWidth);
+                var rect=caption.rectTransform;rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one*.5f;
+                rect.anchoredPosition=Vector2.zero;rect.sizeDelta=new Vector2(textWidth,height);
+                float lineWidth=Mathf.Max(0,(width-textWidth)*.5f-Definition.sectionDividerGap);
+                PlaceDivider(section.Left,false);PlaceDivider(section.Right,true);
+                void PlaceDivider(Image line,bool right)
+                {
+                    var lineRect=line.rectTransform;lineRect.anchorMin=lineRect.anchorMax=lineRect.pivot=new Vector2(right?1:0,.5f);
+                    lineRect.anchoredPosition=Vector2.zero;lineRect.sizeDelta=new Vector2(lineWidth,Definition.sectionDividerThickness);line.color=Definition.goldColor;
+                }
+            }
         }
         private Text RowLabel(string name, out RectTransform row)
         {
@@ -312,7 +364,7 @@ namespace Mythologicum
             LayoutRoot.localScale = Vector3.one * Mathf.Max(.01f, Mathf.Min(canvasRect.rect.width / size.x, canvasRect.rect.height / size.y) * Mathf.Clamp(Definition.scale, .5f, 1.5f));
             Place(FrameImage.rectTransform, Definition.frameRect); Place(HeaderImage.rectTransform, Definition.headerRect);
             Place(bodyFill.rectTransform, Definition.bodyRect); Place(body, Definition.bodyRect); Place(title.rectTransform, Definition.titleRect);
-            FrameImage.sprite = Definition.frame; HeaderImage.sprite = Definition.header; bodyFill.color = Definition.backgroundColor;
+            FrameImage.sprite = Definition.frame; HeaderImage.sprite = Definition.header; bodyFill.color = Color.clear;
             title.font = Definition.titleFont != null ? Definition.titleFont : Definition.bodyFont; title.fontSize = Definition.titleFontSize;
             var rect = Definition.bodyRect;
             Place(border[0].rectTransform, new Rect(rect.x, rect.y, rect.width, 2));
@@ -327,6 +379,7 @@ namespace Mythologicum
             Place((RectTransform)ResetButton.transform, Definition.actionRects[1]);
             Place((RectTransform)ApplyButton.transform, Definition.actionRects[2]);
             Place(notice.rectTransform, Definition.feedbackRect);
+            RefreshSectionTitles();
         }
         private void LateUpdate()
         {

@@ -53,7 +53,7 @@ namespace Mythologicum
             var settings=art.forest;
             int combined=terrainSeed^(settings?.seed??819);
             int band=settings!=null&&settings.enabled?settings.widthInCells:0;
-            var plan=Plan(grid.Width,grid.Depth,band,forestDensity,combined);
+            var plan=grid.CityPark?UrbanLandscapeGeneration.Nature(new MapGenerationOptions{width=grid.Width,depth=grid.Depth,seed=combined,forestDensity=forestDensity,cityPark=true}):Plan(grid.Width,grid.Depth,band,forestDensity,combined);
             var random=new System.Random(combined^4139);int planted=0;
             if(art.borderTrees!=null&&art.borderTrees.Length>0&&settings!=null)
                 foreach(var cell in plan.Trees)

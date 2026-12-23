@@ -14,11 +14,17 @@ namespace Mythologicum
             creatureWorld.PrepareAerialSnapshot();
             var actorSaves = new Dictionary<CreatureAgent, SavedActor>();
             var savedCreatures = new List<CreatureAgent>();
-            var data = new ParkSaveData { width = grid.Width, depth = grid.Depth, cellSize = grid.CellSize,
+            var data = new ParkSaveData { hasTutorial = Tutorial != null, tutorial = Tutorial?.Capture(), width = grid.Width, depth = grid.Depth, cellSize = grid.CellSize,
                 balance = economy.Balance, income = economy.Income, expenses = economy.Expenses,
                 unlimited = economy.UnlimitedFunds, savedAt = DateTime.UtcNow.ToString("O"),
                 departedVisitors = visitorWorld.DepartedCount, lostVisitors = visitorWorld.LostCount };
             data.terrain=grid.Terrain?.Capture();
+            data.cityPark=grid.CityPark;
+            data.sceneryAnchors=grid.Scenery.Capture();
+            data.hasWeather = true; data.weather = Weather.Capture();
+            data.parkAlarmActive=visitorWorld.AlarmActive;
+            data.pathKinds=new List<SavedPathKind>();
+            data.highwalks=grid.Highwalks.Capture();
             data.hasHabitat = true; data.habitat = grid.Habitat.Capture();
             data.specialEnclosures = specialEnclosures?.Capture();
             data.aquariumTunnels=grid.Tunnels.Capture();
@@ -33,7 +39,8 @@ namespace Mythologicum
             for (int x = 0; x < grid.Width; x++) for (int y = 0; y < grid.Depth; y++)
             {
                 var cell = new Vector2Int(x,y);
-                if (grid.ContentAt(cell) == BuildCellContent.Path && !grid.Tunnels.Contains(cell)) data.paths.Add(cell);
+                if (grid.ContentAt(cell) == BuildCellContent.Path && !grid.Tunnels.Contains(cell)&&!grid.Highwalks.Contains(cell)) data.paths.Add(cell);
+                if(grid.ContentAt(cell)==BuildCellContent.Path&&grid.PathKindAt(cell)!=PathKind.Basic)data.pathKinds.Add(new SavedPathKind{cell=cell,kind=grid.PathKindAt(cell)});
                 if (Environment.TreesAt(cell) > 0) data.trees.Add(cell);
                 if (Environment.GravestonesAt(cell) > 0) data.graves.Add(cell);
                 if (Environment.ScarecrowsAt(cell) > 0) data.scarecrows.Add(cell);
@@ -48,6 +55,8 @@ namespace Mythologicum
                 var ride = visitorWorld.CaptureRide(record);
                 data.buildings.Add(new SavedBuilding { kind = d.kind, cell = f.Anchor, rotation = f.Rotation,
                     fenceMounted = f.IsFenceMounted,
+                    garrisonInitialized=record.GarrisonInitialized,
+                    speakerMuted=record.SpeakerMuted,
                     ride = ride, hasRide = ride != null,
                     width = d.width, depth = d.depth, height = d.height, door = d.entranceColumn,
                     price = record.Price, revenue = record.Revenue, expenses = record.Expenses, stock = record.FeedStock,
@@ -72,13 +81,20 @@ namespace Mythologicum
                 data.creatures.Add(saved);
             }
             foreach (var worker in staffWorld.Staff)
-                if (worker.Actor.Alive) { var saved = CaptureActor(worker.Actor); saved.building = IndexOf(records, worker.Home); data.staff.Add(saved); actorSaves.Add(worker.Actor,saved); }
+                if (worker.Actor.Alive) { var saved = CaptureActor(worker.Actor); saved.building = IndexOf(records, worker.Home); saved.mercenaryType=worker.MercenaryType;data.staff.Add(saved); actorSaves.Add(worker.Actor,saved); }
+            foreach(var actor in savedCreatures)if(actor.CarriedBy!=null)
+            {
+                int index=0;
+                foreach(var worker in staffWorld.Staff)if(worker.Actor.Alive)
+                {if(worker.Actor==actor.CarriedBy){actorSaves[actor].hasStaffTransport=true;actorSaves[actor].staffCarrier=index;break;}index++;}
+            }
             foreach (var guest in visitorWorld.Visitors)
                 if (guest.Actor.Alive)
                 {
                     var saved = CaptureActor(guest.Actor); saved.age = guest.Mood.Age; saved.satisfaction = guest.Mood.Satisfaction;
                     saved.patience = guest.Mood.VisitProgress; saved.leaving = guest.LeavingPark || guest.Mood.ShouldLeave;
                     saved.visitorType = guest.Type;
+                    saved.hasSafetyShelter=guest.SafetyShelter!=null;saved.safetyShelter=IndexOf(records,guest.SafetyShelter);
                     saved.hasCrowdSeed = true; saved.crowdSeed = guest.CrowdSeed;
                     saved.observedSpecies = new List<string>(guest.ObservedSpecies);
                     saved.observedOrigins = new List<string>(guest.ObservedOrigins);
@@ -111,10 +127,15 @@ namespace Mythologicum
             window.RestoreFinance(saved.hasWindowFinance ? saved.windowFinance : null);
         }
         private SavedActor CaptureActor(CreatureAgent actor) => new SavedActor { species = actor.Definition.name,
+            personality = actor.PersonalityId,
             captureRegion=actor.CaptureRegion,
             hasWorldPosition = CaptureWorldPose(actor),
             worldPosition = actor.transform.position,
-            cell = actor.CarriedBy != null || CaptureWorldPose(actor) ? grid.WorldToCell(actor.transform.position) : actor.Cell,
+            cell = actor.CarriedBy != null ? actor.CarriedBy.Cell : CaptureWorldPose(actor) ? grid.WorldToCell(actor.transform.position) : actor.Cell,
+            hasMoveDestination=actor.MoveRequestedDestination.HasValue,moveDestination=actor.MoveRequestedDestination??default,
+            hasTransportContainer=actor.TransportRig!=null,containerAssembly=actor.TransportRig?.AssemblyProgress??0,
+            containerUnpack=actor.TransportRig?.UnpackProgress??0,containerUnpacking=actor.TransportRig?.Unpacking??false,
+            containerSource=actor.TransportRig?.SourceCell??actor.Cell,
             hunger = actor.Vitals.Hunger, thirst = actor.Vitals.Thirst, fear = actor.Vitals.Fear, energy = actor.Energy.Energy, health = actor.Health.Current,
             aquariumExposure = actor.AquariumExposure, invalidAquaticExposure = actor.InvalidAquaticExposure,
             happiness = actor.Wellbeing.Happiness, agitation = actor.Wellbeing.Agitation,
@@ -149,6 +170,8 @@ namespace Mythologicum
             // shelter homes and settled sleep poses are restored after all features.
             actor.Cell = saved.cell;
             actor.CaptureRegion=CreatureTaxonomy.CanonicalCaptureRegion(saved.captureRegion);
+            // Older parks have no individual trait and stay neutral instead of rerolling on each load.
+            actor.SetPersonality(saved.personality);
             actor.transform.position = creatureWorld.ProjectAquaticPosition(actor,grid.CellCenter(saved.cell));
             if (!actor.ExternallyControlled && saved.hasWorldPosition)
                 actor.transform.position = creatureWorld.ProjectAquaticPosition(actor, saved.worldPosition);
@@ -159,6 +182,8 @@ namespace Mythologicum
             actor.Health.Damage(Mathf.Max(0f, actor.Health.Maximum - Mathf.Max(1f, saved.health)));
             actor.Wellbeing.Restore(saved.happiness, saved.agitation); actor.Exploration.Tick(saved.explored);
             if (!actor.ExternallyControlled && saved.sedation > 0f) creatureWorld.Sedate(actor, saved.sedation);
+            if(actor.CarriedBy!=null){actor.IsSedated=true;actor.SedationRemaining=Mathf.Max(.1f,saved.sedation);}
+            if(saved.hasMoveDestination)actor.MoveRequestedDestination=saved.moveDestination;
             actor.EscapeAfter = creatureWorld.SimulationTime + Mathf.Max(0f, saved.escapeCooldown);
             actor.AttemptAfter = creatureWorld.SimulationTime + Mathf.Max(0f, saved.fenceRetryCooldown);
             actor.ScareAfter = creatureWorld.SimulationTime + Mathf.Max(0f, saved.scareCooldown);
@@ -172,6 +197,11 @@ namespace Mythologicum
         }
         public void ValidateSave(ParkSaveData data)
         {
+            if (data.hasTutorial) {
+                if (data.tutorial == null) throw new InvalidDataException(Loc.Text("tutorial.invalid_save"));
+                TutorialController.Validate(data.tutorial);
+            }
+            if (data.hasWeather) ParkWeather.Validate(data.weather);
             ParkEconomy.ValidateSnapshot(data.finance);ParkReputation.ValidateSnapshot(data.reputation);
             if(data.rejectedAdmissions<0||data.expensiveServiceRefusals<0)throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_visitor_pricing_feedback"));
             if(data.width<1||data.depth<1||data.width>128||data.depth>128||!Finite(data.cellSize)||data.cellSize<.25f||data.cellSize>16f)
@@ -181,6 +211,8 @@ namespace Mythologicum
             GridHeightField checkTerrain=null;
             if(data.version>=3){checkTerrain=new GridHeightField(data.width,data.depth,data.cellSize);checkTerrain.Restore(data.terrain);}
             var checkGrid = new SquareBuildGrid(grid.Origin, data.cellSize, data.width, data.depth,checkTerrain);
+            checkGrid.CityPark=data.cityPark;
+            SceneryPlacement.Validate(data,checkGrid);
             if (data.hasHabitat && data.habitat == null) throw new InvalidDataException(Loc.Text("habitat.terrain.invalid_save"));
             checkGrid.Habitat.Restore(data.hasHabitat ? data.habitat : null);
             SpecialEnclosureConstruction.ValidateSave(data.specialEnclosures, data.width, data.depth);
@@ -207,6 +239,12 @@ namespace Mythologicum
                 if(checkTerrain!=null&&footprint.RequiresFoundation&&!checkTerrain.RegisterFoundation(record,footprint))throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.a_saved_building_foundation_is_not_flat"));
             }
             foreach (var cell in data.paths) if (!checkGrid.GroundWalkable(cell,true)||!checkGrid.TryOccupy(cell, BuildCellContent.Path)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_path"));
+            if(data.pathKinds!=null)
+            {
+                var typed=new HashSet<Vector2Int>();
+                foreach(var path in data.pathKinds)if(path==null||!data.paths.Contains(path.cell)||!typed.Add(path.cell)||!checkGrid.SetPathKind(path.cell,path.kind))
+                    throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_path"));
+            }
             foreach (var fence in data.fences)
             {
                 if (!Enum.IsDefined(typeof(FenceKind), fence.kind) || fence.health <= 0f || !Finite(fence.health)
@@ -224,6 +262,7 @@ namespace Mythologicum
                 }
             }
             checkGrid.Tunnels.Restore(data.aquariumTunnels);
+            if(data.highwalks!=null)foreach(var highwalk in data.highwalks)if(!checkGrid.Highwalks.Add(highwalk,true))throw new InvalidDataException(Loc.Text("paths.highwalk.invalid_save"));
             foreach (var record in network.Records)
                 if (record.Footprint.IsFenceMounted)
                 {
@@ -237,7 +276,7 @@ namespace Mythologicum
                 }
             var enrichment = new HashSet<Vector2Int>();
             foreach (var cell in data.trees)
-                if (!checkGrid.IsAvailable(cell) || !enrichment.Add(cell)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_tree"));
+                if ((!checkGrid.IsAvailable(cell)&&!checkGrid.Highwalks.Contains(cell)) || !enrichment.Add(cell)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_tree"));
             foreach (var cell in data.graves)
                 if (!checkGrid.IsAvailable(cell) || !enrichment.Add(cell)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_gravestone"));
             if (data.scarecrows != null) foreach (var cell in data.scarecrows)
@@ -290,19 +329,34 @@ namespace Mythologicum
                 // Floor scenery does not occupy the swimming water column. Land scenery remains solid.
                 if (!item.aquariumOnly && !item.isFoodPlant) decorationCells.Add(saved.cell);
             }
+            var transportWorkers=new HashSet<int>();
             foreach (var saved in data.creatures)
             {
                 var species = saved == null ? null : Species(saved.species);
-                if (species == null || !ValidActor(saved, checkGrid, allowBuilding: species.Flight.canFly || saved.capturedByAerial, allowWater: saved.capturedByAquatic || saved.capturedByAerial || species.Aquatic.canSwim || species.Flight.canFly)
-                    || !saved.capturedByAquatic && !saved.capturedByAerial && (checkGrid.Habitat.IsWater(saved.cell) || species.Aquatic.waterOnly) && !species.Flight.canFly && !species.Aquatic.CanOccupy(checkGrid,saved.cell)
+                if (species == null || !ValidActor(saved, checkGrid, allowBuilding: species.Flight.canFly || saved.capturedByAerial, allowWater: saved.hasStaffTransport||saved.capturedByAquatic || saved.capturedByAerial || species.Aquatic.canSwim || species.Flight.canFly)
+                    || !saved.hasStaffTransport&&!saved.capturedByAquatic && !saved.capturedByAerial && (checkGrid.Habitat.IsWater(saved.cell) || species.Aquatic.waterOnly) && !species.Flight.canFly && !species.Aquatic.CanOccupy(checkGrid,saved.cell)
                     || !species.Flight.canFly && !saved.capturedByAerial && (rockCells.Contains(saved.cell) || troughCells.Contains(saved.cell) || decorationCells.Contains(saved.cell)))
                     throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.a_saved_creature_is_unavailable_or_invalid"));
+                if(saved.hasMoveDestination&&(!checkGrid.Contains(saved.moveDestination)||saved.sedation<=0||!species.Aquatic.CanOccupy(checkGrid,saved.moveDestination)))
+                    throw new InvalidDataException(Loc.Text("transport.save.invalid"));
+                if(saved.hasTransportContainer&&!saved.hasStaffTransport)throw new InvalidDataException(Loc.Text("transport.save.invalid"));
+                if(saved.hasStaffTransport&&(saved.staffCarrier<0||saved.staffCarrier>=data.staff.Count||!transportWorkers.Add(saved.staffCarrier)
+                    ||!saved.hasMoveDestination||!saved.hasTransportContainer||saved.sedation<=0||saved.capturedByAquatic||saved.capturedByAerial
+                    ||data.staff[saved.staffCarrier]==null||data.staff[saved.staffCarrier].cell!=saved.cell
+                    ||data.staff[saved.staffCarrier].building<0||data.staff[saved.staffCarrier].building>=data.buildings.Count
+                    ||data.buildings[data.staff[saved.staffCarrier].building].kind!=BuildingKind.ZookeeperHut))
+                    throw new InvalidDataException(Loc.Text("transport.save.invalid"));
                 ValidateShelterHome(saved, species, checkGrid, shelterKinds, data.trees, data.graves);
                 if (saved.hasSwimmingState && (!species.Aquatic.canSwim || species.Flight.canFly)) throw new InvalidDataException(Loc.Text("swimming.save.invalid"));
             }
             var hired = new Dictionary<int,int>();
             foreach (var saved in data.staff)
             {
+                if(saved==null||!Enum.IsDefined(typeof(MercenaryType),saved.mercenaryType))throw new InvalidDataException(Loc.Text("security.save.invalid_staff"));
+                if(saved.building>=0&&saved.building<data.buildings.Count
+                    &&(saved.mercenaryType==MercenaryType.Shotgunner&&data.buildings[saved.building].kind!=BuildingKind.MercenaryHQ
+                    ||saved.mercenaryType==MercenaryType.Sniper&&data.buildings[saved.building].kind!=BuildingKind.Watchtower))
+                    throw new InvalidDataException(Loc.Text("security.save.invalid_staff"));
                 bool swimmingKeeper = saved != null && saved.building >= 0 && saved.building < data.buildings.Count
                     && SavedDefinition(data.buildings[saved.building],data.width,data.depth).kind == BuildingKind.ZookeeperHut
                     && data.progression?.technologies != null && Array.Exists(Progression.Rules.technologies,
@@ -319,6 +373,8 @@ namespace Mythologicum
             foreach (var saved in data.visitors)
             {
                 if (saved == null) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_visitor"));
+                if(saved.hasSafetyShelter&&(!data.parkAlarmActive||saved.safetyShelter<0||saved.safetyShelter>=data.buildings.Count
+                    ||data.buildings[saved.safetyShelter].kind!=BuildingKind.Bunker))throw new InvalidDataException(Loc.Text("security.save.invalid_shelter"));
                 VisitorWorld.ValidateAttractionSave(saved.attraction, network.Records, checkGrid, checkFences);
                 bool insideRoom = (saved.attraction?.insideViewingRoom == true || saved.attraction?.insideInterior == true) && saved.attraction.building >= 0;
                 if (insideRoom && saved.cell != saved.attraction.interior
@@ -342,6 +398,9 @@ namespace Mythologicum
             if (!Finite(data.balance) || !Finite(data.income) || !Finite(data.expenses) || !Finite(data.zoom) || !Finite(data.yaw)
                 || !Finite(data.focus.x) || !Finite(data.focus.y) || !Finite(data.focus.z)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_finances_or_camera"));
             if(data.version>=2)Progression.Validate(data.progression,network.Records);
+            if(data.parkAlarmActive&&(data.progression?.technologies==null||!Array.Exists(Progression.Rules.technologies,
+                technology=>technology.unlockParkAlarm&&data.progression.technologies.Contains(technology.id))))
+                throw new InvalidDataException(Loc.Text("security.save.invalid_shelter"));
         }
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
         private static bool SavedAccessReserved(IReadOnlyList<ParkBuildingRecord> records, Vector2Int cell)
@@ -387,12 +446,14 @@ namespace Mythologicum
             return true;
         }
         private static bool ValidActor(SavedActor saved, SquareBuildGrid checkGrid, bool allowBuilding = false, bool allowWater = false) => saved != null && checkGrid.Contains(saved.cell)
+            &&(!saved.hasTransportContainer||checkGrid.Contains(saved.containerSource)&&Finite(saved.containerAssembly)&&saved.containerAssembly>=0&&saved.containerAssembly<=1
+                &&Finite(saved.containerUnpack)&&saved.containerUnpack>=0&&saved.containerUnpack<=1)
             && (!saved.hasWorldPosition || Finite(saved.worldPosition.x) && Finite(saved.worldPosition.y) && Finite(saved.worldPosition.z)
                 && checkGrid.WorldToCell(saved.worldPosition) == saved.cell)
             && CreatureTaxonomy.ValidCaptureRegion(saved.captureRegion)
             && Finite(saved.aquariumExposure) && saved.aquariumExposure>=0 && saved.aquariumExposure<=1000000
             && Finite(saved.invalidAquaticExposure) && saved.invalidAquaticExposure>=0 && saved.invalidAquaticExposure<=1000000
-            && (allowWater || !checkGrid.Habitat.IsWater(saved.cell)) && Finite(saved.thirst) && saved.thirst >= 0f && saved.thirst <= 100f
+            && (allowWater || checkGrid.Highwalks.Contains(saved.cell)||!checkGrid.Habitat.IsWater(saved.cell)) && Finite(saved.thirst) && saved.thirst >= 0f && saved.thirst <= 100f
             && (allowBuilding || checkGrid.ContentAt(saved.cell) != BuildCellContent.Building) && Finite(saved.health) && saved.health > 0f
             && Finite(saved.hunger) && Finite(saved.fear) && Finite(saved.energy) && Finite(saved.sedation)
             && Finite(saved.happiness) && Finite(saved.agitation) && Finite(saved.age) && Finite(saved.satisfaction) && Finite(saved.patience) && Finite(saved.explored)
@@ -424,6 +485,7 @@ namespace Mythologicum
             try
             {
                 ValidateSave(data);
+                if (data.hasWeather) Weather.Restore(data.weather);
                 creatureWorld.RestoringSave = true;
                 buildingConstruction.Network.RestoringSave = true;
                 if(grid.Terrain!=null)
@@ -441,64 +503,78 @@ namespace Mythologicum
                     if (!buildingConstruction.TryPlace(new BuildingFootprint(SavedDefinition(saved), saved.cell, saved.rotation, saved.fenceMounted))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_building"));
                     var record = buildingConstruction.Network.Records[restored.Count]; restored.Add(record);
                     record.RestoreAccounts(saved.price, saved.revenue, saved.expenses, saved.stock);
+                    record.SpeakerMuted=saved.speakerMuted;
                     record.RestoreFinance(saved.hasFinance ? saved.finance : null);
                     record.RestoreChoices(saved.choices);
                     if (saved.hasRide) visitorWorld.RestoreRide(record, saved.ride);
                 }
                 foreach (var cell in data.paths) if (!paths.TryPlace(cell)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_path"));
+                if(data.pathKinds!=null)foreach(var path in data.pathKinds)if(path.kind!=PathKind.Basic&&!paths.TryPlace(path.cell,path.kind))
+                    throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_path"));
                 foreach (var saved in data.fences)
                 {
                     var edge = new FenceEdge(saved.cell, saved.alongX);
                     if (!fences.RestoreSegment(edge, saved.kind, saved.gate, saved.health)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_fence"));
                     RestoreFenceWindow(edge, saved);
                 }
-                foreach (var cell in data.trees) if (!trees.RestoreTree(cell,data.treeVisuals?.Find(item=>item.cell==cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_tree"));
-                foreach (var cell in data.graves) if (!graves.TryPlace(cell)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_gravestone"));
+                foreach (var cell in data.trees) if (!trees.RestoreTree(SceneryPlacement.Saved(data,SceneryKind.Tree,cell),data.treeVisuals?.Find(item=>item.cell==cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_tree"));
+                foreach (var cell in data.graves) if (!graves.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Gravestone,cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_gravestone"));
                 if (data.scarecrows != null) foreach (var cell in data.scarecrows)
-                    if (!scarecrows.TryPlace(cell)) throw new InvalidDataException(Loc.Text("park.save.restore_scarecrow_failed"));
-                if(data.rocks!=null)foreach(var cell in data.rocks)if(!rocks.TryPlace(cell))throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_rock"));
+                    if (!scarecrows.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Scarecrow,cell))) throw new InvalidDataException(Loc.Text("park.save.restore_scarecrow_failed"));
+                if(data.rocks!=null)foreach(var cell in data.rocks)if(!rocks.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Rock,cell)))throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_rock"));
                 if (data.shelters != null) foreach (var shelter in data.shelters)
                     if (!shelters.Restore(shelter)) throw new InvalidDataException(Loc.Text("habitat.save.restore_shelter_failed"));
                 if (data.waterTroughs != null) foreach (var trough in data.waterTroughs)
                     if (!waterTroughs.Restore(trough)) throw new InvalidDataException(Loc.Text("habitat.save.restore_trough_failed"));
                 if (data.decorations != null) foreach (var saved in data.decorations)
                 {
-                    if (!decorations.TryPlace(decorations.Get(saved.id), saved.cell, saved.rotation))
+                    if (!decorations.TryPlace(decorations.Get(saved.id), SceneryPlacement.Saved(data,SceneryKind.Decoration,saved.cell), saved.rotation))
                         throw new InvalidDataException(Loc.Text("decoration.save.restore_failed"));
                     decorations.RestorePlantFood(decorations.RecordAt(saved.cell),saved.foodRecoveryRemaining);
                 }
                 buildingConstruction.Network.Refresh();
                 specialEnclosures?.Restore(data.specialEnclosures);
                 RefreshSpecialEnclosures();
-                // Restore all saved actors even if the designer has since lowered the shared population cap.
+                // Preserve saved animals, staff and couriers even if their cap was
+                // lowered. Saved visitors have a separate admission quota.
                 int deliveryActors = 0;
                 if (data.creatureDeliveries != null) foreach (var delivery in data.creatureDeliveries)
                     deliveryActors += (delivery.hasCourier ? 1 : 0) + (delivery.hasCargo ? 1 : 0);
                 creatureWorld.PopulationLimit = Math.Max(creatureWorld.PopulationLimit,
-                    data.creatures.Count + data.staff.Count + data.visitors.Count + deliveryActors);
+                    data.creatures.Count + data.staff.Count + deliveryActors);
                 if(data.aquariumTunnels!=null)foreach(var tunnel in data.aquariumTunnels)if(!paths.TryPlaceTunnel(tunnel,true))throw new InvalidDataException(Loc.Text("aquarium.tunnel.invalid_save"));
+                if(data.highwalks!=null)foreach(var highwalk in data.highwalks)if(!paths.TryPlaceHighwalk(highwalk,true))throw new InvalidDataException(Loc.Text("paths.highwalk.invalid_save"));
                 // Restore staff without charging hiring fees, including temporarily disconnected homes.
                 if(data.version>=2) Progression.Restore(data.progression,restored);
                 else Progression.AdoptLegacyPark(restored,fences.Layout.Edges,fences.Layout);
+                visitorWorld.SetParkAlarm(data.parkAlarmActive);
+                for(int buildingIndex=0;buildingIndex<restored.Count;buildingIndex++)restored[buildingIndex].GarrisonInitialized=data.buildings[buildingIndex].garrisonInitialized;
                 foreach (var saved in data.staff)
                 {
                     if (saved.building < 0 || saved.building >= restored.Count) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_staff_home"));
                     var home = restored[saved.building];
-                    var worker = staffWorld.RestoreEmployee(home, saved.cell);
+                    var worker = staffWorld.RestoreEmployee(home, grid.Highwalks.At(saved.cell)?.firstBank??saved.cell,saved.mercenaryType);
                     if (worker == null) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_employee"));
                     RestoreActor(worker.Actor, saved);
+                    if(grid.Highwalks.Contains(saved.cell))worker.Actor.transform.position=grid.Highwalks.Position(saved.cell,worker.Actor.Definition.bodyScale.y);
                     restoredActors.Add(saved,worker.Actor);
                 }
                 foreach (var saved in data.creatures)
                 {
                     var dispenser = saved.building >= 0 && saved.building < restored.Count ? restored[saved.building] : null;
-                    if (!creatureWorld.TrySpawn(Species(saved.species), saved.cell, dispenser)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_creature"));
-                    var actor = creatureWorld.Agents[creatureWorld.Agents.Count - 1]; RestoreActor(actor, saved);
+                    CreatureAgent actor;
+                    if(saved.hasStaffTransport)
+                    {actor=creatureWorld.SpawnCarried(Species(saved.species),staffWorld.Staff[saved.staffCarrier].Actor);if(actor==null)throw new InvalidDataException(Loc.Text("transport.save.invalid"));actor.SourceDispenser=dispenser;}
+                    else
+                    {if (!creatureWorld.TrySpawn(Species(saved.species), saved.cell, dispenser)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_creature"));actor=creatureWorld.Agents[creatureWorld.Agents.Count - 1];}
+                    RestoreActor(actor, saved);
                     restoredCreatures.Add(actor); restoredActors.Add(saved,actor);
                     if (!creatureWorld.RestoreShelterState(actor, saved.hasShelterHome ? saved.shelterHome : (Vector2Int?)null, saved.shelterSleeping, saved.shelterRetreat))
                         throw new InvalidDataException(Loc.Text("habitat.save.restore_home_failed"));
                     if (saved.retire) staffWorld.RequestRetire(actor);
                     if (saved.sedate) staffWorld.RequestSedate(actor);
+                    if(saved.hasStaffTransport)
+                    {actor.TransportRig.SourceCell=saved.containerSource;actor.TransportRig.RestoreProgress(saved.containerAssembly,saved.containerUnpack,saved.containerUnpacking);staffWorld.RestoreMove(staffWorld.Staff[saved.staffCarrier],actor,saved.moveDestination);}
                 }
                 foreach (var saved in data.visitors)
                 {
@@ -506,6 +582,7 @@ namespace Mythologicum
                     // room guest at the public door first, then restore the saved indoor position.
                     var spawnCell = (saved.attraction?.insideViewingRoom == true || saved.attraction?.insideInterior == true)
                         && saved.attraction.building >= 0 ? saved.attraction.access : saved.cell;
+                    spawnCell=grid.Highwalks.At(spawnCell)?.firstBank??spawnCell;
                     var guest = visitorWorld.RestoreGuestWithType(spawnCell, saved.visitorType);
                     if (guest == null) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_visitor"));
                     if (saved.hasCrowdSeed) guest.CrowdSeed = saved.crowdSeed;
@@ -513,6 +590,8 @@ namespace Mythologicum
                     guest.LeavingPark = saved.leaving;
                     guest.RestoreInterests(saved.observedSpecies, MigratedObservedOrigins(saved));
                     visitorWorld.RestoreAttraction(guest, saved.attraction, restored);
+                    if(grid.Highwalks.Contains(saved.cell)){guest.Actor.transform.position=grid.Highwalks.Position(saved.cell,guest.Actor.Definition.bodyScale.y);guest.Actor.Elevation=guest.Actor.transform.position.y-grid.ActorPosition(saved.cell,guest.Actor.Definition.bodyScale.y).y;}
+                    if(saved.hasSafetyShelter)visitorWorld.RestoreSafetyShelter(guest,restored[saved.safetyShelter]);
                     restoredActors.Add(saved,guest.Actor);
                 }
                 RestoreAquaticLinks(data,restoredActors,restoredCreatures);

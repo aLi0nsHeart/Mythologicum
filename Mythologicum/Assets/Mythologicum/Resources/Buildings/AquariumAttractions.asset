@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: AquariumAttractions
   m_EditorClassIdentifier:
   tunnelHeight: 2.3
-  tunnelCostPerTile: 35
+  tunnelCostPerTile: 2
   galleryHeight: 2.5
   feedingInterval: 8
   feedingSchoolLimit: 2

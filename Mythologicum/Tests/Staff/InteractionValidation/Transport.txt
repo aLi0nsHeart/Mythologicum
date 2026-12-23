@@ -1,0 +1,2 @@
+PASS: 147 cage/tank transport, tunnel preview, loading, movement, unloading, provenance and save checks.
+Regression coverage: same-cell recovery, 16 stationary crowd actors at a one-tile staff gate, unchanged fence/gate containment, and cage/tank delivery save/load continuity.

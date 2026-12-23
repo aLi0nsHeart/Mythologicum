@@ -1,0 +1,28 @@
+PASS: Place an entrance for genuine public path connectivity
+PASS: Build a real raised span across a sealed enclosure
+PASS: The raised deck is publicly connected
+PASS: Visitors retain a route across the attraction
+PASS: Spawn an actual climbing predator beneath the deck
+PASS: Public deck cells do not count as exposed ground paths
+PASS: Mercenaries leave the contained climber alone
+PASS: Chupacabra(Clone) does not select a highwalk visitor as prey
+PASS: Chupacabra(Clone) cannot hit the protected visitor even at point blank range
+PASS: Chupacabra(Clone) does not cause panic on the deck
+PASS: Spawn Thunderbird(Clone) for safety checks
+PASS: Thunderbird(Clone) does not select a highwalk visitor as prey
+PASS: Thunderbird(Clone) cannot hit the protected visitor even at point blank range
+PASS: Thunderbird(Clone) does not cause panic on the deck
+PASS: Spawn Kappa(Clone) for safety checks
+PASS: Kappa(Clone) does not select a highwalk visitor as prey
+PASS: Kappa(Clone) cannot hit the protected visitor even at point blank range
+PASS: Kappa(Clone) does not cause panic on the deck
+PASS: Aquatic ambushes reject highwalk passengers
+PASS: An existing hunt cannot damage a passenger after entering the deck
+PASS: No false exposure letter is produced by a live monitor
+PASS: Saved highwalk geometry restores without a schema change
+PASS: Restored highwalks retain both safety rules
+PASS: Protection does not extend to ordinary ground visitors beneath the span
+PASS: A creature outside containment can still reach genuine visitor paths
+PASS: Mercenaries still recognize real ground-path threats
+PASS: A real exposure still generates its warning letter
+PASS: 27 native highwalk safety checks.

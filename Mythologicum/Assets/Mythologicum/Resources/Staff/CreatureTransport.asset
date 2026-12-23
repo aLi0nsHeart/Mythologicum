@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 675b7bbbbd1f4243a5cf361262934704, type: 3}
+  m_Name: CreatureTransport
+  m_EditorClassIdentifier:
+  assemblySeconds: 2.5
+  unpackSeconds: 1.5
+  bodyPadding: 0.25
+  wheelRadius: 0.24
+  deckThickness: 0.15
+  barSpacing: 0.45
+  minimumInterior: {x: 1.2, y: 1.1, z: 1.6}
+  driverGap: 0.7
+  travelSpeedMultiplier: 0.8
+  waterFill: 0.85
+  frame: {r: 0.18, g: 0.25, b: 0.27, a: 1}
+  deck: {r: 0.42, g: 0.29, b: 0.16, a: 1}
+  trim: {r: 0.74, g: 0.57, b: 0.24, a: 1}
+  glass: {r: 0.46, g: 0.8, b: 0.85, a: 0.18}
+  water: {r: 0.12, g: 0.55, b: 0.65, a: 0.2}

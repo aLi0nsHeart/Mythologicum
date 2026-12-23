@@ -6,6 +6,7 @@ namespace Mythologicum
     [Serializable]
     public sealed class FenceTypeRules
     {
+        [Min(0)] public float constructionCost=2;
         [Tooltip("Full health of one fence segment. Changes apply to newly built segments and the repair limit.")]
         [Min(1f)] public float maximumHealth = 120f;
         [Tooltip("Allows a creature with a climbing ability to cross this fence. Closed gates remain unclimbable.")]
@@ -19,6 +20,7 @@ namespace Mythologicum
 
         public void Validate()
         {
+            constructionCost=float.IsNaN(constructionCost)||float.IsInfinity(constructionCost)?0:Math.Max(0,constructionCost);
             maximumHealth = float.IsNaN(maximumHealth) || float.IsInfinity(maximumHealth) ? 1f : Math.Max(1f, maximumHealth);
         }
     }
@@ -27,7 +29,8 @@ namespace Mythologicum
     [Serializable]
     public sealed class FenceRules
     {
-        public FenceTypeRules wooden = new FenceTypeRules { maximumHealth = 120f, allowsClimbing = true };
+        [Min(0)] public float gateConstructionCost=2;
+        public FenceTypeRules wooden = new FenceTypeRules { constructionCost=1, maximumHealth = 120f, allowsClimbing = true };
         public FenceTypeRules spiked = new FenceTypeRules { maximumHealth = 220f };
         public FenceTypeRules heavy = new FenceTypeRules { maximumHealth = 800f, resistsCreatureDamage = true, blocksBurrowing = true };
         public FenceTypeRules sanctified = new FenceTypeRules { maximumHealth = 300f, blocksPhasing = true };
@@ -42,7 +45,7 @@ namespace Mythologicum
 
         public void Validate()
         {
-            if (wooden == null) wooden = new FenceTypeRules { maximumHealth = 120f, allowsClimbing = true };
+            if (wooden == null) wooden = new FenceTypeRules { constructionCost=1, maximumHealth = 120f, allowsClimbing = true };
             if (spiked == null) spiked = new FenceTypeRules { maximumHealth = 220f };
             if (heavy == null) heavy = new FenceTypeRules { maximumHealth = 800f, resistsCreatureDamage = true, blocksBurrowing = true };
             if (sanctified == null) sanctified = new FenceTypeRules { maximumHealth = 300f, blocksPhasing = true };

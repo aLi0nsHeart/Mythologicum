@@ -24,6 +24,7 @@ namespace Mythologicum
         private readonly CreatureNavigation sight;
         private readonly VisitorViewingCache viewing;
         private readonly Dictionary<Vector2Int, int> viewingOrder = new Dictionary<Vector2Int, int>();
+        private readonly List<Vector2Int> decisionPaths = new List<Vector2Int>();
         private readonly CreatureDefinition actorProfile;
         private readonly Dictionary<VisitorType, CreatureDefinition> actorProfiles = new Dictionary<VisitorType, CreatureDefinition>();
         private readonly Dictionary<CreatureDefinition, string> speciesIds = new Dictionary<CreatureDefinition, string>();
@@ -40,9 +41,11 @@ namespace Mythologicum
         public int ExpensiveServiceRefusals { get; private set; }
         internal void RestoreFeedbackCounts(int rejected, int serviceRefusals)
         { RejectedAdmissions = Math.Max(0, rejected); ExpensiveServiceRefusals = Math.Max(0, serviceRefusals); }
-        public float AdmissionAcceptance => buildings.Entrance != null ? Reputation.PriceAcceptance(buildings.Entrance.Price) : 0f;
-        public float ExpectedArrivalsPerMinute => buildings.Entrance != null && buildings.Entrance.IsOpen
-            ? 60f / Mathf.Max(.1f, Definition.spawnInterval) * Reputation.DemandMultiplier * AdmissionAcceptance : 0f;
+        public float AdmissionAcceptance => EntranceAcceptance();
+        public float ArrivalDemandMultiplier => Reputation.DemandMultiplier * (1f
+            + Mathf.Max(0, buildings.OpenEntranceCount - 1) * VisitorInterests.NonNegative(Definition.arrivalDemandPerExtraEntrance));
+        public float ExpectedArrivalsPerMinute => !AlarmActive && buildings.OpenEntranceCount>0
+            ? 60f / Mathf.Max(.1f, Definition.spawnInterval) * ArrivalDemandMultiplier * AdmissionAcceptance : 0f;
         public IReadOnlyList<VisitorAgent> Visitors => visitors;
         public int Population => visitors.Count;
         public int DepartedCount { get; private set; }
@@ -61,7 +64,8 @@ namespace Mythologicum
             this.creatures = creatures; this.economy = economy;
             Definition = definition;
             Reputation = reputation ?? new ParkReputation();
-            navigation = new VisitorNavigation(grid, fences, creatures.IsClear);
+            buildings.StarRating=()=>Reputation.Stars;
+            navigation = new VisitorNavigation(grid, fences, creatures.IsClear, cacheConnections: true);
             arrivalPaths = new VisitorArrivalPaths(grid, fences, navigation);
             sight = new CreatureNavigation(grid, fences, creatures.IsClear);
             viewing = new VisitorViewingCache(grid, sight.HasLineOfSight);
@@ -132,6 +136,8 @@ namespace Mythologicum
             profile.maximumHealth = Definition.maximumHealth; profile.damage = 0; profile.threat = Definition.threat; profile.origin = "creature.origin.human";
             profile.fearedTags = CreatureTags.Predator; profile.manuallyPlaceable = false;
             profile.initialHunger = Definition.initialHunger; profile.initialEnergy = Definition.initialEnergy;
+            profile.thirst = new CreatureThirstSettings { initialThirst = Definition.initialThirst,
+                thirstPerSecond = Definition.thirstPerSecond, drinkThreshold = Definition.thirstThreshold };
             profile.hungerPerSecond = Definition.hungerPerSecond * VisitorInterests.Factor(settings.hungerMultiplier);
             profile.energyDrainPerSecond = Definition.energyDrainPerSecond * VisitorInterests.Factor(settings.energyMultiplier);
             profile.fearGainPerSecond = Definition.fearGainPerSecond * VisitorInterests.Factor(settings.fearGainMultiplier);
@@ -167,17 +173,19 @@ namespace Mythologicum
         {
             using var sample = ArrivalProfile.Auto();
             buildings.Refresh();
-            if (Population >= Definition.maximumVisitors || buildings.Entrance == null || !buildings.Entrance.IsOpen) return null;
+            UpdateAdmissionCapacity();
+            if (AlarmActive || Population >= MaximumVisitors) return null;
+            var entrance=AdmissionEntrance();if(entrance==null)return null;
             RefreshReputationIfNeeded();
-            float acceptance = AdmissionAcceptance;
+            float acceptance = Reputation.PriceAcceptance(entrance.Price);
             admissionCredit += acceptance;
             if (acceptance <= 0f || admissionCredit < 1f)
             { if (RejectedAdmissions < int.MaxValue) RejectedAdmissions++; return null; }
             admissionCredit = Mathf.Max(0f, admissionCredit - 1f);
-            var visitor = CreateGuest(buildings.Entrance.Footprint.AccessCell, VisitorInterests.Pick(Definition.typeSettings, appearanceRandom.NextDouble()));
+            var visitor = CreateGuest(entrance.Footprint.AccessCell, VisitorInterests.Pick(Definition.typeSettings, appearanceRandom.NextDouble()));
             if (visitor == null) return null;
-            float ticket = buildings.Entrance.Price;
-            buildings.Entrance.RecordRevenue(ticket); economy.Earn(ticket, ParkTransactionCategory.Admission);
+            float ticket = entrance.Price;
+            entrance.RecordRevenue(ticket); economy.Earn(ticket, ParkTransactionCategory.Admission);
             return visitor;
         }
 
@@ -193,16 +201,14 @@ namespace Mythologicum
             BeginSceneryTick();
             RefreshNavigation();
             visitorCrowd.Rebuild(creatures.Agents);
-            viewing.BeginTick(Definition.viewRange);
+            viewing.BeginTick(Definition.viewRange * (weather?.SightMultiplier ?? 1));
             Reputation.Tick(dt);
             reputationTimer -= dt;
             RefreshReputationIfNeeded();
-            if (buildings.Entrance != null && buildings.Entrance.IsOpen && (Population > 0 || Definition.maximumVisitors > 0))
-                using (PathPreparationProfile.Auto())
-                    arrivalPaths.Prepare(buildings.Entrance.Footprint.AccessCell, Definition.arrivalPathCellsPerFrame);
-            if (buildings.Entrance != null && buildings.Entrance.IsOpen && Population < Definition.maximumVisitors)
+            UpdateAdmissionCapacity();
+            if (!AlarmActive && buildings.OpenEntranceCount>0 && Population < MaximumVisitors)
             {
-                arrivalTimer -= dt * Reputation.DemandMultiplier;
+                arrivalTimer -= dt * ArrivalDemandMultiplier;
                 if (arrivalTimer <= 0f)
                 {
                     TrySpawn(); arrivalTimer = Mathf.Max(0.1f, Definition.spawnInterval);
@@ -214,6 +220,7 @@ namespace Mythologicum
                 CreatureAgent actor = guest == null ? null : guest.Actor;
                 if (actor == null || !actor.Alive)
                 { CancelLure(guest); visitors.RemoveAt(i); LostCount++; Reputation.ReportDeath(); continue; }
+                if(HandleSafetyShelter(guest))continue;
                 var settings = guest.TypeSettings;
                 if (actor.CapturedBy != null && actor.CapturedBy.Alive)
                 {
@@ -223,10 +230,11 @@ namespace Mythologicum
                     ReleaseService(guest); actor.Route.Clear(); actor.Goal = null;
                     SetActivity(guest, VisitorActivity.Captured, "visitor.status.caught_by_a_predator");
                     guest.Mood.Tick(dt, actor.Vitals.Hunger, actor.Energy.Energy, 100f, false, false,
-                        Definition.minimumStaySeconds, Definition.maximumStaySeconds, fearLossMultiplier: settings.fearLossMultiplier);
+                        Definition.minimumStaySeconds, Definition.maximumStaySeconds, fearLossMultiplier: settings.fearLossMultiplier, thirst: actor.Vitals.Thirst);
                     creatures.RefreshExternal(actor); continue;
                 }
                 guest.StateTimer -= dt; guest.DecisionTimer -= dt;
+                actor.Vitals.TickThirst(dt * (weather?.ThirstMultiplier ?? 1), actor.Definition.Thirst);
                 CreatureAgent threat = FindThreat(guest);
                 actor.Vitals.Tick(dt, Definition.hungerPerSecond * VisitorInterests.Factor(settings.hungerMultiplier),
                     Definition.fearGainPerSecond * VisitorInterests.Factor(settings.fearGainMultiplier),
@@ -234,7 +242,7 @@ namespace Mythologicum
                 bool resting = guest.Activity == VisitorActivity.Resting && ServiceAvailable(guest);
                 float recovery = resting ? guest.Service.Footprint.Definition.restRecoveryPerSecond
                     * (guest.HasServiceQuote ? guest.ServiceQuote.restRecoveryMultiplier : 1f) : 0f;
-                actor.Energy.Tick(dt, Definition.energyDrainPerSecond * VisitorInterests.Factor(settings.energyMultiplier),
+                actor.Energy.Tick(dt, Definition.energyDrainPerSecond * VisitorInterests.Factor(settings.energyMultiplier) * (weather?.ExhaustionMultiplier ?? 1),
                     guest.Activity == VisitorActivity.Fleeing ? Definition.fleeingEnergyMultiplier : 1f, resting, recovery);
                 bool watching = guest.Activity == VisitorActivity.Watching && guest.Watching != null
                     && guest.Watching.Alive && creatures.CanSee(actor, guest.Watching, Definition.viewRange);
@@ -242,7 +250,7 @@ namespace Mythologicum
                     watching, resting || (guest.Activity == VisitorActivity.Eating && ServiceAvailable(guest))
                         || guest.Activity == VisitorActivity.EnjoyingAttraction,
                     Definition.minimumStaySeconds, Definition.maximumStaySeconds,
-                    settings.RewardMultiplier(guest.LastExhibitInterest), settings.fearLossMultiplier);
+                    settings.RewardMultiplier(guest.LastExhibitInterest), settings.fearLossMultiplier, actor.Vitals.Thirst);
                 if (guest.Mood.ShouldLeave) guest.LeavingPark = true;
                 if (threat != null)
                 {
@@ -252,6 +260,7 @@ namespace Mythologicum
                 }
                 bool danger = threat != null || (guest.Panicked && actor.Vitals.Fear >= Definition.panicFearThreshold
                     && Distance(actor.transform.position, guest.LastDanger) < Definition.fleeSafeDistance);
+                if(AlarmActive&&TickEvacuation(guest,dt))continue;
                 AppreciateScenery(guest,dt,danger);
                 if (danger)
                 {
@@ -271,9 +280,8 @@ namespace Mythologicum
                     // Build the shared entrance search over several frames instead of charging
                     // its entire cost to a freshly spawned visitor. Safety and exits never wait.
                     bool preparingArrival = !guest.LeavingPark && guest.Activity == VisitorActivity.Arriving
-                        && actor.Route.Count == 0 && buildings.Entrance != null && buildings.Entrance.IsOpen
-                        && actor.Cell == buildings.Entrance.Footprint.AccessCell
-                        && !arrivalPaths.TryGet(actor.Cell, out _);
+                        && actor.Route.Count == 0 && buildings.ExitAt(actor.Cell)!=null
+                        && !PathsFromEntrance(actor.Cell).TryGet(actor.Cell, out _);
                     if (!preparingArrival)
                     {
                         guest.DecisionTimer = Mathf.Max(.05f, Definition.decisionInterval);
@@ -283,8 +291,7 @@ namespace Mythologicum
                 Move(guest, dt);
                 CompleteActivity(guest);
                 if (guest.Activity == VisitorActivity.Leaving && actor.Route.Count == 0
-                    && buildings.Entrance != null && buildings.Entrance.IsOpen
-                    && actor.Cell == buildings.Entrance.Footprint.AccessCell)
+                    && buildings.ExitAt(actor.Cell)!=null)
                 {
                     ReleaseService(guest); visitors.RemoveAt(i); DepartedCount++;
                     Reputation.ReportDeparture(guest.Mood.Satisfaction);
@@ -310,7 +317,7 @@ namespace Mythologicum
             var displayed = new Dictionary<string, ParkExhibit>(StringComparer.Ordinal);
             float range = Definition.viewRange;
             bool validRange = !float.IsNaN(range) && !float.IsInfinity(range) && range >= 0f;
-            if (buildings.Entrance != null && buildings.Entrance.IsOpen && validRange)
+            if (buildings.OpenEntranceCount>0 && validRange)
             {
                 int radius = Math.Min(Math.Max(grid.Width, grid.Depth), (int)Math.Ceiling(range / grid.CellSize));
                 foreach (CreatureAgent animal in creatures.Agents)
@@ -373,7 +380,7 @@ namespace Mythologicum
                 if ((species.Key.tags & CreatureTags.Staff) != 0 || species.Key.threat <= guest.Actor.Definition.threat) continue;
                 foreach (CreatureAgent other in species.Value)
                 {
-                    if (!other.Alive || other.IsSedated) continue;
+                    if (!other.Alive || other.IsSedated||!creatures.HighwalkThreatRelevant(guest.Actor,other)) continue;
                     float distance = Distance(guest.Actor.transform.position, other.transform.position);
                     if (distance > Definition.fearRange || distance > nearest
                         || best != null && distance == nearest && other.PerceptionOrder > best.PerceptionOrder
@@ -413,8 +420,7 @@ namespace Mythologicum
             if (guest.LeavingPark)
             {
                 ReleaseService(guest);
-                if (buildings.Entrance != null && buildings.Entrance.IsOpen
-                    && SetRoute(guest, buildings.Entrance.Footprint.AccessCell))
+                if (RouteToExit(guest))
                     SetActivity(guest, VisitorActivity.Leaving, "visitor.status.returning_to_the_park_entrance");
                 else { FinishSegment(actor); SetActivity(guest, VisitorActivity.Stranded, "visitor.status.exit_disconnected_reconnect_the_path"); }
                 return;
@@ -422,7 +428,8 @@ namespace Mythologicum
             if ((guest.Activity == VisitorActivity.SeekingFood || guest.Activity == VisitorActivity.SeekingRest)
                 && ServiceAvailable(guest)) return;
             if (guest.Service != null) ReleaseService(guest);
-            if (actor.Vitals.Hunger >= Mathf.Clamp(Definition.hungerThreshold * VisitorInterests.Factor(guest.TypeSettings.hungerThresholdMultiplier), 0, 100)
+            if ((actor.Vitals.Hunger >= Mathf.Clamp(Definition.hungerThreshold * VisitorInterests.Factor(guest.TypeSettings.hungerThresholdMultiplier), 0, 100)
+                || actor.Vitals.Thirst >= Definition.thirstThreshold)
                 && TryService(guest, BuildingKind.Kiosk)) return;
             if (actor.Energy.Energy <= Mathf.Clamp(Definition.restThreshold * VisitorInterests.Factor(guest.TypeSettings.restThresholdMultiplier), 0, 100)
                 && TryService(guest, BuildingKind.RestArea)) return;
@@ -431,12 +438,12 @@ namespace Mythologicum
             if (guest.Activity == VisitorActivity.Walking && actor.Route.Count > 0 && guest.Watching != null
                 && guest.Watching.Alive) return;
             List<Vector2Int> paths;
-            if (buildings.Entrance != null && actor.Cell == buildings.Entrance.Footprint.AccessCell)
+            if (buildings.ExitAt(actor.Cell)!=null)
             {
-                arrivalPaths.Prepare(actor.Cell, 1);
-                paths = arrivalPaths.GetOrBuild(actor.Cell);
+                var prepared=PathsFromEntrance(actor.Cell);prepared.Prepare(actor.Cell,1);
+                paths = prepared.GetOrBuild(actor.Cell);
             }
-            else paths = navigation.Reachable(actor.Cell);
+            else { navigation.FillReachable(actor.Cell, false, decisionPaths); paths = decisionPaths; }
             if (TryAttraction(guest, paths)) return;
             if (TryViewingSpot(guest, paths)) return;
             if (actor.Route.Count > 0) return;
@@ -605,7 +612,7 @@ namespace Mythologicum
             CreatureAgent actor = guest.Actor;
             if (actor.Route.Count == 0) { if(guest.TunnelTransit){guest.TunnelTransit=false;actor.AttractionPoseControlled=false;} SettleCrowd(guest, dt); return; }
             Vector2Int next = actor.Route[0];
-            guest.TunnelTransit=grid.Tunnels.Contains(actor.Cell)!=grid.Tunnels.Contains(next);
+            guest.TunnelTransit=grid.Tunnels.Contains(actor.Cell)!=grid.Tunnels.Contains(next)||grid.Highwalks.Contains(actor.Cell)!=grid.Highwalks.Contains(next);
             actor.AttractionPoseControlled=guest.TunnelTransit;
             if (!PettingPortalStep(guest, actor.Cell, next) && !navigation.CanCross(actor.Cell, next, guest.GroundRoute))
             {
@@ -615,17 +622,20 @@ namespace Mythologicum
             Vector3 goal = CrowdPosition(guest, next), direction = goal - actor.transform.position;
             direction.y = 0f;
             if (CrowdControlled(guest) && direction.sqrMagnitude > .001f) actor.transform.rotation = Quaternion.LookRotation(direction);
-            float speed = guest.Activity == VisitorActivity.Fleeing
+            float speed = guest.Activity == VisitorActivity.Fleeing || guest.Activity == VisitorActivity.Evacuating
                 ? Definition.runSpeed * VisitorInterests.Factor(guest.TypeSettings.runSpeedMultiplier)
                 : Definition.walkSpeed * VisitorInterests.Factor(guest.TypeSettings.walkSpeedMultiplier);
             MoveInCrowd(guest, goal, Mathf.Max(.1f, speed), dt, next);
-            if(grid.Terrain!=null&&!guest.TunnelTransit)actor.transform.position=grid.ProjectToGround(actor.transform.position,actor.Definition.bodyScale.y);
+            if(grid.Terrain!=null&&!guest.TunnelTransit&&!grid.Highwalks.Contains(next))actor.transform.position=grid.ProjectToGround(actor.transform.position,actor.Definition.bodyScale.y);
+            if(grid.Highwalks.Contains(actor.Cell)||grid.Highwalks.Contains(next)||guest.HighwalkTravel)
+            {actor.Elevation=Mathf.Max(0,actor.transform.position.y-grid.ActorPosition(grid.WorldToCell(actor.transform.position),actor.Definition.bodyScale.y).y);guest.HighwalkTravel=grid.Highwalks.Contains(next);}
             float arrival = CrowdControlled(guest) ? .01f : Mathf.Max(.08f, CrowdAvoidance.Radius(actor) * .5f);
             var remaining = actor.transform.position - goal;
             if (!CrowdControlled(guest)) remaining.y = 0;
             if (!CrowdControlled(guest) && actor.Route.Count == 1 && guest.AvoidanceCorrection.sqrMagnitude > .01f
                 && actor.Motion.Speed < speed * .5f) arrival = Mathf.Max(arrival, Definition.crowdedArrivalDistance);
-            if (grid.WorldToCell(actor.transform.position) == next && remaining.sqrMagnitude < arrival * arrival)
+            bool crowdedWaypointReached=!CrowdControlled(guest)&&guest.CrowdBlockedSeconds>=Mathf.Max(.1f,Definition.crowdedWaypointPatience);
+            if (grid.WorldToCell(actor.transform.position) == next && (remaining.sqrMagnitude < arrival * arrival||crowdedWaypointReached))
             { actor.Cell = next; actor.Route.RemoveAt(0); if(guest.TunnelTransit){guest.TunnelTransit=false;actor.AttractionPoseControlled=false;} }
         }
 
@@ -649,12 +659,13 @@ namespace Mythologicum
                 guest.ServiceQuote = AmenityServiceQuote.Capture(guest.Service); guest.HasServiceQuote = true;
                 guest.StateTimer = Mathf.Max(.1f, guest.Service.Footprint.Definition.serviceSeconds);
                 SetActivity(guest, food ? VisitorActivity.Eating : VisitorActivity.Resting,
-                    food ? "visitor.status.eating_at_a_kiosk" : "visitor.status.resting_at_a_bench_area");
+                    food ? "weather.visitor.refreshing" : "visitor.status.resting_at_a_bench_area");
             }
             else if (guest.Activity == VisitorActivity.Eating && guest.StateTimer <= 0f && ServiceAvailable(guest))
             {
                 BuildingDefinition service = guest.Service.Footprint.Definition;
                 actor.Vitals.Eat(Mathf.Clamp(service.foodRelief + guest.ServiceQuote.foodReliefBonus, 0, 100)); ChargeService(guest);
+                actor.Vitals.Drink(Definition.refreshmentRelief);
                 guest.Mood.Reward((Definition.mealSatisfactionReward + guest.ServiceQuote.satisfactionBonus)
                     * VisitorInterests.Factor(guest.TypeSettings.serviceRewardMultiplier));
                 ReleaseService(guest); SetActivity(guest, VisitorActivity.Arriving, "visitor.status.finished_eating"); guest.DecisionTimer = 0f;
@@ -723,7 +734,7 @@ namespace Mythologicum
                     ? CreatureActivity.Resting : CreatureActivity.Wandering;
         }
 
-        private Vector3 Position(CreatureAgent actor, Vector2Int cell) => grid.ActorPosition(cell,actor.Definition.bodyScale.y);
+        private Vector3 Position(CreatureAgent actor, Vector2Int cell) => grid.Highwalks.Contains(cell)?grid.Highwalks.Position(cell,actor.Definition.bodyScale.y):grid.ActorPosition(cell,actor.Definition.bodyScale.y);
         private static float Distance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
         public void Dispose()
         {

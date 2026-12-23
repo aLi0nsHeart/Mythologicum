@@ -65,6 +65,9 @@ public static class CrowdAvoidanceValidation
         profile.visualPrefab = null; profile.bodyScale = new Vector3(.6f, .5f, .6f);
         profile.needsFood = false; profile.energyDrainPerSecond = 0;
         var simulation = ScriptableObject.CreateInstance<CreatureSimulationDefinition>(); simulation.populationLimit = 2000; simulation.placementSpacingTiles = 0;
+        // This suite checks ordinary collision/separation guarantees. Timed soft
+        // overlap is exercised separately by ActorRecoveryNativeChecks.
+        simulation.actorRecovery.enabled = false;
         var grid = new SquareBuildGrid(new Vector3(1000, 0, -1000), 2, 60, 60);
         var fences = new FenceLayout(grid); var buildings = new ParkBuildingNetwork(grid, fences);
         var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
@@ -162,6 +165,59 @@ public static class CrowdAvoidanceValidation
                 + standing.Max(g => g.Actor.transform.position.z) - standing.Min(g => g.Actor.transform.position.z);
             Check(spread > .8f, "Stationary visitors distribute within the tile instead of stacking, spread=" + spread);
             Check(standing.All(g => grid.WorldToCell(g.Actor.transform.position) == new Vector2Int(15, 2)), "Standing separation cannot push visitors off the path");
+            float settledTravel=0;
+            for(int i=0;i<100;i++) {
+                Set(visitors,"time",125+i*.05f);vc.Rebuild(world.Agents);
+                foreach(var guest in standing) {var beforePosition=guest.Actor.transform.position;move(guest,.05f);settledTravel+=Vector3.Distance(beforePosition,guest.Actor.transform.position);}
+            }
+            Check(settledTravel<.5f,"Idle visitors settle rather than continually orbit occupied standing spots: "+settledTravel);
+            // A stationary staff-sized body occupies the exact requested endpoint.
+            var blockedGuest=(VisitorAgent)create.Invoke(visitors,new object[]{new Vector2Int(23,2),VisitorType.Legacy});
+            Set(blockedGuest,"CrowdSeed",123);
+            route.Invoke(visitors,new object[]{blockedGuest,new Vector2Int(27,2),false});
+            var crowdPosition=typeof(VisitorWorld).GetMethod("CrowdPosition",Hidden);
+            var staffProfile=Object.Instantiate(profile);staffProfile.bodyScale=new Vector3(1,1,1);
+            var staff=world.SpawnExternal(staffProfile,new Vector2Int(27,2));
+            staff.transform.position=(Vector3)crowdPosition.Invoke(visitors,new object[]{blockedGuest,new Vector2Int(27,2)});
+            float staffDistance=100;
+            for(int i=0;i<600;i++) {
+                Set(visitors,"time",140+i*.05f);vc.Rebuild(world.Agents);move(blockedGuest,.05f);
+                staffDistance=Mathf.Min(staffDistance,Vector3.Distance(blockedGuest.Actor.transform.position,staff.transform.position));
+            }
+            Check(blockedGuest.Actor.Cell==new Vector2Int(27,2)&&Field<List<Vector2Int>>(blockedGuest.Actor,"Route").Count==0,"Occupied final slot completes without a visitor circling the stationary staff member");
+            Check(staffDistance>=CrowdAvoidance.Radius(staff)+CrowdAvoidance.Radius(blockedGuest.Actor)-.03f,"Crowded arrival never forces a visitor through the staff body: "+staffDistance+" required="+(CrowdAvoidance.Radius(staff)+CrowdAvoidance.Radius(blockedGuest.Actor)));
+            // Repeat with the blocker on an intermediate waypoint, not just the destination.
+            var passingGuest=(VisitorAgent)create.Invoke(visitors,new object[]{new Vector2Int(22,2),VisitorType.Legacy});
+            Set(passingGuest,"CrowdSeed",917);
+            route.Invoke(visitors,new object[]{passingGuest,new Vector2Int(26,2),false});
+            Set(staff,"Cell",new Vector2Int(24,2));
+            staff.transform.position=(Vector3)crowdPosition.Invoke(visitors,new object[]{passingGuest,new Vector2Int(24,2)});
+            for(int i=0;i<600;i++) {Set(visitors,"time",180+i*.05f);vc.Rebuild(world.Agents);move(passingGuest,.05f);}
+            Check(passingGuest.Actor.Cell==new Vector2Int(26,2)&&Field<List<Vector2Int>>(passingGuest.Actor,"Route").Count==0,"An occupied intermediate slot does not trap a visitor in repeated avoidance circles: "+passingGuest.Actor.Cell+" "+passingGuest.Actor.transform.position+" route="+Field<List<Vector2Int>>(passingGuest.Actor,"Route").Count+" bypass="+Field<int>(passingGuest,"CrowdBypassSide")+" blocked="+Field<float>(passingGuest,"CrowdBlockedSeconds")+" goal="+Field<Vector3>(passingGuest,"CrowdGoal")+" blocker="+staff.transform.position);
+            Object.Destroy(staffProfile);
+            // Social interactions are exclusive pairs with body-sized spacing, even from an overlap.
+            var socialActors=new List<CreatureAgent>();
+            foreach(var cell in new[]{new Vector2Int(35,35),new Vector2Int(36,35),new Vector2Int(37,35)}) {
+                Check(world.TrySpawn(profile,cell),"spawn social-spacing regression creature");socialActors.Add(world.Agents[world.Agents.Count-1]);
+            }
+            var socialA=socialActors[0];var socialB=socialActors[1];var socialC=socialActors[2];
+            socialB.transform.position=socialA.transform.position;Set(socialB,"Cell",socialA.Cell);
+            var beginSocial=typeof(CreatureWorld).GetMethod("TryBeginSocializing",Hidden);
+            Check((bool)beginSocial.Invoke(world,new object[]{socialA}),"overlapping idle creatures begin one mutual social interaction");
+            Check(Field<CreatureAgent>(socialA,"SocialPartner")==socialB&&Field<CreatureAgent>(socialB,"SocialPartner")==socialA,"both creatures share the same exclusive partner");
+            socialC.transform.position=socialA.transform.position+Vector3.right;Set(socialC,"Cell",socialA.Cell);
+            Check(!(bool)beginSocial.Invoke(world,new object[]{socialC}),"a third creature cannot occupy an existing social pair");
+            // Keep the third creature out of the settling corridor after checking pairing.
+            socialC.transform.position+=Vector3.right*4;
+            var socialMove=(Func<CreatureAgent,float,bool>)Delegate.CreateDelegate(typeof(Func<CreatureAgent,float,bool>),world,typeof(CreatureWorld).GetMethod("MoveSocializing",Hidden));
+            for(int i=0;i<80;i++) {crowd.Rebuild(world.Agents);socialMove(socialA,.05f);socialMove(socialB,.05f);}
+            float expectedSpacing=CrowdAvoidance.Radius(socialA)+CrowdAvoidance.Radius(socialB)+profile.Behaviour.socialBodyGap;
+            Check(Vector3.Distance(socialA.transform.position,socialB.transform.position)>=expectedSpacing-.02f,"social partners settle with clear space between their bodies");
+            typeof(CreatureWorld).GetMethod("RefreshVisual",Hidden).Invoke(world,new object[]{socialA});
+            typeof(CreatureWorld).GetMethod("RefreshVisual",Hidden).Invoke(world,new object[]{socialB});
+            Check(Vector3.Dot(socialA.transform.forward,socialB.transform.forward)<-.99f,"social partners face one another instead of stacking");
+            Set(socialB,"IsSedated",true);socialMove(socialA,.05f);
+            Check(Field<CreatureAgent>(socialA,"SocialPartner")==null&&Field<CreatureAgent>(socialB,"SocialPartner")==null,"sedation safely releases both social partners");
             Debug.Log("CROWD SPACING: creature head-on=" + closest + "m, visitor head-on=" + visitorClosest + "m, waiting spread=" + spread + "m");
             var saved = new SavedActor { hasCrowdSeed = true, crowdSeed = -1737 };
             var loaded = JsonUtility.FromJson<SavedActor>(JsonUtility.ToJson(saved));

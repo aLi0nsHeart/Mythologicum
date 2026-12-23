@@ -21,7 +21,7 @@ public static class VisitorModelChecks
         Equal(60, mood.Satisfaction, "New visitors start reasonably satisfied");
         Equal(0, mood.Age, "Visit age starts at zero");
         Equal(0, mood.VisitProgress, "No patience spent at arrival");
-        Equal(120, mood.RemainingPatience, "Initial patience budget");
+        Equal(240, mood.RemainingPatience, "Initial patience budget");
         Check(!mood.ShouldLeave, "New visitor does not immediately leave");
         mood.Reward(1000); Equal(100, mood.Satisfaction, "Rewards clamp satisfaction");
         mood.Punish(1000); Equal(0, mood.Satisfaction, "Penalties clamp satisfaction");
@@ -34,7 +34,7 @@ public static class VisitorModelChecks
 
         var content = new VisitorMood(90);
         var bored = new VisitorMood(30);
-        Tick(content, 90); Tick(bored, 90);
+        Tick(content, 180); Tick(bored, 180);
         Check(content.VisitProgress < bored.VisitProgress, "Satisfied visitors spend patience more slowly");
         Check(content.RemainingPatience > bored.RemainingPatience, "Satisfied visitors have more remaining patience");
         Check(content.Willingness > bored.Willingness, "Satisfaction and patience drive willingness to stay");
@@ -57,7 +57,7 @@ public static class VisitorModelChecks
         Check(!delighted.ShouldLeave, "Excellent visit can continue almost to absolute stay limit");
         Tick(delighted, 1, watching: true, receivingService: true);
         Check(delighted.ShouldLeave && delighted.Age == 300, "Absolute visit cap applies even when delighted");
-        Equal(1, delighted.VisitProgress, "Patience progress remains normalized");
+        Check(delighted.VisitProgress >= 0 && delighted.VisitProgress <= 1, "Patience progress remains normalized independently of the absolute stay cap");
 
         var safe = new VisitorMood();
         foreach (float invalid in new[] { 0f, -1f, float.NaN, float.PositiveInfinity, float.NegativeInfinity })

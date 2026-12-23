@@ -33,10 +33,11 @@ namespace Mythologicum
         private readonly Stack<List<Body>> pool = new Stack<List<Body>>();
         private float largestRadius;
         public int LastCandidates { get; private set; }
-        public static float Radius(CreatureAgent actor) => Mathf.Max(.12f,
+        public static float Radius(CreatureAgent actor)=>actor.DrivingTransport!=null?actor.DrivingTransport.AvoidanceRadius:PersonRadius(actor);
+        public static float PersonRadius(CreatureAgent actor) => Mathf.Max(.12f,
             Mathf.Max(actor.Definition.bodyScale.x, actor.Definition.bodyScale.z) * .5f);
         private static Vector2Int Key(Vector3 point) => new Vector2Int(Mathf.FloorToInt(point.x / BucketSize), Mathf.FloorToInt(point.z / BucketSize));
-        private static bool Included(CreatureAgent actor) => actor != null && actor.Alive && !actor.IsUnderground
+        private static bool Included(CreatureAgent actor) => actor != null && actor.Alive && !actor.IsUnderground && !actor.SafetySheltered
             && actor.CapturedBy == null && actor.CarriedBy == null && !actor.AttractionPoseControlled;
         public void Rebuild(IReadOnlyList<CreatureAgent> actors)
         {
@@ -51,7 +52,7 @@ namespace Mythologicum
                 list.Add(new Body { Actor = actor, Position = position, Velocity = actor.Motion.Velocity, Radius = radius, Id = actor.GetInstanceID() });
             }
         }
-        public Vector3 Correction(CreatureAgent actor, Vector3 velocity, CrowdAvoidanceSettings settings, bool volume)
+        public Vector3 Correction(CreatureAgent actor, Vector3 velocity, CrowdAvoidanceSettings settings, bool volume, int passingSide=1,CreatureAgent ignore=null)
         {
             LastCandidates = 0;
             if (settings == null || !settings.enabled || settings.strength <= 0 || !Included(actor)) return Vector3.zero;
@@ -71,7 +72,7 @@ namespace Mythologicum
                     if (LastCandidates >= Mathf.Clamp(settings.candidateBudget, 8, 256)) return Vector3.ClampMagnitude(correction, 1) * settings.strength;
                     LastCandidates++;
                     var other = list[i];
-                    if (other.Actor == actor || !Included(other.Actor) || actor.Prey == other.Actor || other.Actor.Prey == actor) continue;
+                    if (other.Actor == actor || other.Actor==ignore || !Included(other.Actor) || actor.Prey == other.Actor || other.Actor.Prey == actor) continue;
                     Vector3 delta = position - other.Position;
                     float spacing = radius + other.Radius + Mathf.Max(0, settings.padding);
                     // Floors, tunnels, perches and different swimming depths are not the same crowd.
@@ -89,9 +90,11 @@ namespace Mythologicum
                             : (actor.GetInstanceID() < other.Id ? Vector3.right : Vector3.left);
                         correction += away * (1 - distance / spacing);
                     }
-                    if (approach <= .01f || near >= spacing) continue;
-                    // Always pass on the right, avoiding symmetric left/right oscillation.
-                    var side = Vector3.Cross(Vector3.up, velocity.normalized);
+                    // Someone standing still should make space on contact, not orbit
+                    // a passing pedestrian in anticipation of a possible collision.
+                    if (velocity.sqrMagnitude < .0001f || approach <= .01f || near >= spacing) continue;
+                    // Keep a consistent passing side; visitors may switch it after a stall.
+                    var side = Vector3.Cross(Vector3.up, velocity.normalized)*(passingSide<0?-1:1);
                     if (side.sqrMagnitude < .01f) side = actor.GetInstanceID() < other.Id ? Vector3.right : Vector3.left;
                     // Begin a meaningful turn at the look-ahead boundary. A force that
                     // starts at zero leaves momentum-driven bodies reacting too late.
@@ -106,7 +109,7 @@ namespace Mythologicum
 
         // Visitors have no momentum kernel. A short swept-disc slide supplies a final guard
         // against crossing bodies between steering refreshes, without changing their tile route.
-        public Vector3 ConstrainStep(CreatureAgent actor, Vector3 from, Vector3 proposed, CrowdAvoidanceSettings settings)
+        public Vector3 ConstrainStep(CreatureAgent actor, Vector3 from, Vector3 proposed, CrowdAvoidanceSettings settings,CreatureAgent ignore=null)
         {
             if (settings == null || !settings.enabled) return proposed;
             float radius = Radius(actor), range = radius + largestRadius + settings.padding;
@@ -120,12 +123,21 @@ namespace Mythologicum
                 {
                     if (inspected++ >= Mathf.Clamp(settings.candidateBudget, 8, 256)) return proposed;
                     var other = list[i];
-                    if (other.Actor == actor || !Included(other.Actor) || actor.Prey == other.Actor || other.Actor.Prey == actor) continue;
+                    if (other.Actor == actor || other.Actor==ignore || !Included(other.Actor) || actor.Prey == other.Actor || other.Actor.Prey == actor) continue;
                     Vector3 offset = from - other.Actor.transform.position;
                     float spacing = radius + other.Radius; // Soft padding belongs to steering, not hard contact.
                     if (Mathf.Abs(offset.y) > Mathf.Max(.6f, spacing)) continue;
                     offset.y = 0; Vector3 step = proposed - from; step.y = 0;
-                    if (offset.sqrMagnitude < spacing * spacing || step.sqrMagnitude < .000001f) continue;
+                    if (step.sqrMagnitude < .0000000001f) continue;
+                    if(offset.sqrMagnitude<spacing*spacing) {
+                        // Allow an existing overlap to separate without allowing an
+                        // inward step to deepen it (for example after path-edge clamping).
+                        if(offset.sqrMagnitude>.000001f&&Vector3.Dot(offset,step)<0) {
+                            var outward=offset.normalized;var tangent=Vector3.ProjectOnPlane(step,outward);
+                            proposed.x=from.x+tangent.x;proposed.z=from.z+tangent.z;
+                        }
+                        continue;
+                    }
                     float dot = Vector3.Dot(offset, step), discriminant = dot * dot - step.sqrMagnitude * (offset.sqrMagnitude - spacing * spacing);
                     if (dot >= 0 || discriminant < 0) continue;
                     float hit = (-dot - Mathf.Sqrt(discriminant)) / step.sqrMagnitude;

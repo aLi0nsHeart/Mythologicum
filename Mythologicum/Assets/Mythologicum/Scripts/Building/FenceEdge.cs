@@ -98,7 +98,7 @@ namespace Mythologicum
         public IEnumerable<FenceEdge> Gates => gates;
         public IEnumerable<FenceEdge> Windows => windows.Keys;
         public FenceLayout(SquareBuildGrid grid, FenceRules rules = null)
-        { this.grid = grid; Rules = rules ?? new FenceRules(); Rules.Validate(); grid.Tunnels.Bind(this); }
+        { this.grid = grid; Rules = rules ?? new FenceRules(); Rules.Validate(); grid.Tunnels.Bind(this);grid.Highwalks.Bind(this); }
 
         public bool Contains(FenceEdge edge) => edge.Start.x >= 0 && edge.Start.y >= 0
             && (edge.AlongX ? edge.Start.x < grid.Width && edge.Start.y <= grid.Depth
@@ -109,6 +109,7 @@ namespace Mythologicum
         public FenceWindowRecord WindowAt(FenceEdge edge) => windows.TryGetValue(edge, out var window) ? window : null;
         public bool TrySetWindow(FenceEdge edge, float price)
         {
+            if(grid.Highwalks.Uses(edge))return false;
             if (!HasFence(edge) || IsGate(edge) || HasWindow(edge) || price < 0 || float.IsNaN(price) || float.IsInfinity(price)) return false;
             windows.Add(edge, new FenceWindowRecord(edge, price)); Revision++; return true;
         }
@@ -151,6 +152,7 @@ namespace Mythologicum
         public bool BlocksPath(FenceEdge edge) => HasFence(edge) && !IsGate(edge);
         public bool TrySetGate(FenceEdge edge)
         {
+            if(grid.Highwalks.Uses(edge))return false;
             if (!HasFence(edge) || HasWindow(edge) || !gates.Add(edge)) return false;
             Revision++;
             return true;

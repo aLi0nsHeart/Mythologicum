@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fc2f63867b34dd7b11f4e24ffb8847b, type: 3}
+  m_Name: WeatherVisuals
+  m_EditorClassIdentifier: 
+  rig: {fileID: 7452666694800756775, guid: 09e68956d2e99ed41a7a251fe4e4b24b, type: 3}
+  skyMaterial: {fileID: 2100000, guid: 3e4099614ebb3a54996eaaec76d894d1, type: 2}
+  sunny: {fileID: 11400000, guid: 95c43fb65c4280e479ef251bfda02555, type: 2}
+  rainy: {fileID: 11400000, guid: 5fbe04bcc361e214ba03218c63d50775, type: 2}
+  dry: {fileID: 11400000, guid: b0e05bfd75f0a0746987c532bcc7608c, type: 2}
+  foggy: {fileID: 11400000, guid: 2f890ea5f3e4f00479186324a6cf05a0, type: 2}
+  transitionSeconds: 12
+  sunnyElevationOffset: 0
+  rainyElevationOffset: 0
+  dryElevationOffset: -20
+  foggyElevationOffset: 0
+  rainDensity: 0.8
+  rainDropWidth: {x: 0.035, y: 0.065}
+  minimumRainScreenSize: 0.0007
+  maximumRainScreenSize: 0.02

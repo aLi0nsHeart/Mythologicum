@@ -29,15 +29,16 @@ public static class GameHudNativeChecks
     private static void Capture(string name, GameHudPresentation view, int width, int height)
     {
         Directory.CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), "LocalCache", "SteampunkUIValidation"));
+        foreach (var label in view.GetComponentsInChildren<Text>(true)) label.SetAllDirty();
         typeof(SteampunkUIIntegrationValidation).GetMethod("Capture", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { name, view.gameObject, width, height });
     }
     private static void CheckAttachments(GameHudPresentation view)
     {
         var pause = (RectTransform)view.PauseButton.transform;
         var pauseBacking = view.PauseButton.GetComponent<Image>();
-        Check(pauseBacking.sprite != null && pauseBacking.sprite.texture == view.OverlayTab.GetComponent<Image>().sprite.texture
-            && view.PauseButton.targetGraphic == pauseBacking && pauseBacking.color.a > .99f,
-            "Pause has the same interactive gold backing as the map-overlay tab");
+        Check(view.PauseButton.GetComponent<ExhibitionButtonSkin>()?.Surface.Burgundy == true
+            && view.OverlayTab.GetComponent<ExhibitionButtonSkin>()?.Definition == view.Definition.skin,
+            "Pause and overlay actions share the portrait's burgundy button skin");
         Vector2 attachedCorner = view.TopBar.InverseTransformPoint(pause.TransformPoint(pause.rect.max));
         Check(Vector2.Distance(attachedCorner, new Vector2(view.TopBar.rect.xMax, view.TopBar.rect.yMin)) < .1f,
             "Pause attaches directly beneath the top bar at the screen's right edge");
@@ -57,12 +58,12 @@ public static class GameHudNativeChecks
         }
         if (view.ControlsReveal > .99f)
         {
-            var frame = view.RightDock.Find("Right Art Deco frame").GetComponent<Image>();
+            var frame = (RectTransform)view.RightDock.Find("Controls recess");
             var root = (RectTransform)view.transform;
-            float right = root.InverseTransformPoint(frame.rectTransform.TransformPoint(frame.rectTransform.rect.max)).x;
-            Check(Mathf.Abs(right - root.rect.xMax) < .1f, "the opened controls frame meets the right screen edge without an inset");
-            Check(Mathf.Abs(frame.rectTransform.rect.width / frame.rectTransform.rect.height - frame.sprite.rect.width / frame.sprite.rect.height) < .001f,
-                "the flush controls frame preserves its source artwork's proportions");
+            float right = root.InverseTransformPoint(frame.TransformPoint(frame.rect.max)).x;
+            Check(Mathf.Abs(right - root.rect.xMax) < .1f, "the opened teal controls panel meets the right screen edge without an inset");
+            Check(frame.GetComponent<ExhibitionSurface>()?.Burgundy == false,
+                "the controls use aspect-safe teal pattern artwork");
         }
     }
     static GameHudNativeChecks()
@@ -108,6 +109,17 @@ public static class GameHudNativeChecks
         Check(view.GetComponentsInChildren<ScrollRect>(true).Length == 0, "the HUD uses fixed controls without scrolling");
         Check(view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>().Length == 8 && !view.RightDock.gameObject.activeSelf,
             "eight construction categories are permanent and the right panel starts tucked away");
+        Check(view.TopBar.GetComponentsInChildren<ExhibitionSurface>().Where(surface => surface.Burgundy)
+                .All(surface => surface.GetComponentInParent<Button>() == view.WeatherButton || surface.GetComponentInParent<Button>() == view.PauseButton),
+            "only the weather button uses a red background in the top information strip");
+        var decoration = view.LeftDock.Find("Rotated gold construction frame");
+        Check(view.Definition.constructionFrameCrop.width > .6f && view.Definition.constructionFrameCrop.height > .8f
+            && decoration.GetComponent<Image>().sprite.rect.width > 600,
+            "Unity imports the frame's crop and produces a nonempty gold sprite");
+        Check(decoration != null && !decoration.GetComponent<Image>().raycastTarget
+            && Mathf.Abs(Mathf.DeltaAngle(decoration.localEulerAngles.z, -90)) < .01f
+            && decoration.GetSiblingIndex() < view.ConstructionCategoriesRoot.GetSiblingIndex(),
+            "the gold frame rotates clockwise behind the construction dock without intercepting clicks");
         foreach (var category in view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>())
         {
             var rect = (RectTransform)category.transform;
@@ -118,6 +130,35 @@ public static class GameHudNativeChecks
                 && !string.IsNullOrWhiteSpace(category.GetComponent<UIHoverTooltip>().Caption),
                 "the category has an icon and a descriptive hover tooltip: " + category.name);
         }
+        Check(view.Definition.skin == ExhibitionSkinDefinition.Current
+            && view.Definition.skin.palette == CreaturePopupDefinition.Current,
+            "the imported HUD profile shares the exact portrait palette and artwork");
+        foreach (var button in view.LeftDock.GetComponentsInChildren<Button>(true)
+            .Concat(view.RightDock.GetComponentsInChildren<Button>(true)).Concat(view.RightRail.GetComponentsInChildren<Button>(true))
+            .Concat(new[] { view.PauseButton, view.WeatherButton }))
+            Check(button.GetComponent<ExhibitionButtonSkin>()?.Surface.Burgundy == true,
+                "HUD action uses the burgundy portrait skin: " + button.name);
+        var actionSkin = view.ExpeditionsButton.GetComponent<ExhibitionButtonSkin>();
+        var foreground = view.ExpeditionsButton.targetGraphic;
+        var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+        actionSkin.OnPointerEnter(pointer);
+        float fadeUntil = Time.unscaledTime + .2f; while (Time.unscaledTime < fadeUntil) yield return null;
+        Check(Vector4.Distance(foreground.canvasRenderer.GetColor(), Color.white) < .01f,
+            "hover brightens the pictogram without changing its burgundy background");
+        actionSkin.OnPointerDown(pointer);
+        fadeUntil = Time.unscaledTime + .2f; while (Time.unscaledTime < fadeUntil) yield return null;
+        Check(Vector4.Distance(foreground.canvasRenderer.GetColor(), view.Definition.skin.palette.highlight) < .01f,
+            "pressed actions use the portrait gold highlight");
+        actionSkin.OnPointerUp(pointer); actionSkin.OnPointerExit(pointer);
+        view.ExpeditionsButton.interactable = false; actionSkin.RefreshState(true);
+        Check(Vector4.Distance(foreground.canvasRenderer.GetColor(), view.Definition.skin.palette.disabledText) < .01f,
+            "disabled actions have the portrait muted foreground");
+        view.ExpeditionsButton.interactable = true; actionSkin.RefreshState(true);
+        actionSkin.SetChosen(true);
+        Check(actionSkin.Surface.Edge.outline == view.Definition.skin.selectedTrim
+            && actionSkin.transform.Find("Selected exhibition marker").gameObject.activeSelf,
+            "selection has a distinct gold outline and marker without green artwork");
+        actionSkin.SetChosen(false);
         yield return null; CheckAttachments(view);
         Capture("Game-HUD-Empty-1920", view, 1920, 1080); Capture("Game-HUD-Empty-1280", view, 1280, 720);
         Capture("Game-HUD-Empty-Small", view, 1000, 600); Capture("Game-HUD-Empty-Ultrawide", view, 2560, 1080);
@@ -141,6 +182,22 @@ public static class GameHudNativeChecks
         Check(progressionUI.IsOpen && Field<GameObject>(progressionUI, "map").activeSelf, "expeditions opens the world map directly"); park.CloseManagementWindow();
         Click(view.ConstructionButton); Check(Field<ConstructionPalette>(park, "palette").IsOpen && view.ConstructionChoicesRoot.gameObject.activeInHierarchy,
             "a category in the permanent dock opens its separate construction item panel");
+        Check(view.ConstructionChoicesRoot.parent.Find("Close construction choices") == null,
+            "the ribbon has no redundant close X");
+        foreach (var arrow in new[] { view.PreviousChoicePage, view.NextChoicePage })
+        {
+            var arrowRect = (RectTransform)arrow.transform;
+            Check(Mathf.Abs(arrowRect.rect.height - view.Definition.categorySide) < .01f
+                && Mathf.Abs(arrowRect.rect.width - view.Definition.choicePageArrowWidth) < .01f,
+                "paging arrows remain slim with a full tile-height click target: " + arrow.name);
+            Vector2 min = view.ConstructionChoicesRoot.InverseTransformPoint(arrowRect.TransformPoint(arrowRect.rect.min));
+            Vector2 max = view.ConstructionChoicesRoot.InverseTransformPoint(arrowRect.TransformPoint(arrowRect.rect.max));
+            Check(max.x <= view.ConstructionChoicesRoot.rect.xMin || min.x >= view.ConstructionChoicesRoot.rect.xMax,
+                "the paging target stays beside the item area rather than covering an item: " + arrow.name);
+        }
+        Check(Mathf.FloorToInt((view.ConstructionChoicesRoot.rect.width + view.Definition.choiceGap)
+                / (view.Definition.categorySide + view.Definition.choiceGap)) >= 10,
+            "the compact ribbon now has room for a tenth item");
         var choices = view.ConstructionChoicesRoot.GetComponentsInChildren<Button>(true);
         foreach (var choice in choices.Where(button => button.gameObject.activeInHierarchy))
         {
@@ -226,6 +283,18 @@ public static class GameHudNativeChecks
         Check(view.Counters[7].text == "2", "animals exclude visitors, staff and other externally controlled actors");
         Check(view.Counters[0].text == Loc.Format("ui.hud.funds_value", park.Economy.Balance), "funds match actual admission and hiring transactions");
         yield return null; Capture("Game-HUD-Populated", view, 1920, 1080);
+        Click(view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>()[1]);
+        yield return null;
+        Check(view.ConstructionChoicesRoot.GetComponentsInChildren<Button>().Length >= 10,
+            "the enclosure catalogue shows at least ten real choices on its first page");
+        Capture("Game-HUD-Enclosures-Ten-Items", view, 1280, 720);
+        if (view.NextChoicePage.gameObject.activeInHierarchy && view.NextChoicePage.interactable)
+        {
+            Click(view.NextChoicePage);
+            Check(view.PreviousChoicePage.interactable, "the tall paging button reaches the remaining enclosure items");
+            Click(view.PreviousChoicePage);
+        }
+        park.CloseManagementWindow();
         var categories = view.ConstructionCategoriesRoot.GetComponentsInChildren<Button>();
         Click(categories[3]); Click(view.ConstructionChoicesRoot.GetComponentsInChildren<Button>().First());
         Check(Field<object>(park, "tool").ToString() == "Path" && !Field<ConstructionPalette>(park, "palette").IsOpen
@@ -236,12 +305,11 @@ public static class GameHudNativeChecks
             + Loc.Format("park.build_mode_controller.cost", 600);
         view.RefreshLayout(); UIThemeApplicator.ApplyAll(SceneTransition.GameplayCanvas); Canvas.ForceUpdateCanvases();
         var backing = Field<Image>(placement.GetComponent<UIThemeElement>(), "hintBacking");
-        Check(backing != null && backing.gameObject.activeSelf && backing.sprite == null && backing.color.a > .99f
-            && backing.color.r < .2f && backing.color.g < .2f,
-            "placement instructions use an opaque dark surface without golden artwork behind the text");
-        Check(backing.GetComponentInChildren<LoadingScreenRoundedGraphic>() != null
-            && !backing.raycastTarget && !backing.GetComponentInChildren<LoadingScreenRoundedGraphic>().raycastTarget,
-            "the placement hint has gold trim outside the text and does not intercept clicks");
+        var hintSurface = backing.GetComponentInChildren<ExhibitionSurface>();
+        Check(backing != null && backing.gameObject.activeSelf && hintSurface != null && !hintSurface.Burgundy,
+            "placement instructions use the shared quiet teal surface with gold trim");
+        Check(!backing.raycastTarget && hintSurface.GetComponentsInChildren<Graphic>().All(g => !g.raycastTarget),
+            "the placement hint does not intercept clicks");
         var hudRect = (RectTransform)view.transform;
         Vector2 hintBottom = hudRect.InverseTransformPoint(backing.rectTransform.TransformPoint(backing.rectTransform.rect.min));
         Vector2 hintTop = hudRect.InverseTransformPoint(backing.rectTransform.TransformPoint(backing.rectTransform.rect.max));

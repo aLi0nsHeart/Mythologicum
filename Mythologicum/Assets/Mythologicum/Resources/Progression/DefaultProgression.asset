@@ -224,6 +224,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: visitor-rest
       name: park.progression_definition.visitor_comfort
       description: park.progression_definition.unlock_rest_areas_for_tired_visitors
@@ -236,6 +241,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: spiked-fences
       name: park.progression_definition.spiked_fences
       description: park.progression_definition.prevent_creatures_climbing_out_over_wooden_barriers
@@ -248,6 +258,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: reinforced-fences
       name: park.progression_definition.reinforced_fences
       description: park.progression_definition.heavy_barriers_resist_creature_attacks
@@ -261,6 +276,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: sanctified-fences
       name: park.progression_definition.sanctified_fences
       description: park.progression_definition.block_a_spirit_s_ability_to_phase_through_barriers
@@ -274,6 +294,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: deep-fences
       name: technology.deep_fences.name
       description: technology.deep_fences.description
@@ -286,6 +311,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: aviaries
       name: technology.aviaries.name
       description: technology.aviaries.description
@@ -298,6 +328,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: keeper-swimming
       name: technology.keeper_swimming.name
       description: technology.keeper_swimming.description
@@ -311,6 +346,11 @@ MonoBehaviour:
       keepersCanSwim: 1
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: aquariums
       name: technology.aquariums.name
       description: technology.aquariums.description
@@ -323,6 +363,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: staff-training
       name: park.progression_definition.staff_training
       description: park.progression_definition.research_healing_and_fence_repairs_are_25_faster
@@ -335,6 +380,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: field-equipment
       name: park.progression_definition.expedition_equipment
       description: park.progression_definition.add_10_percentage_points_to_expedition_success_chances
@@ -347,6 +397,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0.1
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: field-logistics
       name: park.progression_definition.expedition_logistics
       description: park.progression_definition.expeditions_take_25_less_time
@@ -360,7 +415,13 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 0.75
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: attractions
+      legacyOnly: 1
       name: technology.attractions.name
       description: technology.attractions.description
       cost: 200
@@ -372,52 +433,67 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: petting-zoo
       name: technology.petting_zoo.name
       description: technology.petting_zoo.description
       cost: 150
       workSeconds: 25
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 08000000
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: viewing-tower
       name: technology.viewing_tower.name
       description: technology.viewing_tower.description
       cost: 250
       workSeconds: 35
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 09000000
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: viewing-window
       name: technology.viewing_window.name
       description: technology.viewing_window.description
       cost: 250
       workSeconds: 35
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 10000000
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: balloon-ride
       name: technology.balloon_ride.name
       description: technology.balloon_ride.description
       cost: 600
       workSeconds: 75
       prerequisites:
-      - attractions
       - viewing-tower
       fences:
       buildings: 0a000000
@@ -425,71 +501,96 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: predator-feeding-gallery
       name: technology.predator_feeding_gallery.name
       description: technology.predator_feeding_gallery.description
       cost: 350
       workSeconds: 45
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0b000000
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: trickster-theatre
       name: technology.trickster_theatre.name
       description: technology.trickster_theatre.description
       cost: 300
       workSeconds: 40
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0c000000
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: cabinet-of-curiosities
       name: technology.cabinet_of_curiosities.name
       description: technology.cabinet_of_curiosities.description
       cost: 200
       workSeconds: 30
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0d000000
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: expedition-pavilion
       name: technology.expedition_pavilion.name
       description: technology.expedition_pavilion.description
       cost: 250
       workSeconds: 35
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0e000000
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: clockwork-carousel
       name: technology.clockwork_carousel.name
       description: technology.clockwork_carousel.description
       cost: 250
       workSeconds: 35
-      prerequisites:
-      - attractions
+      prerequisites: []
       fences:
       buildings: 0f000000
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: underwater-gallery
       name: aquarium.gallery.name
       description: aquarium.gallery.description
@@ -497,13 +598,17 @@ MonoBehaviour:
       workSeconds: 40
       prerequisites:
       - aquariums
-      - attractions
       buildings: 12000000
       fences: []
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: underwater-tunnels
       name: aquarium.tunnel.name
       description: aquarium.tunnel.description
@@ -517,6 +622,11 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: aquatic-feeding
       name: aquarium.feeding.name
       description: aquarium.feeding.description
@@ -524,13 +634,17 @@ MonoBehaviour:
       workSeconds: 45
       prerequisites:
       - aquariums
-      - attractions
       buildings: 13000000
       fences: []
       staffEfficiency: 1
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
     - id: diving-bell
       name: aquarium.bell.name
       description: aquarium.bell.description
@@ -544,3 +658,174 @@ MonoBehaviour:
       keepersCanSwim: 0
       expeditionSuccessBonus: 0
       expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
+    - id: shotgunners
+      name: security.research.shotgunners
+      description: security.research.shotgunners.description
+      cost: 500
+      workSeconds: 60
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      unlockShotgunners: 1
+      legacyOnly: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
+    - id: watchtowers
+      name: security.research.watchtowers
+      description: security.research.watchtowers.description
+      cost: 650
+      workSeconds: 75
+      prerequisites: []
+      buildings: 15000000
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
+    - id: bunkers
+      name: security.research.bunkers
+      description: security.research.bunkers.description
+      cost: 400
+      workSeconds: 50
+      prerequisites: []
+      buildings: 16000000
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      unlockParkAlarm: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      keeperPredatorDeterrent: 0
+      expeditionCapacityBonus: 0
+    - id: keeper-deterrent
+      name: security.research.deterrent
+      description: security.research.deterrent.description
+      cost: 450
+      workSeconds: 60
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      keeperPredatorDeterrent: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      expeditionCapacityBonus: 0
+    - id: ornamental-paths
+      name: paths.ornamental
+      description: paths.ornamental.research
+      cost: 150
+      workSeconds: 25
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+    - id: staff-paths
+      name: paths.staff_only
+      description: paths.staff_only.research
+      cost: 200
+      workSeconds: 30
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+    - id: scenic-paths
+      name: paths.scenic
+      description: paths.scenic.research
+      cost: 250
+      workSeconds: 35
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+    - id: highwalks
+      name: paths.highwalk
+      description: paths.highwalk.research
+      cost: 650
+      workSeconds: 75
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+    - id: acoustic-deterrents
+      name: paths.speaker
+      description: paths.speaker.research
+      cost: 400
+      workSeconds: 50
+      prerequisites: []
+      buildings: 17000000
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 0
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+    - id: field-transport
+      name: expedition.transport.name
+      description: expedition.transport.description
+      cost: 500
+      workSeconds: 60
+      prerequisites: []
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 1
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0
+    - id: heavy-transport
+      name: expedition.heavy_transport.name
+      description: expedition.heavy_transport.description
+      cost: 900
+      workSeconds: 90
+      prerequisites:
+      - field-transport
+      buildings: []
+      fences: []
+      staffEfficiency: 1
+      expeditionDurationMultiplier: 1
+      expeditionCapacityBonus: 2
+      legacyOnly: 0
+      unlockShotgunners: 0
+      unlockParkAlarm: 0
+      keeperPredatorDeterrent: 0

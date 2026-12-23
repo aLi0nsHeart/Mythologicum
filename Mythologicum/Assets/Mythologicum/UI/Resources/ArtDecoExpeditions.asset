@@ -72,3 +72,83 @@ MonoBehaviour:
     position: {x: 0.834330, y: 0.447396}
   - region: antarctica
     position: {x: 0.595, y: 0.094}
+  referenceSize: {x: 1920, y: 1120}
+  frameRect:
+    serializedVersion: 2
+    x: 52
+    y: 72
+    width: 1816
+    height: 1020
+  mapRect:
+    serializedVersion: 2
+    x: 100
+    y: 190
+    width: 1120
+    height: 640
+  regionRect:
+    serializedVersion: 2
+    x: 100
+    y: 850
+    width: 1120
+    height: 160
+  closeRect:
+    serializedVersion: 2
+    x: 790
+    y: 1040
+    width: 340
+    height: 44
+  regionHeadingRect:
+    serializedVersion: 2
+    x: 52
+    y: 8
+    width: 552
+    height: 34
+  regionRosterHeadingRect:
+    serializedVersion: 2
+    x: 612
+    y: 8
+    width: 132
+    height: 34
+  regionRosterRect:
+    serializedVersion: 2
+    x: 52
+    y: 52
+    width: 656
+    height: 80
+  regionPermitRect:
+    serializedVersion: 2
+    x: 790
+    y: 12
+    width: 310
+    height: 32
+  regionMissionRect:
+    serializedVersion: 2
+    x: 790
+    y: 62
+    width: 310
+    height: 80
+  regionPreviousRect:
+    serializedVersion: 2
+    x: 10
+    y: 52
+    width: 28
+    height: 98
+  regionPageRect:
+    serializedVersion: 2
+    x: 52
+    y: 134
+    width: 656
+    height: 20
+  regionNextRect:
+    serializedVersion: 2
+    x: 720
+    y: 52
+    width: 28
+    height: 98
+  regionRosterColumns: 2
+  regionRosterRows: 2
+  regionRosterGap: {x: 24, y: 4}
+  regionRosterMinimumFontSize: 20
+  regionRosterIconSize: 32
+  regionRosterIconGap: 8
+  regionRosterIcon: {fileID: 21300000, guid: 214f6dd9de1a941a993a9d9aa9083787, type: 3}

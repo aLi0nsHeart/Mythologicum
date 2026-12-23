@@ -33,7 +33,7 @@ namespace Mythologicum
         private readonly List<Outline> outlines = new List<Outline>();
         private bool hovered, pressed, focused;
         private Image hintBacking;
-        private LoadingScreenRoundedGraphic hintOutline;
+        private ExhibitionSurface hintSurface;
         internal bool HasVisibleGraphic => graphic != null && graphic.isActiveAndEnabled;
         public bool FitToCanvas { get; set; }
         public UIThemeRole Role { get => role; set { role = value; applied = false; } }
@@ -205,29 +205,14 @@ namespace Mythologicum
                 Mark(backing, UIThemeRole.Ignore);
             }
             hintBacking.gameObject.SetActive(text.isActiveAndEnabled && !string.IsNullOrWhiteSpace(text.text));
-            hintBacking.sprite = theme.windowFrame; hintBacking.type = Image.Type.Sliced;
-            hintBacking.pixelsPerUnitMultiplier = theme.buttonArtworkScale; hintBacking.color = theme.hintTint;
-            var utility = UtilityPanelDefinition.Current;
-            if (utility != null) { hintBacking.sprite = utility.ButtonSprite; hintBacking.color = Color.white; hintBacking.pixelsPerUnitMultiplier = 1; }
             var hud = GameHudDefinition.Current;
             bool placement = text.name == "Construction status";
-            if (placement)
+            var skin = hud != null && hud.skin != null ? hud.skin : ExhibitionSkinDefinition.Current;
+            hintBacking.sprite = null; hintBacking.color = Color.clear;
+            if (hintSurface == null && skin != null)
             {
-                // Keep the text over an opaque, quiet surface. Gold is only a perimeter line.
-                hintBacking.sprite = null; hintBacking.type = Image.Type.Simple;
-                var tint = hud != null ? hud.background : new Color(.07f, .025f, .025f, 1);
-                tint.a = 1; hintBacking.color = tint;
-                if (hintOutline == null)
-                {
-                    var border = new GameObject("Placement hint gold trim", typeof(RectTransform), typeof(CanvasRenderer));
-                    border.transform.SetParent(hintBacking.transform, false);
-                    var rect = (RectTransform)border.transform;
-                    rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
-                    hintOutline = border.AddComponent<LoadingScreenRoundedGraphic>();
-                    hintOutline.outline = 1; hintOutline.radius = 0; hintOutline.raycastTarget = false;
-                    Mark(border, UIThemeRole.Ignore);
-                }
-                hintOutline.color = hud != null ? hud.gold : new Color(.89f, .73f, .39f, 1);
+                hintSurface = ExhibitionSurface.Fill(hintBacking.rectTransform, "Exhibition hint", skin);
+                hintSurface.Pattern.color = new Color(skin.palette.teal.r, skin.palette.teal.g, skin.palette.teal.b, .45f);
             }
             var source = text.rectTransform; var target = hintBacking.rectTransform;
             target.anchorMin = source.anchorMin; target.anchorMax = source.anchorMax;
@@ -249,16 +234,16 @@ namespace Mythologicum
             switch (role)
             {
                 case UIThemeRole.Button:
-                    var utilityStyle = UtilityPanelDefinition.Current;
                     var nativeButton = image.GetComponent<Button>();
-                    if (utilityStyle != null && nativeButton != null)
+                    if (nativeButton != null)
                     {
-                        nativeButton.transition = Selectable.Transition.ColorTint; nativeButton.spriteState = default;
-                        image.overrideSprite = null; image.sprite = utilityStyle.ButtonSprite; image.type = Image.Type.Sliced;
-                        image.preserveAspect = false; image.pixelsPerUnitMultiplier = 1; image.color = Color.white;
-                        var colors = nativeButton.colors; colors.normalColor = Color.white; colors.highlightedColor = new Color(1, .95f, .8f);
-                        colors.selectedColor = colors.highlightedColor; colors.pressedColor = utilityStyle.gold;
-                        colors.disabledColor = new Color(.42f, .42f, .4f, .8f); colors.colorMultiplier = 1; nativeButton.colors = colors;
+                        var caption=nativeButton.GetComponentInChildren<Text>(true);
+                        if(caption!=null)
+                        {
+                            var typography=caption.GetComponent<UIThemeElement>()??Mark(caption.gameObject,UIThemeRole.Text);
+                            typography.Initialize(caption); typography.Apply(theme);
+                            ExhibitionButtonSkin.Apply(nativeButton,ExhibitionSkinDefinition.Current,caption);
+                        }
                         return;
                     }
                     tint = theme.buttonTint;
@@ -294,14 +279,16 @@ namespace Mythologicum
                     UIFramedPanel.ApplyArtwork(image, sprite);
                     return;
                 case UIThemeRole.Panel:
-                    // Row, list and tooltip backgrounds are quiet surfaces; the outer frame owns the ornament.
-                    image.sprite = null;
-                    tint = theme.surfaceColor;
-                    break;
+                    image.sprite=null; image.color=Color.clear;
+                    ExhibitionSurface.Fill(image.rectTransform,"Shared teal panel",ExhibitionSkinDefinition.Current);
+                    Mark(image.gameObject,UIThemeRole.Ignore); return;
                 case UIThemeRole.MapBackground:
                     UIFramedPanel.ApplyArtwork(image, theme.expeditionMapBackground);
                     return;
-                case UIThemeRole.Input: sprite = theme.inputField; tint = theme.inputTint; image.pixelsPerUnitMultiplier = Mathf.Max(.1f, theme.controlArtworkScale); break;
+                case UIThemeRole.Input:
+                    image.sprite=null; image.color=Color.clear; image.canvasRenderer.cullTransparentMesh=false;
+                    ExhibitionSurface.Fill(image.rectTransform,"Shared teal input",ExhibitionSkinDefinition.Current);
+                    Mark(image.gameObject,UIThemeRole.Ignore); return;
                 case UIThemeRole.Track:
                     sprite = image.GetComponentInParent<Scrollbar>(true) != null ? theme.scrollbarTrack : theme.sliderTrack;
                     tint = theme.trackTint; image.pixelsPerUnitMultiplier = Mathf.Max(.1f, theme.controlArtworkScale); break;

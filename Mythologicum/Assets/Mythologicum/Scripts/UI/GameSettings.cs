@@ -46,8 +46,20 @@ namespace Mythologicum
             int currentMode = Screen.fullScreenMode == FullScreenMode.Windowed ? 0
                 : Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen ? 2 : 1;
             windowMode = Math.Max(0, Math.Min(2, PlayerPrefs.GetInt(Prefix + "WindowMode", currentMode)));
-            quality = Math.Max(0, Math.Min(Math.Max(0, QualitySettings.names.Length - 1),
+            var qualityNames=QualitySettings.names;
+            quality = Math.Max(0, Math.Min(Math.Max(0, qualityNames.Length - 1),
                 PlayerPrefs.GetInt(Prefix + "Quality", QualitySettings.GetQualityLevel())));
+            string savedQualityName=PlayerPrefs.GetString(Prefix+"QualityName",string.Empty);
+            int namedQuality=Array.IndexOf(qualityNames,savedQualityName);
+            if(namedQuality>=0)quality=namedQuality;
+            else if(savedQualityName.Length==0&&quality==0&&(Application.isEditor||SystemInfo.deviceType==DeviceType.Desktop)
+                &&qualityNames.Length==2&&qualityNames[0]=="Mobile"&&qualityNames[1]=="PC")
+                // Older desktop players included only PC, remapped to index zero.
+                // Including the lower preset must not silently downgrade their preference.
+                quality=1;
+            if(qualityNames.Length>0&&savedQualityName!=qualityNames[quality]) {
+                PlayerPrefs.SetString(Prefix+"QualityName",qualityNames[quality]);PlayerPrefs.SetInt(Prefix+"Quality",quality);dirty=true;
+            }
             AudioListener.volume = masterVolume;
             ApplyDisplay();
             if (QualitySettings.GetQualityLevel() != quality) QualitySettings.SetQualityLevel(quality, true);
@@ -105,6 +117,8 @@ namespace Mythologicum
             PlayerPrefs.SetFloat(Prefix + "CameraZoom", zoomSensitivity);
             PlayerPrefs.SetFloat(Prefix + "UIScale", uiScale);
             PlayerPrefs.SetInt(Prefix + "WindowMode", windowMode); PlayerPrefs.SetInt(Prefix + "Quality", quality);
+            var names=QualitySettings.names;
+            if(quality>=0&&quality<names.Length)PlayerPrefs.SetString(Prefix+"QualityName",names[quality]);
             dirty = true;
         }
         public static void Save() { if (!loaded || !dirty) return; PlayerPrefs.Save(); dirty = false; }

@@ -170,11 +170,12 @@ public static class ParkManagementIntegrationValidation
         open.onClick.Invoke();
         var modal = Field<GameObject>(management, "root");
         Button(modal.transform, "Prices & budget").onClick.Invoke();
-        var input = modal.GetComponentsInChildren<InputField>(true).Single(field => field.name == "Price input " + entryRecord.RuntimeId);
-        input.text = "25"; Button(modal.transform, "Apply price " + entryRecord.RuntimeId).onClick.Invoke();
-        Check(Near(entryRecord.Price, 25), "The management pricing page changes the actual entrance price");
-        input.text = "NaN"; Button(modal.transform, "Apply price " + entryRecord.RuntimeId).onClick.Invoke();
-        Check(Near(entryRecord.Price, 25), "The pricing page rejects non-finite amounts");
+        var profile = AmenityCustomizationDefinition.Current.Profile(BuildingKind.ParkEntrance);
+        float expectedPrice = profile.AdjustedPrice(entryRecord.Price, 1);
+        Button(modal.transform, "Increase price " + entryRecord.RuntimeId).onClick.Invoke();
+        Check(Near(entryRecord.Price, expectedPrice), "The management price arrow immediately changes the actual entrance price");
+        entryRecord.SetPrice(profile.minPrice); management.Refresh();
+        Check(!Button(modal.transform, "Decrease price " + entryRecord.RuntimeId).interactable, "The pricing page disables decreases at the configured minimum");
         entryRecord.SetPrice(15);
 
         var meal = building.Network.Records.Single(record => record.Footprint.Anchor == kiosk.Anchor);

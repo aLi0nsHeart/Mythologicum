@@ -77,6 +77,7 @@ namespace Mythologicum
             {
                 ClearHudPages(); pagedCategory = category; pagedButtons = buttons; hudSignature = signature;
                 var group = (RectTransform)groups[category].transform;
+                group.localScale = Vector3.one;
                 group.anchorMin = group.anchorMax = group.pivot = new Vector2(0, 1); group.anchoredPosition = Vector2.zero; group.sizeDelta = bounds.size;
                 int count = Mathf.Max(1, Mathf.CeilToInt(hudAvailable.Count / (float)capacity));
                 for (int page = 0; page < count; page++)
@@ -86,6 +87,7 @@ namespace Mythologicum
                 for (int i = 0; i < hudAvailable.Count; i++)
                 {
                     var rect = (RectTransform)hudAvailable[i].transform;
+                    rect.localScale = Vector3.one;
                     rect.SetParent(hudPages[i / capacity].transform, false); rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
                     int slot = i % capacity; rect.anchoredPosition = new Vector2(origin.x + slot % columns * (cell.x + gap), -origin.y - slot / columns * (cell.y + gap));
                     rect.sizeDelta = cell;
@@ -113,6 +115,7 @@ namespace Mythologicum
 
         private string ResearchFor(BuildingKind? building = null, FenceKind? fence = null)
         {
+            if (building.HasValue) return ConstructionIconDefinition.ResearchForBuilding(building.Value, progression?.Rules);
             foreach (var technology in progression?.Rules.technologies ?? Array.Empty<TechnologyDefinition>())
                 if (technology != null && (building.HasValue && Array.IndexOf(technology.buildings ?? Array.Empty<BuildingKind>(), building.Value) >= 0
                     || fence.HasValue && Array.IndexOf(technology.fences ?? Array.Empty<FenceKind>(), fence.Value) >= 0)) return technology.id;
@@ -121,6 +124,8 @@ namespace Mythologicum
         private HudChoice DescribeChoice(ConstructionCategory category, Button button)
         {
             if(button==tunnelChoice)return new HudChoice {IconId="path.underwater",Title=()=>Loc.Text("aquarium.tunnel.name"),Technology=()=>"underwater-tunnels"};
+            if(button==highwalkChoice)return new HudChoice{IconId="path.highwalk",Title=()=>Loc.Text("paths.highwalk"),Technology=()=>"highwalks"};
+            foreach(var path in pathTypeButtons)if(button==path.Value)return new HudChoice{IconId="path."+path.Key.kind,Title=()=>path.Key.DisplayName,Technology=()=>path.Key.technology};
             foreach (var pair in buildingButtons) if (pair.Value == button)
             {
                 var definition = pair.Key;
@@ -143,10 +148,12 @@ namespace Mythologicum
             if (kind.HasValue)
                 return new HudChoice { IconId = "fence." + kind.Value, Title = () => FenceTitle(kind.Value), Technology = () => ResearchFor(fence: kind) };
             string key = button == pathChoice ? "path.basic" : button == gateChoice ? "fence.gate"
+                : button == rockChoice ? "terrain.Stone"
                 : button == treeChoice ? "enclosure.trees" : button == gravestoneChoice ? "enclosure.gravestones"
                 : button == scarecrowChoice ? "enclosure.scarecrow" : button == troughChoice ? "enclosure.trough"
                 : button == caveChoice ? "enclosure.cave" : "category." + category;
             string titleId = button == pathChoice ? "park.construction_palette.basic_path" : button == gateChoice ? "park.construction_palette.staff_gate"
+                : button == rockChoice ? "scenery.rocks"
                 : button == treeChoice ? "construction.item.trees" : button == gravestoneChoice ? "construction.item.gravestones"
                 : button == scarecrowChoice ? "construction.item.scarecrow" : button == troughChoice ? "habitat.trough.name" : button == caveChoice ? "habitat.cave.name" : null;
             return new HudChoice { IconId = key, Title = () => titleId == null ? button.GetComponentInChildren<Text>().text : Loc.Text(titleId) };
@@ -181,7 +188,7 @@ namespace Mythologicum
                     details = details == purchase ? purchase : purchase + "\n" + details;
                 }
                 if (!hasEntrance && !choice.BeforeEntrance) details += "\n" + Loc.Text("park.construction_palette.place_the_park_entrance_first");
-                else if (choice.IsEntrance && hasEntrance) details += "\n" + Loc.Text("park.construction_palette.the_park_already_has_its_main_entrance");
+                else if (choice.IsEntrance && !CanChooseEntrance) details += "\n" + Loc.Text("urban.entrance.limit");
                 if (choice.Decoration != null) details += "\n" + Loc.Format("decoration.controls", choice.Decoration.DisplayName,
                     GameInput.KeyCaption(GameplayAction.RotateBuilding), choice.Decoration.constructionCost);
                 UIHoverTooltip.Attach(button, details);

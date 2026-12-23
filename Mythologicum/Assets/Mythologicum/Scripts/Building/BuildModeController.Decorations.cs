@@ -34,10 +34,10 @@ namespace Mythologicum
         private void ApplyDecoration(Mouse mouse, Vector2Int cell)
         {
             if (selectedDecoration == null) { SelectTool(Tool.None); return; }
-            bool valid = decorations.CanPlace(selectedDecoration, cell);
+            var anchor=AnchorAt(cell);bool valid = decorations.CanPlace(selectedDecoration, anchor,buildingRotation);
             bool affordable = economy.CanAfford(selectedDecoration.constructionCost);
             previewMaterial.color = valid && affordable ? ValidPreviewColor : new Color(.95f, .15f, .12f);
-            ShowModelPreview(grid.CellCenter(cell), Quaternion.Euler(0, -90 * buildingRotation, 0),
+            ShowModelPreview(anchor.Position(grid), Quaternion.Euler(0, -90 * buildingRotation, 0),
                 parent => decorations.CreateVisual(parent, selectedDecoration));
             status.text = !valid ? Loc.Text(selectedDecoration.swampOnly ? "habitat.reeds.blocked" : selectedDecoration.aquariumOnly ? "decoration.aquarium.blocked" : "decoration.blocked") : !affordable
                 ? Loc.Format("decoration.insufficient_funds", selectedDecoration.constructionCost) : DecorationControls();
@@ -47,8 +47,8 @@ namespace Mythologicum
         private bool PlaceDecoration(Vector2Int cell)
         {
             if (tool != Tool.Decoration || selectedDecoration == null || !buildingConstruction.Network.HasEntrance
-                || !economy.CanAfford(selectedDecoration.constructionCost) || !decorations.CanPlace(selectedDecoration, cell)) return false;
-            return TryPlaceConstruction(() => decorations.TryPlace(selectedDecoration, cell, buildingRotation),
+                || !economy.CanAfford(selectedDecoration.constructionCost) || !decorations.CanPlace(selectedDecoration, AnchorAt(cell),buildingRotation)) return false;
+            return TryPlaceConstruction(() => decorations.TryPlace(selectedDecoration, AnchorAt(cell), buildingRotation),
                 "park.build_mode_controller.place", selectedDecoration.constructionCost, selectedDecoration.displayName);
         }
     }

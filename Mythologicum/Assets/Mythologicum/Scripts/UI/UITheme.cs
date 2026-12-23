@@ -121,9 +121,10 @@ namespace Mythologicum
 
         public UITextAppearance TextOverride(Transform target)
         {
-            if (textOverrides == null) return null;
+            if (textOverrides == null || textOverrides.Length == 0 || target == null) return null;
+            string targetName = target.name;
             for (int i = textOverrides.Length - 1; i >= 0; i--)
-                if (textOverrides[i] != null && textOverrides[i].Matches(target)) return textOverrides[i].appearance;
+                if (textOverrides[i] != null && textOverrides[i].Matches(target, targetName)) return textOverrides[i].appearance;
             return null;
         }
 
@@ -161,6 +162,7 @@ namespace Mythologicum
     [Serializable]
     public sealed class UITextOverride
     {
+        private string cachedSource, cachedPath;
         [Tooltip("Exact GameObject name, or a hierarchy path ending at that label. Names are case-sensitive. Use the designer menu to capture a selected label.")]
         public string elementNameOrPath;
         [Tooltip("Optional exact ancestor name or scene name, such as Building information. Leave empty to match throughout the interface.")]
@@ -168,16 +170,14 @@ namespace Mythologicum
         public UITextAppearance appearance = new UITextAppearance();
 
         public bool Matches(Transform target)
+            => target != null && Matches(target, target.name);
+
+        internal bool Matches(Transform target, string targetName)
         {
             if (target == null || string.IsNullOrWhiteSpace(elementNameOrPath)) return false;
-            string match = elementNameOrPath.Trim().Trim('/');
-            if (match.IndexOf('/') >= 0)
-            {
-                string path = target.name;
-                for (Transform parent = target.parent; parent != null; parent = parent.parent) path = parent.name + "/" + path;
-                if (!string.Equals(path, match, StringComparison.Ordinal) && !path.EndsWith("/" + match, StringComparison.Ordinal)) return false;
-            }
-            else if (!string.Equals(target.name, match, StringComparison.Ordinal)) return false;
+            if (cachedSource != elementNameOrPath)
+            { cachedSource = elementNameOrPath; cachedPath = elementNameOrPath.Trim().Trim('/'); }
+            if (!UIHierarchyMatch.Matches(target, targetName, cachedPath, StringComparison.Ordinal)) return false;
             if (string.IsNullOrWhiteSpace(screenName)) return true;
             string scope = screenName.Trim();
             if (string.Equals(target.gameObject.scene.name, scope, StringComparison.Ordinal)) return true;

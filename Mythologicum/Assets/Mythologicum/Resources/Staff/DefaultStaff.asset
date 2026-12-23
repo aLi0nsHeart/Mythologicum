@@ -30,3 +30,18 @@ MonoBehaviour:
   restockSeconds: 3
   studyRange: 10
   researchPerSecond: 1
+  shotgunner:
+    range: 4.5
+    damage: 85
+    shotInterval: 1.6
+    strength: 65
+    hireMultiplier: 1.5
+    salaryMultiplier: 1.5
+  sniper:
+    range: 24
+    damage: 100
+    shotInterval: 2.5
+    strength: 100
+    hireMultiplier: 1
+    salaryMultiplier: 1
+  watchtowerPlatformInset: .5

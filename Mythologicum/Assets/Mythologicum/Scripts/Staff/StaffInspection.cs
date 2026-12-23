@@ -10,26 +10,26 @@ namespace Mythologicum
     {
         private readonly GameObject panel, normalRoot, developerDetailsRoot;
         private readonly CreaturePopupPresentation frame;
-        private readonly Text title, information, diagnostic, pageLabel;
-        private readonly List<string> infoPages = new List<string>(), detailsPages = new List<string>();
+        private readonly Text title, diagnostic, pageLabel;
+        private readonly List<string> detailsPages = new List<string>();
         private StaffAgent selected;
         private Action<ParkBuildingRecord> openWorkplace;
         private Func<ParkBuildingRecord, bool> workplaceExists;
         private bool inspecting = true, developerView;
-        private string infoSignature, detailsSignature;
+        private string detailsSignature;
 
         public RectTransform PanelRect => (RectTransform)panel.transform;
         public StaffAgent Selected => selected;
         public GameObject InfoRoot => normalRoot;
-        public Text InfoText => information;
+        public PortraitInformation Information { get; }
         public Button WorkplaceButton { get; }
         public GameObject DeveloperDetailsRoot => developerDetailsRoot;
         public Text DeveloperDetailsText => diagnostic;
         public Button DeveloperTabButton { get; }
         public Button PreviousDetailsButton { get; }
         public Button NextDetailsButton { get; }
-        public int InfoPage { get; private set; }
-        public int InfoPageCount => infoPages.Count;
+        public int InfoPage => 0;
+        public int InfoPageCount => 1;
         public int DetailsPage { get; private set; }
         public int DetailsPageCount => detailsPages.Count;
         public int Page => developerView ? DetailsPage : InfoPage;
@@ -52,11 +52,11 @@ namespace Mythologicum
             title.alignment = TextAnchor.MiddleCenter;
             title.resizeTextForBestFit = true; title.resizeTextMaxSize = title.fontSize; title.resizeTextMinSize = 18;
 
-            normalRoot = ManagementWidgets.Rect(content, "Staff information and actions", Vector2.zero, new Vector2(350, 440)).gameObject;
-            var infoHeading = Label(normalRoot.transform, "Staff info heading", Vector2.zero, new Vector2(350, 32), frame.Definition.headingFontSize);
-            Loc.Set(infoHeading, "creature.inspection.info_heading"); infoHeading.alignment = TextAnchor.MiddleCenter;
-            information = Label(normalRoot.transform, "Staff basic information", new Vector2(10, 42),
-                new Vector2(330, Mathf.Max(40, frame.InformationHeight - 58)), frame.Definition.bodyFontSize);
+            normalRoot = ManagementWidgets.Rect(content, "Staff information and actions", Vector2.zero, frame.Content.sizeDelta).gameObject;
+            Information = new PortraitInformation(frame);
+            Information.Add("role", "portrait.fact.role", 0);
+            Information.Add("activity", "portrait.fact.activity", 1, weight: 1.7f);
+            Information.Add("workplace", "portrait.fact.workplace", 2, weight: 1.3f);
             var actionsHeading = Label(normalRoot.transform, "Staff actions heading", new Vector2(0, frame.ActionsStart), new Vector2(350, 32), frame.Definition.headingFontSize);
             Loc.Set(actionsHeading, "creature.inspection.actions_heading"); actionsHeading.alignment = TextAnchor.MiddleCenter;
             WorkplaceButton = ManagementWidgets.Button(normalRoot.transform, "Go to workplace", new Vector2(0, frame.ActionsStart + 44),
@@ -69,16 +69,16 @@ namespace Mythologicum
                 }, frame.Definition.actionFontSize);
             frame.StyleButton(WorkplaceButton);
 
-            developerDetailsRoot = ManagementWidgets.Rect(content, "Staff developer report", Vector2.zero, new Vector2(350, 440)).gameObject;
-            diagnostic = Label(developerDetailsRoot.transform, "Staff diagnostic information", Vector2.zero, new Vector2(350, 466), 18);
+            developerDetailsRoot = ManagementWidgets.Rect(content, "Staff developer report", Vector2.zero, frame.Content.sizeDelta).gameObject;
+            diagnostic = Label(developerDetailsRoot.transform, "Staff diagnostic information", Vector2.zero, new Vector2(350, frame.FooterControlsY - 18), 18);
 
-            PreviousDetailsButton = ManagementWidgets.Button(content, "Previous staff report", new Vector2(0, 488), new Vector2(36, 30), () => ChangePage(-1), 18);
+            PreviousDetailsButton = ManagementWidgets.Button(content, "Previous staff report", new Vector2(0, frame.FooterControlsY), new Vector2(36, 30), () => ChangePage(-1), 18);
             PreviousDetailsButton.GetComponentInChildren<Text>().text = "<";
-            NextDetailsButton = ManagementWidgets.Button(content, "Next staff report", new Vector2(160, 488), new Vector2(36, 30), () => ChangePage(1), 18);
+            NextDetailsButton = ManagementWidgets.Button(content, "Next staff report", new Vector2(160, frame.FooterControlsY), new Vector2(36, 30), () => ChangePage(1), 18);
             NextDetailsButton.GetComponentInChildren<Text>().text = ">";
-            pageLabel = Label(content, "Staff report page", new Vector2(44, 488), new Vector2(108, 30), 17);
+            pageLabel = Label(content, "Staff report page", new Vector2(44, frame.FooterControlsY), new Vector2(108, 30), 17);
             pageLabel.alignment = TextAnchor.MiddleCenter;
-            DeveloperTabButton = ManagementWidgets.Button(content, "Staff developer details", new Vector2(214, 488),
+            DeveloperTabButton = ManagementWidgets.Button(content, "Staff developer details", new Vector2(214, frame.FooterControlsY),
                 new Vector2(136, 30), () => ShowDeveloperDetails(!developerView), 16);
             frame.StyleButton(PreviousDetailsButton); frame.StyleButton(NextDetailsButton); frame.StyleButton(DeveloperTabButton);
             DeveloperMode.Changed += DeveloperChanged;
@@ -98,14 +98,14 @@ namespace Mythologicum
         }
 
         public void ConfigureWorkplace(Action<ParkBuildingRecord> open, Func<ParkBuildingRecord, bool> exists)
-        { openWorkplace = open; workplaceExists = exists; infoSignature = null; Refresh(); }
+        { openWorkplace = open; workplaceExists = exists; Refresh(); }
 
         public void Select(StaffAgent employee)
         {
             if (selected != employee)
             {
-                developerView = false; InfoPage = DetailsPage = 0;
-                infoSignature = detailsSignature = null;
+                developerView = false; DetailsPage = 0;
+                detailsSignature = null;
             }
             selected = employee;
             Refresh();
@@ -141,12 +141,10 @@ namespace Mythologicum
 
         private void RefreshInformation()
         {
-            string report = Loc.Format("staff.inspection.info", Loc.Enum(selected.Role), Loc.Enum(selected.Task), selected.Status, WorkplaceName);
-            string signature = UIReportPages.Signature(information, report);
-            if (signature == infoSignature) return;
-            infoSignature = signature;
-            UIReportPages.Split(information, report, infoPages);
-            InfoPage = Mathf.Clamp(InfoPage, 0, infoPages.Count - 1);
+            Information.Set("role", selected.DisplayRole);
+            Information.Set("activity", Loc.Enum(selected.Task), selected.Status);
+            Information.Set("workplace", WorkplaceName);
+            Information.RefreshLayout();
         }
 
         private void RefreshDetails()
@@ -170,7 +168,6 @@ namespace Mythologicum
         private void ChangePage(int direction)
         {
             if (developerView) DetailsPage = Mathf.Clamp(DetailsPage + direction, 0, Math.Max(0, detailsPages.Count - 1));
-            else InfoPage = Mathf.Clamp(InfoPage + direction, 0, Math.Max(0, infoPages.Count - 1));
             ShowPage();
         }
 
@@ -178,7 +175,6 @@ namespace Mythologicum
         {
             if (developerView)
             { if (detailsPages.Count > 0) diagnostic.text = detailsPages[DetailsPage]; }
-            else if (infoPages.Count > 0) information.text = infoPages[InfoPage];
             bool paging = PageCount > 1;
             PreviousDetailsButton.gameObject.SetActive(paging); NextDetailsButton.gameObject.SetActive(paging); pageLabel.gameObject.SetActive(paging);
             PreviousDetailsButton.interactable = Page > 0; NextDetailsButton.interactable = Page + 1 < PageCount;

@@ -68,7 +68,7 @@ namespace Mythologicum
                 return agent.InBurrow && CanDigAt(agent.Cell) && ShelterRegistry.Contains(agent.Cell, ConstructedShelterKind.Burrow);
             if (!settings.requiredForSleep && !agent.SleepTree.HasValue) return true;
             if (!agent.SleepTree.HasValue || SleepSitesAt(agent, agent.SleepTree.Value) == 0) return false;
-            if (settings.mode != CreatureShelterMode.TreeShade) return agent.Cell == agent.SleepTree.Value;
+            if (settings.mode != CreatureShelterMode.TreeShade) return AtResource(agent,agent.SleepTree.Value);
             return ConstructionRouteGraph.CellDistance(agent.Cell, agent.SleepTree.Value) == 1
                 || (agent.Definition.shelter == null || agent.Definition.shelter.mode == CreatureShelterMode.Legacy) && agent.Cell == agent.SleepTree.Value;
         }

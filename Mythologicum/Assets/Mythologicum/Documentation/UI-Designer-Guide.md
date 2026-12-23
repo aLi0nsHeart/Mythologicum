@@ -24,6 +24,8 @@ selected UI control. No C# changes are needed for these adjustments.
 | Main-menu artwork, font, action positions, colours and background animation | **UI/Resources/ArtDecoMainMenu.asset** |
 | Pause action positions, font sizes, game blur and darkening | **UI/Resources/ArtDecoPauseMenu.asset** |
 | Options frame/header, scrolling list, footer actions, fonts, colours and gold controls | **UI/Resources/ArtDecoOptions.asset** |
+| Creature, staff and visitor portrait spacing, fact headings/values, divider thickness and red-card opacity | **UI/Resources/ArtDecoCreaturePopup.asset** |
+| Enclosure cards, occupant icons/count refresh interval, text sizes and biome-bar colours | **UI/Resources/ArtDecoEnclosurePopup.asset** (Frame links the shared building popup style) |
 
 The default assets are:
 
@@ -278,3 +280,98 @@ in `ArtDecoGameHud.asset` control their available area. The backing is opaque
 and dark, with gold only on its outer trim. The text keeps its theme typography,
 designer overrides and localization fallbacks, and can fit over two lines.
 Empty instructions hide the backing as well as the text.
+
+## Encyclopedia guides and Park Management reports
+
+The handbook chapters and park reports share centered gold headings with divider
+lines, short introductory paragraphs and outlined metric cards. Creature pages
+retain their research-gated care sections. Park Management separates visitor
+statistics, financial accounts, editable prices, reputation and weather; the
+figures still come from the simulation and its existing accounting window.
+
+Edit `UI/Resources/ArtDecoDatabase.asset` for the shared font, text sizes, colors,
+**Handbook Article Rect**, **Management Article Rect**, section/paragraph spacing
+and card padding. **Report Action Buttons** controls the blue normal pattern and
+gold hover pattern used by the price arrows. Designer text and layout overrides still
+apply. Reports flow to fit their text, with a scrollbar only when needed.
+
+Chapter copy lives in `Resources/Localization/localization.csv`. Guide sections
+use the original article ID followed by `.section.0.heading` and `.section.0.body`,
+then consecutive section numbers. Entries without sections retain the plain
+article fallback. New translations may remain empty to use English.
+
+Visible park metric cards refresh four times per second while open; weather
+refreshes with its next-change countdown. Closed reports do not update their
+cards. Price arrows apply immediately, using the same per-building step and limits
+as building inspection, configured in `AmenityCustomizationDefinition`.
+
+## Research window
+
+Research uses a landscape version of the shared frame. Fixed category buttons
+sit on the left, a three-column icon grid in the middle, and the selected
+technology's description, requirements, cost and Start Research button on the
+right. The bottom strip shows the selected research centre's current project and
+progress; arrows at the top switch workplaces when more than one exists.
+
+There are no scroll views or scrollbars in this menu. All current projects fit
+on one icon page per category. Longer future catalogues, extra categories and
+unusually long descriptions use explicit page arrows; those controls remain
+hidden when only one page is needed. Clicking a category again keeps it open,
+and choosing an icon never purchases research.
+
+Edit `UI/Resources/ResearchPresentation.asset` for the research window geometry,
+grid columns/rows, tile spacing, padding, status colors, category order and unique
+technology icons. Its window layout is independent of the encyclopedia and park
+reports. Existing research costs, prerequisites, effects and work remain in
+`Progression/DefaultProgression`.
+
+The research frame reuses the loading screen's background texture and tint outside
+its opaque cards. Change those in `Resources/Interface/DefaultLoadingScreen` or
+disable **Use Loading Background** in the research window layout. **Icons Card
+Rect** and **Details Card Rect** share aligned lower edges. The selected subject
+title, Overview, Availability and cost/effort facts sit inside the details card.
+Shared blue-and-gold action buttons, including map setup, keep white captions on
+their gold hover and selected states.
+
+Research icon tiles use that same patterned button treatment while keeping square
+shapes. The top strip groups the selected centre, researcher count and funds in
+three columns. Both bottom sections use matching headings; the idle project label
+is centered, and progress is shown by the bar without a percentage label.
+
+## Enclosure occupant counters
+
+The enclosure window retains total area, open space, gates, biome composition and access/containment status. Its five occupant rows count living carnivores, herbivores, zookeepers, mercenaries and visitors physically inside the selected boundary, using current world positions rather than navigation destinations or park-wide totals. Fish eaters belong to the carnivore count; fear feeders and creatures requiring no food do not belong to either food-based count. Suspended expedition stock and temporary delivery couriers are not hired staff.
+
+`UI/Resources/ArtDecoEnclosurePopup.asset` exposes the five sprites, icon size/gap, metric row height and census interval. The default sample interval is 0.25 real-time seconds, and rosters are sampled only while an enclosure is inspected. Counts refresh when actors enter, leave or die without needing an enclosure geometry change.
+
+## Portrait information cards
+
+Visitors, staff and creatures share `UI/Resources/ArtDecoCreaturePopup.asset`. **Section Gap** controls the vertical rhythm from the title through the portrait, facts, actions and footer controls; section Y positions follow that gap while the authored widths and heights remain adjustable. **Fact Padding**, row/column gaps, heading/detail/minimum text sizes, divider height and **Info Pattern Opacity** control the encyclopedia-style facts. Keep divider height large enough to survive scaling on small Game views.
+
+Creature taxonomy uses a compact two-column layout with activity across the bottom. Staff show role, actual task/status and workplace. Visitors show type, interests, activity, satisfaction and feedback when applicable. Normal information stays on one page; technical reports remain behind the existing Editor Developer control. Existing action availability, workplace navigation, localization fallback fonts and per-control designer overrides continue to apply.
+
+## Shared exhibition skin and the game HUD
+
+The game HUD now uses the portrait action style: teal patterned surfaces, burgundy patterned buttons, cream captions and gold trim. Hover brightens the foreground, pressing adds the gold highlight, and unavailable actions are muted. Selected construction categories, speed and overlay choices gain a thicker gold border and a small corner marker. The compact icon grid, item ribbon, top counters, tooltips, placement hints and sliding controls use this skin; their existing actions and keyboard bindings remain unchanged.
+
+Use `UI/Resources/ExhibitionSkin.asset` for button/panel rounding, trim thickness, selected trim, transition duration and disabled artwork tint. Its **Palette** references `ArtDecoCreaturePopup.asset`, so artwork and colours remain shared with the portrait panels. `ArtDecoGameHud.asset` references the skin and retains HUD geometry, fonts, icon assignments and spacing. Old frame/tab and colour fields retain their serialized references for compatibility; the HUD uses the shared skin instead. The same skin is now used by the remaining menus and inspectors.
+
+The skin reuses the imported textures, crops their UVs to preserve their proportions, and creates its graphics once. State changes update only affected foregrounds and trim; idle buttons do not rebuild their artwork each frame. It adds no screen blur or render-texture pass to ordinary gameplay.
+
+HUD refinements: the top information strip stays teal, with burgundy reserved for its clickable weather control. Construction ribbons close by deselecting their category or using the existing cancel controls; they have no extra X. Paging targets sit beside the item row and match its tile height. **Choice Page Arrow Width**, **Choice Panel Padding**, **Choice Page Arrow Gap**, **Choice Gap** and **Choice Dock Gap** control the compact ribbon; the default layout fits ten tiles. **Construction Frame** uses the cropped "menu_frame" artwork rotated clockwise behind the lower-left dock. Crop, border, artwork scale and overhang are adjustable in ArtDecoGameHud.asset. The decorative image never intercepts input.
+
+## Standardized menus
+
+Settings, map setup, Save/Load, confirmations, park management, encyclopedia, research, letters, expeditions and the inspection panels share the exhibition styling. Main and pause menus deliberately retain their original golden frame and plain gold lettering. Their original layout assets still control geometry and typography. The shared ExhibitionSkin palette controls teal surfaces, burgundy actions, gold trim and cream foregrounds. Legacy per-window action-art and colour fields remain serialized for compatibility, but no longer select a different button style.
+
+Dropdown Arrow selects the field caret sprite. Non-interactive information strips stay teal. Research status markers, operational statuses, visitor needs and expedition permits retain meaningful status colours. Geographic pins, scroll-rail arrow hit areas, map images and decorative frames retain their specialized shapes. Button states use the same hover, pressed, disabled and selected feedback throughout.
+
+UI templates and dropdown clones retain their own serialized skin references, so creating or refreshing controls reuses their artwork rather than layering duplicate backgrounds. Fonts, localization fallback fonts, dimensions, bindings and callbacks remain owned by the existing controls and designer layouts.
+
+Options category headings use centered, localized captions with matching gold divider lines. In ArtDecoOptions.asset, Section Heading Inset, Section Divider Gap, Section Divider Thickness and Section Heading Maximum Width control that treatment. Long captions shrink within the reserved center area so they do not collide with the lines. Sliders and dropdowns share the same column boundaries and vertical center; row and category spacing remain configurable in the same asset.
+
+The research icon catalogue and selected-project description use outline-only cards: their interiors reveal the parent teal surface. The smaller research status, cost and action panels retain their burgundy styling.
+
+Expedition location summaries separate the region name, permit and mission status from the creature roster. The roster shows four names in two columns by default, with page arrows only when required; switching regions returns to the first page. Adding species to the existing regional pools automatically updates the count and pages. The mission briefing shows an eligible-species count rather than repeating the full roster. The map closes through the centered bottom Close button.
+
+In UI/Resources/ArtDecoExpeditions.asset, the Selected Region and Paged Creature Roster fields control the plaque, heading, roster bounds, columns, rows, gaps, minimum text size, symbol and page controls. These are presentation settings; the 23 geographic regions, capture provenance and save migration remain owned by the progression data.

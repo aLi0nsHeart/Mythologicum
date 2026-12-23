@@ -115,7 +115,7 @@ namespace Mythologicum
                         case MainMenuActionKind.Quit: name = "Quit"; execute = navigation.QuitGame; break;
                         case MainMenuActionKind.GrandExhibition: name = "The Grand Exhibition"; execute = null; break;
                         case MainMenuActionKind.FreePlay: name = "Free Play"; execute = navigation.StartGame; break;
-                        case MainMenuActionKind.Tutorial: name = "Tutorial"; execute = null; break;
+                        case MainMenuActionKind.Tutorial: name = "Tutorial"; execute = navigation.StartTutorial; break;
                         case MainMenuActionKind.Back: name = "Back"; execute = () => SetChoosingMode(false); break;
                         default: continue;
                     }

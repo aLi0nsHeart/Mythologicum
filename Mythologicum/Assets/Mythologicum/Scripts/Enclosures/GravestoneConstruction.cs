@@ -22,30 +22,37 @@ namespace Mythologicum
 
         public bool Occupies(Vector2Int cell) => stones.ContainsKey(cell);
         internal bool TryRemove(Vector2Int cell) => stones.TryGetValue(cell, out var root) && root.GetComponent<DemolitionTarget>().Demolish();
-        public void RefreshTerrain(){foreach(var pair in stones)pair.Value.transform.position=grid.CellCenter(pair.Key);}
-        public bool CanPlace(Vector2Int cell)
+        public void RefreshTerrain(){foreach(var pair in stones)pair.Value.transform.position=grid.Scenery.Get(SceneryKind.Gravestone,pair.Key).Position(grid);}
+        public bool CanPlace(Vector2Int cell)=>CanPlace(new SceneryAnchor(cell));
+        public bool CanPlace(SceneryAnchor anchor)
         {
+            var cell=anchor.Cell;
+            if(!grid.Scenery.Available(anchor))return false;
             if (disposed || !grid.IsAvailable(cell) || Occupies(cell) || environment.GravestonesAt(cell) > 0
                 || environment.TreesAt(cell) > 0 || environment.ScarecrowsAt(cell) > 0) return false;
             float half = Mathf.Max(.01f, grid.CellSize / 2f - .08f);
+            if(anchor.AtVertex)return SceneryPlacement.Clear(grid,anchor,new Vector3(grid.CellSize*.75f,1.2f,grid.CellSize*.6f));
             return !Physics.CheckBox(grid.CellCenter(cell) + Vector3.up * .65f,
                 new Vector3(half, .64f, half), Quaternion.identity,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
-        public bool TryPlace(Vector2Int cell)
+        public bool TryPlace(Vector2Int cell)=>TryPlace(new SceneryAnchor(cell));
+        public bool TryPlace(SceneryAnchor anchor)
         {
+            var cell=anchor.Cell;
             Physics.SyncTransforms();
-            if (!CanPlace(cell) || !environment.AddGravestone(cell)) return false;
+            if (!CanPlace(anchor) || !environment.AddGravestone(cell)) return false;
+            grid.Scenery.Add(SceneryKind.Gravestone,anchor);
             var root = new GameObject($"Gravestone [{cell.x}, {cell.y}]");
-            root.transform.SetParent(parent, false); root.transform.position = grid.CellCenter(cell);
+            root.transform.SetParent(parent, false); root.transform.position = anchor.Position(grid);
             CreateVisual(root.transform);
             var collider = root.AddComponent<BoxCollider>();
             collider.isTrigger = true; collider.center = Vector3.up * .6f;
             collider.size = new Vector3(grid.CellSize * .75f, 1.2f, grid.CellSize * .6f);
             stones.Add(cell, root);
             root.AddComponent<DemolitionTarget>().Initialize(() =>
-            { environment.RemoveGravestone(cell); stones.Remove(cell); });
+            { environment.RemoveGravestone(cell); stones.Remove(cell);grid.Scenery.Remove(SceneryKind.Gravestone,cell); });
             return true;
         }
 
@@ -72,7 +79,7 @@ namespace Mythologicum
             if (disposed) return;
             disposed = true;
             foreach (var entry in stones)
-            { environment.RemoveGravestone(entry.Key); if (entry.Value != null) UnityEngine.Object.Destroy(entry.Value); }
+            { environment.RemoveGravestone(entry.Key);grid.Scenery.Remove(SceneryKind.Gravestone,entry.Key); if (entry.Value != null) UnityEngine.Object.Destroy(entry.Value); }
             stones.Clear(); UnityEngine.Object.Destroy(stoneMaterial);
         }
     }

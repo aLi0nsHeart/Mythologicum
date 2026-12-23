@@ -1,0 +1,4 @@
+Device: NVIDIA GeForce RTX 3060 Ti; API Direct3D11; instancing True; quality PC
+Tram changed pixels: 2771
+People changed pixels: 379; people 3; submissions 3
+PASS: 13 standalone city rendering, walking models, tram and quality assertions.

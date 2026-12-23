@@ -61,7 +61,7 @@ namespace Mythologicum
             if (hud != null)
             {
                 caption.font = LocalizationFonts.For(hud.font, caption.text);
-                caption.fontSize = hud.tooltipFontSize; caption.color = hud.text;
+                caption.fontSize = hud.tooltipFontSize; caption.color = (hud.skin != null ? hud.skin : ExhibitionSkinDefinition.Current).palette.text;
             }
             var layout = UILayoutSettings.Current;
             float paddingX = Mathf.Max(0,layout.tooltipPadding.x), paddingY = Mathf.Max(0,layout.tooltipPadding.y);
@@ -105,8 +105,8 @@ namespace Mythologicum
             if (hud != null)
             {
                 image.sprite = null; image.color = Color.clear;
-                TooltipShape(popup, "Tooltip burgundy fill", hud.background, hud.tooltipCornerRadius, 0);
-                TooltipShape(popup, "Tooltip gold edge", hud.gold, hud.tooltipCornerRadius, 1);
+                ExhibitionSurface.Fill(popup, "Exhibition tooltip", hud.skin != null ? hud.skin : ExhibitionSkinDefinition.Current,
+                    false, false, hud.tooltipCornerRadius);
             }
             else if (theme != null)
             {
@@ -120,19 +120,10 @@ namespace Mythologicum
             if (hud != null)
             {
                 UIThemeElement.Mark(caption.gameObject, UIThemeRole.Ignore);
-                caption.font = LocalizationFonts.For(hud.font, Caption); caption.fontSize = hud.tooltipFontSize; caption.color = hud.text;
+                caption.font = LocalizationFonts.For(hud.font, Caption); caption.fontSize = hud.tooltipFontSize; caption.color = (hud.skin != null ? hud.skin : ExhibitionSkinDefinition.Current).palette.text;
             }
             return true;
         }
-        private static void TooltipShape(RectTransform parent, string name, Color color, float radius, float outline)
-        {
-            var rect = ManagementWidgets.Rect(parent, name, Vector2.zero, Vector2.zero);
-            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
-            var shape = rect.gameObject.AddComponent<LoadingScreenRoundedGraphic>();
-            shape.color = color; shape.radius = radius; shape.outline = outline; shape.raycastTarget = false;
-            UIThemeElement.Mark(shape.gameObject, UIThemeRole.Ignore);
-        }
-
         public void Hide()
         {
             hovered = false; pointer = null;

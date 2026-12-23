@@ -38,7 +38,6 @@ namespace Mythologicum
         public Rect previewHeadingRect = new Rect(1180, 239, 390, 60);
         public Rect previewRect = new Rect(1135, 322, 480, 480);
         public Rect previewSummaryRect = new Rect(1099, 817, 552, 48);
-        public Rect closeRect = new Rect(1540, 150, 160, 50);
         public Rect cancelRect = new Rect(220, 920, 300, 64);
         public Rect createRect = new Rect(1380, 920, 320, 64);
         public Rect entranceHintRect = new Rect(584, 926, 700, 54);
@@ -54,14 +53,18 @@ namespace Mythologicum
         public Rect styleHeadingRect = new Rect(50, 274, 700, 40);
         public Vector2 styleButtonOrigin = new Vector2(50, 322);
         public Vector2 styleButtonSize = new Vector2(230, 60);
-        public Rect advancedRect = new Rect(24, 410, 767, 218);
-        public Rect advancedHeadingRect = new Rect(50, 388, 310, 44);
+        public Rect advancedRect = new Rect(24, 410, 767, 238);
+        public Rect advancedHeadingRect = new Rect(50, 388, 700, 44);
         public Rect reliefLabelRect = new Rect(50, 450, 240, 40);
         public Rect widthLabelRect = new Rect(50, 504, 240, 40);
         public Rect forestLabelRect = new Rect(50, 558, 240, 40);
         public Rect reliefSliderRect = new Rect(300, 448, 450, 44);
         public Rect widthSliderRect = new Rect(300, 502, 450, 44);
         public Rect forestSliderRect = new Rect(300, 556, 450, 44);
+        public Rect pondLabelRect = new Rect(50,600,240,36);
+        public Vector2 pondButtonOrigin = new Vector2(300,600);
+        public Vector2 pondButtonSize = new Vector2(144,36);
+        [Min(0)] public float pondButtonGap = 8;
         [Header("Typography")]
         public Font font;
         [Min(12)] public int titleFontSize = 56;
@@ -71,6 +74,8 @@ namespace Mythologicum
         [Min(12)] public int bodyFontSize = 28;
         [Min(12)] public int previewFontSize = 20;
         [Min(12)] public int feedbackFontSize = 24;
+        [Min(0)] public float headingLineGap = 18;
+        [Min(1)] public float headingLineThickness = 3;
         [Header("Colours and trim")]
         public Color backgroundColor = new Color(.035f, .11f, .115f, 1);
         public Color backgroundTint = new Color(.4f, .62f, .62f, 1);
@@ -80,7 +85,7 @@ namespace Mythologicum
         public Color goldHighlight = new Color(1, .9f, .63f, 1);
         public Color recessColor = new Color(.13f, .045f, .045f, 1);
         public Color textColor = new Color(1, .94f, .79f, 1);
-        public Color selectedTextColor = new Color(.14f, .075f, .025f, 1);
+        public Color selectedTextColor = Color.white;
         public Color disabledColor = new Color(.44f, .42f, .34f, 1);
         public Color errorColor = new Color(1, .6f, .36f, 1);
         [Min(0)] public float frameRadius = 70;

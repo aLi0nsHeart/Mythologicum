@@ -6,8 +6,15 @@ namespace Mythologicum
 {
     [Serializable] public sealed class ParkSaveData
     {
+        public bool cityPark;
+        // Unity may represent a null nested serializable object as an empty object.
+        public bool hasTutorial;
+        public TutorialSave tutorial;
         public int version = 3, width, depth, departedVisitors, lostVisitors;
         public SavedTerrain terrain;
+        public bool hasWeather;
+        public bool parkAlarmActive;
+        public WeatherSave weather;
         // Explicit presence avoids Unity JSON's empty-object representation of nullable nested classes.
         public bool hasHabitat;
         public SavedHabitatTerrain habitat;
@@ -19,6 +26,7 @@ namespace Mythologicum
         public List<SavedAquariumTunnel> aquariumTunnels;
         // Optional in older parks. Stable catalogue IDs preserve decoration choices and orientation.
         public List<SavedDecoration> decorations;
+        public List<SavedSceneryAnchor> sceneryAnchors;
         public ProgressionSave progression;
         // Optional in older parks. Reserved stock is represented by exactly one queued/outbound delivery.
         public List<SavedCreatureDelivery> creatureDeliveries;
@@ -34,6 +42,8 @@ namespace Mythologicum
         public Vector3 focus;
         public float yaw, zoom;
         public List<Vector2Int> paths = new List<Vector2Int>(), trees = new List<Vector2Int>(), graves = new List<Vector2Int>();
+        public List<SavedPathKind> pathKinds;
+        public List<SavedHighwalk> highwalks;
         public List<Vector2Int> scarecrows = new List<Vector2Int>();
         public List<SavedBuilding> buildings = new List<SavedBuilding>();
         public List<SavedFence> fences = new List<SavedFence>();
@@ -47,6 +57,8 @@ namespace Mythologicum
         public int rotation, width, depth, door, stock;
         // Optional; older petting entrances retain their original building footprint.
         public bool fenceMounted;
+        public bool garrisonInitialized;
+        public bool speakerMuted;
         public AttractionRideSave ride;
         public bool hasRide;
         public float height, price, revenue, expenses;
@@ -66,7 +78,16 @@ namespace Mythologicum
     [Serializable] public sealed class SavedResearch { public string species; public float progress; }
     [Serializable] public sealed class SavedActor
     {
+        public string personality;
+        public bool hasMoveDestination,hasStaffTransport,hasTransportContainer,containerUnpacking;
+        public int staffCarrier;
+        public Vector2Int moveDestination;
+        public Vector2Int containerSource;
+        public float containerAssembly,containerUnpack;
         public string species;
+        public MercenaryType mercenaryType;
+        public bool hasSafetyShelter;
+        public int safetyShelter;
         public string captureRegion;
         public Vector2Int cell;
         // Optional: legacy saves omit these fields and retain their safe-cell restore.
@@ -265,7 +286,7 @@ namespace Mythologicum
                 ParkSaveData data = ParkSaveStore.ReadFile(path);
                 result.Name = ParkSaveStore.CleanName(data.parkName);
                 result.Width = data.width; result.Depth = data.depth; result.Funds = data.balance;
-                result.CreatureCount = data.creatures.Count; result.VisitorCount = data.visitors.Count;
+                result.CreatureCount = CountParkCreatures(data.creatures); result.VisitorCount = data.visitors.Count;
                 result.IsValid = true;
                 if (DateTime.TryParse(data.savedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime saved))
                     result.SavedUtc = saved.ToUniversalTime();
@@ -281,7 +302,7 @@ namespace Mythologicum
                     {
                         result.Name = ParkSaveStore.CleanName(backup.parkName);
                         result.Width = backup.width; result.Depth = backup.depth; result.Funds = backup.balance;
-                        result.CreatureCount = backup.creatures.Count; result.VisitorCount = backup.visitors.Count;
+                        result.CreatureCount = CountParkCreatures(backup.creatures); result.VisitorCount = backup.visitors.Count;
                         if (DateTime.TryParse(backup.savedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime backupDate))
                             result.SavedUtc = backupDate.ToUniversalTime();
                     }
@@ -289,6 +310,24 @@ namespace Mythologicum
                 catch (Exception error) when (error is IOException || error is ArgumentException || error is UnauthorizedAccessException) { }
             }
             return result;
+        }
+        private static int CountParkCreatures(IEnumerable<SavedActor> actors)
+        {
+            int count = 0;
+            var species = new Dictionary<string, CreatureDefinition>(StringComparer.Ordinal);
+            foreach (var actor in actors)
+            {
+                if (actor == null || string.IsNullOrEmpty(actor.species)) continue;
+                if (!species.TryGetValue(actor.species, out var definition))
+                {
+                    definition = Resources.Load<CreatureDefinition>("Creatures/" + actor.species);
+                    species[actor.species] = definition;
+                }
+                // Preserve unknown legacy species in metadata; loading the park
+                // still performs its usual full catalogue validation.
+                if (definition == null || definition.CountsTowardsParkTotal) count++;
+            }
+            return count;
         }
         public ParkSaveData Read(string id, bool backup = false)
             => ParkSaveStore.ReadFile(SaveSlotPaths.Resolve(directory, id) + (backup ? ".bak" : ""));

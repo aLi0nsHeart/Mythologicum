@@ -41,6 +41,34 @@ public static class ArtDecoMapSetupChecks
                 "opening the screen immediately generates one real terrain preview");
             foreach (var text in setup.GetComponentsInChildren<Text>(true))
                 Check(text.font == setup.Definition.font, "BebasNeue is used by " + text.name);
+            Check(!setup.GetComponentsInChildren<Button>(true).Any(button => button.name == "Close"),
+                "the redundant top-right close button is absent");
+            foreach (var title in setup.GetComponentsInChildren<Text>().Where(text => text.name.EndsWith(" heading")))
+            {
+                Check(title.alignment == TextAnchor.MiddleCenter, title.name + " centers its text");
+                if (title.transform.parent.GetComponent<HorizontalLayoutGroup>() != null)
+                {
+                    var line = (RectTransform)title.transform.parent.parent;
+                    Check(Mathf.Abs(line.InverseTransformPoint(title.rectTransform.TransformPoint(title.rectTransform.rect.center)).x - line.rect.center.x) < 1,
+                        title.name + " sits in the middle of its divider line");
+                }
+            }
+            foreach (var slider in new[] { setup.ReliefSlider, setup.FeatureSlider, setup.ForestSlider })
+                Check(slider.fillRect.GetComponent<Image>().sprite != null && slider.fillRect.GetComponent<Image>().color == Color.white,
+                    slider.name + " retains the contrasting shared red fill artwork");
+            EventSystem.current.SetSelectedGameObject(null);
+            Check(setup.CreateButton.transform.Find("Pattern mask/Pattern").GetComponent<RawImage>().texture == setup.Definition.buttonPattern.texture,
+                "Create Park uses the same normal blue pattern as other actions");
+            foreach (var button in new[] { setup.RandomSeedButton, setup.CreateButton, setup.CancelButton, setup.SizeButtons[0], setup.StyleButtons[0] })
+            {
+                var pattern = button.transform.Find("Pattern mask/Pattern").GetComponent<RawImage>();
+                var pointer = new PointerEventData(EventSystem.current);
+                ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                Check(pattern.texture == setup.Definition.selectedButtonPattern.texture && button.colors.highlightedColor == setup.Definition.selectedTextColor,
+                    button.name + " uses gold artwork and dark text on pointer hover");
+                ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Check(pattern.texture == setup.Definition.buttonPattern.texture, button.name + " restores blue artwork after pointer exit");
+            }
             foreach (int i in new[] { 0, 1, 2 })
             {
                 setup.SizeButtons[i].onClick.Invoke(); setup.FlushPreview();
@@ -61,6 +89,14 @@ public static class ArtDecoMapSetupChecks
             Capture("Map-1280x720", setup, 1280, 720);
             Capture("Map-2560x1080", setup, 2560, 1080);
             Capture("Map-800x600", setup, 800, 600);
+            var hover = new PointerEventData(EventSystem.current);
+            ExecuteEvents.Execute(setup.CreateButton.gameObject, hover, ExecuteEvents.pointerEnterHandler);
+            Capture("Map-create-hover", setup, 1280, 720, setup.CreateButton);
+            ExecuteEvents.Execute(setup.CreateButton.gameObject, hover, ExecuteEvents.pointerExitHandler);
+            ExecuteEvents.Execute(setup.SizeButtons[1].gameObject, hover, ExecuteEvents.pointerEnterHandler);
+            ExecuteEvents.Execute(setup.SizeButtons[1].gameObject, hover, ExecuteEvents.pointerExitHandler);
+            Check(setup.SizeButtons[1].transform.Find("Pattern mask/Pattern").GetComponent<RawImage>().texture == setup.Definition.selectedButtonPattern.texture,
+                "the chosen size stays gold after hover ends");
             int generationCount = setup.PreviewGenerationCount;
             for (int frame = 0; frame < 5; frame++) yield return null;
             Check(setup.PreviewGenerationCount == generationCount, "an idle screen does not regenerate the preview each frame");
@@ -78,6 +114,10 @@ public static class ArtDecoMapSetupChecks
             setup.SeedField.text = "";
             setup.CreateButton.onClick.Invoke();
             Check(!setup.CreateButton.interactable && submitted == null && NewGameSetup.IsOpen, "an empty seed cannot start a park");
+            ExecuteEvents.Execute(setup.CreateButton.gameObject, hover, ExecuteEvents.pointerEnterHandler);
+            Check(setup.CreateButton.transform.Find("Pattern mask/Pattern").GetComponent<RawImage>().texture == setup.Definition.buttonPattern.texture,
+                "disabled Create Park does not show an enabled gold hover state");
+            ExecuteEvents.Execute(setup.CreateButton.gameObject, hover, ExecuteEvents.pointerExitHandler);
             Capture("Map-invalid-seed", setup, 1280, 720);
             setup.SeedField.text = "99999999999";
             Check(!setup.CreateButton.interactable, "an out-of-range seed disables Create Park");
@@ -100,14 +140,14 @@ public static class ArtDecoMapSetupChecks
             submitted.seed = 7;
             setup = NewGameSetup.Open(SceneTransition.GameplayCanvas, value => { });
             Check(setup.CurrentOptions.seed == 123456, "last-used settings own a clone independent of the creation callback");
-            setup.CloseButton.onClick.Invoke(); yield return null;
+            setup.CancelButton.onClick.Invoke(); yield return null;
             Check(!NewGameSetup.IsOpen && SceneManager.GetActiveScene() == originalScene && Mathf.Approximately(Time.timeScale, originalTime),
-                "Close preserves the current scene and simulation speed");
+                "Cancel preserves the current scene and simulation speed");
         }
         finally { if (NewGameSetup.IsOpen) Object.FindFirstObjectByType<NewGameSetup>().Close(); }
         yield return null;
     }
-    private static void Capture(string name, NewGameSetup setup, int width, int height)
+    private static void Capture(string name, NewGameSetup setup, int width, int height, Button hovered = null)
     {
         Directory.CreateDirectory(Captures);
         var canvas = setup.GetComponentInParent<Canvas>(); var camera = Camera.main;
@@ -128,7 +168,8 @@ public static class ArtDecoMapSetupChecks
             }
             Canvas.ForceUpdateCanvases(); setup.RefreshLayout(); UIThemeApplicator.ApplyAll(canvas); Canvas.ForceUpdateCanvases();
             foreach (var button in setup.GetComponentsInChildren<Button>())
-                if (button.targetGraphic is Text) button.targetGraphic.canvasRenderer.SetColor(button.interactable ? button.colors.normalColor : button.colors.disabledColor);
+                if (button.targetGraphic is Text) button.targetGraphic.canvasRenderer.SetColor(!button.interactable ? button.colors.disabledColor
+                    : button == hovered ? button.colors.highlightedColor : button.colors.normalColor);
             var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
             for (int i = 0; i < 3; i++) RenderPipeline.SubmitRenderRequest(camera, request);
             RenderTexture.active = target; image = new Texture2D(width, height, TextureFormat.RGB24, false);
@@ -157,6 +198,8 @@ public static class ArtDecoMapSetupChecks
             foreach (var text in setup.GetComponentsInChildren<Text>())
                 Check(text.font != null && text.preferredHeight <= text.rectTransform.rect.height + 4,
                     name + " retains fitting text: " + text.name + " (preferred " + text.preferredHeight + ", available " + text.rectTransform.rect.height + ")");
+            foreach (var line in setup.GetComponentsInChildren<LoadingScreenRoundedGraphic>().Where(graphic => graphic.name.EndsWith("divider")))
+                Check(line.GetPixelAdjustedRect().height > 0, name + " keeps heading dividers visible after pixel alignment");
         }
         finally
         {

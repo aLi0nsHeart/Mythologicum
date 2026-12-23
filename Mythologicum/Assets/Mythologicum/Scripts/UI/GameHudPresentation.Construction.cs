@@ -12,7 +12,7 @@ namespace Mythologicum
         public Button NextChoicePage { get; private set; }
         private RectTransform choicesPanel;
         private Text choicesTitle, choicePageCaption;
-        private Action closeChoices;
+        private Image constructionDecoration;
         private Action<int> changeChoicePage;
         private string shownChoiceTitle;
         private int choiceLanguage = -1;
@@ -21,39 +21,49 @@ namespace Mythologicum
         {
             public Image Icon;
             public Text Caption;
+            public ExhibitionButtonSkin Skin;
         }
         private readonly Dictionary<Button, ConstructionTile> constructionTiles = new Dictionary<Button, ConstructionTile>();
 
+        private void BuildConstructionDecoration()
+        {
+            var source = Definition.constructionFrame;
+            if (source == null) return;
+            var area = source.rect; var crop = Definition.constructionFrameCrop;
+            var sprite = Sprite.Create(source.texture,
+                new Rect(area.x + area.width * crop.x, area.y + area.height * crop.y, area.width * crop.width, area.height * crop.height),
+                new Vector2(.5f, .5f), source.pixelsPerUnit, 0, SpriteMeshType.FullRect, Definition.constructionFrameBorder);
+            sprite.hideFlags = HideFlags.HideAndDontSave; sprites.Add(sprite);
+            constructionDecoration = Picture(LeftDock, "Rotated gold construction frame", Rect.zero, sprite);
+            constructionDecoration.type = Image.Type.Sliced; constructionDecoration.preserveAspect = false;
+            constructionDecoration.pixelsPerUnitMultiplier = Definition.constructionFrameArtworkScale;
+            var rect = constructionDecoration.rectTransform; rect.pivot = new Vector2(.5f, .5f);
+            rect.anchoredPosition = new Vector2(177, -177);
+            rect.localRotation = Quaternion.Euler(0, 0, -90);
+            rect.sizeDelta = new Vector2(182 + 2 * Definition.constructionFrameOverhang.y, 330 + 2 * Definition.constructionFrameOverhang.x);
+        }
         private void BuildConstructionChoices()
         {
             choicesPanel = Panel(transform, "Construction item panel", new Rect(0, 0, 700, Definition.choicesHeight));
             choicesPanel.anchorMin = choicesPanel.anchorMax = choicesPanel.pivot = Vector2.zero;
-            foreach (Transform child in choicesPanel)
-            {
-                var rect = (RectTransform)child; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-                rect.offsetMin = rect.offsetMax = Vector2.zero;
-            }
             choicesTitle = Label(choicesPanel, "Construction category title", new Rect(12, 1, 610, 26), Definition.labelFontSize);
-            choicesTitle.rectTransform.anchorMax = Vector2.one; choicesTitle.rectTransform.sizeDelta = new Vector2(-60, 26);
-            var close = TextButton(choicesPanel, "Close construction choices", new Rect(654, 3, 24, 22), () => closeChoices?.Invoke());
-            close.GetComponentInChildren<Text>().text = "X";
-            var closeRect = (RectTransform)close.transform; closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = Vector2.one; closeRect.anchoredPosition = new Vector2(-8, -3);
-            UIHoverTooltip.Attach(close, "ui.common.close");
+            choicesTitle.rectTransform.anchorMax = Vector2.one; choicesTitle.rectTransform.sizeDelta = new Vector2(-24, 26);
             ConstructionChoicesRoot = ManagementWidgets.Rect(choicesPanel, "Construction item pages", Vector2.zero, Vector2.zero);
             ConstructionChoicesRoot.anchorMin = Vector2.zero; ConstructionChoicesRoot.anchorMax = Vector2.one;
-            ConstructionChoicesRoot.offsetMin = new Vector2(12, 24); ConstructionChoicesRoot.offsetMax = new Vector2(-12, -28);
-            PreviousChoicePage = IconButton(choicesPanel, "Previous construction page", new Rect(12, 0, 24, 20), Definition.previous, null);
-            NextChoicePage = IconButton(choicesPanel, "Next construction page", new Rect(656, 0, 24, 20), Definition.next, null);
+            float gutter = Definition.choicePanelPadding + Definition.choicePageArrowWidth + Definition.choicePageArrowGap;
+            ConstructionChoicesRoot.offsetMin = new Vector2(gutter, 24); ConstructionChoicesRoot.offsetMax = new Vector2(-gutter, -28);
+            PreviousChoicePage = IconButton(choicesPanel, "Previous construction page", new Rect(0, 28, Definition.choicePageArrowWidth, Definition.categorySide), Definition.previous, "progression.management.previous_page");
+            NextChoicePage = IconButton(choicesPanel, "Next construction page", new Rect(0, 28, Definition.choicePageArrowWidth, Definition.categorySide), Definition.next, "progression.management.next_page");
             PreviousChoicePage.onClick.AddListener(() => changeChoicePage?.Invoke(-1)); NextChoicePage.onClick.AddListener(() => changeChoicePage?.Invoke(1));
-            var previous = (RectTransform)PreviousChoicePage.transform; previous.anchorMin = previous.anchorMax = previous.pivot = Vector2.zero; previous.anchoredPosition = new Vector2(12, 2);
-            var next = (RectTransform)NextChoicePage.transform; next.anchorMin = next.anchorMax = next.pivot = new Vector2(1, 0); next.anchoredPosition = new Vector2(-12, 2);
+            var previous = (RectTransform)PreviousChoicePage.transform; previous.anchorMin = previous.anchorMax = previous.pivot = Vector2.up; previous.anchoredPosition = new Vector2(Definition.choicePanelPadding, -28);
+            var next = (RectTransform)NextChoicePage.transform; next.anchorMin = next.anchorMax = next.pivot = Vector2.one; next.anchoredPosition = new Vector2(-Definition.choicePanelPadding, -28);
             choicePageCaption = Label(choicesPanel, "Construction page count", new Rect(50, 0, 600, 20), 14);
             var caption = choicePageCaption.rectTransform; caption.anchorMin = caption.pivot = Vector2.zero; caption.anchorMax = new Vector2(1, 0); caption.anchoredPosition = new Vector2(50, 2); caption.sizeDelta = new Vector2(-100, 20);
             choicePageCaption.alignment = TextAnchor.MiddleCenter;
             choicesPanel.gameObject.SetActive(false);
         }
         public void ConfigureConstruction(Action close, Action<int> page)
-        { closeChoices = close; changeChoicePage = page; ControlsOpening = close; }
+        { changeChoicePage = page; ControlsOpening = close; }
         public void AdoptCategories(GameObject menu, Button[] buttons, Button developerChoice)
         {
             menu.transform.SetParent(ConstructionCategoriesRoot, false);
@@ -82,22 +92,11 @@ namespace Mythologicum
             // Keep the original label as the model/tooltip source. Existing placement and
             // research code can continue updating it without putting long stats in the tile.
             var model = button.GetComponentInChildren<Text>(); model.enabled = false; Ignore(model);
-            var background = button.GetComponent<Image>(); Ignore(background);
-            background.sprite = background.overrideSprite = null; background.color = Definition.background;
-            UIIcon.Attach(button, UIIconKind.None); button.spriteState = default;
-            var edge = Shape(button.transform, "Construction tile border", Rect.zero, Color.white, 4);
-            edge.outline = 2; var edgeRect = edge.rectTransform;
-            edgeRect.anchorMin = Vector2.zero; edgeRect.anchorMax = Vector2.one;
-            edgeRect.offsetMin = edgeRect.offsetMax = Vector2.zero;
-            button.targetGraphic = edge; button.transition = Selectable.Transition.ColorTint;
-            var colors = button.colors;
-            colors.normalColor = Definition.gold; colors.highlightedColor = Definition.text;
-            colors.pressedColor = colors.selectedColor = Definition.selected;
-            colors.disabledColor = Definition.disabled; colors.colorMultiplier = 1; button.colors = colors;
+            UIIcon.Attach(button, UIIconKind.None);
             float padding = iconOnly ? Definition.categoryIconPadding : Definition.choiceIconPadding;
             float captionHeight = iconOnly ? 0 : Definition.choiceCaptionHeight;
             var picture = Picture(button.transform, "Construction symbol", Rect.zero, icon);
-            picture.color = Definition.gold;
+            picture.color = Skin.palette.gold;
             picture.rectTransform.pivot = new Vector2(.5f, .5f);
             picture.rectTransform.anchorMin = Vector2.zero; picture.rectTransform.anchorMax = Vector2.one;
             picture.rectTransform.offsetMin = new Vector2(padding, padding + captionHeight);
@@ -109,7 +108,8 @@ namespace Mythologicum
             caption.rectTransform.pivot = new Vector2(.5f, 0); caption.rectTransform.anchoredPosition = new Vector2(0, padding);
             caption.rectTransform.sizeDelta = new Vector2(-padding * 2, captionHeight);
             caption.gameObject.SetActive(!iconOnly);
-            constructionTiles.Add(button, new ConstructionTile { Icon = picture, Caption = caption });
+            var skin = ExhibitionButtonSkin.Apply(button, Skin, picture, caption);
+            constructionTiles.Add(button, new ConstructionTile { Icon = picture, Caption = caption, Skin = skin });
             UIHoverTooltip.Attach(button);
         }
         public void RefreshConstructionTile(Button button, string caption, Sprite icon = null)
@@ -118,13 +118,11 @@ namespace Mythologicum
             if (caption != null && tile.Caption.text != caption)
             { tile.Caption.text = caption; tile.Caption.font = LocalizationFonts.For(Definition.font, caption); }
             if (icon != null && tile.Icon.sprite != icon) tile.Icon.sprite = icon;
-            tile.Icon.color = button.interactable ? Definition.gold : Definition.disabled;
-            tile.Caption.color = button.interactable ? Definition.text : Definition.disabled;
+            tile.Skin.RefreshState();
         }
         public void HighlightCategory(Button button, bool selected)
         {
-            button.GetComponent<Image>().color = selected ? Color.Lerp(Definition.background, Definition.selected, .2f) : Definition.background;
-            var colors = button.colors; colors.normalColor = selected ? Definition.selected : Definition.gold; button.colors = colors;
+            if (constructionTiles.TryGetValue(button, out var tile)) tile.Skin.SetChosen(selected);
             RefreshConstructionTile(button, null);
         }
         public void ShowChoices(string titleId, int page = 0, int count = 0)
@@ -147,11 +145,13 @@ namespace Mythologicum
         }
         private void RefreshConstructionLayout(float scale)
         {
-            float left = Definition.leftDockOffset.x + Definition.leftDockSize.x * scale + 12;
-            float available = Mathf.Max(100, canvasRect.rect.width - left - 76 * scale);
+            float left = Definition.leftDockOffset.x + (Definition.leftDockSize.x + Definition.choiceDockGap) * scale;
+            float available = Mathf.Max(100, canvasRect.rect.width - left - RightRail.rect.width * scale);
             choicesPanel.anchoredPosition = new Vector2(left, 0);
             choicesPanel.localScale = Vector3.one * scale;
             choicesPanel.sizeDelta = new Vector2(available / scale, Definition.choicesHeight);
+            float side = Mathf.Min(Definition.categorySide, ConstructionChoicesRoot.rect.height);
+            ((RectTransform)PreviousChoicePage.transform).sizeDelta = ((RectTransform)NextChoicePage.transform).sizeDelta = new Vector2(Definition.choicePageArrowWidth, side);
         }
     }
 }

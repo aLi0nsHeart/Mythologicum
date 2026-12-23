@@ -165,7 +165,7 @@ public static class NavigationStressValidation
             Staff = new StaffWorld(Grid, Fences, buildings, Creatures, economy, null, new[] { goat, bird, fish, whale }, staff);
             var hire = typeof(StaffWorld).GetMethod("RestoreEmployee", Hidden); var homes = new[] { lab, mercs, keepers };
             for (int i = 0; i < request.staff; i++)
-                if (hire.Invoke(Staff, new object[] { homes[i % 3], paths[(i + request.visitors) % paths.Count] }) == null) throw new Exception("Staff population capped");
+                if (hire.Invoke(Staff, new object[] { homes[i % 3], paths[(i + request.visitors) % paths.Count], MercenaryType.Rifleman }) == null) throw new Exception("Staff population capped");
             foreach (var worker in Staff.Staff) Set(worker, "ShotTimer", 100000f);
             foreach (var actor in Creatures.Agents) foreach (var renderer in actor.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
             Physics.SyncTransforms();

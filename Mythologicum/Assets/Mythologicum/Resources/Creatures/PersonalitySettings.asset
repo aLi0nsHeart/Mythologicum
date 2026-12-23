@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 545c431e747a4eb3afecb7d039efc33e, type: 3}
+  m_Name: PersonalitySettings
+  m_EditorClassIdentifier:
+  neutralWeight: 2
+  traits:
+  - id: calm
+    displayName: creature.personality.calm
+    description: creature.personality.calm.description
+    weight: 1
+    fearGain: 0.8
+    fearRecovery: 1.2
+    escapePressure: 1
+    herdDissatisfaction: 1
+  - id: nervous
+    displayName: creature.personality.nervous
+    description: creature.personality.nervous.description
+    weight: 1
+    fearGain: 1.2
+    fearRecovery: 0.8
+    escapePressure: 1
+    herdDissatisfaction: 1
+  - id: restless
+    displayName: creature.personality.restless
+    description: creature.personality.restless.description
+    weight: 1
+    fearGain: 1
+    fearRecovery: 1
+    escapePressure: 1.25
+    herdDissatisfaction: 1
+  - id: contented
+    displayName: creature.personality.contented
+    description: creature.personality.contented.description
+    weight: 1
+    fearGain: 1
+    fearRecovery: 1
+    escapePressure: 0.8
+    herdDissatisfaction: 1
+  - id: sociable
+    displayName: creature.personality.sociable
+    description: creature.personality.sociable.description
+    weight: 1
+    fearGain: 1
+    fearRecovery: 1
+    escapePressure: 1
+    herdDissatisfaction: 1.2
+  - id: independent
+    displayName: creature.personality.independent
+    description: creature.personality.independent.description
+    weight: 1
+    fearGain: 1
+    fearRecovery: 1
+    escapePressure: 1
+    herdDissatisfaction: 0.8

@@ -58,6 +58,14 @@ namespace Mythologicum
         [Min(0)] public float maxPrice = 1000;
         [Tooltip("Optional selections shown above Charge. Empty means that only the price is adjustable.")]
         public AmenityChoiceGroup[] groups = Array.Empty<AmenityChoiceGroup>();
+        /// <summary>Shared price-arrow rules for building inspection and park management.</summary>
+        public float AdjustedPrice(float current, int direction)
+        {
+            double next = (double)current + direction * Math.Max(.01f, priceStep);
+            // Legacy prices outside a new designer range can still move towards it gradually.
+            return (float)(direction < 0 ? Math.Max(minPrice, next)
+                : Math.Min(maxPrice, Math.Max(minPrice, next)));
+        }
         internal void Validate()
         {
             priceStep = Positive(priceStep, .01f); minPrice = Positive(minPrice, 0); maxPrice = Mathf.Max(minPrice, Positive(maxPrice, 1000));

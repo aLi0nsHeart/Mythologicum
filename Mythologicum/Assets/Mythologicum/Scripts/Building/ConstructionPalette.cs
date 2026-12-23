@@ -54,11 +54,19 @@ namespace Mythologicum
         private readonly Button enclosuresCategory, treeChoice, gravestoneChoice, scarecrowChoice;
         private readonly Button troughChoice, caveChoice;
         private Action selectTrough, selectCave;
+        private Button rockChoice;
+        public void ConfigureRockTool(Action choose)
+        {
+            rockChoice=MakeButton(buttonTemplate,groups[ConstructionCategory.Enclosures].transform,"scenery.rocks",Vector2.zero,()=>{Close();choose();},true);
+            hudButtons.Clear();hudSignature=0;Refresh(hasEntrance);
+        }
         private Action openCreatureHolding;
         public void ConfigureCreatureHolding(Action open) => openCreatureHolding = open;
         public void ConfigureHabitatTools(Action trough, Action cave)
         { selectTrough = trough; selectCave = cave; Refresh(hasEntrance); }
         private readonly List<KeyValuePair<CreatureDefinition,Button>> creatureButtons = new List<KeyValuePair<CreatureDefinition,Button>>();
+        public Func<bool> EntranceAvailable {get;set;}
+        private bool CanChooseEntrance=>EntranceAvailable?.Invoke()??!hasEntrance;
         private readonly Dictionary<Button, TerrainBrushMode> terrainButtons = new Dictionary<Button, TerrainBrushMode>();
         private ParkProgression progression;
         public void ConfigureProgression(ParkProgression value) { progression=value; Refresh(hasEntrance); }
@@ -143,7 +151,7 @@ namespace Mythologicum
                 BuildingDefinition definition = definitions[i];
                 // The viewing building has one shared entry here and in Fences below.
                 if (definition.kind == BuildingKind.ViewingWindow) continue;
-                bool enrichment = definition.IsCreatureDispenser;
+                bool enrichment = definition.IsCreatureDispenser||definition.kind==BuildingKind.Loudspeaker;
                 string stableName=string.Format(System.Globalization.CultureInfo.InvariantCulture,Loc.InternalName("park.construction_palette.x_tiles_cost"),
                     Loc.InternalName(definition.displayName),definition.width,definition.depth,definition.constructionCost);
                 Button button = MakeButton(template, groups[enrichment ? ConstructionCategory.Enclosures : definition.IsAttraction ? ConstructionCategory.Attractions : ConstructionCategory.Buildings].transform,
@@ -323,6 +331,8 @@ namespace Mythologicum
             creaturesCategory.gameObject.SetActive(DeveloperMode.Enabled);
             if (!DeveloperMode.Enabled && expanded == ConstructionCategory.Creatures) CloseChoices();
             hasEntrance = entranceExists;
+            if(highwalkChoice!=null)highwalkChoice.interactable=hasEntrance&&progression?.Completed("highwalks")==true;
+            foreach(var path in pathTypeButtons){path.Value.interactable=hasEntrance&&(string.IsNullOrEmpty(path.Key.technology)||progression?.Completed(path.Key.technology)==true);}
             var categoryButtons = buildingMenu.GetComponentsInChildren<Button>(true);
             for (int i = 0; i < categoryButtons.Length && i < categoryActions.Length; i++)
                 categoryButtons[i].GetComponentInChildren<Text>().text = Loc.Format("park.construction_palette.format", Loc.Text(categoryNames[i]), GameInput.KeyCaption(categoryActions[i]));
@@ -331,6 +341,7 @@ namespace Mythologicum
                 = spikedFenceChoice.interactable = heavyFenceChoice.interactable = sanctifiedFenceChoice.interactable = deepFenceChoice.interactable = aviaryChoice.interactable = aquariumChoice.interactable = gateChoice.interactable = hasEntrance;
             creaturesCategory.interactable = hasEntrance;
             enclosuresCategory.interactable = treeChoice.interactable = gravestoneChoice.interactable = scarecrowChoice.interactable = hasEntrance;
+            if(rockChoice!=null)rockChoice.interactable=hasEntrance;
             troughChoice.interactable = hasEntrance && selectTrough != null;
             caveChoice.interactable = hasEntrance && selectCave != null;
             if(tunnelChoice!=null)
@@ -382,11 +393,11 @@ namespace Mythologicum
             foreach (var pair in buildingButtons)
             {
                 bool unlocked=progression?.BuildingUnlocked(pair.Key.kind)??true;
-                pair.Value.interactable = unlocked && (pair.Key.kind == BuildingKind.ParkEntrance ? !hasEntrance : hasEntrance);
+                pair.Value.interactable = unlocked && (pair.Key.kind == BuildingKind.ParkEntrance ? CanChooseEntrance : hasEntrance);
                 pair.Value.GetComponentInChildren<Text>().text=unlocked?Loc.Format("park.construction_palette.x_tiles_cost", pair.Key.DisplayName, pair.Key.width, pair.Key.depth, pair.Key.constructionCost)
                     :Loc.Format("park.construction_palette.locked_research", pair.Key.DisplayName, progression.BuildingResearch(pair.Key.kind));
                 UIHoverTooltip.Attach(pair.Value, !unlocked ? Loc.Format("park.construction_palette.research_required", progression.BuildingResearch(pair.Key.kind))
-                    : pair.Key.kind == BuildingKind.ParkEntrance && hasEntrance ? Loc.Text("park.construction_palette.the_park_already_has_its_main_entrance")
+                    : pair.Key.kind == BuildingKind.ParkEntrance && !CanChooseEntrance ? Loc.Text("urban.entrance.limit")
                     : !hasEntrance && pair.Key.kind != BuildingKind.ParkEntrance ? Loc.Text("park.construction_palette.place_the_park_entrance_first") : pair.Key.DisplayName);
             }
             foreach (var button in new[] { pathsCategory, fencesCategory, creaturesCategory, enclosuresCategory, attractionsChoice, decorationsCategory, pathChoice, fenceChoice, gateChoice, treeChoice, gravestoneChoice, scarecrowChoice })

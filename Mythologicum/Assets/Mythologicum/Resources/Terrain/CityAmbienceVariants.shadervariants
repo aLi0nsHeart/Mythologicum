@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!200 &20000000
+ShaderVariantCollection:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: CityAmbienceVariants
+  m_Shaders:
+  - first: {fileID: 4800000, guid: 9e15b237dc3f461e9ae9c5c066c120b3, type: 3}
+    second:
+      variants:
+      - keywords: INSTANCING_ON
+        passType: 0
+      - keywords:
+        passType: 0
+  - first: {fileID: 4800000, guid: d7a180546a664e908f1e0a37580e42a0, type: 3}
+    second:
+      variants:
+      - keywords: INSTANCING_ON
+        passType: 0
+      - keywords:
+        passType: 0

@@ -52,7 +52,7 @@ namespace Mythologicum
             int nearbyGravestones = 0, int requiredGravestones = 0,
             float nearbyOpenGroundFraction = 1f, float minimumOpenGroundFraction = 0f,
             float thirst = 0, bool needsWater = false, float biomeScore = -1, float shelterScore = -1,
-            float energy = 100f, bool needsFood = true, bool needsRest = false)
+            float energy = 100f, bool needsFood = true, bool needsRest = false, float herdDissatisfaction = 1f)
         {
             settings = settings ?? DefaultSettings;
             float food = 100f - ClampScore(hunger), water = 100f - ClampScore(thirst);
@@ -84,6 +84,10 @@ namespace Mythologicum
             else if (maxCompanions >= 0 && companions > maxCompanions)
                 herd = ClampScore(100f * (1f - (float)(companions - maxCompanions) / Math.Max(1, maxCompanions)));
 
+            // Keep the need evaluator independent of Unity assets and the personality catalogue.
+            float herdScale = float.IsNaN(herdDissatisfaction) || float.IsInfinity(herdDissatisfaction)
+                ? 1f : Math.Max(.1f, Math.Min(4f, herdDissatisfaction));
+            herd = ClampScore(100f - (100f - herd) * herdScale);
             double hungerWeight = needsFood ? Weight(settings.hungerWeight) : 0d, fearWeight = Weight(settings.fearWeight),
                 environmentWeight = Weight(settings.environmentWeight), spaceWeight = Weight(settings.spaceWeight),
                 herdWeight = Weight(settings.herdWeight);

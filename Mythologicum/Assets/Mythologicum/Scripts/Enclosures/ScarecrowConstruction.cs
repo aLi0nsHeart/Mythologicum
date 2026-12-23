@@ -30,25 +30,32 @@ namespace Mythologicum
         public float Cost => Mathf.Max(0f, settings.constructionCost);
         public bool Occupies(Vector2Int cell) => models.ContainsKey(cell);
         internal bool TryRemove(Vector2Int cell) => models.TryGetValue(cell, out var model) && model.GetComponent<DemolitionTarget>().Demolish();
-        public void RefreshTerrain() { foreach (var pair in models) pair.Value.transform.position = grid.CellCenter(pair.Key); }
-        public bool CanPlace(Vector2Int cell)
+        public void RefreshTerrain() { foreach (var pair in models) pair.Value.transform.position = grid.Scenery.Get(SceneryKind.Scarecrow,pair.Key).Position(grid); }
+        public bool CanPlace(Vector2Int cell)=>CanPlace(new SceneryAnchor(cell));
+        public bool CanPlace(SceneryAnchor anchor)
         {
+            var cell=anchor.Cell;
+            if(!grid.Scenery.Available(anchor))return false;
             if (disposed || !grid.IsAvailable(cell) || environment.ScarecrowsAt(cell) > 0
                 || environment.TreesAt(cell) > 0 || environment.GravestonesAt(cell) > 0) return false;
             if (buildings != null)
                 foreach (var building in buildings.Records) if (building.Footprint.AccessCell == cell) return false;
             float half = Mathf.Max(.01f, grid.CellSize * .5f - .08f);
+            if(anchor.AtVertex)return SceneryPlacement.Clear(grid,anchor,new Vector3(grid.CellSize*.7f,settings.height,grid.CellSize*.5f));
             return !Physics.CheckBox(grid.CellCenter(cell) + Vector3.up * .65f,
                 new Vector3(half, .64f, half), Quaternion.identity,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
-        public bool TryPlace(Vector2Int cell)
+        public bool TryPlace(Vector2Int cell)=>TryPlace(new SceneryAnchor(cell));
+        public bool TryPlace(SceneryAnchor anchor)
         {
+            var cell=anchor.Cell;
             Physics.SyncTransforms();
-            if (!CanPlace(cell) || !environment.AddScarecrow(cell)) return false;
+            if (!CanPlace(anchor) || !environment.AddScarecrow(cell)) return false;
+            grid.Scenery.Add(SceneryKind.Scarecrow,anchor);
             var model = new GameObject($"Scarecrow [{cell.x}, {cell.y}]");
-            model.transform.SetParent(parent, false); model.transform.position = grid.CellCenter(cell);
+            model.transform.SetParent(parent, false); model.transform.position = anchor.Position(grid);
             CreateVisual(model.transform);
             var collider = model.AddComponent<BoxCollider>();
             collider.isTrigger = true;
@@ -56,7 +63,7 @@ namespace Mythologicum
             collider.size = new Vector3(grid.CellSize * .7f, settings.height, grid.CellSize * .45f);
             models.Add(cell, model);
             model.AddComponent<DemolitionTarget>().Initialize(() =>
-            { environment.RemoveScarecrow(cell); models.Remove(cell); });
+            { environment.RemoveScarecrow(cell); models.Remove(cell);grid.Scenery.Remove(SceneryKind.Scarecrow,cell); });
             return true;
         }
 
@@ -86,7 +93,7 @@ namespace Mythologicum
             if (disposed) return;
             disposed = true;
             foreach (var pair in models)
-            { environment.RemoveScarecrow(pair.Key); if (pair.Value != null) UnityEngine.Object.Destroy(pair.Value); }
+            { environment.RemoveScarecrow(pair.Key);grid.Scenery.Remove(SceneryKind.Scarecrow,pair.Key); if (pair.Value != null) UnityEngine.Object.Destroy(pair.Value); }
             models.Clear();
             UnityEngine.Object.Destroy(wood); UnityEngine.Object.Destroy(clothing); UnityEngine.Object.Destroy(straw);
         }

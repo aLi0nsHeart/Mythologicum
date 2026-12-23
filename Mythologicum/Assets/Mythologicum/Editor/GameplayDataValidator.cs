@@ -24,13 +24,30 @@ namespace Mythologicum.Editor
             results.AddRange(LocalizationValidation.Validate());
             string[] paths = { "Management/DefaultParkBalance", "Management/DefaultOperations", "Management/DefaultAlerts",
                 "Saving/DefaultSaveSettings", "Interface/DefaultPlayControls", "Interface/DefaultLoadingScreen", "Buildings/DefaultBuildings", "Fences/DefaultFences", "Visitors/DefaultVisitors",
-                "Staff/DefaultStaff", "Progression/DefaultProgression", "Terrain/DefaultTerrain", "Creatures/SimulationSettings", "Environment/Vegetation", "Environment/Scarecrow" };
+                "Staff/DefaultStaff", "Progression/DefaultProgression", "Progression/ExpeditionRailway", "Terrain/DefaultTerrain", "Creatures/SimulationSettings", "Creatures/PersonalitySettings", "Environment/Vegetation", "Environment/Scarecrow" };
             foreach (string path in paths)
                 if (AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Mythologicum/Resources/" + path + ".asset") == null)
                     results.Add(new GameplayDataIssue(MessageType.Error, "Missing settings asset: " + path, null));
             var species = AssetDatabase.FindAssets("t:CreatureDefinition", new[] { "Assets/Mythologicum/Resources/Creatures" })
                 .Select(id => AssetDatabase.LoadAssetAtPath<CreatureDefinition>(AssetDatabase.GUIDToAssetPath(id))).Where(item => item != null).ToArray();
             var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in AssetDatabase.FindAssets("t:CreaturePersonalityDefinition", new[] { "Assets/Mythologicum" }))
+            {
+                var pool = AssetDatabase.LoadAssetAtPath<CreaturePersonalityDefinition>(AssetDatabase.GUIDToAssetPath(id));
+                var traitIds = new HashSet<string>(StringComparer.Ordinal);
+                if (pool.neutralWeight < 0) Error(results, pool, "Neutral personality weight must not be negative.");
+                foreach (var trait in pool.traits ?? Array.Empty<CreaturePersonalityTrait>()) {
+                    if (trait == null || string.IsNullOrWhiteSpace(trait.id) || !traitIds.Add(trait.id)) {
+                        Error(results, pool, "Personality IDs must be nonempty and unique within each pool."); continue;
+                    }
+                    if (trait.weight < 0) Error(results, pool, trait.id + ": personality weight must not be negative.");
+                    if (new[] { trait.fearGain, trait.fearRecovery, trait.escapePressure, trait.herdDissatisfaction }
+                        .Any(value => float.IsNaN(value) || float.IsInfinity(value) || value < .1f || value > 4))
+                        Error(results, pool, trait.id + ": personality multipliers must be finite and between 0.1 and 4.");
+                    if (!Loc.Has(trait.displayName) || !Loc.Has(trait.description))
+                        Warn(results, pool, trait.id + ": use localization IDs for the trait name and description.");
+                }
+            }
             foreach (var creature in species)
             {
                 if (!names.Add(creature.name)) Error(results, creature, "Duplicate species identifier: " + creature.name);

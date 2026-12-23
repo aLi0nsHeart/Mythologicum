@@ -43,20 +43,20 @@ namespace Mythologicum
 
         private void CreateHoldingUI(Transform parent)
         {
-            holdingRoot = ManagementWidgets.Rect(parent, "Expedition creature holding", Vector2.zero, new Vector2(680, 266)).gameObject;
-            holdingHeader = Label(holdingRoot.transform, "Creature holding heading", Vector2.zero, new Vector2(520, 26), 20);
-            holdingHint = Label(holdingRoot.transform, "Creature holding instructions", new Vector2(0, 28), new Vector2(680, 22), 15);
-            holdingEmpty = Label(holdingRoot.transform, "Creature holding empty", new Vector2(40, 100), new Vector2(600, 86), 21);
+            holdingRoot = ManagementWidgets.Rect(parent, "Expedition creature holding", frame.Definition.optionsRect.position, frame.Definition.optionsRect.size).gameObject;
+            holdingHeader = Label(holdingRoot.transform, "Creature holding heading", Vector2.zero, new Vector2(380, 26), 20);
+            holdingHint = Label(holdingRoot.transform, "Creature holding instructions", new Vector2(0, 28), new Vector2(520, 22), 15);
+            holdingEmpty = Label(holdingRoot.transform, "Creature holding empty", new Vector2(20, 90), new Vector2(480, 86), 21);
             holdingEmpty.alignment = TextAnchor.MiddleCenter;
-            PreviousHoldingButton = ManagementWidgets.Button(holdingRoot.transform, "Previous held creatures", new Vector2(0, 242),
-                new Vector2(44, 24), () => { HoldingPage--; RefreshHolding(); }, 16);
+            PreviousHoldingButton = frame.ActionButton(holdingRoot.transform, "Previous held creatures", new Rect(0, 242, 44, 24),
+                () => { HoldingPage--; RefreshHolding(); }, 16);
             PreviousHoldingButton.GetComponentInChildren<Text>().text = "<";
-            frame.StyleButton(PreviousHoldingButton);
-            NextHoldingButton = ManagementWidgets.Button(holdingRoot.transform, "Next held creatures", new Vector2(636, 242),
-                new Vector2(44, 24), () => { HoldingPage++; RefreshHolding(); }, 16);
+
+            NextHoldingButton = frame.ActionButton(holdingRoot.transform, "Next held creatures", new Rect(476, 242, 44, 24),
+                () => { HoldingPage++; RefreshHolding(); }, 16);
             NextHoldingButton.GetComponentInChildren<Text>().text = ">";
-            frame.StyleButton(NextHoldingButton);
-            holdingPageText = Label(holdingRoot.transform, "Creature holding page", new Vector2(50, 242), new Vector2(580, 24), 16);
+
+            holdingPageText = Label(holdingRoot.transform, "Creature holding page", new Vector2(50, 242), new Vector2(420, 24), 16);
             holdingPageText.alignment = TextAnchor.MiddleCenter;
             holdingRoot.SetActive(false);
         }
@@ -86,16 +86,15 @@ namespace Mythologicum
                 for (int index = HoldingPage * HoldingPageSize; index < Math.Min(heldSpecies.Count, (HoldingPage + 1) * HoldingPageSize); index++)
                 {
                     var definition = heldSpecies[index]; int slot = index % HoldingPageSize;
-                    var box = ManagementWidgets.Box(holdingRoot.transform, "Held creature " + definition.name,
-                        new Vector2(slot % 3 * 228, 54 + slot / 3 * 96), new Vector2(224, 88));
-                    var row = new CreatureHoldingRow { Root = box, Species = definition };
-                    box.GetComponent<Image>().color = frame.Definition.recess;
-                    UIThemeElement.Mark(box, UIThemeRole.Ignore);
-                    row.NameText = Label(box.transform, "Held creature name", new Vector2(6, 2), new Vector2(212, 28), 18);
-                    row.CountText = Label(box.transform, "Held creature stock", new Vector2(6, 32), new Vector2(212, 22), 15);
-                    row.ClaimButton = ManagementWidgets.Button(box.transform, "Claim " + definition.name, new Vector2(6, 58),
-                        new Vector2(212, 26), () => { if (selected != null) beginClaim?.Invoke(selected, definition); }, 16);
-                    frame.StyleButton(row.ClaimButton);
+                    var box = frame.Panel(holdingRoot.transform, "Held creature " + definition.name,
+                        new Rect(slot % 2 * 264, 54 + slot / 2 * 62,256,58),null,frame.Definition.teal);
+                    var row = new CreatureHoldingRow { Root = box.gameObject, Species = definition };
+                    row.NameText = Label(box, "Held creature name", new Vector2(8, 2), new Vector2(240, 24), 19);
+                    row.NameText.alignment=TextAnchor.MiddleCenter;row.NameText.color=frame.Definition.gold;
+                    row.CountText = Label(box, "Held creature stock", new Vector2(8, 28), new Vector2(140, 24), 16);
+                    row.ClaimButton = frame.ActionButton(box, "Claim " + definition.name, new Rect(156, 28, 92, 24),
+                        () => { if (selected != null) beginClaim?.Invoke(selected, definition); }, 16);
+
                     holdingRows.Add(row);
                 }
                 UIThemeApplicator.ApplyAll(panel.GetComponentInParent<Canvas>());

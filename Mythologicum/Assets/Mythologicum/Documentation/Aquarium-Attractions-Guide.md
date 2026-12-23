@@ -35,3 +35,11 @@ The models are procedural placeholders. No scenes or imported art are replaced. 
 ## Validation
 
 `Tests/Buildings/AquariumAttractionChecks.cs` covers route topology, public-path connectivity, animal containment, protected panic routes, snapshots, breach evacuation and building data. `Tests/Buildings/Unity/AquariumAttractionValidation.cs` runs in the isolated Unity project and covers real imported settings, research/icons, construction Undo, bottom-level visitor movement, protection, gallery height, paid feeding, diving passengers, and production disk/scene save and load.
+
+## Glass rendering in builds
+
+`Resources/Buildings/AquariumGlass.mat` and `AquariumWater.mat` explicitly retain the transparent URP shader variants in standalone builds. Runtime tank walls, viewing windows, attraction glazing and tunnel previews clone the shared glass template; default tank water clones the water template. The existing per-feature colors and opacity settings still control their appearance, and an authored terrain-water material remains supported.
+
+Glass uses queue 2990 and water uses queue 3000, so a moving camera cannot reverse their draw order based on mesh bounds. Neither writes to the depth buffer. Closed primitive glazing is double sided; retaining-wall meshes already contain both windings and retain back-face culling to avoid drawing each face twice. Do not replace these references with `Shader.Find` alone: an Editor-only shader/keyword lookup does not retain player variants.
+
+`Tests/Buildings/Unity/AquariumRenderValidation.cs` and `AquariumRenderSmoke.cs` exercise real tank, gallery, preview and tunnel construction, then compare rendered pixels with glazing enabled/disabled from six angles each, in the Editor and a non-development Windows player.

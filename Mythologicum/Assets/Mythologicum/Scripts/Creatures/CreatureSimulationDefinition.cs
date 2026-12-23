@@ -23,10 +23,17 @@ namespace Mythologicum
         }
 
         [Header("Population and placement")]
-        [Min(1), Tooltip("Maximum number of living creature actors, including visitors and staff using the shared creature simulation.")]
+        [Min(1), Tooltip("Maximum number of living animals (including feeder prey), staff and delivery actors. Visitors use their separate admission capacity in DefaultVisitors.")]
         public int populationLimit = 100;
         [Min(0f), Tooltip("Minimum separation from another living actor when spawning or relocating, as a fraction of a grid tile.")]
         public float placementSpacingTiles = .7f;
+        [Header("Shared interaction positions")]
+        public InteractionSpotSettings interactionSpots=new InteractionSpotSettings();
+        [Header("Stuck actor recovery (creatures, visitors and staff)")]
+        public ActorRecoverySettings actorRecovery = new ActorRecoverySettings();
+        [Header("Inspection (does not change physical collision)")]
+        [Min(0),Tooltip("Extra clickable screen pixels around actor bounds at 1080p. Scales with screen height.")]
+        public float inspectionPaddingPixels=14;
 
         [Header("World-space creature navigation")]
         [Min(.05f), Tooltip("Smallest physical clearance radius, in metres, for the creature navigation mesh.")]
