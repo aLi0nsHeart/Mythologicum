@@ -8,17 +8,24 @@ namespace Mythologicum
     [RequireComponent(typeof(Camera))]
     public sealed class IsometricCameraController : MonoBehaviour
     {
+        private const float MinimumTilt = 15f, MaximumTilt = 80f;
+        private enum CameraDrag { None, Orbit, RightPan, MiddlePan }
+
         [SerializeField, Min(1f)] private float moveSpeed = 20f;
         [SerializeField, Min(1f)] private float rotationSpeed = 90f;
         [SerializeField, Min(0.001f)] private float zoomSpeed = 2f;
         [SerializeField, Min(1f)] private float minimumZoom = 5f;
         [SerializeField, Min(1f)] private float maximumZoom = 35f;
         [SerializeField, Min(1f)] private float initialZoom = 18f;
-        [SerializeField, Range(15f, 80f)] private float tilt = 35.264f;
+        [SerializeField, Range(MinimumTilt, MaximumTilt)] private float tilt = 35.264f;
         [SerializeField] private Vector2 mapMinimum = new Vector2(-45f, -45f);
         [SerializeField] private Vector2 mapMaximum = new Vector2(45f, 45f);
         [SerializeField] private Vector3 focusPoint;
         private Camera view;
+        private float initialTilt;
+        private CameraDrag drag;
+        private Vector2 lastPointer;
+        private bool dragStarted;
         private float yaw = 45f;
         private float zoomLevel;
         private Transform followingTarget;
@@ -41,6 +48,7 @@ namespace Mythologicum
         {
             view = GetComponent<Camera>();
             view.orthographic = false;
+            initialTilt = tilt;
             zoomLevel = Mathf.Clamp(initialZoom, minimumZoom, maximumZoom);
             ApplyPose();
         }
@@ -53,8 +61,9 @@ namespace Mythologicum
             Keyboard keys = Keyboard.current;
             InputField input = EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null
                 ? EventSystem.current.currentSelectedGameObject.GetComponent<InputField>() : null;
+            bool editing = input != null && input.isFocused;
             float previousYaw = yaw;
-            if (!inputBlocked && keys != null && (input == null || !input.isFocused))
+            if (!inputBlocked && !editing && keys != null)
             {
                 float horizontal = (GameInput.Held(GameplayAction.MoveRight) ? 1 : 0)
                     - (GameInput.Held(GameplayAction.MoveLeft) ? 1 : 0);
@@ -62,20 +71,16 @@ namespace Mythologicum
                     - (GameInput.Held(GameplayAction.MoveBack) ? 1 : 0);
                 Vector3 movement = Vector3.ClampMagnitude(new Vector3(horizontal, 0f, vertical), 1f);
                 if (movement.sqrMagnitude > 0f) StopFollowing();
-                focusPoint += Quaternion.Euler(0f, yaw, 0f) * movement * (moveSpeed * GameSettings.MoveSensitivity * Time.unscaledDeltaTime);
-                yaw += ((GameInput.Held(GameplayAction.RotateRight) ? 1 : 0) - (GameInput.Held(GameplayAction.RotateLeft) ? 1 : 0))
-                    * rotationSpeed * GameSettings.RotationSensitivity * Time.unscaledDeltaTime;
+                // A long load or frame stall must not turn a single key sample into a large jump.
+                float inputSeconds = Mathf.Min(.05f, Time.unscaledDeltaTime);
+                focusPoint += Quaternion.Euler(0f, yaw, 0f) * movement * (moveSpeed * GameSettings.MoveSensitivity * inputSeconds);
+                float step = rotationSpeed * GameSettings.RotationSensitivity * inputSeconds;
+                yaw += ((GameInput.Held(GameplayAction.RotateRight) ? 1 : 0) - (GameInput.Held(GameplayAction.RotateLeft) ? 1 : 0)) * step;
+                int pitch = (GameInput.Held(GameplayAction.TiltSteeper) ? 1 : 0) - (GameInput.Held(GameplayAction.TiltFlatter) ? 1 : 0);
+                tilt = GameInput.Pressed(GameplayAction.ResetTilt) ? initialTilt
+                    : Mathf.Clamp(tilt + pitch * step * .5f, MinimumTilt, MaximumTilt);
             }
-            if (!inputBlocked && Mouse.current != null && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
-            {
-                float scroll = Mouse.current.scroll.ReadValue().y;
-                if (Mathf.Abs(scroll) > .001f)
-                {
-                    framingSelection = false;
-                    zoomLevel = Mathf.Clamp(zoomLevel
-                        - scroll * zoomSpeed * GameSettings.ZoomSensitivity, minimumZoom, maximumZoom);
-                }
-            }
+            HandleMouse(Mouse.current, inputBlocked || editing);
 
             if (IsFollowing)
             {
@@ -98,8 +103,87 @@ namespace Mythologicum
                 focusPoint.z = Mathf.Clamp(focusPoint.z, mapMinimum.y, mapMaximum.y);
             }
             ApplyPose();
-            LogRotationInput(keys, inputBlocked, input != null && input.isFocused, previousYaw);
+            LogRotationInput(keys, inputBlocked, editing, previousYaw);
         }
+
+        private void HandleMouse(Mouse mouse, bool blocked)
+        {
+            if (blocked || mouse == null || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
+            {
+                drag = CameraDrag.None;
+                return;
+            }
+            Vector2 pointer = mouse.position.ReadValue();
+            if (!view.pixelRect.Contains(pointer))
+            {
+                drag = CameraDrag.None;
+                return;
+            }
+            float scroll = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(scroll) > .001f)
+            {
+                framingSelection = false;
+                zoomLevel = Mathf.Clamp(zoomLevel - scroll * zoomSpeed * GameSettings.ZoomSensitivity, minimumZoom, maximumZoom);
+            }
+            if (mouse.leftButton.isPressed || GameInput.CommandModifierHeld)
+            {
+                drag = CameraDrag.None;
+                return;
+            }
+
+            // Choose the gesture on the press edge. Crossing into the park from a UI
+            // control or releasing Shift partway through a pan must not start an orbit.
+            if (mouse.middleButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
+            {
+                drag = mouse.middleButton.wasPressedThisFrame
+                    ? (Keyboard.current?.shiftKey.isPressed == true ? CameraDrag.MiddlePan : CameraDrag.Orbit)
+                    : CameraDrag.RightPan;
+                lastPointer = pointer;
+                dragStarted = false;
+            }
+            if (drag == CameraDrag.None) return;
+            if (!(drag == CameraDrag.RightPan ? mouse.rightButton.isPressed : mouse.middleButton.isPressed))
+            {
+                drag = CameraDrag.None;
+                return;
+            }
+            Vector2 delta = pointer - lastPointer;
+            // Tolerate a few pixels of hand movement on a construction cancel click.
+            if (delta.sqrMagnitude == 0f || (!dragStarted && delta.sqrMagnitude < 16f)) return;
+            dragStarted = true;
+            if (drag == CameraDrag.Orbit)
+            {
+                // Pointer displacement is already integrated over the frame.
+                float degreesPerPixel = rotationSpeed * GameSettings.RotationSensitivity / view.pixelHeight;
+                yaw += delta.x * degreesPerPixel * 1.5f;
+                tilt = Mathf.Clamp(tilt + delta.y * degreesPerPixel, MinimumTilt, MaximumTilt);
+            }
+            else
+            {
+                StopFollowing();
+                focusPoint += PanOffset(lastPointer, pointer) * GameSettings.MoveSensitivity;
+            }
+            lastPointer = pointer;
+        }
+
+        private Vector3 PanOffset(Vector2 from, Vector2 to)
+        {
+            // Grab the ground at focus height. Near the horizon ray intersections
+            // become unbounded, so blend back to the scale at the screen centre.
+            Vector2 delta = (from - to) * (2f * zoomLevel / view.pixelHeight);
+            Vector3 centred = Quaternion.Euler(0f, yaw, 0f)
+                * new Vector3(delta.x, 0f, delta.y / Mathf.Sin(tilt * Mathf.Deg2Rad));
+            Ray before = view.ScreenPointToRay(from);
+            Ray after = view.ScreenPointToRay(to);
+            var plane = new Plane(Vector3.up, focusPoint);
+            if (!plane.Raycast(before, out float first) || !plane.Raycast(after, out float second)) return centred;
+            Vector3 offset = before.GetPoint(first) - after.GetPoint(second);
+            float limit = delta.magnitude * 4f;
+            return Vector3.Lerp(offset, centred, Mathf.InverseLerp(limit, 2f * limit, offset.magnitude));
+        }
+
+        private void OnDisable() => drag = CameraDrag.None;
+        private void OnApplicationFocus(bool focused) { if (!focused) drag = CameraDrag.None; }
 
         // A handful of press-edge samples help diagnose machine-specific keyboard
         // failures in standalone Player.log, without per-frame logging or text contents.
@@ -171,10 +255,18 @@ namespace Mythologicum
         }
         public float SavedYaw => yaw;
         public float SavedZoom => zoomLevel;
+        public float SavedTilt => tilt;
         public void RestorePose(Vector3 focus, float heading, float zoom)
+            => RestorePose(focus, heading, zoom, initialTilt);
+
+        public void RestorePose(Vector3 focus, float heading, float zoom, float savedTilt)
         {
+            drag = CameraDrag.None;
             StopFollowing();
             focusPoint = focus; yaw = heading;
+            // Saves written before variable tilt have a missing (zero) angle.
+            tilt = savedTilt == 0f || float.IsNaN(savedTilt) || float.IsInfinity(savedTilt)
+                ? initialTilt : Mathf.Clamp(savedTilt, MinimumTilt, MaximumTilt);
             zoomLevel = Mathf.Clamp(zoom, minimumZoom, maximumZoom); ApplyPose();
         }
 

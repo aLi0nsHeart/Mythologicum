@@ -107,8 +107,12 @@ select its three speeds. The standard bindings are:
 | Pause or resume simulation | Space |
 | Normal / double / triple speed | 1 / 2 / 3 |
 | Pause menu | Escape |
-| Camera movement | W, A, S, D; arrow keys also work |
-| Camera rotation | Q / E |
+| Pan | W, A, S, D, arrow keys or right-drag |
+| Pan while keeping a construction tool | Shift + middle-drag |
+| Turn | Q / E or middle-drag sideways |
+| Steeper / flatter view | Page Up / Page Down or middle-drag up / down |
+| Reset tilt | Home |
+| Zoom | Mouse wheel |
 | Buildings / paths / fences / creatures | B / P / F / C |
 | Enclosures / terrain / demolish | H / T / X |
 | Staff gate / rotate building | G / R |
@@ -116,6 +120,17 @@ select its three speeds. The standard bindings are:
 
 Camera movement and interface interaction remain responsive when the simulation
 is paused. Escape first closes an open menu or cancels the active tool.
+
+Start a drag over the park. Hold down the scroll wheel for a middle-drag.
+You can turn and tilt together by dragging diagonally. Release to stop.
+Pressing the right button still cancels the current construction tool immediately.
+Hold Shift before pressing the middle button to pan without losing that tool.
+
+Tilt ranges from 15° above the horizon to an almost overhead 80°. Home restores
+the starting angle (35.264° in GameScene) and keeps the heading and zoom.
+Each park saves its angle. Older saves open at the starting angle.
+For gentler controls, lower **Camera movement** for panning and **Camera
+rotation** for turning and tilting in Options. Both affect mouse and keyboard.
 
 Open **Settings > Keyboard shortcuts** to change an action's primary key. Click
 its binding, press the new key, and read the result in the capture window. Duplicate

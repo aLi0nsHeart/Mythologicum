@@ -69,8 +69,8 @@ notes share the report's single scroll area rather than nesting a second one.
 
 World objects have no floating status text. Click a building, creature, visitor or
 staff member to read its information and smoothly focus the camera on it. The
-camera follows moving selections; Q/E and the mouse wheel still rotate and zoom.
-WASD/arrow movement, clicking empty ground, Escape, or starting construction
+camera follows moving selections while you turn, tilt or zoom.
+Panning with the mouse or keys, clicking empty ground, Escape, or starting construction
 releases follow. Removed objects and creatures that die release it automatically.
 Loading a save restores the saved camera view without attaching it to an object.
 
@@ -155,8 +155,9 @@ Settings are available from the main menu and Pause:
 - Graphics quality uses the project's actual quality levels.
 - Movement, rotation and zoom sliders multiply the existing camera speeds, with
   1x preserving current controls.
-- Movement instructions are listed here instead of over the park: WASD/arrow keys,
-  Q/E rotation and mouse-wheel zoom.
+- The [camera controls](Park-Operations-Guide.md) include mouse panning, rotation
+  and tilt. Options shows the pending shortcut choices. The tutorial uses the
+  applied keys.
 - UI scale changes the complete interface within the configured player range.
 - Keyboard shortcuts opens a capture window for remapping primary camera,
   construction, pause and speed keys. Arrow keys remain alternate movement keys;

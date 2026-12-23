@@ -35,7 +35,13 @@ namespace Mythologicum
             data.finance=economy.CaptureFinance();data.reputation=visitorWorld.Reputation.Capture();
             data.rejectedAdmissions=visitorWorld.RejectedAdmissions;data.expensiveServiceRefusals=visitorWorld.ExpensiveServiceRefusals;
             var camera = GetComponent<IsometricCameraController>();
-            if (camera != null) { data.focus = camera.SavedFocus; data.yaw = camera.SavedYaw; data.zoom = camera.SavedZoom; }
+            if (camera != null)
+            {
+                data.focus = camera.SavedFocus;
+                data.yaw = camera.SavedYaw;
+                data.zoom = camera.SavedZoom;
+                data.tilt = camera.SavedTilt;
+            }
             for (int x = 0; x < grid.Width; x++) for (int y = 0; y < grid.Depth; y++)
             {
                 var cell = new Vector2Int(x,y);
@@ -609,7 +615,7 @@ namespace Mythologicum
                 visitorWorld.RestoreFeedbackCounts(data.rejectedAdmissions,data.expensiveServiceRefusals);
                 visitorWorld.RestoreCounts(data.departedVisitors, data.lostVisitors);
                 Deliveries?.Restore(data.creatureDeliveries, data.nextCreatureDeliveryId, restored, RestoreActor);
-                GetComponent<IsometricCameraController>()?.RestorePose(data.focus, data.yaw, data.zoom);
+                GetComponent<IsometricCameraController>()?.RestorePose(data.focus, data.yaw, data.zoom, data.tilt);
                 RefreshTerrainAttachments();groundVegetation.Refresh();
                 creatureWorld.RefreshWellbeing();
                 alerts?.ResetBaseline();

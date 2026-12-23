@@ -41,6 +41,7 @@ namespace Mythologicum
         public string parkName;
         public Vector3 focus;
         public float yaw, zoom;
+        public float tilt; // Missing in older parks. Zero restores the scene's default angle.
         public List<Vector2Int> paths = new List<Vector2Int>(), trees = new List<Vector2Int>(), graves = new List<Vector2Int>();
         public List<SavedPathKind> pathKinds;
         public List<SavedHighwalk> highwalks;

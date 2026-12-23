@@ -167,8 +167,11 @@ namespace Mythologicum
             zoomLabel = RowLabel("Camera zoom label", out row);
             zoom = art.Slider(row, "Camera zoom", Definition.sliderRectInRow, .25f, 3, value => Changed(() => Draft.ZoomSensitivity = value));
             Register(zoom);
-            movementKeys = art.Label(SettingsContent, "Movement keys", new Rect(30, nextRow, Definition.contentWidth - 60, 94), 20);
-            Register(movementKeys); nextRow += 110;
+            movementKeys = art.Label(SettingsContent, "Movement keys", new Rect(30, nextRow, Definition.contentWidth - 60, 150), 20);
+            movementKeys.resizeTextForBestFit = true;
+            movementKeys.resizeTextMinSize = 16; movementKeys.resizeTextMaxSize = 20;
+            movementKeys.verticalOverflow = VerticalWrapMode.Truncate;
+            Register(movementKeys); nextRow += movementKeys.rectTransform.sizeDelta.y + 16;
         }
         private void BuildBindings()
         {
@@ -324,7 +327,9 @@ namespace Mythologicum
                 && Draft.GetKey(GameplayAction.MoveRight) == GameInput.DefaultKey(GameplayAction.MoveRight);
             string caption = defaults ? Loc.Text("ui.settings.default_movement") : string.Join("/", Draft.KeyCaption(GameplayAction.MoveForward),
                 Draft.KeyCaption(GameplayAction.MoveLeft), Draft.KeyCaption(GameplayAction.MoveBack), Draft.KeyCaption(GameplayAction.MoveRight)) + " / " + Loc.Text("ui.settings.arrows");
-            Loc.Set(movementKeys, "ui.settings.movement_instructions", caption, Draft.KeyCaption(GameplayAction.RotateLeft), Draft.KeyCaption(GameplayAction.RotateRight));
+            Loc.Set(movementKeys, "ui.settings.movement_instructions", caption,
+                Draft.KeyCaption(GameplayAction.RotateLeft), Draft.KeyCaption(GameplayAction.RotateRight),
+                Draft.KeyCaption(GameplayAction.TiltSteeper), Draft.KeyCaption(GameplayAction.TiltFlatter), Draft.KeyCaption(GameplayAction.ResetTilt));
             foreach (var pair in bindingButtons) pair.Value.GetComponentInChildren<Text>().text = Draft.KeyCaption(pair.Key);
             refreshing = false;
         }

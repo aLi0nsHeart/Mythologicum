@@ -13,7 +13,9 @@ staff jobs and creature needs use the ordinary gameplay systems.
 
 ## First playable lesson sequence
 
-1. Move, rotate and zoom the camera. Prompts use the player's current bindings.
+1. Move, rotate and zoom the camera. Right-drag counts as movement and dragging
+   the middle mouse button sideways counts as rotation. Vertical tilt is optional.
+   Prompts use the player's current bindings.
 2. Place the boundary park entrance and connect its public access tile.
 3. Build and connect the research centre, then hire a researcher.
 4. Research food services and visitor comfort; build an open kiosk and rest area.
