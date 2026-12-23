@@ -766,10 +766,12 @@ public static class SteampunkUIIntegrationValidation
         Invoke(controller, "SelectTerrainBrush", TerrainBrushMode.Raise);
         yield return null;
         var terrain = Field<TerrainEditingPresentation>(controller, "terrainEditing");
-        Capture("Terrain-Tools", Field<GameObject>(terrain, "root"), 1280, 720);
-        FindButton(Field<GameObject>(terrain, "root").transform, "Radius +").onClick.Invoke();
-        Check(terrain.Radius == 4, "Restyled terrain controls preserve their radius action");
-        FindButton(Field<GameObject>(terrain, "root").transform, "Done").onClick.Invoke();
+        terrain.ScrollRadius(1);
+        // This fixture disables the controller's LateUpdate while arranging the UI.
+        palette.Status.text = (string)Invoke(controller, "TerrainBrushControls");
+        Check(terrain.Radius == 3 && palette.Status.text.Contains("3"), "Construction status shows the resized terrain brush");
+        Capture("Terrain-Tools", palette.Status.gameObject, 1280, 720);
+        Invoke(controller, "SelectTool", Enum.Parse(Field<object>(controller, "tool").GetType(), "None"));
         FindButton(palette.Root.transform, "Building").onClick.Invoke();
         Check(palette.IsOpen, "Construction is open before testing the bottom Pause action");
         var pause = controller.GetComponent<GameSaveMenu>(); Time.timeScale = 1;

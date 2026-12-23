@@ -35,6 +35,8 @@ public static class FenceAssetValidation
     private static void Wait()
     {
         if (EditorApplication.timeSinceStartup < runAfter) return;
+        if (!SceneTransition.HasFailed && EditorApplication.timeSinceStartup < runAfter + 120
+            && UnityEngine.Object.FindFirstObjectByType<BuildModeController>()?.IsReady != true) return;
         EditorApplication.update -= Wait;
         Run();
     }
@@ -46,6 +48,71 @@ public static class FenceAssetValidation
         Debug.Log("FENCE CHECK PASS: " + message);
     }
     private static GameObject Root(FenceConstruction construction, FenceEdge edge) => Field<Dictionary<FenceEdge, GameObject>>(construction, "objects")[edge];
+    private static void CheckGateSales(BuildModeController controller, FenceConstruction fences, FenceEdge edge)
+    {
+        const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+        object Call(string method, params object[] args) =>
+            typeof(BuildModeController).GetMethod(method, hidden).Invoke(controller, args);
+        DemolitionTarget Target() => Root(fences, edge).GetComponent<DemolitionTarget>();
+        bool Sell(DemolitionTarget target) => (bool)Call("TryDemolish", target);
+        var economy = controller.Economy;
+        economy.UnlimitedFunds = false;
+        float expected = economy.Balance;
+        bool BalanceMatches() => Mathf.Abs(economy.Balance - expected) < .001f;
+        void Purchase(string label, float price, Func<bool> place)
+        {
+            Call("BeginConstructionAction", label);
+            Check(place() && economy.TrySpend(price, ParkTransactionCategory.Construction), "Pay for " + label);
+            Call("CommitConstructionAction", price);
+            expected -= price;
+            Check(BalanceMatches(), "The purchase deducts its price exactly once");
+        }
+
+        // The visual checks created this edge directly, without any paid construction.
+        Check(Sell(Target()) && BalanceMatches(), "An unpaid gate has no sale value");
+        Call("ResetStroke");
+        Check(Sell(Target()) && BalanceMatches(), "An unpaid segment has no sale value");
+        Call("ResetStroke");
+
+        const string fenceRoute = "park.build_mode_controller.build_fence_route";
+        var rules = fences.Layout.Rules;
+        float gatePrice = rules.gateConstructionCost, woodPrice = rules.wooden.constructionCost;
+        Purchase(fenceRoute, rules.spiked.constructionCost, () => fences.TryPlace(edge, FenceKind.Spiked));
+        Purchase("park.build_mode_controller.place_staff_gate", gatePrice, () => fences.TryPlaceGate(edge));
+        Purchase(fenceRoute, woodPrice, () => fences.TryPlace(edge, FenceKind.Wooden));
+        Check(fences.Layout.IsGate(edge) && fences.Layout.KindAt(edge) == FenceKind.Wooden,
+            "A paid replacement changes only the underlying fence type");
+        var saved = JsonUtility.FromJson<ParkSaveData>(JsonUtility.ToJson(controller.CapturePark()));
+        Check(saved.hasConstructionPurchases
+            && saved.constructionPurchases.Single(p => p.site.Equals(ConstructionSite.Fence(edge, true))).paid == gatePrice
+            && saved.constructionPurchases.Single(p => p.site.Equals(ConstructionSite.Fence(edge))).paid == woodPrice,
+            "The save keeps separate receipts for the gate and the latest segment");
+
+        var gate = Target();
+        var canRemove = typeof(DemolitionTarget).GetField("canRemove", hidden);
+        object original = canRemove.GetValue(gate);
+        canRemove.SetValue(gate, (Func<bool>)(() => false));
+        try { Check(!Sell(gate) && BalanceMatches() && fences.Layout.IsGate(edge), "A denied sale leaves the gate and balance intact"); }
+        finally { canRemove.SetValue(gate, original); }
+
+        expected += gatePrice * .5f;
+        Check(Sell(gate) && BalanceMatches() && !fences.Layout.IsGate(edge) && fences.Layout.HasFence(edge)
+            && controller.UndoCount == 0, "The first sale refunds half the gate price and clears construction undo");
+        var remaining = controller.CapturePark().constructionPurchases;
+        Check(!remaining.Any(p => p.site.Equals(ConstructionSite.Fence(edge, true)))
+            && remaining.Any(p => p.site.Equals(ConstructionSite.Fence(edge))),
+            "Saving after gate demolition retains only the underlying segment receipt at this edge");
+        var fence = Target();
+        Check(!Sell(gate) && !Sell(fence) && BalanceMatches() && fences.Layout.HasFence(edge),
+            "Repeated drag samples cannot resell the gate or sell the restored fence");
+        Call("ResetStroke");
+        expected += woodPrice * .5f;
+        Check(Sell(fence) && BalanceMatches() && !fences.Layout.HasFence(edge),
+            "The next stroke refunds half the latest segment price");
+        Check(!Sell(fence) && BalanceMatches(), "Repeating the removal cannot issue another refund");
+        Call("ResetStroke");
+    }
+
     private static void ViewDeep(FenceConstruction construction, FenceEdge edge)
     {
         GameObject root = Root(construction, edge);
@@ -101,9 +168,9 @@ public static class FenceAssetValidation
                 Check(pair.Item1.GetComponentsInChildren<MonoBehaviour>(true).Length == 0, "No demo or missing scripts");
             }
             Check(catalog.heavy != catalog.normal && catalog.sanctified != catalog.spiked, "Protective fence types retain distinct imported prefabs");
-            Check(Enum.GetValues(typeof(FenceKind)).Length == 5 && (int)FenceKind.Wooden == 0 && (int)FenceKind.Spiked == 1
-                && (int)FenceKind.Heavy == 2 && (int)FenceKind.Sanctified == 3 && (int)FenceKind.Deep == 4,
-                "Deep appends a fifth fence type while preserving original serialized kind values");
+            Check((int)FenceKind.Wooden == 0 && (int)FenceKind.Spiked == 1 && (int)FenceKind.Heavy == 2
+                && (int)FenceKind.Sanctified == 3 && (int)FenceKind.Deep == 4 && (int)FenceKind.Aviary == 5
+                && (int)FenceKind.Aquarium == 6, "All seven fence types retain their saved kind values");
             var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             foreach (float cellSize in new[] { 1f, 2f, 3.5f })
             {
@@ -140,10 +207,16 @@ public static class FenceAssetValidation
                 var visitors = new VisitorNavigation(grid, construction.Layout);
                 Check(visitors.CanCross(first.CellA, first.CellB), "Normal visitor path travel can use gate");
                 Check(!visitors.CanCross(first.CellA, first.CellB, true), "Panic ground travel cannot bypass gate barrier");
-                Check(!construction.TryPlace(first, FenceKind.Spiked), "Gate cannot be overwritten by fence upgrade");
+                Check(construction.TryPlace(first, FenceKind.Spiked) && construction.Layout.IsGate(first)
+                    && visitors.CanCross(first.CellA, first.CellB), "Changing fence kind preserves gate access across paths");
+                View(construction, first, cellSize, FenceConstruction.SpikedHeight, catalog.gate);
                 Check(Root(construction, first).GetComponent<DemolitionTarget>().Demolish(), "Gate can be demolished");
-                Check(!construction.Layout.HasFence(first) && !construction.Layout.IsGate(first), "Demolition releases fence and gate state");
-                Check(creatures.CanCross(first.CellA, first.CellB), "Demolition restores creature crossing");
+                Check(construction.Layout.HasFence(first) && !construction.Layout.IsGate(first)
+                    && !visitors.CanCross(first.CellA, first.CellB) && !creatures.CanCross(first.CellA, first.CellB),
+                    "The restored spiked segment closes access without opening a gap");
+                View(construction, first, cellSize, FenceConstruction.SpikedHeight, catalog.spiked);
+                Check(Root(construction, first).GetComponent<DemolitionTarget>().Demolish()
+                    && creatures.CanCross(first.CellA, first.CellB), "A separate demolition removes the fence");
                 grid.TryRemove(first.CellA, BuildCellContent.Path); grid.TryRemove(first.CellB, BuildCellContent.Path);
                 Check(construction.TryPlace(first), "Fence can be rebuilt after demolition");
                 var heavyEdge = new FenceEdge(new Vector2Int(5, 3), true);
@@ -184,6 +257,9 @@ public static class FenceAssetValidation
                 var roundTrip = JsonUtility.FromJson<SavedFence>(JsonUtility.ToJson(saved));
                 Check(roundTrip.kind == FenceKind.Deep && roundTrip.gate && Mathf.Approximately(roundTrip.health, saved.health),
                     "JSON saves preserve Deep's appended kind, gate and damaged health");
+                Check(Root(construction, deepEdge).GetComponent<DemolitionTarget>().Demolish()
+                    && !construction.Layout.IsGate(deepEdge) && construction.Layout.HealthAt(deepEdge) == saved.health
+                    && !burrower.CanCross(deepEdge.CellA, deepEdge.CellB), "Removing a Deep gate retains its damage and foundation");
                 Check(Root(construction, deepEdge).GetComponent<DemolitionTarget>().Demolish()
                     && (bool)typeof(FenceConstruction).GetMethod("RestoreSegment",BindingFlags.Instance|BindingFlags.NonPublic)
                         .Invoke(construction,new object[]{new FenceEdge(roundTrip.cell,roundTrip.alongX),roundTrip.kind,roundTrip.gate,roundTrip.health}),
@@ -239,6 +315,9 @@ public static class FenceAssetValidation
                 View(actual, actualHeavy, 2f, FenceConstruction.HeightFor(FenceKind.Heavy), catalog.heavy);
                 View(actual, actualSanctified, 2f, FenceConstruction.HeightFor(FenceKind.Sanctified), catalog.sanctified);
             }
+            Check(actual.TryPlace(gateEdge, FenceKind.Sanctified) && actual.Layout.IsGate(gateEdge)
+                && !actual.Layout.CanPhase(gateEdge), "Repainting a gate in the park gives it the selected protections");
+            CheckGateSales(controller, actual, gateEdge);
             var fallback = new FenceConstruction(new SquareBuildGrid(Vector3.zero, 2f, 4, 4), new GameObject("Fallback fence").transform, material);
             Check(fallback.TryPlace(new FenceEdge(new Vector2Int(1, 1), true)), "Unconfigured callers retain primitive fallback");
             File.WriteAllText("FenceValidationResult.txt", "PASS: " + checks + " checks");

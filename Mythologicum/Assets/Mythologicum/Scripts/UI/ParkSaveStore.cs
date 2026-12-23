@@ -37,6 +37,8 @@ namespace Mythologicum
         public int rejectedAdmissions, expensiveServiceRefusals;
         public float cellSize, balance, income, expenses;
         public bool unlimited;
+        public bool hasConstructionPurchases;
+        public List<ConstructionPurchase> constructionPurchases;
         public string savedAt;
         public string parkName;
         public Vector3 focus;

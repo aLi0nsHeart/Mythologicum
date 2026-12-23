@@ -45,7 +45,7 @@ namespace Mythologicum
             grid.SetPathKind(cell,kind);CreateVisual(tile.transform,kind);
             FitSelection(tile);
             tiles.Add(cell, tile);
-            tile.AddComponent<DemolitionTarget>().Initialize(() =>
+            tile.AddComponent<DemolitionTarget>().Initialize(ConstructionSite.Path(cell), () =>
             {
                 grid.TryRemove(cell, BuildCellContent.Path);
                 tiles.Remove(cell);

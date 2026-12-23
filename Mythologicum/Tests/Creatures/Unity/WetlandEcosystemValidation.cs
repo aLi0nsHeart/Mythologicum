@@ -99,6 +99,11 @@ using Object=UnityEngine.Object;
         for(int i=0;i<160;i++)world.Tick(.05f);
         Check(unfed.Vitals.Hunger==100,"Bare grass never relieves herbivore hunger");
         Check(plants.TryPlace(plants.Get("food-bush"),C(38,35)),"Place edible bush");
+        bool Editable(Vector2Int tile) => (bool)Call(park, "HabitatGroundEditable", tile);
+        Check(grid.Habitat.PaintBiome(new Vector2(38.5f,35.5f),.49f,HabitatBiome.Dirt,Editable,out _),
+            "The player can paint under a food bush");
+        Check(!grid.Habitat.PaintBiome(new Vector2(14.5f,16.5f),.49f,HabitatBiome.Dirt,Editable,out _)
+            && grid.Habitat.IsSwamp(C(14,16)), "The player cannot invalidate the swamp beneath reeds");
         Check(world.TrySpawn(hungry,C(40,35)),"Second hungry goat placed near bush");var browser=world.Agents.Last();
         for(int i=0;i<500&&browser.Vitals.Hunger==100;i++)world.Tick(.05f);
         Check(browser.Vitals.Hunger<100&&plants.RecordAt(C(38,35)).FoodRecoveryRemaining>0,"Herbivore walks to bush, browses and depletes it");
@@ -146,6 +151,8 @@ using Object=UnityEngine.Object;
         Check(restored.decorations.Single(d=>d.id=="food-bush").foodRecoveryRemaining==regrowth,"Plant recovery survives actual scene/disk load");
         Check(restored.creatures.Single(c=>c.species=="Nokk").aquariumExposure==3.25f,"Loading cannot reset immersion time");
         grid=Field<SquareBuildGrid>(park,"grid");Check(grid.Habitat.BiomeAt(C(30,18))==HabitatBiome.Aquarium,"Fixed aquarium biome survives save/load");
+        Check(grid.Habitat.BiomeAt(C(38,35))==HabitatBiome.Dirt && grid.Habitat.IsSwamp(C(14,16)),
+            "Painted and protected ground beneath plants survive save/load");
         var shader=Resources.Load<Shader>("Terrain/BiomeGround");Check(ShaderUtil.GetShaderMessages(shader).All(m=>m.severity.ToString()!="Error"),"Seven-biome terrain shader imports without errors");
     }
     private static void Cleanup()

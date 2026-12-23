@@ -80,7 +80,8 @@ namespace Mythologicum
             collider.size = new Vector3(grid.CellSize * .9f, settings.height, grid.CellSize * .8f);
             root.AddComponent<WaterTroughSelection>().Initialize(record);
             records.Add(cell, record); views.Add(cell, new View { Root = root, Water = water });
-            root.AddComponent<DemolitionTarget>().Initialize(() => { records.Remove(cell); views.Remove(cell); grid.NotifyPhysicalChange(); });
+            root.AddComponent<DemolitionTarget>().Initialize(new ConstructionSite(ConstructionPart.Trough, cell),
+                () => { records.Remove(cell); views.Remove(cell); grid.NotifyPhysicalChange(); });
             grid.NotifyPhysicalChange(); Refresh(); return true;
         }
         public bool TryRemove(Vector2Int cell) => views.TryGetValue(cell, out var view) && view.Root != null && view.Root.GetComponent<DemolitionTarget>().Demolish();

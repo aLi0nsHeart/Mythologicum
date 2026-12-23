@@ -61,7 +61,7 @@ public static class SwampBiomeNativeChecks
             if (group != null) foreach (var target in group.GetComponentsInChildren<DemolitionTarget>()) target.Demolish();
         }
         var state = Field<TerrainEditingPresentation>(park, "terrainEditing"); state.SetMode(TerrainBrushMode.Swamp);
-        Check(Mathf.Approximately(state.Radius, 2) && state.Mode == TerrainBrushMode.Swamp, "Unity imports the fixed two-metre brush");
+        Check(Mathf.Approximately(state.Radius, 2) && state.Mode == TerrainBrushMode.Swamp, "Unity imports the two-metre starting radius");
         Check(SceneTransition.GameplayCanvas.GetComponentsInChildren<Text>(true).All(t => t.text != "Radius: 3 tiles"), "No obsolete terrain tuning panel is generated");
         var before = grid.Terrain.Capture().heights;
         var biomes = ((HabitatBiome[])Enum.GetValues(typeof(HabitatBiome))).Where(b=>b!=HabitatBiome.Aquarium).ToArray();

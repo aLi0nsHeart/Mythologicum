@@ -157,6 +157,13 @@ namespace Mythologicum
             Revision++;
             return true;
         }
+        public bool TryRemoveGate(FenceEdge edge)
+        {
+            // Staff access changes, but the same damaged or intact barrier stays in place.
+            if (!gates.Remove(edge)) return false;
+            Revision++;
+            return true;
+        }
         public bool TryAdd(FenceEdge edge, FenceKind kind = FenceKind.Wooden)
         {
             if (!Contains(edge) || !edges.Add(edge)) return false;
@@ -167,7 +174,7 @@ namespace Mythologicum
         }
         public bool TrySetKind(FenceEdge edge, FenceKind kind)
         {
-            if (!HasFence(edge) || IsGate(edge) || KindAt(edge) == kind) return false;
+            if (!HasFence(edge) || KindAt(edge) == kind) return false;
             kinds[edge] = kind;
             health[edge] = Rules.For(kind).maximumHealth;
             Revision++;

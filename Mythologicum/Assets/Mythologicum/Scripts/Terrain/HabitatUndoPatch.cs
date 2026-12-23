@@ -46,7 +46,12 @@ namespace Mythologicum
             { values.TryGetValue(pair.Key, out var value); if (!value.Same(pair.Value)) return false; }
             foreach (var pair in before)
                 if (pair.Value.Empty) values.Remove(pair.Key); else values[pair.Key] = pair.Value;
-            restored = new SavedHabitatTerrain();
+            // A brush stroke changes cells. Keep the park's shared pond level.
+            restored = new SavedHabitatTerrain
+            {
+                naturalWaterEnabled = current?.naturalWaterEnabled ?? false,
+                naturalWaterLevel = current?.naturalWaterLevel ?? 0f
+            };
             var cells = new List<Vector2Int>(values.Keys);
             cells.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
             foreach (var cell in cells)

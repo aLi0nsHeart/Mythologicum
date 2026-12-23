@@ -32,10 +32,10 @@ namespace Mythologicum
             habitatSurface = new HabitatTerrainSurface(grid, terrainArt, buildings.transform);
         }
 
+        // Painting leaves foundations and occupants in place. Keep biome-dependent
+        // scenery on suitable ground so the park still passes save validation.
         private bool HabitatGroundEditable(Vector2Int cell)
-            => grid.Contains(cell) && grid.ContentAt(cell) != BuildCellContent.Building
-                && grid.ContentAt(cell) != BuildCellContent.AquariumDecoration
-                && grid.ContentAt(cell) != BuildCellContent.ForagePlant;
+            => decorations?.RecordAt(cell)?.Definition.RequiresFixedBiome != true;
         private bool HabitatActorAt(Vector2Int cell)
         {
             foreach (var actor in creatureWorld.Agents)

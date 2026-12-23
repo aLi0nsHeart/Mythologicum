@@ -62,7 +62,7 @@ namespace Mythologicum
             collider.center = Vector3.up * settings.height * .5f;
             collider.size = new Vector3(grid.CellSize * .7f, settings.height, grid.CellSize * .45f);
             models.Add(cell, model);
-            model.AddComponent<DemolitionTarget>().Initialize(() =>
+            model.AddComponent<DemolitionTarget>().Initialize(new ConstructionSite(ConstructionPart.Scarecrow, cell), () =>
             { environment.RemoveScarecrow(cell); models.Remove(cell);grid.Scenery.Remove(SceneryKind.Scarecrow,cell); });
             return true;
         }

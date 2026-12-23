@@ -8,10 +8,16 @@ namespace Mythologicum
     {
         [Tooltip("Cash available when starting a new park. Loading a save keeps its saved balance.")]
         [Min(0)] public float startingFunds = 5000f;
+        [Range(0, 100), Tooltip("Percentage of the original price returned on demolition. Undo always reverses the full purchase.")]
+        public float demolitionRefundPercent = 50f;
         [HideInInspector, Tooltip("Legacy sandbox rule retained for data compatibility. Live parks use the Editor-only Developer Mode instead.")]
         public bool startWithUnlimitedFunds;
 
-        public void Validate() => startingFunds = ParkReputationRules.NonNegative(startingFunds, 5000f);
+        public void Validate()
+        {
+            startingFunds = ParkReputationRules.NonNegative(startingFunds, 5000f);
+            demolitionRefundPercent = Math.Min(100f, ParkReputationRules.NonNegative(demolitionRefundPercent, 50f));
+        }
     }
 
     /// <summary>Plain managed rules can also be used by simulation checks without a Unity scene.</summary>

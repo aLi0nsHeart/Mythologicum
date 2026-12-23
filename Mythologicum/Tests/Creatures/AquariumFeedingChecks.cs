@@ -38,7 +38,8 @@ public static class AquariumFeedingChecks
         var carrying=new StaffNavigation(grid,fences,null,()=>research,waterOnly:true);
         Check(carrying.FindPath(C(6,6),C(9,9)).Count>0&&!carrying.IsWalkable(C(4,7)),"Keeper carrying a water-only patient keeps it in connected water");
         Check(!keeper.CanCross(C(4,8),C(5,8)),"Missing glass does not turn a retaining cliff into staff access");
-        Check(fences.TryRemove(edge),"Gate demolished");
+        Check(fences.TryRemoveGate(edge) && fences.HasFence(edge) && fences.KindAt(edge) == FenceKind.Aquarium,
+            "Removing the staff gate leaves a glass tank wall");
         Check(!keeper.CanCross(C(4,7),C(5,7)),"Demolishing the ladder revokes pool access");
         research=false;Check(!keeper.FindPath(C(4,7),C(8,7)).Any(),"Research permission is checked dynamically");
         var buildings=new ParkBuildingNetwork(grid,fences);

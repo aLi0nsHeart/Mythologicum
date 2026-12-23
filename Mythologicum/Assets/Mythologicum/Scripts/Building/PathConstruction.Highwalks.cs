@@ -48,7 +48,8 @@ namespace Mythologicum
             }
             Stairs(record.firstBank,record.cells[0]);Stairs(record.secondBank,record.cells[record.cells.Count-1]);
             highwalkViews.Add(record,root);
-            root.AddComponent<DemolitionTarget>().Initialize(()=>{grid.Highwalks.Remove(record);highwalkViews.Remove(record);},()=>CanRemoveHighwalk?.Invoke(record)??true);
+            root.AddComponent<DemolitionTarget>().Initialize(ConstructionSite.Path(record.cells[0]),
+                () => { grid.Highwalks.Remove(record); highwalkViews.Remove(record); }, () => CanRemoveHighwalk?.Invoke(record) ?? true);
             return true;
         }
         public bool TryRemoveHighwalk(SavedHighwalk record)=>record!=null&&highwalkViews.TryGetValue(record,out var root)&&root.GetComponent<DemolitionTarget>().Demolish();

@@ -102,7 +102,7 @@ namespace Mythologicum
                 new Vector3(grid.CellSize * 0.6f, 0.08f, grid.CellSize * 0.6f), entranceMaterial);
             views.Add(record, new View { Root = root.transform, Ride = ride, Body = definition.visualPrefab == null ? body.GetComponent<MeshRenderer>() : null,
                 Marker = marker.GetComponent<MeshRenderer>() });
-            root.AddComponent<DemolitionTarget>().Initialize(() =>
+            root.AddComponent<DemolitionTarget>().Initialize(ConstructionSite.Building(footprint), () =>
             {
                 Network.Remove(record);
                 grid.Terrain?.ReleaseFoundation(record);

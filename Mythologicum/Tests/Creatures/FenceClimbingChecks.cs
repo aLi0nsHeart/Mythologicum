@@ -39,8 +39,23 @@ public static class FenceClimbingChecks
         Check(layout.TrySetGate(edge) && layout.KindAt(edge)==FenceKind.Spiked, "Spiked gates retain spike protection.");
         Check(layout.TryRemove(edge) && layout.TryAdd(edge,FenceKind.Wooden) && layout.TrySetGate(edge), "Wooden fence conversion to gate remains supported.");
         Check(!layout.CanClimb(edge) && !climbing.CanCross(V(1, 1), V(2, 1)), "Closed gates cannot be climbed.");
-        Check(!layout.TrySetKind(edge, FenceKind.Spiked) && layout.IsGate(edge), "Type replacement cannot erase a gate.");
-        Check(layout.TryRemove(edge) && !layout.IsGate(edge), "Demolition clears the gate flag.");
+        revision = layout.Revision;
+        int breaches = 0;
+        layout.Opened += _ => breaches++;
+        Check(layout.TrySetKind(edge, FenceKind.Spiked) && layout.KindAt(edge) == FenceKind.Spiked
+            && layout.IsGate(edge) && !layout.BlocksPath(edge), "A replacement fence carries the staff gate forward.");
+        Check(layout.Revision == revision + 1 && layout.HealthAt(edge) == layout.Rules.spiked.maximumHealth,
+            "The replacement gate has the new fence's health and invalidates routes.");
+        layout.TryDamage(edge, 7f);
+        float damaged = layout.HealthAt(edge);
+        Check(!layout.TrySetKind(edge, FenceKind.Spiked) && layout.HealthAt(edge) == damaged,
+            "Drawing the same fence over a gate leaves damage alone.");
+        Check(layout.TryRemoveGate(edge) && !layout.IsGate(edge) && layout.BlocksPath(edge)
+            && layout.HealthAt(edge) == damaged && layout.KindAt(edge) == FenceKind.Spiked,
+            "Removing staff access leaves the existing fence intact, including its damage.");
+        Check(!layout.TryRemoveGate(edge) && layout.Revision == revision + 2 && breaches == 0
+            && !climbing.CanCross(V(1, 1), V(2, 1)), "Removing a gate keeps containment without a breach.");
+        Check(layout.TryRemove(edge) && breaches == 1, "Removing the remaining fence opens the edge.");
         Check(layout.TryAdd(edge, FenceKind.Spiked) && layout.KindAt(edge) == FenceKind.Spiked, "Explicit spike construction is supported.");
         Check(layout.TryRemove(edge) && layout.TryAdd(edge) && layout.CanClimb(edge), "Demolition clears type before default wooden rebuilding.");
         grid.TryOccupy(V(2, 1));

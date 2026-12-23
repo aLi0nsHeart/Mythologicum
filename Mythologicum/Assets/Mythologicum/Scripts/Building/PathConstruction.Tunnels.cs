@@ -48,7 +48,8 @@ namespace Mythologicum
             }
             Stairs(record.First,record.cells[0]);Stairs(record.Second,record.cells[record.cells.Count-1]);
             tunnelViews.Add(record,root);
-            root.AddComponent<DemolitionTarget>().Initialize(()=>{grid.Tunnels.Remove(record);tunnelViews.Remove(record);},()=>CanRemoveTunnel?.Invoke(record)??true);
+            root.AddComponent<DemolitionTarget>().Initialize(ConstructionSite.Path(record.cells[0]),
+                () => { grid.Tunnels.Remove(record); tunnelViews.Remove(record); }, () => CanRemoveTunnel?.Invoke(record) ?? true);
             return true;
         }
         public bool TryRemoveTunnel(SavedAquariumTunnel record)=>record!=null&&tunnelViews.TryGetValue(record,out var root)&&root.GetComponent<DemolitionTarget>().Demolish();

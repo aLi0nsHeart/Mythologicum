@@ -57,7 +57,7 @@ using Object=UnityEngine.Object;
         yield return null;
         foreach(var panel in canvas.GetComponentsInChildren<UIFramedPanel>(true))Check(panel.GetComponent<UtilityPanelArt>()!=null,"remaining panel uses shared Art Deco artwork: "+panel.name);
         var terrain=Field<TerrainEditingPresentation>(park,"terrainEditing");terrain.SetMode(TerrainBrushMode.Swamp);
-        Check(terrain.Mode==TerrainBrushMode.Swamp&&Mathf.Approximately(terrain.Radius,2f),"terrain uses a fixed two-metre brush without a secondary panel");
+        Check(terrain.Mode==TerrainBrushMode.Swamp&&Mathf.Approximately(terrain.Radius,2f),"terrain starts with a two-metre brush without a secondary panel");
         foreach(string name in new[]{"Enrichment trees","Natural rocks"}){var group=GameObject.Find(name);if(group!=null)foreach(var target in group.GetComponentsInChildren<DemolitionTarget>())target.Demolish();}
         var fences=Field<FenceConstruction>(park,"fences");var map=Field<EnclosureMap>(park,"enclosureMap");var enclosure=Field<EnclosurePresentation>(park,"enclosurePresentation");
         for(int i=18;i<23;i++)

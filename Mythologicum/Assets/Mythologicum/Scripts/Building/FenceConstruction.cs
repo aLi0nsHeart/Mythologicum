@@ -47,7 +47,7 @@ namespace Mythologicum
         public bool CanPlace(FenceEdge edge, FenceKind kind = FenceKind.Wooden)
         {
             if (!Layout.Contains(edge)) return false;
-            if (Layout.HasFence(edge)) return !Layout.IsGate(edge);
+            if (Layout.HasFence(edge)) return true;
             if (Layout.WouldSplitPath(edge)) return false;
             float height = HeightFor(kind);
             Vector3 half = edge.AlongX ? new Vector3(grid.CellSize / 2f - 0.01f, height / 2f - 0.01f, Thickness / 2f)
@@ -66,7 +66,7 @@ namespace Mythologicum
                 RemoveObject(edge);
             }
             else if (!Layout.TryAdd(edge, kind)) return false;
-            CreateObject(edge, false);
+            CreateObject(edge, Layout.IsGate(edge));
             return true;
         }
 
@@ -167,11 +167,16 @@ namespace Mythologicum
             RefreshLadder(edge, root);
             visualGates[edge] = gate;
             root.AddComponent<FenceSegment>().Initialize(edge);
-            root.AddComponent<DemolitionTarget>().Initialize(() =>
+            root.AddComponent<DemolitionTarget>().Initialize(ConstructionSite.Fence(edge, Layout.IsGate(edge)), () =>
             {
-                Layout.TryRemove(edge);
                 objects.Remove(edge);
                 visualGates.Remove(edge);
+                if (Layout.TryRemoveGate(edge))
+                {
+                    root.SetActive(false);
+                    CreateObject(edge, false);
+                }
+                else Layout.TryRemove(edge);
             });
         }
 

@@ -106,7 +106,7 @@ namespace Mythologicum
             var record = new DecorationRecord { Definition = actual, Cell = cell, Rotation = rotation, Root = root };
             records.Add(record); cells.Add(cell, record);
             if(actual.isFoodPlant) foodPlants.Add(record);
-            root.AddComponent<DemolitionTarget>().Initialize(() =>
+            root.AddComponent<DemolitionTarget>().Initialize(new ConstructionSite(ConstructionPart.Decoration, cell), () =>
             {
                 cells.Remove(cell); records.Remove(record); foodPlants.Remove(record); grid.TryRemove(cell, Content(actual));grid.Scenery.Remove(SceneryKind.Decoration,cell);
             });

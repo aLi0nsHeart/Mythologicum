@@ -68,9 +68,9 @@ using Object = UnityEngine.Object;
         Check(At(initial), "Reloaded reset shortcut works"); GameInput.ResetDefaults();
     }
     private static void MouseFrame(IsometricCameraController camera, Keyboard keyboard, Mouse mouse,
-        Vector2 position, MouseButton? button, Key[] keys)
+        Vector2 position, MouseButton? button, Key[] keys, float wheel = 0)
     {
-        var state = new MouseState { position = position, delta = position - mouse.position.ReadValue() };
+        var state = new MouseState { position = position, delta = position - mouse.position.ReadValue(), scroll = Vector2.up * wheel };
         if (button.HasValue) state = state.WithButton(button.Value);
         InputSystem.QueueStateEvent(mouse, state);
         Frame(keyboard, keys); mouse.MakeCurrent();
@@ -128,6 +128,8 @@ using Object = UnityEngine.Object;
         Vector2 panelStart = new Vector2(start.x * .25f, start.y), panelEnd = panelStart + Vector2.up * 16;
         Reset(); Pointer(panelStart);
         Check(EventSystem.current.IsPointerOverGameObject(), "The synthetic mouse is over a real UI panel");
+        MouseFrame(camera, keyboard, mouse, panelStart, null, Array.Empty<Key>(), 1);
+        Check(AtStart(), "Scrolling over a panel leaves the camera still");
         Pointer(panelStart, MouseButton.Middle); Pointer(panelEnd, MouseButton.Middle); Pointer(start, MouseButton.Middle); Pointer(start);
         Pointer(panelStart, MouseButton.Right); Pointer(panelEnd, MouseButton.Right); Pointer(panelEnd);
         Check(AtStart(), "Mouse drags over UI leave the camera still");
@@ -166,6 +168,34 @@ using Object = UnityEngine.Object;
         Check(camera.SavedFocus == focus && tool.GetValue(park).ToString() == "None", "Right press cancels placement immediately without moving");
         Pointer(end, MouseButton.Right); Pointer(end);
         Check(camera.SavedFocus != focus && park.UndoCount == 0, "Continuing the right drag pans without building anything");
+
+        void Wheel(float delta, params Key[] keys)
+        {
+            MouseFrame(camera, keyboard, mouse, start, null, keys, delta);
+            lateUpdate.Invoke(park, null);
+        }
+        var selectBrush = typeof(BuildModeController).GetMethod("SelectTerrainBrush", Hidden);
+        var brush = (TerrainEditingPresentation)typeof(BuildModeController).GetField("terrainEditing", Hidden).GetValue(park);
+        selectBrush.Invoke(park, new object[] { TerrainBrushMode.Raise });
+        float zoom = camera.SavedZoom;
+        Wheel(1);
+        Check(brush.Radius == 3 && camera.SavedZoom == zoom, "The wheel resizes a paused terrain brush without zooming");
+        var cursor = (LineRenderer)typeof(BuildModeController).GetField("terrainCursor", Hidden).GetValue(park);
+        var diameter = cursor.GetPosition(0) - cursor.GetPosition(cursor.positionCount / 2);
+        Check(cursor.gameObject.activeInHierarchy && Mathf.Abs(new Vector2(diameter.x, diameter.z).magnitude - 6) < .01f,
+            "The terrain preview reflects the new world-space radius on the same frame");
+        selectBrush.Invoke(park, new object[] { TerrainBrushMode.Dirt });
+        Wheel(-1);
+        Check(brush.Radius == 2 && camera.SavedZoom == zoom, "Painting and sculpting share the same radius");
+        Wheel(-1); Wheel(-1);
+        Check(brush.Radius == 1 && camera.SavedZoom == zoom, "Scrolling at the lower brush limit never spills into zoom");
+        Wheel(1, Key.LeftShift);
+        Check(brush.Radius == 1 && camera.SavedZoom < zoom && park.UndoCount == 0,
+            "Shift and wheel zoom without resizing or adding an undo action");
+        Pointer(start, MouseButton.Right); Pointer(start);
+        zoom = camera.SavedZoom;
+        Wheel(-1);
+        Check(brush.Radius == 1 && camera.SavedZoom > zoom, "Ordinary zoom returns when the brush is cancelled");
     }
     static CameraRotationNativeChecks()
     {

@@ -88,8 +88,10 @@ public static class CreatureBurrowingChecks
         restored.TryRemove(edge);
         Check(restored.TryAdd(edge, saved.kind) && restored.TrySetGate(edge) && restored.RestoreHealth(edge, saved.health)
             && restored.HealthAt(edge) == 175 && !restored.CanBurrow(edge), "Damaged Deep gates restore with their foundation intact");
-        Check(lifecycle.TryRemove(edge) && !lifecycle.IsGate(edge) && tunneller.CanCross(V(0), V(1)),
-            "Demolishing a Deep gate removes both physical and foundation protection");
+        Check(lifecycle.TryRemoveGate(edge) && !lifecycle.IsGate(edge) && !tunneller.CanCross(V(0), V(1)),
+            "Removing a Deep gate leaves its foundation in place");
+        Check(lifecycle.TryRemove(edge) && tunneller.CanCross(V(0), V(1)),
+            "Demolishing the remaining Deep fence removes its foundation");
         var heights = new GridHeightField(3, 1, 2, maximumWalkSlope: 20);
         heights.ImportHeights(new float[] { 0, 0, 0, 10, 0, 0, 0, 10 });
         var terrain = new SquareBuildGrid(Vector3.zero, 2, 3, 1, heights);

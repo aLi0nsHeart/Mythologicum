@@ -112,7 +112,8 @@ select its three speeds. The standard bindings are:
 | Turn | Q / E or middle-drag sideways |
 | Steeper / flatter view | Page Up / Page Down or middle-drag up / down |
 | Reset tilt | Home |
-| Zoom | Mouse wheel |
+| Zoom | Mouse wheel, or Shift + wheel with a terrain brush active |
+| Resize terrain brush | Mouse wheel while painting or sculpting |
 | Buildings / paths / fences / creatures | B / P / F / C |
 | Enclosures / terrain / demolish | H / T / X |
 | Staff gate / rotate building | G / R |
@@ -135,8 +136,8 @@ rotation** for turning and tilting in Options. Both affect mouse and keyboard.
 Open **Settings > Keyboard shortcuts** to change an action's primary key. Click
 its binding, press the new key, and read the result in the capture window. Duplicate
 bindings are refused. Escape cancels capture and remains available for closing
-menus; arrow keys remain alternate camera controls. Camera zoom uses the mouse
-wheel. **Reset defaults** restores the standard settings and shortcuts.
+menus. Arrow keys remain alternate camera controls. **Reset defaults** restores
+the standard settings and shortcuts.
 
 Saved shortcuts are validated together on startup. Invalid values and duplicate
 bindings are repaired, preserving valid explicit custom choices. This prevents
@@ -158,6 +159,27 @@ Settings persist on this computer through Unity's PlayerPrefs.
 Design defaults for the three speed values, player UI-scale range and speed-dock
 geometry are in **Balancing Tools > Play controls**, using
 `Resources/Interface/DefaultPlayControls.asset`.
+
+## Demolition and staff gates
+
+Press **X** and hover over construction to see the refund. Click or drag to
+remove it. Demolition returns **50% of the price paid** by default. Change
+**Economy > Demolition Refund Percent** in `Resources/Management/DefaultParkBalance.asset`
+to tune it. The finance report records the proceeds as other income.
+Free scenery, creature-built shelters and unlimited-funds purchases have no resale value.
+
+Each path tile or fence segment has its own price. A tunnel or highwalk sells
+as one structure. Replacing a path or fence updates its price. Drawing over
+an unchanged stretch costs nothing and preserves its original price.
+
+Removing a staff gate refunds the gate alone. The fence keeps its material,
+health and containment. Release and click again to remove the fence. Drawing a
+different fence across a staff gate replaces the segment at its regular price.
+The gate stays in place and takes on the new fence's material and protections.
+
+Saved parks retain purchase prices. Older parks use current prices on first load.
+Legacy parks with unlimited funds and legacy food plants that could have grown
+naturally receive no backdated purchase value.
 
 ## Construction Undo
 

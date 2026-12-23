@@ -679,6 +679,9 @@ Zookeepers refill low troughs when they can reach them. Add staff gates for encl
 "park.build_mode_controller.click_place_gravestone_tool_remove_gravestones_esc_finish","Click: place gravestones | {0}: demolish | Right click / Esc: finish","","","","","","","","","","",""
 "park.build_mode_controller.click_plant_tree_tool_remove_trees_esc_finish","Click: plant trees | {0}: demolish | Right click / Esc: finish","","","","","","","","","","",""
 "park.build_mode_controller.cost"," | Cost: {0:0}","","","","","","","","","","",""
+"park.construction.refund"," | Refund +${0:0.##}"," | Erstattung +${0:0.##}","","","","","","","","","",""
+"park.construction.remove_gate","Remove the staff gate and keep the fence","Personaltor entfernen und Zaun behalten","","","","","","","","","",""
+"park.construction.invalid_purchase","Invalid saved construction price.","Ungültiger gespeicherter Baupreis.","","","","","","","","","",""
 "park.build_mode_controller.demolition_clears_construction_undo_history","Demolition clears construction undo history.","","","","","","","","","","",""
 "park.build_mode_controller.left_click_drag_demolish_construction_esc_finish","Left click / drag: demolish construction | Right click / Esc: finish","","","","","","","","","","",""
 "park.build_mode_controller.no_clear_route_choose_another_target_right_click_new_start","No clear route | Choose another target | Right click / Esc: finish","","","","","","","","","","",""
@@ -747,7 +750,7 @@ Zookeepers refill low troughs when they can reach them. Add staff gates for encl
 "park.build_mode_controller__saving.unsupported_saved_map_dimensions","Unsupported saved map dimensions.","","","","","","","","","","",""
 "park.build_mode_controller__terrain_editing.edit_terrain","Edit terrain","","","","","","","","","","",""
 "park.build_mode_controller__terrain_editing.ground_hold_left_mouse_radius_and_rate_below_buildings_and","{0} ground | Hold left mouse | Radius and rate below | Buildings and paths are protected | Right click / Esc: finish","","","","","","","","","","",""
-"park.build_mode_controller__terrain_editing.this_brush_touches_a_building_foundation_move_it_or_reduce","This brush touches a building foundation. Move it away to sculpt the ground.","","","","","","","","","","",""
+"park.build_mode_controller__terrain_editing.this_brush_touches_a_building_foundation_move_it_or_reduce","Building foundation in the way. Move the brush or scroll down to shrink it.","Gebäudefundament im Weg. Pinsel verschieben oder mit dem Mausrad verkleinern.","","","","","","","","","",""
 "park.building_definition.expedition_centre","Expedition centre","","","","","","","","","","",""
 "park.building_definition.goat_dispenser","Goat dispenser","","","","","","","","","","",""
 "park.building_definition.kiosk","Kiosk","","","","","","","","","","",""
@@ -1604,7 +1607,7 @@ Light: higher ground | Dark green: forest | Gray: rocks","","","","","","","",""
 "ui.settings.movement_controls","Movement controls","","","","","","","","","","",""
 "ui.settings.movement_instructions","Pan with {0} or right-drag. Pressing the right button cancels the active tool.
 To pan while keeping your tool, hold Shift and drag with the middle mouse button.
-Hold the middle button and drag sideways to rotate or up and down to tilt. Scroll the mouse wheel to zoom.
+Middle-drag sideways to rotate or vertically to tilt. Scroll to zoom. Terrain tools use the wheel for size and Shift + wheel for zoom.
 {1}/{2} rotate | {3} steeper | {4} flatter | {5} reset tilt
 Click to focus or follow. Pan or click empty ground to stop following. Esc closes menus or pauses.","","","","","","","","","","",""
 "ui.settings.movement_value","Camera movement: {0:0.00}x","","","","","","","","","","",""
@@ -2089,7 +2092,7 @@ On success: {5} specimens
 "construction.item.scarecrow","Scarecrow","","","","","","","","","","",""
 "enum.HabitatBiome.Swamp","Swamp","","","","","","","","","","",""
 "enum.TerrainBrushMode.Swamp","Swamp","","","","","","","","","","",""
-"habitat.terrain.brush_controls","{0} | Hold left mouse to paint | Radius: {1:0.#} m | Right click / Esc: finish","","","","","","","","","","",""
+"habitat.terrain.brush_controls","{0} | Hold left to apply | Wheel for radius ({1:0.#} m) | Shift + wheel to zoom | Right click / Esc to finish","{0} | Links halten | Mausrad für Radius ({1:0.#} m) | Umschalt + Mausrad zum Zoomen | Rechtsklick / Esc zum Beenden","","","","","","","","","",""
 
 "special.enclosure.pool.level_mismatch","These pools have different water levels and cannot be joined.","","","","","","","","","","",""
 "special.enclosure.pool.needs_basin","The tank floor must be below its water surface.","","","","","","","","","","",""

@@ -126,7 +126,7 @@ namespace Mythologicum
                 return;
             }
             float scroll = mouse.scroll.ReadValue().y;
-            if (Mathf.Abs(scroll) > .001f)
+            if (Mathf.Abs(scroll) > .001f && GetComponent<BuildModeController>()?.TryScrollTerrainBrush(scroll) != true)
             {
                 framingSelection = false;
                 zoomLevel = Mathf.Clamp(zoomLevel - scroll * zoomSpeed * GameSettings.ZoomSensitivity, minimumZoom, maximumZoom);
