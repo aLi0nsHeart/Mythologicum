@@ -64,7 +64,8 @@ namespace Mythologicum
             originalGroundColliderEnabled=ground.enabled;ground.enabled=false;originalGroundRenderer.enabled=false;
             terrainArt=Resources.Load<TerrainArtDefinition>("Terrain/TerrainArt");
             terrainSurface=new ParkTerrainSurface(grid,terrainArt!=null&&terrainArt.grass!=null?terrainArt.grass:material,terrainArt!=null?terrainArt.cliff:null,terrainArt!=null?terrainArt.soil:null);
-            GetComponent<IsometricCameraController>()?.SetMapBounds(grid.Origin,grid.Width*grid.CellSize,grid.Depth*grid.CellSize);
+            var streets = grid.CityPark ? new UrbanCityStreets(grid, UrbanParkDefinition.Current) : null;
+            GetComponent<IsometricCameraController>()?.SetMapBounds(grid.Origin, grid.Width*grid.CellSize, grid.Depth*grid.CellSize, streets);
         }
         private void SeedBorderForest()
         {

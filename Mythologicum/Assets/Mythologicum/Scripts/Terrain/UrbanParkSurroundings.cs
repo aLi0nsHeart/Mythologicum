@@ -11,6 +11,7 @@ namespace Mythologicum
         private readonly ParkBuildingNetwork buildings;
         private readonly UrbanParkDefinition settings;
         private readonly Material source;
+        private readonly Material smog;
         private readonly GameObject root,fenceRoot;
         private readonly List<Mesh> meshes=new List<Mesh>();
         private Mesh fenceMesh;
@@ -67,7 +68,34 @@ namespace Mythologicum
             root=new GameObject("City surrounding the park");root.transform.position=grid.Origin+Vector3.up*(grid.Terrain?.Node(0,0)??settings.borderHeight);
             fenceRoot=new GameObject("Decorative cast-iron park boundary",typeof(MeshFilter),typeof(MeshRenderer));fenceRoot.transform.SetParent(root.transform,false);
             BuildOrReuseCity();Refresh();
+            smog = CreateSmog();
             ambience=new UrbanCityAmbience(grid,settings,root.transform.position.y,people);
+        }
+        private Material CreateSmog()
+        {
+            // Draw only beyond the first boulevard. Opaque park geometry and the
+            // foreground street reject this pass before it samples scene depth.
+            var streets = new UrbanCityStreets(grid, settings);
+            float start = streets.FirstBuildingFront - .5f;
+            float width = grid.Width * grid.CellSize, depth = grid.Depth * grid.CellSize;
+            var shell = new Batch();
+            shell.Box(new Vector3(width, 0, depth) * .5f, new Vector3(width + start * 2, 2000, depth + start * 2));
+            var mesh = shell.Mesh("City haze boundary");
+            mesh.UploadMeshData(true);
+            meshes.Add(mesh);
+            var material = new Material(Resources.Load<Shader>("Terrain/CitySmog")) { name = "City smog" };
+            material.SetVector("_Park", new Vector4(grid.Origin.x + width * .5f, grid.Origin.z + depth * .5f, width * .5f, depth * .5f));
+            float highestRoof = root.transform.position.y;
+            foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>())
+                highestRoof = Mathf.Max(highestRoof, renderer.bounds.max.y);
+            material.SetVector("_HazeRange", new Vector4(start, Mathf.Max(start + 1, streets.SmogEnd), highestRoof, 0));
+            var go = new GameObject("City smog", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(root.transform, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var hazeRenderer = go.GetComponent<MeshRenderer>();
+            hazeRenderer.sharedMaterial = material;
+            hazeRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            return material;
         }
         public void TickAmbience(Camera camera,float deltaTime)=>ambience?.Tick(camera,deltaTime);
         private void View(string name,Batch batch,Color color,bool facade=false)
@@ -239,6 +267,17 @@ namespace Mythologicum
             var renderer=fenceRoot.GetComponent<MeshRenderer>();renderer.sharedMaterial=source;
             var tint=new MaterialPropertyBlock();tint.SetColor("_BaseColor",settings.iron);tint.SetColor("_Color",settings.iron);renderer.SetPropertyBlock(tint);renderer.shadowCastingMode=ShadowCastingMode.Off;
         }
-        public void Dispose(){if(disposed)return;disposed=true;ambience?.Dispose();if(root!=null)UnityEngine.Object.Destroy(root);foreach(var mesh in meshes)UnityEngine.Object.Destroy(mesh);ReleaseCity();if(fenceMesh!=null)UnityEngine.Object.Destroy(fenceMesh);if(source!=null)UnityEngine.Object.Destroy(source);}
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            ambience?.Dispose();
+            if (root != null) UnityEngine.Object.Destroy(root);
+            foreach (var mesh in meshes) UnityEngine.Object.Destroy(mesh);
+            ReleaseCity();
+            if (fenceMesh != null) UnityEngine.Object.Destroy(fenceMesh);
+            if (source != null) UnityEngine.Object.Destroy(source);
+            if (smog != null) UnityEngine.Object.Destroy(smog);
+        }
     }
 }

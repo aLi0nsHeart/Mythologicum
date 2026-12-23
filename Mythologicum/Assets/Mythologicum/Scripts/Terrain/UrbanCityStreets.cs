@@ -17,6 +17,9 @@ namespace Mythologicum
         public UrbanCityStreets(SquareBuildGrid grid,UrbanParkDefinition settings){this.grid=grid;this.settings=settings;}
         public float BoulevardDepth=>settings.pavementWidth+settings.roadWidth*.5f;
         public float FirstBuildingFront=>settings.pavementWidth*2+settings.roadWidth;
+        // Keep the eye on the boulevard, clear of the cornices and window trim.
+        public float CameraBoundary => Mathf.Max(0, FirstBuildingFront - 1.5f);
+        public float SmogEnd => Mathf.Min(settings.smogDistance, RowFront(Rows - 1) + RowDepth(Rows - 1));
         public float StreetWidth=>Mathf.Max(6,Mathf.Min(settings.crossStreetWidth,Mathf.Min(Pitch(true),Pitch(false))*.5f));
         public int Count(bool xAxis)=>Mathf.Max(1,Mathf.RoundToInt(Extent(xAxis)/Mathf.Max(24,settings.crossStreetSpacing)));
         public float Extent(bool xAxis)=>(xAxis?grid.Width:grid.Depth)*grid.CellSize;

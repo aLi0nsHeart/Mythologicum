@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.Rendering.Universal;
 
 namespace Mythologicum
 {
@@ -22,6 +23,8 @@ namespace Mythologicum
         [SerializeField] private Vector2 mapMaximum = new Vector2(45f, 45f);
         [SerializeField] private Vector3 focusPoint;
         private Camera view;
+        private bool hasCityBoundary;
+        private Vector2 eyeMinimum, eyeMaximum;
         private float initialTilt;
         private CameraDrag drag;
         private Vector2 lastPointer;
@@ -84,18 +87,21 @@ namespace Mythologicum
 
             if (IsFollowing)
             {
+                Vector3 subject = followingTarget.TransformPoint(followOffset);
+                Quaternion rotation = Quaternion.Euler(tilt, yaw, 0f);
+                Vector3 offsetPerZoom = rotation * new Vector3(view.aspect * (1f - 2f * selectionViewportX),
+                    1f - 2f * selectionViewportY, 0f);
+                float allowedZoom = ZoomToWall(subject, offsetPerZoom, rotation);
                 // Selection can finish framing while a menu is open or the simulation is paused.
                 float blend = 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime);
                 if (framingSelection)
                 {
-                    targetZoom = SelectionZoom();
+                    targetZoom = Mathf.Min(SelectionZoom(), allowedZoom);
                     zoomLevel = Mathf.Lerp(zoomLevel, targetZoom, blend);
                 }
+                else zoomLevel = Mathf.Min(zoomLevel, allowedZoom);
                 // Centre the subject in the park area left clear by its inspector.
-                Vector3 screenOffset = Quaternion.Euler(0f, yaw, 0f) * Vector3.right
-                    * (zoomLevel * view.aspect * (1f - 2f * selectionViewportX))
-                    + Quaternion.Euler(tilt, yaw, 0f) * Vector3.up * (zoomLevel * (1f - 2f * selectionViewportY));
-                focusPoint = Vector3.Lerp(focusPoint, followingTarget.TransformPoint(followOffset) + screenOffset, blend);
+                focusPoint = Vector3.Lerp(focusPoint, subject + offsetPerZoom * zoomLevel, blend);
             }
             else
             {
@@ -202,7 +208,13 @@ namespace Mythologicum
         }
 
         public Vector3 SavedFocus => focusPoint;
-        public void FocusOn(Vector3 point) { StopFollowing(); focusPoint = point; ApplyPose(); }
+        public void FocusOn(Vector3 point)
+        {
+            StopFollowing();
+            focusPoint = point;
+            zoomLevel = Mathf.Min(zoomLevel, ZoomToWall(point, Vector3.zero, Quaternion.Euler(tilt, yaw, 0f)));
+            ApplyPose();
+        }
 
         /// <summary>Track the subject's centre; optionally fit its bounds instead of using the normal close inspection zoom.</summary>
         public void Follow(Transform target, Bounds worldBounds, float viewportX = .5f, float viewportY = .5f, bool fitBounds = true)
@@ -248,10 +260,35 @@ namespace Mythologicum
             hasFollowTarget = false;
             framingSelection = false;
         }
-        public void SetMapBounds(Vector3 origin,float width,float depth)
+        public void SetMapBounds(Vector3 origin, float width, float depth, UrbanCityStreets streets = null)
         {
             mapMinimum=new Vector2(origin.x+2f,origin.z+2f);mapMaximum=new Vector2(origin.x+width-2f,origin.z+depth-2f);
             maximumZoom=Mathf.Max(maximumZoom,Mathf.Max(width,depth)*.4f);
+            hasCityBoundary = streets != null;
+            if (!hasCityBoundary) return;
+            float margin = streets.CameraBoundary;
+            eyeMinimum = new Vector2(origin.x - margin, origin.z - margin);
+            eyeMaximum = new Vector2(origin.x + width + margin, origin.z + depth + margin);
+            // Even looking diagonally from the far corner, finish the haze before clipping.
+            float maxHeight = maximumZoom / Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad);
+            float span = new Vector3(width + margin, maxHeight, depth + margin).magnitude;
+            view.farClipPlane = Mathf.Max(view.farClipPlane, span + streets.SmogEnd + 32f);
+            if (view.TryGetComponent<UniversalAdditionalCameraData>(out var data)) data.requiresDepthTexture = true;
+            ApplyPose();
+        }
+
+        // Directed views (an inspection or a location link) need to keep their
+        // subject on screen. Fit the camera-to-subject line inside the boulevard.
+        private float ZoomToWall(Vector3 subject, Vector3 offsetPerZoom, Quaternion rotation)
+        {
+            if (!hasCityBoundary) return maximumZoom;
+            Vector3 arm = offsetPerZoom - rotation * Vector3.forward / Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad);
+            float limit = maximumZoom;
+            if (Mathf.Abs(arm.x) > .0001f)
+                limit = Mathf.Min(limit, ((arm.x > 0 ? eyeMaximum.x : eyeMinimum.x) - subject.x) / arm.x);
+            if (Mathf.Abs(arm.z) > .0001f)
+                limit = Mathf.Min(limit, ((arm.z > 0 ? eyeMaximum.y : eyeMinimum.y) - subject.z) / arm.z);
+            return Mathf.Max(minimumZoom, limit);
         }
         public float SavedYaw => yaw;
         public float SavedZoom => zoomLevel;
@@ -275,13 +312,21 @@ namespace Mythologicum
             // Rotation remains bounded even after restoring an old park. Otherwise
             // float precision at a large accumulated heading can erase small steps.
             yaw = Mathf.Repeat(yaw, 360f);
-            var park=GetComponent<BuildModeController>();
-            if(park?.Terrain!=null && !IsFollowing)focusPoint.y=park.CameraElevation(focusPoint);
             transform.rotation = Quaternion.Euler(tilt, yaw, 0f);
             // Match the previous framing at the focus point; zoom now moves the camera
             // through the world while perspective supplies natural depth and scale.
             float distance = zoomLevel / Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            transform.position = focusPoint - transform.forward * distance;
+            Vector3 arm = transform.forward * distance;
+            if (hasCityBoundary)
+            {
+                // Slide along either wall without changing free-view tilt or zoom.
+                // Keep the focus in sync so the next pan away responds immediately.
+                focusPoint.x = Mathf.Clamp(focusPoint.x, eyeMinimum.x + arm.x, eyeMaximum.x + arm.x);
+                focusPoint.z = Mathf.Clamp(focusPoint.z, eyeMinimum.y + arm.z, eyeMaximum.y + arm.z);
+            }
+            var park=GetComponent<BuildModeController>();
+            if(park?.Terrain!=null && !IsFollowing)focusPoint.y=park.CameraElevation(focusPoint);
+            transform.position = focusPoint - arm;
             if(park?.Terrain!=null)
             {var p=transform.position;p.y=Mathf.Max(p.y,park.CameraElevation(p)+2f);transform.position=p;}
         }
