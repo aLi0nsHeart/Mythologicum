@@ -227,6 +227,9 @@ namespace Mythologicum
             yield return null;
             SeedBorderForest();
             groundVegetation = new GroundVegetation(grid, Environment, vegetation,rocks.Occupies);
+            var previews = CreaturePreviewCache.Prepare(creatureWorld, creatureCatalog,
+                visitorSettings.people != null ? visitorSettings.people : Resources.Load<PeopleDefinition>("People/People"));
+            while (previews.MoveNext()) yield return previews.Current;
             SceneTransition.ReportPreparation(.75f,"ui.loading.services");
             yield return null;
             entrancePreview = GameObject.CreatePrimitive(PrimitiveType.Cube);

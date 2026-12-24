@@ -16,6 +16,28 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 
 These are prototype balancing values. Chupacabra damage equals goat health, so one successful strike kills a full-health goat. A non-lethal strike reduces health rather than automatically killing its target. **Attack Seconds** controls strike timing. There is no automatic resurrection. **Origin** identifies the species' setting; it does not assign an enclosure or change combat by itself.
 
+## Creature portraits and scale
+
+The first park of a session generates a portrait and a side silhouette for each
+species from its actual visual prefab or procedural placeholder. Changing a
+model or its scale takes effect the next time Play mode starts. Later parks in
+the same session reuse the generated textures. The stills use a neutral pose
+and fixed lighting, so moving a creature or changing the weather leaves them
+unchanged. Staff and visitor information cards keep the paired birds.
+
+For new prefabs, face the model along local +Z and name the head transform
+`Head` or `Head_M_joint` for a close-up. When the renderer cannot find a
+head or face, it frames the full prefab. Check the framing in the creature
+panel after swapping in a new model.
+
+The encyclopedia compares each silhouette with an adult visitor scaled to
+**1.80 metres**. Both share the same ground line and scale. The displayed length
+and height measure the visible side view, including horns, tails and other
+extremities. For the fish school this is the whole group. These measurements
+follow the current artwork and have no effect on navigation or gameplay bounds.
+Adjust **Creature Comparison Height** on `UI/Resources/ArtDecoDatabase.asset` to
+change the height of the comparison in the scrolling article.
+
 ## Encyclopedia pages
 
 Creature encyclopedia pages present a short introduction, territory, mythological

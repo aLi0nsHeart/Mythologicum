@@ -346,6 +346,11 @@ The enclosure window retains total area, open space, gates, biome composition an
 
 ## Portrait information cards
 
+Creature panels display a cached three-quarter portrait in the existing gold arch.
+The paired birds remain on visitor and staff panels and serve as the fallback
+when a creature image is unavailable. See [Creature profiles](CreatureProfiles.md)
+for model framing, scale and the encyclopedia comparison.
+
 Visitors, staff and creatures share `UI/Resources/ArtDecoCreaturePopup.asset`. **Section Gap** controls the vertical rhythm from the title through the portrait, facts, actions and footer controls; section Y positions follow that gap while the authored widths and heights remain adjustable. **Fact Padding**, row/column gaps, heading/detail/minimum text sizes, divider height and **Info Pattern Opacity** control the encyclopedia-style facts. Keep divider height large enough to survive scaling on small Game views.
 
 Creature taxonomy uses a compact two-column layout with activity across the bottom. Staff show role, actual task/status and workplace. Visitors show type, interests, activity, satisfaction and feedback when applicable. Normal information stays on one page; technical reports remain behind the existing Editor Developer control. Existing action availability, workplace navigation, localization fallback fonts and per-control designer overrides continue to apply.

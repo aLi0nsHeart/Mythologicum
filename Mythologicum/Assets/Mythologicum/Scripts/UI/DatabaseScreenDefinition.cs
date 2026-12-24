@@ -43,6 +43,7 @@ namespace Mythologicum
         public Color disabled = new Color(.45f, .41f, .33f, 1);
         [Header("Creature encyclopedia articles")]
         public Rect creatureArticleRect = new Rect(12, 86, 606, 726);
+        [Min(140)] public float creatureComparisonHeight = 244;
         [Min(0)] public float creatureSectionGap = 26;
         [Min(0)] public float creatureParagraphGap = 14;
         [Min(0)] public float creatureFactsPadding = 16;
