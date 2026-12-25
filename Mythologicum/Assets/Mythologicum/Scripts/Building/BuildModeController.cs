@@ -295,7 +295,7 @@ namespace Mythologicum
                 () => SelectTool(Tool.Path), SelectFence,
                 () => SelectTool(Tool.Gate),
                 () => SelectTool(tool == Tool.Demolish ? Tool.None : Tool.Demolish), OpenConstructionMenu,
-                creatureCatalog, SelectCreature, () => SelectTool(Tool.Tree), () => SelectTool(Tool.Gravestone),
+                creatureCatalog, SelectCreature, () => SelectTree(null), () => SelectTool(Tool.Gravestone),
                 SelectTerrainBrush,OpenParkManagement,OpenEncyclopedia,OpenPauseMenu,() => SelectTool(Tool.Scarecrow),externalDock:true);
             palette.ConfigureWindowTool(SelectViewingWindow);
             palette.ConfigureAquariumTunnel(()=>SelectTool(Tool.AquariumTunnel));
@@ -305,9 +305,11 @@ namespace Mythologicum
             palette.ConfigurePathTypes(kind=>{selectedPathKind=kind;SelectTool(Tool.Path);});
             paths.CanRemoveTunnel=record=>!creatureWorld.Agents.Any(a=>a.Alive&&a.ExternallyControlled&&!a.Definition.Aquatic.canSwim&&(record.cells.Contains(a.Cell)||a.Route.Any(record.cells.Contains)));
             palette.ConfigureHabitatTools(() => SelectTool(Tool.WaterTrough), () => SelectTool(Tool.Cave));
-            palette.ConfigureRockTool(()=>SelectTool(Tool.Rock));
+            var vegetation = Resources.Load<VegetationDefinition>("Environment/Vegetation");
+            palette.ConfigureRockTool(()=>SelectTool(Tool.Rock), vegetation?.rockIcon);
             palette.ConfigureCreatureHolding(OpenCreatureHolding);
             palette.ConfigureDecorations(decorations.Settings, SelectDecoration);
+            palette.ConfigureTrees(vegetation, SelectTree);
             status = palette.Status;
             palette.EntranceAvailable=()=>buildingConstruction.Network.CanAddEntrance;
             CreateTerrainEditingUI(canvas);
@@ -450,6 +452,16 @@ namespace Mythologicum
                 if ((tool == Tool.Building || tool == Tool.ViewingWindow) && GameInput.Pressed(GameplayAction.RotateBuilding))
                     buildingRotation = (buildingRotation + (selectedBuilding.kind == BuildingKind.PettingZoo || selectedBuilding.kind == BuildingKind.ViewingWindow ? 2 : 1)) % 4;
                 if (tool == Tool.Decoration && GameInput.Pressed(GameplayAction.RotateBuilding)) buildingRotation = (buildingRotation + 1) % 4;
+                if (tool == Tool.Rock && GameInput.Pressed(GameplayAction.RotateBuilding))
+                {
+                    rocks.NextVariant();
+                    ResetPlacementPreview();
+                }
+                if (tool == Tool.Tree && trees.SelectedSpecies != null && GameInput.Pressed(GameplayAction.RotateBuilding))
+                {
+                    trees.SelectSpecies(trees.SelectedSpecies, trees.Variant + 1);
+                    ResetPlacementPreview();
+                }
             }
             if (tool == Tool.None)
             {
@@ -468,6 +480,7 @@ namespace Mythologicum
                 : tool == Tool.MoveCreature ? Loc.Text("park.build_mode_controller.choose_a_reachable_drop_off_for_a_zookeeper_staff_gates_pr")
                 : tool == Tool.DeliverCreature ? Loc.Format("delivery.choose_destination", selectedCreature?.DisplayName ?? "")
                 : tool == Tool.Decoration ? DecorationControls()
+                : tool == Tool.Rock ? Loc.Format("scenery.rock.controls", rocks.Variant+1, rocks.VariantCount, GameInput.KeyCaption(GameplayAction.RotateBuilding))
                 : tool == Tool.Terraform ? TerrainBrushControls()
                 : tool == Tool.Tree ? Loc.Format("park.build_mode_controller.click_plant_tree_tool_remove_trees_esc_finish", GameInput.KeyCaption(GameplayAction.Demolish))
                 : tool == Tool.Gravestone ? Loc.Format("park.build_mode_controller.click_place_gravestone_tool_remove_gravestones_esc_finish", GameInput.KeyCaption(GameplayAction.Demolish))
@@ -562,11 +575,21 @@ namespace Mythologicum
                     selectedBuilding.constructionCost, selectedBuilding.displayName);
         }
 
+        private void SelectTree(VegetationDefinition.TreeSpecies species)
+        {
+            trees.SelectSpecies(species);
+            SelectTool(Tool.Tree);
+        }
+
         private void ApplyTree(Mouse mouse, Vector2Int cell)
         {
             var anchor=AnchorAt(cell);bool valid = trees.CanPlace(anchor) && !HabitatFeatureAt(cell);
             previewMaterial.color = valid ? ValidPreviewColor : new Color(0.95f, 0.15f, 0.12f);
             ShowModelPreview(anchor.Position(grid), Quaternion.identity, trees.CreateVisual);
+            var species = trees.SelectedSpecies;
+            if (species != null)
+                status.text = Loc.Format("nature.variant", Loc.Resolve(species.title), Loc.Text(trees.GrowthStage),
+                    trees.Variant + 1, species.variants.Length, GameInput.KeyCaption(GameplayAction.RotateBuilding));
             if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_natural_ground_without_a_tree_path_or_buildin");
             if (valid && mouse.leftButton.wasPressedThisFrame)
                 TryPlaceConstruction(() => trees.TryPlace(anchor), "park.build_mode_controller.plant_tree");

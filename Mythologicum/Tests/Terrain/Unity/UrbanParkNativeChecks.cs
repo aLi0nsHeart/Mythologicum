@@ -73,10 +73,9 @@ using Object=UnityEngine.Object;
         alternateCity=new UrbanParkSurroundings(alternateGrid,new ParkBuildingNetwork(alternateGrid,new FenceLayout(alternateGrid,park.Barriers.Rules)),cityMaterial);
         Check(!alternateCity.UsedCachedGeometry&&UrbanParkSurroundings.CityBuildCount==cityBuilds+1,"changing city settings invalidates cached geometry");alternateCity.Dispose();imported.citySeed=originalCitySeed;cityBuilds=UrbanParkSurroundings.CityBuildCount;
         Check(!park.Barriers.Edges.Any(),"the decorative iron perimeter does not create gameplay fence segments");
-        bool flat=true,clear=true;int band=UrbanParkDefinition.Current.flatBorderCells;
+        bool flat=true;int band=UrbanParkDefinition.Current.flatBorderCells;
         for(int z=0;z<=grid.Depth;z++)for(int x=0;x<=grid.Width;x++)if(Mathf.Min(x,z,grid.Width-x,grid.Depth-z)<=band)flat&=Mathf.Abs(grid.Terrain.Node(x,z)-UrbanParkDefinition.Current.borderHeight)<.001f;
-        for(int z=0;z<grid.Depth;z++)for(int x=0;x<grid.Width;x++)if(Mathf.Min(x,z,grid.Width-1-x,grid.Depth-1-z)<band)clear&=park.Environment.TreesAt(V(x,z))==0;
-        Check(flat&&clear,"the full entrance strip is flat and free of the former forest border");
+        Check(flat,"the full entrance strip stays flat under the woodland");
         Check(!grid.Terrain.TryEdit(grid,new Vector2(1,1),2,3,TerrainBrushMode.Lower,0,out _),"terraforming cannot distort the city boundary strip");
         Check(!grid.Terrain.TryPlanEnclosedBasin(grid,new[]{V(1,1),V(2,1),V(1,2),V(2,2)},3,2,null,out _,out _),"aquarium excavation also preserves the city boundary strip");
         var wet=grid.Habitat.WaterSurfaceCells.ToArray();float water=grid.Origin.y+UrbanParkDefinition.Current.naturalWaterLevel;
@@ -95,7 +94,11 @@ using Object=UnityEngine.Object;
         Check(automaticWet&&automaticDry,"automatic seeds produce both pond and pond-free maps");
         var definition=Field<BuildingDefinition[]>(park,"buildingCatalog").Single(d=>d.kind==BuildingKind.ParkEntrance);
         foreach(var point in new[]{V(grid.Width/2,0),V(0,grid.Depth/2),V(grid.Width/2,grid.Depth-1),V(grid.Width-1,grid.Depth/2)})
-        {var snapped=grid.SnapEntrance(definition,grid.CellCenter(point));Check(grid.BoundaryEntrance(snapped)&&grid.Contains(snapped.AccessCell)&&!grid.OnMapEdge(snapped.AccessCell),"all four boundary orientations face their path door inward: "+point);}
+        {
+            var snapped=grid.SnapEntrance(definition,grid.CellCenter(point));
+            Check(grid.BoundaryEntrance(snapped)&&grid.Contains(snapped.AccessCell)&&!grid.OnMapEdge(snapped.AccessCell),"all four boundary orientations face their path door inward: "+point);
+            Check(snapped.Cells().All(c=>park.Environment.TreesAt(c)==0)&&park.Environment.TreesAt(snapped.AccessCell)==0,"central entrance and door path are tree-free at "+point);
+        }
         Check(!construction.CanPlace(new BuildingFootprint(definition,V(20,20),0)),"interior entrance placement is rejected");
         float stars=0;network.StarRating=()=>stars;
         var first=grid.SnapEntrance(definition,grid.CellCenter(V(grid.Width/2,0)));

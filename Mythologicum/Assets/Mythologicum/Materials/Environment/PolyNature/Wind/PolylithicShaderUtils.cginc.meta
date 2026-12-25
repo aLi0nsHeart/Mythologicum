@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 3da38a2b76bc4606b1e4e39fedace8e9
+ShaderIncludeImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 437006
+  packageName: Poly Nature
+  packageVersion: 1.0
+  assetPath: Assets/polyperfect/Poly Nature/Shaders/PolylithicShaderUtils.cginc
+  uploadId: 1072806

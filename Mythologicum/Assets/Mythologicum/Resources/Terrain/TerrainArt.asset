@@ -11,19 +11,21 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e2d65be7137947e1910040c456d11c50, type: 3}
   m_Name: TerrainArt
-  m_EditorClassIdentifier: 
-  grass: {fileID: 2100000, guid: 3c65e2373b6af284f847827134285b8d, type: 2}
-  cliff: {fileID: 2100000, guid: 6dd3ae3c3670a6f4e9cbee9bb51e8ab3, type: 2}
-  soil: {fileID: 0}
-  thicket: {fileID: 0}
-  stone: {fileID: 0}
-  sand: {fileID: 0}
+  m_EditorClassIdentifier:
+  grass: {fileID: 2100000, guid: 23ed380740b535b4bbecec8b9687198b, type: 2}
+  cliff: {fileID: 2100000, guid: 6ad37c0fed7e1bd43acec602b0e24399, type: 2}
+  soil: {fileID: 2100000, guid: 55e9334b9c433c0449b0428fbc4efe41, type: 2}
+  thicket: {fileID: 2100000, guid: 0f57be20769ac0a4e80344d5a056748c, type: 2}
+  stone: {fileID: 2100000, guid: 6ad37c0fed7e1bd43acec602b0e24399, type: 2}
+  sand: {fileID: 2100000, guid: b8eb53c3d3031094096fb4c540299d64, type: 2}
+  swamp: {fileID: 2100000, guid: de544036db2958243a5dee3ea312c134, type: 2}
   water: {fileID: 0}
-  swamp: {fileID: 0}
+  aquariumFloor: {fileID: 2100000, guid: 98ff317cf25ca474296042a1a1a2648d, type: 2}
+  aquariumFloorTint: {r: 0.63, g: 0.65, b: 0.56, a: 1}
   swampTint: {r: 0.2, g: 0.29, b: 0.15, a: 1}
   biomeBorderBlend: 1.6
   biomeBlendPixelsPerTile: 4
-  biomeBlendWarp: .28
+  biomeBlendWarp: 0.28
   biomeBlendNoiseScale: 5
   dirtTint: {r: 0.45, g: 0.29, b: 0.16, a: 1}
   thicketTint: {r: 0.18, g: 0.32, b: 0.12, a: 1}
@@ -32,7 +34,45 @@ MonoBehaviour:
   waterTint: {r: 0.13, g: 0.47, b: 0.61, a: 0.7}
   thicketCoverScale: 1.45
   borderTrees:
-  - {fileID: 1542750965012025651, guid: 9e32f9589a1126343a06a9db454cd605, type: 3}
+  - {fileID: 4535190696299501414, guid: 8f44595a59a67a44bb0b574bae3c442b, type: 3}
+  - {fileID: 663458122683218342, guid: 4eb230e5918e19140a6e5a91821ea3b1, type: 3}
+  - {fileID: 2040773202125325402, guid: c58f850d7dc3ffd48a55e5194d1a5dde, type: 3}
+  - {fileID: 6161396677167636225, guid: 99e4983c1b7302d43b0c50e2e179b918, type: 3}
+  - {fileID: 2578329332676696756, guid: c51516c98ee2e5d4d93ff1ad5f87cef8, type: 3}
+  - {fileID: 7437002563442226026, guid: ffd3684759984e54382791a3d255d7e6, type: 3}
+  - {fileID: 2764422408522663834, guid: 114eb9c8a0be69442a6b342b3241e20c, type: 3}
+  - {fileID: 5039147131011254820, guid: b222fbce8adcf9449b701a09c83c5163, type: 3}
+  - {fileID: 6902763161322962284, guid: 265ddee6738a5f143b2c13323addb7ee, type: 3}
+  - {fileID: 6205182256329781534, guid: bc38c1d9b8b75824693aae270edfce20, type: 3}
+  - {fileID: 326963457001333469, guid: 684da2637ba8c9b4bac726465fbd7715, type: 3}
+  - {fileID: 4107515113953917632, guid: ff6bbdacded89da4ab76514b5a194834, type: 3}
+  - {fileID: 9094427836987122561, guid: cd90c9d6e7ce37b4d9c0405d906e7f32, type: 3}
+  - {fileID: 287752566882954608, guid: 183c8ddd55fe14944912f90c59840f3e, type: 3}
+  - {fileID: 6798468371340287823, guid: 8e843807c5c0c6944979bf16b09d92fa, type: 3}
+  - {fileID: 8990840258350640800, guid: 3e6509fc9b6efaf458716aaf1964acea, type: 3}
+  - {fileID: 5108948262353151925, guid: 1db9feeb67919a545915bb191ed92d3f, type: 3}
+  - {fileID: 6531136096567965999, guid: e960cab30b23e1545a63868f2af4f23a, type: 3}
+  - {fileID: 4742583411291401160, guid: a0c6b3a661494674f8f91cc09bf206f3, type: 3}
+  - {fileID: 5629549828848944517, guid: d154de946bab890498bf4bbcf94c335e, type: 3}
+  - {fileID: 6075480473309905179, guid: 462eff66e54277848b8d398f0f3b8939, type: 3}
+  - {fileID: 190669663922018326, guid: 0b3406597d134764f989e68a8b64e023, type: 3}
+  - {fileID: 2515565778288249658, guid: 07b6aa831751b3442a3e873c272cde5d, type: 3}
+  - {fileID: 5282181209080275399, guid: 06cf149088ce31d49ba670e7d1a6e600, type: 3}
+  - {fileID: 3876573738030423114, guid: 048c454ddceac294ea557e15611cce33, type: 3}
+  - {fileID: 138171831458762369, guid: f036cc982aa1e164fad0c8d0665e4c86, type: 3}
+  - {fileID: 8134902661783681889, guid: 6dcceca9f4166d541b8b58a657633db2, type: 3}
+  - {fileID: 6443969910175347036, guid: 4f6ddf6edee8f64459694babd571869f, type: 3}
+  - {fileID: 2108407802449752739, guid: 6b20dc2a64ae9ed46bb970528f436ef7, type: 3}
+  - {fileID: 5337899058911887197, guid: 660801c1163594d45a46195f28c28f09, type: 3}
+  urbanTrees:
+  - {fileID: 2764422408522663834, guid: 114eb9c8a0be69442a6b342b3241e20c, type: 3}
+  - {fileID: 5039147131011254820, guid: b222fbce8adcf9449b701a09c83c5163, type: 3}
+  - {fileID: 6902763161322962284, guid: 265ddee6738a5f143b2c13323addb7ee, type: 3}
+  - {fileID: 6205182256329781534, guid: bc38c1d9b8b75824693aae270edfce20, type: 3}
+  - {fileID: 326963457001333469, guid: 684da2637ba8c9b4bac726465fbd7715, type: 3}
+  - {fileID: 6531136096567965999, guid: e960cab30b23e1545a63868f2af4f23a, type: 3}
+  - {fileID: 6443969910175347036, guid: 4f6ddf6edee8f64459694babd571869f, type: 3}
+  - {fileID: 2108407802449752739, guid: 6b20dc2a64ae9ed46bb970528f436ef7, type: 3}
   forest:
     enabled: 1
     widthInCells: 3

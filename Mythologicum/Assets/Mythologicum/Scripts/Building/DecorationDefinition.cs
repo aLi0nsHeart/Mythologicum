@@ -17,6 +17,7 @@ namespace Mythologicum
         public DecorationVisualKind visualKind;
         [Tooltip("Optional artwork override. Leave empty to use the procedural artwork.")]
         public GameObject visualPrefab;
+        public Sprite icon;
         [Tooltip("Requires real aquarium water. Placed on the tank floor, never on swamp or dry ground.")]
         public bool aquariumOnly;
         [Tooltip("Enclosure food plant. Animals can walk through it and herbivores can eat it.")]

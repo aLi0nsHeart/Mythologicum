@@ -53,17 +53,41 @@ namespace Mythologicum
             var settings=art.forest;
             int combined=terrainSeed^(settings?.seed??819);
             int band=settings!=null&&settings.enabled?settings.widthInCells:0;
-            var plan=grid.CityPark?UrbanLandscapeGeneration.Nature(new MapGenerationOptions{width=grid.Width,depth=grid.Depth,seed=combined,forestDensity=forestDensity,cityPark=true}):Plan(grid.Width,grid.Depth,band,forestDensity,combined);
+            var plan=grid.CityPark
+                ? UrbanLandscapeGeneration.Nature(new MapGenerationOptions{width=grid.Width,depth=grid.Depth,seed=combined,forestDensity=forestDensity,cityPark=true},grid.Terrain)
+                : Plan(grid.Width,grid.Depth,band,forestDensity,combined);
             var random=new System.Random(combined^4139);int planted=0;
-            if(art.borderTrees!=null&&art.borderTrees.Length>0&&settings!=null)
+            var starters = grid.CityPark ? art.urbanTrees : art.borderTrees;
+            if(starters!=null&&starters.Length>0&&settings!=null)
+            {
+                var pools = new Dictionary<HabitatBiome,GameObject[]>();
                 foreach(var cell in plan.Trees)
                 {
                     if(rocks!=null&&rocks.Occupies(cell))continue;
-                    var prefab=art.borderTrees[random.Next(art.borderTrees.Length)];
+                    var biome = grid.Habitat.BiomeAt(cell);
+                    var choices = starters;
+                    if (!grid.CityPark && !pools.TryGetValue(biome, out choices))
+                    {
+                        string[] types = biome switch
+                        {
+                            HabitatBiome.Sand => new[] { "Palm", "Acacia", "Baobab" },
+                            HabitatBiome.Swamp => new[] { "Mangrove", "Willow", "Cypress" },
+                            HabitatBiome.Stone => new[] { "Pine", "Juniper", "Spruce" },
+                            HabitatBiome.Dirt => new[] { "Acacia", "Cypress", "Juniper", "Pine" },
+                            HabitatBiome.Thicket => new[] { "Beech", "Jungle", "Sequoia", "Spruce" },
+                            _ => new[] { "Oak", "Birch", "Beech", "Poplar", "Pine" }
+                        };
+                        choices = Array.FindAll(art.borderTrees, tree => tree != null &&
+                            Array.Exists(types, type => tree.name.StartsWith("Tree_" + type + "_", StringComparison.Ordinal)));
+                        if (choices.Length == 0) choices = art.borderTrees;
+                        pools.Add(biome, choices);
+                    }
+                    var prefab=choices[random.Next(choices.Length)];
                     float minimum=Math.Min(settings.minimumHeight,settings.maximumHeight),maximum=Math.Max(settings.minimumHeight,settings.maximumHeight);
                     float height=minimum+(maximum-minimum)*(float)random.NextDouble();
                     if(prefab!=null&&trees.TryPlace(cell,prefab,height,(float)random.NextDouble()*360f))planted++;
                 }
+            }
             if(rocks!=null)foreach(var cell in plan.Rocks)if(!trees.Occupies(cell))rocks.TryPlace(cell);
             return planted;
         }

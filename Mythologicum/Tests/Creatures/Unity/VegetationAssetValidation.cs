@@ -37,6 +37,8 @@ public static class VegetationAssetValidation
     private static void Wait()
     {
         if (EditorApplication.timeSinceStartup < runAfter) return;
+        if (UnityEngine.Object.FindFirstObjectByType<BuildModeController>()?.IsReady != true
+            && EditorApplication.timeSinceStartup < runAfter + 240 && !SceneTransition.HasFailed) return;
         EditorApplication.update -= Wait;
         Run();
     }
@@ -61,22 +63,22 @@ public static class VegetationAssetValidation
         {
             var definition = Resources.Load<VegetationDefinition>("Environment/Vegetation");
             Check(definition != null, "Vegetation catalog loads");
-            Check(definition.trees.Length == 10 && definition.grasses.Length == 5
-                && definition.herbs.Length == 6 && definition.flowers.Length == 7, "All intended variants are assigned");
+            Check(definition.species.Length == 15 && definition.trees.Length == 30
+                && definition.cover.Length == 8 && definition.rocks.Length == 13, "Poly Nature variants are assigned");
             var ground = GameObject.Find("Prototype Ground - 100 x 100 metres");
             var color = ground.GetComponent<Renderer>().sharedMaterial.color;
             Check(color.g > color.r && color.g > color.b, "Actual game scene uses green ground");
             Check(GameObject.Find("Ground vegetation").transform.childCount == 2500, "Game scatters ground cover over all 100 x 100 metres");
-            Check(UnityEngine.Object.FindObjectsByType<Text>(FindObjectsSortMode.None)
-                .Any(t => t.text.Contains("LUX ART STUDIOS")), "Publisher credit is visible in the game UI");
+            Check(Loc.Text("ui.settings.vegetation_credits").Contains("LUX ART STUDIOS"),
+                "The legacy publisher credit remains in Settings");
             foreach (var prefab in definition.trees.Concat(definition.grasses).Concat(definition.herbs).Concat(definition.flowers))
             {
                 Check(prefab != null && prefab.GetComponentsInChildren<Renderer>().Length > 0, "Prefab imports: " + prefab.name);
                 foreach (var dep in AssetDatabase.GetDependencies(AssetDatabase.GetAssetPath(prefab), true))
-                    Check(!dep.StartsWith("Assets/Vegetation_Stylized"), "No dependency on removed pack folder");
+                    Check(!dep.StartsWith("Assets/Vegetation_Stylized") && !dep.StartsWith("Assets/polyperfect/"), "Project-owned vegetation");
                 foreach (var renderer in prefab.GetComponentsInChildren<Renderer>())
                     Check(renderer.sharedMaterials.All(m => m != null && m.shader != null
-                        && m.shader.name == "Universal Render Pipeline/Lit"), "URP materials: " + renderer.name);
+                        && m.shader.isSupported && !ShaderUtil.ShaderHasError(m.shader)), "URP materials: " + renderer.name);
             }
             var grid = new SquareBuildGrid(new Vector3(200f, 3f, 200f), 2f, 12, 12);
             var environment = new EnvironmentGrid(grid);
@@ -92,7 +94,7 @@ public static class VegetationAssetValidation
                 foreach (Transform plant in cell)
                 {
                     Bounds bounds = BoundsOf(plant.gameObject);
-                    Check(bounds.size.y >= 0.21f && bounds.size.y <= 0.49f, "Ground cover uses appropriate scale");
+                    Check(bounds.size.y > 0 && bounds.size.y <= .46f && Mathf.Max(bounds.size.x, bounds.size.z) <= 2.21f, "Ground cover fits its tile");
                     Check(Mathf.Abs(bounds.min.y - 3.005f) < 0.02f, "Plant feet align to elevated map plane");
                     Check(plant.GetComponentsInChildren<LODGroup>().All(g => !g.enabled), "Ground cover does not disappear at park camera height");
                 }
@@ -121,7 +123,7 @@ public static class VegetationAssetValidation
                 variants.Add(visual.name);
                 Bounds bounds = BoundsOf(visual);
                 Check(Mathf.Abs(bounds.min.y - 3f) < 0.02f, "Tree feet align to ground");
-                Check(bounds.size.y >= 3.05f && bounds.size.y <= 3.75f, "Trees fit gameplay scale");
+                Check(bounds.size.y >= definition.treeHeight * .89f && bounds.size.y <= definition.treeHeight * 1.11f, "Trees fit gameplay scale");
                 Check(tree.GetComponent<Collider>().isTrigger, "Tree retains selection trigger");
                 Check(visual.GetComponentsInChildren<Collider>().All(c => !c.enabled), "Imported tree colliders do not block navigation");
                 Check(visual.GetComponentsInChildren<LODGroup>().All(g => g.GetLODs().Last().screenRelativeTransitionHeight <= 0.0011f), "Distant tree LOD stays visible");

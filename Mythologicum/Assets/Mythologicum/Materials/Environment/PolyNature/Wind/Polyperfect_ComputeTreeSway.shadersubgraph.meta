@@ -1,0 +1,17 @@
+fileFormatVersion: 2
+guid: 14fcd41ba9b04376994b49ef585223d2
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 60072b568d64c40a485e0fc55012dc9f, type: 3}
+AssetOrigin:
+  serializedVersion: 1
+  productId: 437006
+  packageName: Poly Nature
+  packageVersion: 1.0
+  assetPath: Assets/polyperfect/Poly Nature/Shaders/ShaderSubgraphs/Polyperfect_ComputeTreeSway.shadersubgraph
+  uploadId: 1072806

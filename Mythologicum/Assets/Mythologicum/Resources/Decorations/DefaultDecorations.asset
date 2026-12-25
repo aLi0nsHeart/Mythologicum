@@ -18,6 +18,15 @@ MonoBehaviour:
     constructionCost: 20
     visualKind: 0
     visualPrefab: {fileID: 0}
+    icon: {fileID: 0}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
     height: 1.8
     visualScale: {x: 1, y: 1, z: 1}
     visualYaw: 0
@@ -26,19 +35,20 @@ MonoBehaviour:
     accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
     panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
     emissionIntensity: 1.2
-    isFoodPlant: 0
-    swampOnly: 0
-    providesAmbushCover: 0
-    plantRegrowthSeconds: 30
-    aquariumOnly: 0
-    minimumWaterDepth: 2
-    scenicValue: 1
-    viewRadius: 10
   - id: streetlamp
     displayName: decoration.streetlamp.name
     constructionCost: 45
     visualKind: 1
     visualPrefab: {fileID: 0}
+    icon: {fileID: 0}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
     height: 3.2
     visualScale: {x: 1, y: 1, z: 1}
     visualYaw: 0
@@ -47,19 +57,20 @@ MonoBehaviour:
     accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
     panelColor: {r: 1, g: 0.8, b: 0.36, a: 1}
     emissionIntensity: 1.2
-    isFoodPlant: 0
-    swampOnly: 0
-    providesAmbushCover: 0
-    plantRegrowthSeconds: 30
-    aquariumOnly: 0
-    minimumWaterDepth: 2
-    scenicValue: 1
-    viewRadius: 10
   - id: fountain
     displayName: decoration.fountain.name
     constructionCost: 100
     visualKind: 2
     visualPrefab: {fileID: 0}
+    icon: {fileID: 0}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 3
+    viewRadius: 10
     height: 1.6
     visualScale: {x: 1, y: 1, z: 1}
     visualYaw: 0
@@ -68,19 +79,20 @@ MonoBehaviour:
     accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
     panelColor: {r: 0.16, g: 0.6, b: 0.67, a: 1}
     emissionIntensity: 0
-    isFoodPlant: 0
-    swampOnly: 0
-    providesAmbushCover: 0
-    plantRegrowthSeconds: 30
-    aquariumOnly: 0
-    minimumWaterDepth: 2
-    scenicValue: 3
-    viewRadius: 10
   - id: winged-statue
     displayName: decoration.statue.name
     constructionCost: 125
     visualKind: 3
     visualPrefab: {fileID: 0}
+    icon: {fileID: 0}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 3
+    viewRadius: 10
     height: 2.2
     visualScale: {x: 1, y: 1, z: 1}
     visualYaw: 0
@@ -89,82 +101,86 @@ MonoBehaviour:
     accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
     panelColor: {r: 0.72, g: 0.5, b: 0.19, a: 1}
     emissionIntensity: 0
-    isFoodPlant: 0
-    swampOnly: 0
-    providesAmbushCover: 0
-    plantRegrowthSeconds: 30
-    aquariumOnly: 0
-    minimumWaterDepth: 2
-    scenicValue: 3
-    viewRadius: 10
   - id: flowerbed
     displayName: decoration.flowerbed.name
     constructionCost: 35
     visualKind: 4
-    visualPrefab: {fileID: 0}
-    height: 0.6
-    visualScale: {x: 1, y: 1, z: 1}
+    visualPrefab: {fileID: 3832557236274959677, guid: cb920246db4da9144b64efe253081066, type: 3}
+    icon: {fileID: 21300000, guid: ba21f6d5553abf04fa716765c78d68c4, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 2
+    viewRadius: 10
+    height: 0.566367
+    visualScale: {x: 1.1476653, y: 1.1476653, z: 1.1476653}
     visualYaw: 0
-    colliderSize: {x: 1.6, y: 0.6, z: 1.6}
+    colliderSize: {x: 0.61999285, y: 0.65, z: 0.8594504}
     frameColor: {r: 0.32, g: 0.25, b: 0.18, a: 1}
     accentColor: {r: 0.24, g: 0.46, b: 0.19, a: 1}
     panelColor: {r: 0.8, g: 0.3, b: 0.53, a: 1}
     emissionIntensity: 0
-    isFoodPlant: 0
-    swampOnly: 0
-    providesAmbushCover: 0
-    plantRegrowthSeconds: 30
-    aquariumOnly: 0
-    minimumWaterDepth: 2
-    scenicValue: 2
-    viewRadius: 10
   - id: coral
     displayName: decoration.coral.name
     constructionCost: 45
     visualKind: 5
-    visualPrefab: {fileID: 0}
-    height: 1.1
-    visualScale: {x: 1, y: 1, z: 1}
+    visualPrefab: {fileID: 3401824146736549870, guid: 43b1d963b40555544a40d59505dc3d58, type: 3}
+    icon: {fileID: 21300000, guid: 35f1b25e88f45dd4aa6c4f3a23bc1b26, type: 3}
+    aquariumOnly: 1
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 2
+    viewRadius: 10
+    height: 0.96961
+    visualScale: {x: 1.2376114, y: 1.2376114, z: 1.2376114}
     visualYaw: 0
-    colliderSize: {x: 1.5, y: 1.1, z: 1.4}
+    colliderSize: {x: 1.5968043, y: 1.2, z: 1.2717831}
     frameColor: {r: 0.42, g: 0.42, b: 0.34, a: 1}
     accentColor: {r: 0.94, g: 0.49, b: 0.24, a: 1}
     panelColor: {r: 0.76, g: 0.23, b: 0.42, a: 1}
     emissionIntensity: 0
-    isFoodPlant: 0
-    swampOnly: 0
-    providesAmbushCover: 0
-    plantRegrowthSeconds: 30
-    aquariumOnly: 1
-    minimumWaterDepth: 2
-    scenicValue: 2
-    viewRadius: 10
   - id: seaweed
     displayName: decoration.seaweed.name
     constructionCost: 25
     visualKind: 6
-    visualPrefab: {fileID: 0}
-    height: 1.5
-    visualScale: {x: 1, y: 1, z: 1}
-    visualYaw: 0
-    colliderSize: {x: 1.2, y: 1.5, z: 1.2}
-    frameColor: {r: 0.38, g: 0.38, b: 0.3, a: 1}
-    accentColor: {r: 0.17, g: 0.42, b: 0.25, a: 1}
-    panelColor: {r: 0.42, g: 0.57, b: 0.19, a: 1}
-    emissionIntensity: 0
+    visualPrefab: {fileID: 2012706371369335186, guid: 8900712035f62fb4193720ff96165ca4, type: 3}
+    icon: {fileID: 21300000, guid: 0f6fc506e63bb53469fad54a14136b2e, type: 3}
+    aquariumOnly: 1
     isFoodPlant: 0
     swampOnly: 0
     providesAmbushCover: 0
     plantRegrowthSeconds: 30
-    aquariumOnly: 1
     minimumWaterDepth: 2
     scenicValue: 1
     viewRadius: 10
+    height: 5.679778
+    visualScale: {x: 0.25529167, y: 0.25529167, z: 0.25529167}
+    visualYaw: 0
+    colliderSize: {x: 0.4161059, y: 1.45, z: 0.25503352}
+    frameColor: {r: 0.38, g: 0.38, b: 0.3, a: 1}
+    accentColor: {r: 0.17, g: 0.42, b: 0.25, a: 1}
+    panelColor: {r: 0.42, g: 0.57, b: 0.19, a: 1}
+    emissionIntensity: 0
   - id: sunken-boat
     displayName: decoration.boat.name
     constructionCost: 150
     visualKind: 7
     visualPrefab: {fileID: 0}
+    icon: {fileID: 0}
+    aquariumOnly: 1
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 4
+    viewRadius: 10
     height: 1.3
     visualScale: {x: 1, y: 1, z: 1}
     visualYaw: 0
@@ -173,29 +189,22 @@ MonoBehaviour:
     accentColor: {r: 0.53, g: 0.36, b: 0.18, a: 1}
     panelColor: {r: 0.18, g: 0.31, b: 0.25, a: 1}
     emissionIntensity: 0
-    isFoodPlant: 0
-    swampOnly: 0
-    providesAmbushCover: 0
-    plantRegrowthSeconds: 30
-    aquariumOnly: 1
-    minimumWaterDepth: 2
-    scenicValue: 4
-    viewRadius: 10
   - id: food-bush
     displayName: habitat.food_bush.name
     constructionCost: 25
     visualKind: 8
-    visualPrefab: {fileID: 0}
+    visualPrefab: {fileID: 5353928973831731303, guid: 525005436c252e14c8f0a26e280555c0, type: 3}
+    icon: {fileID: 21300000, guid: 4bd66e9125681504dbd2f64c0683b445, type: 3}
+    aquariumOnly: 0
     isFoodPlant: 1
     swampOnly: 0
     providesAmbushCover: 1
     plantRegrowthSeconds: 30
-    aquariumOnly: 0
     minimumWaterDepth: 2
     scenicValue: 1
     viewRadius: 10
-    height: 1.2
-    visualScale: {x: 1, y: 1, z: 1}
+    height: 1.780074
+    visualScale: {x: 0.6741292, y: 0.6741292, z: 0.6741292}
     visualYaw: 0
     colliderSize: {x: 1.5, y: 1.2, z: 1.5}
     frameColor: {r: 0.3, g: 0.2, b: 0.12, a: 1}
@@ -206,23 +215,640 @@ MonoBehaviour:
     displayName: habitat.reeds.name
     constructionCost: 20
     visualKind: 9
-    visualPrefab: {fileID: 0}
+    visualPrefab: {fileID: 6697273129064433686, guid: 06bedf8f03257074b8eb7f11dbf1d19c, type: 3}
+    icon: {fileID: 21300000, guid: d5ca635e262689c4a8f348fa41b4d819, type: 3}
+    aquariumOnly: 0
     isFoodPlant: 1
     swampOnly: 1
     providesAmbushCover: 1
     plantRegrowthSeconds: 25
-    aquariumOnly: 0
     minimumWaterDepth: 2
     scenicValue: 1
     viewRadius: 10
-    height: 1.8
-    visualScale: {x: 1, y: 1, z: 1}
+    height: 2.154585
+    visualScale: {x: 0.8354275, y: 0.8354275, z: 0.8354275}
     visualYaw: 0
     colliderSize: {x: 1.5, y: 1.8, z: 1.5}
     frameColor: {r: 0.34, g: 0.23, b: 0.12, a: 1}
     accentColor: {r: 0.38, g: 0.49, b: 0.2, a: 1}
     panelColor: {r: 0.52, g: 0.59, b: 0.24, a: 1}
     emissionIntensity: 0
+  - id: nature-lion
+    displayName: nature.lion_topiary
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 9199268334165498577, guid: 1aad5b6007200ac46afd03caf31699ba, type: 3}
+    icon: {fileID: 21300000, guid: dee7b124bd97a87478602cbb31f2f882, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.988235
+    visualScale: {x: 0.6979407, y: 0.6979407, z: 0.6979407}
+    visualYaw: 0
+    colliderSize: {x: 0.83466595, y: 1.3876702, z: 1.85}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-sphere
+    displayName: nature.round_hedge
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 720875041433953679, guid: debee3b9fb1d6fb47b725129bc5f8fca, type: 3}
+    icon: {fileID: 21300000, guid: adb5d5400484d044aa859a941e632889, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.852519
+    visualScale: {x: 1.5248919, y: 1.5248919, z: 1.5248919}
+    visualYaw: 0
+    colliderSize: {x: 1.455134, y: 1.3, z: 1.5762265}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-hedge
+    displayName: nature.box_hedge
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 2964518899321555439, guid: 5faad1dddb499814f8e412c0ba8c325d, type: 3}
+    icon: {fileID: 21300000, guid: cfca1c0d738ab2945a6dda2c6593bc2f, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.317084
+    visualScale: {x: 0.94906604, y: 0.94906604, z: 0.94906604}
+    visualYaw: 0
+    colliderSize: {x: 1.2021968, y: 1.25, z: 1.1835046}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-arch
+    displayName: nature.hedge_arch
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 5618233778187965414, guid: 82b7bef4d1e4f8d49be5171b76405bb0, type: 3}
+    icon: {fileID: 21300000, guid: a5314f08b83ad8d42b03a58f6582a7b7, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.467211
+    visualScale: {x: 0.47819912, y: 0.47819912, z: 0.47819912}
+    visualYaw: 0
+    colliderSize: {x: 1.85, y: 0.7016191, z: 1.1943843}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-pillar
+    displayName: nature.hedge_pillar
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 1202123442962323180, guid: a5b2978ac8c237b40ac34cec8f445405, type: 3}
+    icon: {fileID: 21300000, guid: 0bbfafb89370c9842aa80ca040651f58, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.587667
+    visualScale: {x: 1.3587027, y: 1.3587027, z: 1.3587027}
+    visualYaw: 0
+    colliderSize: {x: 1.796091, y: 2.157168, z: 1.85}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-topiary
+    displayName: nature.topiary
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 2823548281400545440, guid: 11a8769d0f4437a40879cd64a0dbcff5, type: 3}
+    icon: {fileID: 21300000, guid: 496cff82b572b764989b750fafa69a4b, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 2.060354
+    visualScale: {x: 1.2133836, y: 1.2133836, z: 1.2133836}
+    visualYaw: 0
+    colliderSize: {x: 1.3391652, y: 2.5, z: 1.4368671}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-magnolia
+    displayName: nature.magnolia
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 4811036700263123926, guid: 00b3a520f45bc5d4dafed34d0905378f, type: 3}
+    icon: {fileID: 21300000, guid: f491b521a605e964eb6cc41073acb02c, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 2.007108
+    visualScale: {x: 0.8469899, y: 0.8469899, z: 0.8469899}
+    visualYaw: 0
+    colliderSize: {x: 1.0021204, y: 1.7, z: 0.9087927}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-fern
+    displayName: nature.fern
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 4872125554098902798, guid: 52c63cee0e3eac74eb47b922c1091a8b, type: 3}
+    icon: {fileID: 21300000, guid: 84a4bd5321848d948b068312b9cf4e4b, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.73893
+    visualScale: {x: 1.1860983, y: 1.1860983, z: 1.1860983}
+    visualYaw: 0
+    colliderSize: {x: 1.8353072, y: 0.8764439, z: 1.85}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-poppy
+    displayName: nature.poppies
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 3008945245227351001, guid: c8c8cde7ebc870f48bbf9525e3a38eef, type: 3}
+    icon: {fileID: 21300000, guid: 368f25b50514037478f618f1e0cb4e8f, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.837812
+    visualScale: {x: 0.8116381, y: 0.8116381, z: 0.8116381}
+    visualYaw: 0
+    colliderSize: {x: 0.36562258, y: 0.68, z: 0.3655889}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-mushrooms
+    displayName: nature.fly_agaric
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 6461506594444399278, guid: 6d55aeff0cf92b8479a24dbedce65897, type: 3}
+    icon: {fileID: 21300000, guid: 13e30976ef92e774dbd6bc841a3ff38c, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.430676
+    visualScale: {x: 1.3467205, y: 1.3467205, z: 1.3467205}
+    visualYaw: 0
+    colliderSize: {x: 0.21000779, y: 0.58, z: 0.20708352}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-logs
+    displayName: nature.log_pile
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 6331953115741906938, guid: 50f3cefa8645004429ee527da9c037c6, type: 3}
+    icon: {fileID: 21300000, guid: 4e8729007d321304ca77c771d3fa9d3d, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.486069
+    visualScale: {x: 0.36668527, y: 0.36668527, z: 0.36668527}
+    visualYaw: 0
+    colliderSize: {x: 1.8499999, y: 0.17823422, z: 0.2760755}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-stump
+    displayName: nature.oak_stump
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 4652668393214533442, guid: 4b5777b34705f57488d155fad3394b1d, type: 3}
+    icon: {fileID: 21300000, guid: 6534831b865604548a4aaaa862e915dd, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.047176
+    visualScale: {x: 0.74486035, y: 0.74486035, z: 0.74486035}
+    visualYaw: 0
+    colliderSize: {x: 1.2486058, y: 0.78, z: 1.4040672}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-fallen
+    displayName: nature.fallen_pine
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 137641651859533221, guid: 1c06790bd79f54e40bb047160da3e142, type: 3}
+    icon: {fileID: 21300000, guid: dcc262c338e52b742a09338c0a98cd0f, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 3.428011
+    visualScale: {x: 0.19972396, y: 0.19972396, z: 0.19972396}
+    visualYaw: 0
+    colliderSize: {x: 1.85, y: 0.68465585, z: 1.3006308}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-menhir
+    displayName: nature.standing_stone
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 6189441144901011541, guid: c21b439535df6944cacd17100245168e, type: 3}
+    icon: {fileID: 21300000, guid: 6ca03ea50b1870c4fae4e0deca0a0e04, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 5.14702
+    visualScale: {x: 0.5051467, y: 0.5051467, z: 0.5051467}
+    visualYaw: 0
+    colliderSize: {x: 0.9325501, y: 2.6, z: 1.3754276}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-slab
+    displayName: nature.stone_slab
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 5789182484012689676, guid: 17e567e8ad4ec2446b7d68828ecbf6d6, type: 3}
+    icon: {fileID: 21300000, guid: 37899a20eb501ee4aa80ec8580ba4a4e, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.343776
+    visualScale: {x: 0.4411072, y: 0.4411072, z: 0.4411072}
+    visualYaw: 0
+    colliderSize: {x: 1.85, y: 0.5927493, z: 1.6896855}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-aloe
+    displayName: nature.aloe_vera
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 1046115838872275012, guid: c443d206c08810544829e7ca09022df8, type: 3}
+    icon: {fileID: 21300000, guid: d5d847e35721e7f40a5b6ce518acb482, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.437773
+    visualScale: {x: 1.9416456, y: 1.9416456, z: 1.9416456}
+    visualYaw: 0
+    colliderSize: {x: 0.7860529, y: 0.85, z: 0.6649581}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-opuntia
+    displayName: nature.prickly_pear
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 5760616859856061212, guid: c1775792b01fecf46bb705717c39ef71, type: 3}
+    icon: {fileID: 21300000, guid: a24c4f449db3737418af5a4ebed32813, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 2.02257
+    visualScale: {x: 0.7416307, y: 0.7416307, z: 0.7416307}
+    visualYaw: 0
+    colliderSize: {x: 0.6550139, y: 1.5, z: 0.62160605}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-cactus
+    displayName: nature.tall_cactus
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 4755196239686176573, guid: b70ca48d8684a8b41adc15cf7bb686b4, type: 3}
+    icon: {fileID: 21300000, guid: 8769534aeb107d14bbd8ea73168119d2, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 2.721382
+    visualScale: {x: 0.7716668, y: 0.7716668, z: 0.7716668}
+    visualYaw: 0
+    colliderSize: {x: 0.7173549, y: 2.1, z: 0.7263008}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-cattails
+    displayName: nature.cattails
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 6799278356857493912, guid: f5c365dd06dd5874297dbb701ef0aeb5, type: 3}
+    icon: {fileID: 21300000, guid: 953f4c2100fc913468358794523b5685, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 1
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 2.034886
+    visualScale: {x: 0.61428493, y: 0.61428493, z: 0.61428493}
+    visualYaw: 0
+    colliderSize: {x: 0.28037363, y: 1.25, z: 0.32754657}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-lilies
+    displayName: nature.water_lilies
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 6378163419335085, guid: 1097818b4fbbaff4e9f53d9301b89507, type: 3}
+    icon: {fileID: 21300000, guid: 618fdd3fe752a8740b4262959d641c85, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 1
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.10471
+    visualScale: {x: 1.432522, y: 1.432522, z: 1.432522}
+    visualYaw: 0
+    colliderSize: {x: 1.5737126, y: 0.16, z: 1.85}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-hyacinth
+    displayName: nature.water_hyacinth
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 2470543568027863666, guid: e11f52dba39bc2e44afdd7df0022169b, type: 3}
+    icon: {fileID: 21300000, guid: bd28c86578a326b458775cda8deec943, type: 3}
+    aquariumOnly: 0
+    isFoodPlant: 0
+    swampOnly: 1
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.34975
+    visualScale: {x: 1.0864905, y: 1.0864905, z: 1.0864905}
+    visualYaw: 0
+    colliderSize: {x: 0.79469013, y: 0.38, z: 0.7684897}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-reef
+    displayName: nature.reef_arch
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 5550944487127193973, guid: 5202d6eb1afd580499251817b84c410e, type: 3}
+    icon: {fileID: 21300000, guid: 285aa1b27af150240b99f1c3819c4c29, type: 3}
+    aquariumOnly: 1
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 4.686638
+    visualScale: {x: 0.3200589, y: 0.3200589, z: 0.3200589}
+    visualYaw: 0
+    colliderSize: {x: 1.2293676, y: 1.5000001, z: 0.7876352}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-sponge
+    displayName: nature.sea_sponge
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 7661703729171671016, guid: f2cc7b36c1d1b8c4ca3b4fa06a5b04cb, type: 3}
+    icon: {fileID: 21300000, guid: faf8cdcc55f553a40873db99cb13f69b, type: 3}
+    aquariumOnly: 1
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.963742
+    visualScale: {x: 1.1413838, y: 1.1413838, z: 1.1413838}
+    visualYaw: 0
+    colliderSize: {x: 0.81061244, y: 1.1, z: 0.76716405}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-fan
+    displayName: nature.branch_coral
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 2343961731516596623, guid: 34f69e0b102405547853f9a8bf3a9cb6, type: 3}
+    icon: {fileID: 21300000, guid: 0384bfb20879b42478f6c4104f8d2aa7, type: 3}
+    aquariumOnly: 1
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.047689
+    visualScale: {x: 1.1931025, y: 1.1931025, z: 1.1931025}
+    visualYaw: 0
+    colliderSize: {x: 0.7093477, y: 1.25, z: 0.475596}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-clam
+    displayName: nature.giant_clam
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 7260729633111024403, guid: 487350268d07e5a45aaa71cdf90fbfd9, type: 3}
+    icon: {fileID: 21300000, guid: 4efd646e6a19ea542b057181519115a3, type: 3}
+    aquariumOnly: 1
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.483582
+    visualScale: {x: 2.0679016, y: 2.0679016, z: 2.0679016}
+    visualYaw: 0
+    colliderSize: {x: 1.5585238, y: 1, z: 1.1797398}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-pearl
+    displayName: nature.pearl_shell
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 5977508587848408617, guid: 521efd0daab0e2e448f0c2fb0b56c98c, type: 3}
+    icon: {fileID: 21300000, guid: 7f71f8b1d0fa5274aa692a1a28f728ab, type: 3}
+    aquariumOnly: 1
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.122283
+    visualScale: {x: 5.560889, y: 5.560889, z: 5.560889}
+    visualYaw: 0
+    colliderSize: {x: 0.91792357, y: 0.68, z: 0.8592101}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-anemone
+    displayName: nature.anemone
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 3677191853377906845, guid: ec04e1a8f85a03c4f9d0ea3bdc0067b9, type: 3}
+    icon: {fileID: 21300000, guid: 80eaf77efaf9d7a408bfac64c4c93ca4, type: 3}
+    aquariumOnly: 1
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 0.796839
+    visualScale: {x: 0.87847126, y: 0.87847126, z: 0.87847126}
+    visualYaw: 0
+    colliderSize: {x: 0.526218, y: 0.7, z: 0.51588756}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
+  - id: nature-kelp
+    displayName: nature.sea_lettuce
+    constructionCost: 25
+    visualKind: 0
+    visualPrefab: {fileID: 3130194716223411435, guid: a4381cfbfc50ecb46898ecf38e03e865, type: 3}
+    icon: {fileID: 21300000, guid: cc7cf384fe35e4c48b78d38b3921fdb6, type: 3}
+    aquariumOnly: 1
+    isFoodPlant: 0
+    swampOnly: 0
+    providesAmbushCover: 0
+    plantRegrowthSeconds: 30
+    minimumWaterDepth: 2
+    scenicValue: 1
+    viewRadius: 10
+    height: 1.164985
+    visualScale: {x: 0.7725423, y: 0.7725423, z: 0.7725423}
+    visualYaw: 0
+    colliderSize: {x: 1.0270227, y: 0.9, z: 0.89065}
+    frameColor: {r: 0.26, g: 0.18, b: 0.1, a: 1}
+    accentColor: {r: 0.7, g: 0.49, b: 0.19, a: 1}
+    panelColor: {r: 0.43, g: 0.28, b: 0.12, a: 1}
+    emissionIntensity: 1.2
   scenerySampleInterval: 3
   scenerySamplesPerFrame: 8
   sceneryScoreForMaximum: 8

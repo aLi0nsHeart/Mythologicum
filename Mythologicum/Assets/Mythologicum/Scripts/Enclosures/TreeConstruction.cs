@@ -78,15 +78,33 @@ namespace Mythologicum
 
         private GameObject nextPrefab;
         private float nextHeight, nextYaw;
+        public VegetationDefinition.TreeSpecies SelectedSpecies { get; private set; }
+        public int Variant { get; private set; }
+        public string GrowthStage { get; private set; }
+        public void SelectSpecies(VegetationDefinition.TreeSpecies species, int variant = 0)
+        {
+            SelectedSpecies = species;
+            Variant = species == null ? 0 : variant % species.variants.Length;
+            if (species != null)
+            {
+                var name = species.variants[Variant].name;
+                GrowthStage = name.Contains("_Young_") ? "nature.young" : name.Contains("_Sapling_") ? "nature.sapling"
+                    : name.Contains("_Dead_") ? "nature.dead" : name.Contains("_Withered_") ? "nature.withered"
+                    : name.Contains("_Broken_") ? "nature.broken" : "nature.mature";
+            }
+            nextPrefab = null;
+        }
 
         public void CreateVisual(Transform parent)
         {
-            if (nextPrefab!=null || vegetation != null && vegetation.trees != null && vegetation.trees.Length > 0)
+            if (nextPrefab!=null || SelectedSpecies != null || vegetation != null && vegetation.trees != null && vegetation.trees.Length > 0)
             {
                 if (nextPrefab == null)
                 {
-                    nextPrefab = vegetation.trees[random.Next(vegetation.trees.Length)];
-                    nextHeight = vegetation.treeHeight * (0.9f + (float)random.NextDouble() * 0.2f);
+                    nextPrefab = SelectedSpecies == null ? vegetation.trees[random.Next(vegetation.trees.Length)]
+                        : SelectedSpecies.variants[Variant];
+                    float growth = nextPrefab.name.Contains("_Sapling_") ? .32f : nextPrefab.name.Contains("_Young_") ? .65f : 1f;
+                    nextHeight = vegetation.treeHeight * growth * (0.9f + (float)random.NextDouble() * 0.2f);
                     nextYaw = (float)random.NextDouble() * 360f;
                 }
                 VegetationVisuals.Create(nextPrefab, parent, nextHeight,
@@ -121,7 +139,19 @@ namespace Mythologicum
         public bool RestoreTree(SceneryAnchor anchor,SavedTreeVisual appearance)
         {
             GameObject prefab=null;
+            if (appearance != null && vegetation != null)
+                foreach (var species in vegetation.species)
+                    foreach (var variant in species.variants)
+                        if (variant != null && variant.name == appearance.prefab)
+                            return TryPlace(anchor, variant, appearance.height, appearance.yaw);
             if(appearance!=null&&vegetation?.trees!=null)foreach(var choice in vegetation.trees)if(choice!=null&&choice.name==appearance.prefab){prefab=choice;break;}
+            // Legacy trees have no matching prefab. Keep their saved dimensions and facing.
+            if (appearance != null && prefab == null && vegetation != null && vegetation.trees.Length > 0)
+            {
+                var cell = anchor.Cell;
+                int index = (int)(NatureGeneration.Hash(cell.x, cell.y, vegetation.scatterSeed) * vegetation.trees.Length);
+                prefab = vegetation.trees[Mathf.Min(index, vegetation.trees.Length - 1)];
+            }
             return TryPlace(anchor,prefab,appearance?.height??3.4f,appearance?.yaw??0);
         }
 

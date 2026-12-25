@@ -1,5 +1,23 @@
 # Third-party art credits
 
+## Poly Nature — polyperfect
+
+The generated park, brush tools and construction menu use 350 models from the shared Nature library. Unity placed the prefabs, meshes, palettes and terrain textures under `Assets/polyperfect/Poly Christmas` and the tree wind shader under `Assets/polyperfect/Poly Nature`. The [model inventory](Poly-Nature-Models.csv) lists every source prefab. Winter, snow, ice and holiday props are excluded.
+
+| Source group | Models | Use |
+| --- | ---: | --- |
+| Trees | 100 | 89 standing variants across 15 species, roots, twigs, logs and stumps |
+| Grass and flowers | 66 | Meadows, ferns, clover, reeds, blooms and floating plants |
+| Bushes, mushrooms and cactuses | 45 | Shrubs, forage, moss, woodland and dry ground |
+| Rocks | 19 | Obstacles, scattered stones and standing stones |
+| Freshwater | 24 | Marshes, water lilies, hyacinths and cattails |
+| Corals and seawater | 90 | Aquarium ground cover and selectable reef decorations |
+| Hedges | 6 | Formal gardens and topiary |
+
+Project copies are in `Assets/Mythologicum` under `Models`, `Prefabs`, `Materials`, `Textures` and `UI`, each in `Environment/PolyNature`. Meshes use ground-level pivots. The 49 menu images were rendered from those models, including `Rock_B` for the Rocks tool. Surface maps use Grass A, Dirt A, Rock and Sand albedos. The models use Universal A–D and Foliage A–D palettes. Living trees use Polyperfect Shader Leaves, Compute Tree Sway, Compute Leaf Sway, Position Hash and PolylithicShaderUtils. Wind is shader driven.
+
+See the [nature guide](Poly-Nature-Guide.md) for placement and generation settings.
+
 ## Low Poly Brick Houses — Broken Vector
 
 Used in the generated city outside urban parks. The original Unity import is `Assets/BrokenVector/LowPolyBrickHouses`. Keep the purchase record with the release paperwork and verify the publisher's preferred credit wording before shipping.

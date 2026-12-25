@@ -1,4 +1,6 @@
-# Vegetation art
+# Legacy vegetation art
+
+The [Poly Nature guide](Poly-Nature-Guide.md) describes the current park. This page records the earlier prototype and its attribution requirements. The older source art remains in the project pending cleanup.
 
 Vegetation Stylized Kit by **LUX ART STUDIOS** supplies ten tree prefabs and eighteen ground-cover prefabs: five grasses, six ferns/clovers and seven flowers.
 

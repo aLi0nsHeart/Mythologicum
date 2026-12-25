@@ -12,8 +12,8 @@ namespace Mythologicum
         private readonly GameObject root;
         private readonly Dictionary<Vector2Int, GameObject> cells = new Dictionary<Vector2Int, GameObject>();
         private int gridRevision = -1, environmentRevision = -1;
-        private readonly Dictionary<Transform,float> baseHeights=new Dictionary<Transform,float>();
-        private readonly Dictionary<Transform,Vector3> baseScales=new Dictionary<Transform,Vector3>();
+        private readonly VegetationDefinition definition;
+        private readonly Dictionary<Vector2Int, VegetationDefinition.GroundCover> populated = new();
         private readonly float thicketScale;
         private int terrainRevision = -1, habitatRevision = -1;
         private readonly Predicate<Vector2Int> blocked;
@@ -22,11 +22,11 @@ namespace Mythologicum
         {
             this.grid = grid;
             this.environment = environment;
+            this.definition = definition;
             this.blocked=blocked;
             thicketScale=Mathf.Max(1,Resources.Load<TerrainArtDefinition>("Terrain/TerrainArt")?.thicketCoverScale??1.45f);
             root = new GameObject("Ground vegetation");
             if (definition == null) return;
-            var random = new System.Random(definition.scatterSeed);
             for (int z = 0; z < grid.Depth; z++)
                 for (int x = 0; x < grid.Width; x++)
                 {
@@ -35,21 +35,6 @@ namespace Mythologicum
                     patchRoot.transform.SetParent(root.transform, false);
                     patchRoot.transform.position = grid.CellCenter(cell);
                     cells.Add(cell, patchRoot);
-                    for (int i = 0; i < definition.patchesPerCell; i++)
-                    {
-                        double roll = random.NextDouble();
-                        GameObject[] choices = roll < 0.6 ? definition.grasses : roll < 0.85 ? definition.herbs : definition.flowers;
-                        if (choices == null || choices.Length == 0) continue;
-                        GameObject prefab = choices[random.Next(choices.Length)];
-                        if (prefab == null) continue;
-                        float height = (float)(0.22 + random.NextDouble() * 0.26);
-                        GameObject plant = VegetationVisuals.Create(prefab, patchRoot.transform, height,
-                            (float)random.NextDouble() * 360f, false);
-                        plant.transform.localPosition += new Vector3((float)(random.NextDouble() - 0.5) * grid.CellSize * 0.65f,
-                            0.005f, (float)(random.NextDouble() - 0.5) * grid.CellSize * 0.65f);
-                        baseHeights[plant.transform]=plant.transform.localPosition.y;
-                        baseScales[plant.transform]=plant.transform.localScale;
-                    }
                 }
             Refresh();
         }
@@ -80,23 +65,87 @@ namespace Mythologicum
         {
             var parent = patch.transform;
             if (groundChanged) parent.position = grid.CellCenter(cell);
-            var biome = grid.Habitat.BiomeAt(cell);
+            var habitat = grid.Habitat;
+            var biome = habitat.BiomeAt(cell);
+            bool water = habitat.IsWater(cell);
+            bool pond = water && biome != HabitatBiome.Aquarium;
+            bool available = grid.IsAvailable(cell, water) && environment.TreesAt(cell) == 0
+                && environment.GravestonesAt(cell) == 0 && !(blocked?.Invoke(cell) ?? false);
+            if (biome == HabitatBiome.Aquarium && !water) available = false;
+
+            VegetationDefinition.GroundCover cover = null;
+            foreach (var option in definition.cover)
+                if (option.pond == pond && (pond || option.biome == biome)) { cover = option; break; }
+            bool visible = available && (cover != null || biome == HabitatBiome.Grass || biome == HabitatBiome.Thicket);
+            bool revealed = visible && !patch.activeSelf;
+            if (patch.activeSelf != visible) patch.SetActive(visible);
+            if (!visible) return;
+
+            // Pool the patch slots. Repainting only swaps the affected cells' shared artwork.
+            if (!populated.TryGetValue(cell, out var previous) || previous != cover)
+            {
+                Populate(parent, cell, cover, biome);
+                populated[cell] = cover;
+                groundChanged = true;
+            }
+            if (!groundChanged && !revealed && !water) return;
             for (int i = 0; i < parent.childCount; i++)
             {
                 var plant = parent.GetChild(i);
-                if (groundChanged)
+                if (!plant.gameObject.activeSelf) continue;
+                var p = plant.position;
+                p.y = (pond ? habitat.WaterLevel(cell) : grid.GroundHeight(p)) + .005f;
+                plant.position = p;
+                if (water && !pond)
                 {
-                    var p = plant.localPosition;
-                    p.y = baseHeights[plant] + grid.GroundHeight(plant.position) - parent.position.y;
-                    plant.localPosition = p;
+                    var mesh = plant.GetComponent<MeshFilter>().sharedMesh;
+                    float target = Mathf.Min(PlantHeight(cover, cell, i), habitat.WaterDepth(cell) * .8f);
+                    plant.localScale = Vector3.one * Scale(mesh, target);
                 }
-                var scale = baseScales[plant] * (biome == HabitatBiome.Thicket ? thicketScale : 1);
-                if (plant.localScale != scale) plant.localScale = scale;
             }
-            bool visible = grid.IsAvailable(cell) && environment.TreesAt(cell) == 0
-                && (biome == HabitatBiome.Grass || biome == HabitatBiome.Thicket)
-                && environment.GravestonesAt(cell) == 0 && !(blocked?.Invoke(cell) ?? false);
-            if (patch.activeSelf != visible) patch.SetActive(visible);
+        }
+
+        private float PlantHeight(VegetationDefinition.GroundCover cover, Vector2Int cell, int index)
+        {
+            var range = cover?.heights ?? new Vector2(.22f, .48f);
+            return Mathf.Lerp(range.x, range.y, NatureGeneration.Hash(cell.x, cell.y, definition.scatterSeed + index * 71));
+        }
+
+        private float Scale(Mesh mesh, float height)
+        {
+            var size = mesh.bounds.size;
+            return Mathf.Min(height / Mathf.Max(.01f, size.y), grid.CellSize * .78f / Mathf.Max(.01f, Mathf.Max(size.x, size.z)));
+        }
+
+        private void Populate(Transform parent, Vector2Int cell, VegetationDefinition.GroundCover cover, HabitatBiome biome)
+        {
+            int seed = definition.scatterSeed ^ (grid.Terrain?.Seed ?? 0);
+            for (int i = 0; i < definition.patchesPerCell; i++)
+            {
+                float Roll(int salt) => NatureGeneration.Hash(cell.x, cell.y, seed + i * 41 + salt);
+                var choices = cover?.plants ?? definition.grasses;
+                if (biome == HabitatBiome.Grass && cover?.pond != true)
+                    choices = Roll(2) < .14f ? definition.flowers : Roll(2) < .26f ? definition.herbs : choices;
+                bool active = choices != null && choices.Length > 0 && Roll(1) < (cover?.density ?? 1);
+                var slot = i < parent.childCount ? parent.GetChild(i).gameObject :
+                    new GameObject("Ground plant", typeof(MeshFilter), typeof(MeshRenderer));
+                if (slot.transform.parent != parent) slot.transform.SetParent(parent, false);
+                slot.SetActive(active);
+                if (!active) continue;
+                var source = choices[Mathf.Min(choices.Length - 1, (int)(Roll(3) * choices.Length))];
+                var filter = source != null ? source.GetComponent<MeshFilter>() : null;
+                if (filter == null) { slot.SetActive(false); continue; }
+                var mesh = filter.sharedMesh;
+                slot.GetComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = slot.GetComponent<MeshRenderer>();
+                renderer.sharedMaterials = source.GetComponent<MeshRenderer>().sharedMaterials;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                float height = PlantHeight(cover, cell, i);
+                if (biome == HabitatBiome.Thicket && cover?.pond != true) height *= thicketScale;
+                slot.transform.localScale = Vector3.one * Scale(mesh, height);
+                slot.transform.localRotation = Quaternion.Euler(0, Roll(4) * 360, 0);
+                slot.transform.localPosition = new Vector3(Roll(5) - .5f, 0, Roll(6) - .5f) * (grid.CellSize * .65f);
+            }
         }
 
         public void Dispose() => UnityEngine.Object.Destroy(root);

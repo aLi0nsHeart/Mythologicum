@@ -23,6 +23,19 @@ namespace Mythologicum
         private readonly Button buttonTemplate;
         private readonly List<KeyValuePair<DecorationItemDefinition, Button>> decorationButtons = new List<KeyValuePair<DecorationItemDefinition, Button>>();
         private Action<DecorationItemDefinition> selectDecoration;
+        private readonly Dictionary<Button, VegetationDefinition.TreeSpecies> speciesButtons = new();
+        public void ConfigureTrees(VegetationDefinition vegetation, Action<VegetationDefinition.TreeSpecies> choose)
+        {
+            if (vegetation == null) return;
+            foreach (var species in vegetation.species)
+            {
+                if (species.variants == null || species.variants.Length == 0) continue;
+                var button = MakeButton(buttonTemplate, groups[ConstructionCategory.Enclosures].transform,
+                    species.title, Vector2.zero, () => { Close(); choose(species); }, true, stableName: "Tree " + species.title);
+                speciesButtons.Add(button, species);
+            }
+            hudButtons.Clear();
+        }
         public void ConfigureDecorations(DecorationDefinition catalogue, Action<DecorationItemDefinition> choose)
         {
             hudButtons.Clear(); hudSignature = 0;
@@ -55,8 +68,10 @@ namespace Mythologicum
         private readonly Button troughChoice, caveChoice;
         private Action selectTrough, selectCave;
         private Button rockChoice;
-        public void ConfigureRockTool(Action choose)
+        private Sprite rockIcon;
+        public void ConfigureRockTool(Action choose, Sprite icon)
         {
+            rockIcon=icon;
             rockChoice=MakeButton(buttonTemplate,groups[ConstructionCategory.Enclosures].transform,"scenery.rocks",Vector2.zero,()=>{Close();choose();},true);
             hudButtons.Clear();hudSignature=0;Refresh(hasEntrance);
         }
@@ -342,6 +357,7 @@ namespace Mythologicum
             creaturesCategory.interactable = hasEntrance;
             enclosuresCategory.interactable = treeChoice.interactable = gravestoneChoice.interactable = scarecrowChoice.interactable = hasEntrance;
             if(rockChoice!=null)rockChoice.interactable=hasEntrance;
+            foreach (var button in speciesButtons.Keys) button.interactable = hasEntrance;
             troughChoice.interactable = hasEntrance && selectTrough != null;
             caveChoice.interactable = hasEntrance && selectCave != null;
             if(tunnelChoice!=null)

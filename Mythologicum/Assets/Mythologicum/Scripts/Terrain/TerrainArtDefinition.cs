@@ -33,6 +33,8 @@ namespace Mythologicum
         public Color waterTint=new Color(.13f,.47f,.61f,.7f);
         [Min(1f)] public float thicketCoverScale=1.45f;
         public GameObject[] borderTrees = Array.Empty<GameObject>();
+        [Tooltip("Mature trees planted in new city parks. Manual planting uses the full vegetation catalogue.")]
+        public GameObject[] urbanTrees = Array.Empty<GameObject>();
         public ForestBorderSettings forest = new ForestBorderSettings();
     }
     public static class ForestBorderLayout

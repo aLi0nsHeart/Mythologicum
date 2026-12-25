@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 namespace Mythologicum
 {
@@ -93,18 +94,59 @@ namespace Mythologicum
             if(detail<.22f&&broad>.55f)return HabitatBiome.Sand;
             return HabitatBiome.Grass;
         }
-        public static NatureLayout Nature(MapGenerationOptions options)
+        public static NatureLayout Nature(MapGenerationOptions options, GridHeightField terrain)
         {
             var result=new NatureLayout();var settings=UrbanParkDefinition.Current;
+            float WaterDepth(int x,int z) => terrain == null ? 0f :
+                settings.naturalWaterLevel-terrain.Sample(x+.5f,z+.5f);
+
+            // Keep the original seed's dry tree count and rock positions. The terrain
+            // feather influences the count only, never where we plant those trees.
+            int treeCount=0;
             for(int z=0;z<options.depth;z++)for(int x=0;x<options.width;x++)
             {
-                if(Mathf.Min(x,z,options.width-1-x,options.depth-1-z)<settings.flatBorderCells)continue;
+                if(Mathf.Min(x,options.width-1-x)<settings.flatBorderCells ||
+                   Mathf.Min(z,options.depth-1-z)<settings.flatBorderCells)continue;
                 float patch=NatureGeneration.Noise(x*.14f,z*.14f,options.seed+981);
                 float feather=BorderBlend(x+.5f,z+.5f,options.width,options.depth,options.seed);
                 float treeChance=options.forestDensity*settings.woodlandCoverage*(patch>.5f?1.5f:.25f)*feather;
-                if(NatureGeneration.Hash(x,z,options.seed+713)<treeChance)result.Trees.Add(new Vector2Int(x,z));
+                if(NatureGeneration.Hash(x,z,options.seed+713)<treeChance)
+                {
+                    if(WaterDepth(x,z)<=HabitatTerrain.ActiveWaterDepth)treeCount++;
+                }
                 else if(NatureGeneration.Hash(x,z,options.seed+733)<.015f*feather)result.Rocks.Add(new Vector2Int(x,z));
             }
+            if(treeCount==0)return result;
+
+            // Shuffle within small plots, then sample at equal intervals through
+            // the list. Each plot gets a share proportional to its usable land.
+            const int plotSize=5;
+            var rocks=new HashSet<Vector2Int>(result.Rocks);
+            var land=new List<Vector2Int>(options.width*options.depth);
+            var random=new System.Random(options.seed^24817);
+            for(int top=1;top<options.depth-1;top+=plotSize)
+            for(int left=1;left<options.width-1;left+=plotSize)
+            {
+                int start=land.Count;
+                for(int z=top;z<top+plotSize && z<options.depth-1;z++)
+                for(int x=left;x<left+plotSize && x<options.width-1;x++)
+                {
+                    // Leave the fence line and a central entrance with path access on each side clear.
+                    if(Mathf.Min(z,options.depth-1-z)<settings.flatBorderCells && Mathf.Abs(x-options.width/2)<=3 ||
+                       Mathf.Min(x,options.width-1-x)<settings.flatBorderCells && Mathf.Abs(z-options.depth/2)<=3)continue;
+                    var cell=new Vector2Int(x,z);
+                    if(WaterDepth(x,z)>0 || rocks.Contains(cell))continue;
+                    land.Add(cell);
+                }
+                for(int i=land.Count-1;i>start;i--)
+                {
+                    int slot=random.Next(start,i+1);
+                    (land[i],land[slot])=(land[slot],land[i]);
+                }
+            }
+            treeCount=Mathf.Min(treeCount,land.Count);
+            int offset=random.Next(land.Count);
+            for(int i=0;i<treeCount;i++)result.Trees.Add(land[(i*land.Count+offset)/treeCount]);
             return result;
         }
     }

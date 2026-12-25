@@ -23,6 +23,8 @@ namespace Mythologicum
         public List<SavedTreeVisual> treeVisuals;
         public MapGenerationOptions generation;
         public List<Vector2Int> rocks;
+        // Generated rocks and older saves use the seed and cell to choose the model.
+        public List<SavedRockVisual> rockVisuals;
         public List<SavedAquariumTunnel> aquariumTunnels;
         // Optional in older parks. Stable catalogue IDs preserve decoration choices and orientation.
         public List<SavedDecoration> decorations;

@@ -33,6 +33,7 @@ namespace Mythologicum
             data.waterTroughs = waterTroughs?.Capture(); data.shelters = shelters?.Capture();
             data.treeVisuals=trees.CaptureVisuals();
             data.generation=mapOptions?.Clone();data.rocks=rocks.Capture();
+            data.rockVisuals=rocks.CaptureVisuals();
             data.decorations = decorations?.Capture();
             data.finance=economy.CaptureFinance();data.reputation=visitorWorld.Reputation.Capture();
             data.rejectedAdmissions=visitorWorld.RejectedAdmissions;data.expensiveServiceRefusals=visitorWorld.ExpensiveServiceRefusals;
@@ -300,6 +301,13 @@ namespace Mythologicum
                 if(!checkGrid.IsAvailable(cell)||!rockCells.Add(cell)||!enrichment.Add(cell))throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_rock"));
                 foreach(var record in network.Records)if(record.Footprint.AccessCell==cell)throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.rock_blocks_a_saved_entrance"));
             }
+            if(data.rockVisuals!=null)
+            {
+                var ids=new HashSet<Vector2Int>();
+                foreach(var item in data.rockVisuals)
+                    if(item==null||!rockCells.Contains(item.cell)||!ids.Add(item.cell)||string.IsNullOrEmpty(item.prefab))
+                        throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_rock"));
+            }
             if(data.treeVisuals!=null)
             {
                 var ids=new HashSet<Vector2Int>();var treeCells=new HashSet<Vector2Int>(data.trees);
@@ -530,7 +538,17 @@ namespace Mythologicum
                 foreach (var cell in data.graves) if (!graves.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Gravestone,cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_gravestone"));
                 if (data.scarecrows != null) foreach (var cell in data.scarecrows)
                     if (!scarecrows.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Scarecrow,cell))) throw new InvalidDataException(Loc.Text("park.save.restore_scarecrow_failed"));
-                if(data.rocks!=null)foreach(var cell in data.rocks)if(!rocks.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Rock,cell)))throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_rock"));
+                if(data.rocks!=null)
+                {
+                    var models=new Dictionary<Vector2Int,string>();
+                    if(data.rockVisuals!=null)foreach(var item in data.rockVisuals)models.Add(item.cell,item.prefab);
+                    foreach(var cell in data.rocks)
+                    {
+                        models.TryGetValue(cell,out var prefab);
+                        if(!rocks.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Rock,cell),prefab))
+                            throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_rock"));
+                    }
+                }
                 if (data.shelters != null) foreach (var shelter in data.shelters)
                     if (!shelters.Restore(shelter)) throw new InvalidDataException(Loc.Text("habitat.save.restore_shelter_failed"));
                 if (data.waterTroughs != null) foreach (var trough in data.waterTroughs)

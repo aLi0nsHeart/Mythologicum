@@ -13,6 +13,7 @@ namespace Mythologicum
         private sealed class HudChoice
         {
             public string IconId;
+            public Sprite Artwork;
             public Func<string> Title, Technology;
             public bool BeforeEntrance, IsEntrance;
             public BuildingDefinition Building;
@@ -51,7 +52,7 @@ namespace Mythologicum
                 foreach (var button in buttons) if (hudStyled.Add(button))
                 {
                     var choice = DescribeChoice(category, button); hudChoices[button] = choice;
-                    hud.StyleConstructionButton(button, ConstructionIconDefinition.Current.IconFor(choice.IconId, choice.Technology?.Invoke()));
+                    hud.StyleConstructionButton(button, choice.Artwork ?? ConstructionIconDefinition.Current.IconFor(choice.IconId, choice.Technology?.Invoke()));
                     hud.RefreshConstructionTile(button, choice.Title());
                 }
             }
@@ -133,8 +134,10 @@ namespace Mythologicum
                     Technology = () => ResearchFor(definition.kind), IsEntrance = definition.kind == BuildingKind.ParkEntrance,
                     BeforeEntrance = definition.kind == BuildingKind.ParkEntrance, Building = definition };
             }
+            if (speciesButtons.TryGetValue(button, out var species))
+                return new HudChoice { Artwork = species.icon, IconId = "enclosure.trees", Title = () => Loc.Resolve(species.title) };
             foreach (var pair in decorationButtons) if (pair.Value == button)
-            { var definition = pair.Key; return new HudChoice { IconId = "decoration." + definition.id, Title = () => definition.DisplayName, Decoration = definition }; }
+            { var definition = pair.Key; return new HudChoice { Artwork = definition.icon, IconId = "decoration." + definition.id, Title = () => definition.DisplayName, Decoration = definition }; }
             foreach (var pair in creatureButtons) if (pair.Value == button)
             { var definition = pair.Key; return new HudChoice { IconId = "category.Creatures", Title = () => definition.DisplayName }; }
             if (terrainButtons.TryGetValue(button, out var mode))
@@ -156,7 +159,7 @@ namespace Mythologicum
                 : button == rockChoice ? "scenery.rocks"
                 : button == treeChoice ? "construction.item.trees" : button == gravestoneChoice ? "construction.item.gravestones"
                 : button == scarecrowChoice ? "construction.item.scarecrow" : button == troughChoice ? "habitat.trough.name" : button == caveChoice ? "habitat.cave.name" : null;
-            return new HudChoice { IconId = key, Title = () => titleId == null ? button.GetComponentInChildren<Text>().text : Loc.Text(titleId) };
+            return new HudChoice { Artwork = button == rockChoice ? rockIcon : null, IconId = key, Title = () => titleId == null ? button.GetComponentInChildren<Text>().text : Loc.Text(titleId) };
         }
         private static string FenceTitle(FenceKind kind)
         {
@@ -179,7 +182,7 @@ namespace Mythologicum
             {
                 var button = pair.Key; if (button == null) continue;
                 var choice = pair.Value;
-                hud.RefreshConstructionTile(button, choice.Title(), ConstructionIconDefinition.Current.IconFor(choice.IconId, choice.Technology?.Invoke()));
+                hud.RefreshConstructionTile(button, choice.Title(), choice.Artwork ?? ConstructionIconDefinition.Current.IconFor(choice.IconId, choice.Technology?.Invoke()));
                 string details = button.GetComponentInChildren<Text>().text;
                 if (choice.Building != null)
                 {

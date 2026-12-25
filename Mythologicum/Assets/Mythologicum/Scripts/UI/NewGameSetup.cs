@@ -359,8 +359,10 @@ namespace Mythologicum
             }
             var terrainArt = Resources.Load<TerrainArtDefinition>("Terrain/TerrainArt");
             int band = terrainArt?.forest?.enabled == true ? terrainArt.forest.widthInCells : 0, forestSeed = terrainArt?.forest?.seed ?? 819;
-            var nature = options.cityPark?UrbanLandscapeGeneration.Nature(new MapGenerationOptions{width=options.width,depth=options.depth,forestDensity=options.forestDensity,seed=options.seed^forestSeed,cityPark=true}):NatureGeneration.Plan(options.width, options.depth, band, options.forestDensity, options.seed ^ forestSeed);
-            foreach (var cell in nature.Trees)if(!options.cityPark||previewField.Sample(cell.x+.5f,cell.y+.5f)>UrbanParkDefinition.Current.naturalWaterLevel)Dot(cell, Definition.forestColor, 1);
+            var nature = options.cityPark
+                ? UrbanLandscapeGeneration.Nature(new MapGenerationOptions{width=options.width,depth=options.depth,forestDensity=options.forestDensity,seed=options.seed^forestSeed,cityPark=true},previewField)
+                : NatureGeneration.Plan(options.width, options.depth, band, options.forestDensity, options.seed ^ forestSeed);
+            foreach (var cell in nature.Trees)Dot(cell, Definition.forestColor, 1);
             foreach (var cell in nature.Rocks)if(!options.cityPark||previewField.Sample(cell.x+.5f,cell.y+.5f)>UrbanParkDefinition.Current.naturalWaterLevel)Dot(cell, Definition.rockColor, 0);
             void Dot(Vector2Int cell, Color color, int radius)
             {
