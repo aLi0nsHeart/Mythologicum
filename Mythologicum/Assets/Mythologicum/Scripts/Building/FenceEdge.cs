@@ -122,7 +122,7 @@ namespace Mythologicum
         public float MaximumHealthAt(FenceEdge edge) => HasFence(edge) ? Rules.For(KindAt(edge)).maximumHealth : 0f;
         // Compatibility helper for callers without a live layout; live fences use their injected Rules.
         public static float MaximumHealth(FenceKind kind) => DefaultRules.For(kind).maximumHealth;
-        /// <summary>Creature strikes cannot breach reinforced barriers. Destruction immediately releases the edge.</summary>
+        /// <summary>Apply a creature strike and release the edge when its health reaches zero.</summary>
         public float TryDamage(FenceEdge edge, float damage)
         {
             if (!CanBreak(edge) || damage <= 0f

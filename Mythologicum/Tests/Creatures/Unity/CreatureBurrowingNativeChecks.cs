@@ -146,7 +146,7 @@ public static class CreatureBurrowingNativeChecks
             f.Grid.TryOccupy(V(0), BuildCellContent.Path); f.Advance(.05f);
             Check(!f.Actor.InBurrow && Field<float>(f.Actor, "Elevation") == 0, "Paving during entry cancels safely on the same logical cell");
         }
-        foreach (var kind in new[] { FenceKind.Wooden, FenceKind.Spiked, FenceKind.Sanctified })
+        foreach (var kind in new[] { FenceKind.Wooden, FenceKind.Spiked, FenceKind.Sanctified, FenceKind.Heavy })
         using (var f = new Fixture(false, kind))
         {
             f.Fences.TryAdd(new FenceEdge(V(2), false)); f.Desire();
@@ -156,7 +156,7 @@ public static class CreatureBurrowingNativeChecks
             Check(!Field<bool>(f.Actor, "EscapeIntent") && f.Fences.HealthAt(f.Edge) == f.Fences.MaximumHealthAt(f.Edge), "Digging consumes one desire without fence damage");
             f.Advance(2); Check(f.Actor.Cell == V(1), "The same desire cannot dig under a second fence");
         }
-        foreach (var kind in new[] { FenceKind.Heavy, FenceKind.Deep })
+        foreach (var kind in new[] { FenceKind.Deep, FenceKind.Aquarium })
         foreach (bool gate in new[] { false, true })
         using (var f = new Fixture(false, kind))
         {

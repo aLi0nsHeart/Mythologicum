@@ -58,7 +58,7 @@ namespace Mythologicum
         private int buildingRotation;
         private GameObject entrancePreview;
         private Text status;
-        private Mesh gridMesh;
+        private BuildGridVisual buildGrid;
         private Material gridMaterial;
         private Material previewMaterial;
         private Material buildingMaterial;
@@ -158,12 +158,9 @@ namespace Mythologicum
             pathMaterial = new Material(groundMaterial) { color = new Color(0.73f, 0.68f, 0.53f) };
             fenceMaterial = new Material(groundMaterial) { color = new Color(0.32f, 0.21f, 0.12f) };
             entranceMaterial = new Material(groundMaterial) { color = new Color(0.1f, 0.85f, 0.95f) };
-            gridMesh = BuildGridVisual.CreateMesh(grid);
-            gridObject = new GameObject("Build Grid", typeof(MeshFilter), typeof(MeshRenderer));
+            gridObject = new GameObject("Build Grid");
             gridObject.transform.position = origin + Vector3.up * 0.1f;
-            gridObject.GetComponent<MeshFilter>().sharedMesh = gridMesh;
-            gridObject.GetComponent<MeshRenderer>().sharedMaterial = gridMaterial;
-            gridObject.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            buildGrid = new BuildGridVisual(grid, gridObject.transform, gridMaterial);
             preview = GameObject.CreatePrimitive(PrimitiveType.Cube);
             preview.name = "Build Preview";
             preview.GetComponent<Collider>().enabled = false;
@@ -1053,7 +1050,6 @@ namespace Mythologicum
             if (palette != null && palette.Root != null) Destroy(palette.Root);
             if (entrancePreview != null) Destroy(entrancePreview);
             if (buildings != null) Destroy(buildings);
-            if (gridMesh != null) Destroy(gridMesh);
             if (gridMaterial != null) Destroy(gridMaterial);
             if (previewMaterial != null) Destroy(previewMaterial);
             if (buildingMaterial != null) Destroy(buildingMaterial);

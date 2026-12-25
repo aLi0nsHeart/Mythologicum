@@ -1,5 +1,31 @@
 # Performance
 
+## Terrain brush updates
+
+Sculpting recalculates slopes only for cells sharing an edited height point.
+The physical ground, biome surface and build grid refresh the affected 16 × 16
+chunks. Grid lines and scenery include a one-cell margin to catch objects that
+straddle a boundary. Painting updates ground cover and biome weights locally.
+Loading, undo, tank floor changes and missed revisions retain a full refresh
+where necessary. Continuous sculpting samples at 60 ms intervals and painting
+at 33 ms intervals, subject to frame rate. A drag remains one undo action.
+
+`Tests/Performance/Unity/TerrainBrushPerformanceValidation.cs` measures the
+edit, attachment refresh and ground cover work in Unity Play mode. The comparison
+uses the same 72 × 72 city park, a two-cell radius, two warm-up applications and
+12 measured applications per tool, alternating between a chunk interior and
+a four-way seam.
+
+| Mean CPU time per application | Before | After |
+| --- | ---: | ---: |
+| Raise and lower | 104.80 ms | 7.97 ms |
+| Paint thicket and dirt | 8.26 ms | 1.90 ms |
+
+These Editor timings exclude frame rendering, unrelated simulation work and
+the undo snapshots at the start and end of a drag. The fixture also checks
+collider heights, unchanged distant chunks, two edits before a refresh, and
+restoring the original heights with a single undo.
+
 ## Visitor navigation workspace and connection reuse
 
 Visitor decisions share one reusable ordered-BFS workspace instead of creating a

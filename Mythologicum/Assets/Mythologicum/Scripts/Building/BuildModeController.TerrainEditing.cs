@@ -54,10 +54,13 @@ namespace Mythologicum
             {BeginConstructionAction("park.build_mode_controller__terrain_editing.edit_terrain");terrainStroke=true;flattenTarget=grid.GroundHeight(point)-grid.Origin.y;
                 terrainBudget=.12f;}
             if(!terrainStroke)return;
-            terrainBudget+=Time.unscaledDeltaTime;if(terrainBudget<.12f)return;
+            // Keep the original first click and strength per second, but sample drags more often.
+            bool painting = TerrainBrushRules.TryBiome(terrainEditing.Mode, out var biome);
+            terrainBudget += Time.unscaledDeltaTime;
+            if (terrainBudget < (painting ? 1f / 30f : .06f)) return;
             float amount=terrainEditing.Strength*Mathf.Min(terrainBudget,.2f);terrainBudget=0;
             string reason;bool changed;
-            if(TerrainBrushRules.TryBiome(terrainEditing.Mode,out var biome))
+            if(painting)
                 changed=grid.Habitat.PaintBiome(center,radius,biome,HabitatGroundEditable,out reason);
             else changed=grid.Terrain.TryEdit(grid,center,radius,amount,terrainEditing.Mode,flattenTarget,out reason);
             if(changed)terrainMessage="";

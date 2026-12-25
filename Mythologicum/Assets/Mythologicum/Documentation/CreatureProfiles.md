@@ -78,16 +78,21 @@ Energy runs from **100 (rested)** to **0 (exhausted)**; exhaustion is its invers
 
 Casual exploration uses walking routes. Local food and sleep sites are preferred. **Settling Seconds** delays non-urgent climbing for newly placed animals (45 seconds by default); severe hunger, exhaustion, fleeing and a deliberate escape intention can override that caution. Gaps remain ordinary ground.
 
-| Fence | Health | Wooden climbing | Yurei phasing when very hungry | Creature strikes |
+| Fence | Health | Climbing | Digging | Yurei phasing when very hungry |
 | --- | --- | --- | --- | --- |
-| Wooden | 120 | Allowed for capable species | Allowed | Can destroy |
-| Spiked | 220 | Blocked | Allowed | Can destroy |
-| Heavy / reinforced | 800 | Blocked | Allowed | Immune |
-| Sanctified | 300 | Blocked | Blocked | Can destroy |
+| Wooden | 120 | Allowed | Allowed | Allowed |
+| Spiked | 220 | Blocked | Allowed | Allowed |
+| Heavy / reinforced | 800 | Allowed | Allowed | Allowed |
+| Sanctified | 300 | Blocked | Allowed | Blocked |
+| Deep | 400 | Allowed | Blocked | Allowed |
+| Aviary | 500 | Blocked | Allowed | Allowed |
+| Aquarium | 650 | Blocked | Blocked | Allowed |
 
-Yurei's **Can Phase Fences** activates at **Phase Hunger Threshold**, initially **80 hunger**. This means very hungry, not well-fed. Phasing bypasses an eligible barrier without destroying it. Heavy fences stop creature strikes, including Oni, but do not stop Yurei phasing. Sanctified fences stop phasing, but physical strikes can still destroy them. Ordinary damaging creatures can attack vulnerable fences; Oni's **Can Break Fences** makes that an active means of reaching its goals. A fence at zero health disappears and its edge becomes traversable.
+These permissions apply to creatures with the corresponding ability. Yurei can phase through eligible barriers at **80 hunger** by default. Phasing leaves the fence intact.
 
-Gate barriers inherit their fence type's protection. Ordinary animal/panic movement treats closed gates as barriers; authorized path travel retains its existing gate permission.
+All standard fences take full damage from creature strikes. Reinforced fences give keepers more time to repair damage. At zero health the barrier disappears and its edge becomes traversable.
+
+Closed staff gates block climbing and inherit the fence's remaining health, digging and phasing rules. Authorized staff retain their gate access.
 
 ## Escape intentions
 

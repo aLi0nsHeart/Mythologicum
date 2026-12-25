@@ -350,10 +350,15 @@ namespace Mythologicum
             float low=Mathf.Min(a.y,b.y,c.y,e.y),high=Mathf.Max(a.y,b.y,c.y,e.y)+h;
             var collider=root.GetComponent<BoxCollider>();collider.center=Vector3.up*((low+high)/2);collider.size=new Vector3(grid.CellSize,high-low,Thickness);
         }
-        public void RefreshTerrain()
+        public void RefreshTerrain(RectInt? area = null)
         {
-            if(grid.Terrain!=null)foreach(var pair in objects)if(Layout.HasFence(pair.Key))FitTerrain(pair.Key,pair.Value);
-            foreach(var pair in objects) RefreshLadder(pair.Key,pair.Value);
+            if (supportFloorRevision != grid.Habitat.FloorRevision || supportWaterRevision != grid.Habitat.WaterRevision) area = null;
+            foreach(var pair in objects)
+            {
+                if (area.HasValue && !area.Value.Contains(pair.Key.CellA) && !area.Value.Contains(pair.Key.CellB)) continue;
+                if (grid.Terrain != null && Layout.HasFence(pair.Key)) FitTerrain(pair.Key, pair.Value);
+                RefreshLadder(pair.Key,pair.Value);
+            }
             supportFloorRevision=grid.Habitat.FloorRevision;supportWaterRevision=grid.Habitat.WaterRevision;
         }
         private void RefreshLadder(FenceEdge edge, GameObject root)

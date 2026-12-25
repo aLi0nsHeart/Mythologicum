@@ -153,7 +153,7 @@ namespace Mythologicum
         [Min(0f)] public float settlingSeconds = 45f;
         [Tooltip("Must reach and climb a tree before sleep can restore energy.")]
         public bool requiresTreeForSleep;
-        [Tooltip("Can cross ordinary wooden fences by climbing. Spiked fences resist climbing.")]
+        [Tooltip("Can climb wooden, reinforced and deep fences. Spiked fences block climbing.")]
         public bool canClimbWoodenFences;
         [Tooltip("Can phase through ordinary barriers while very hungry, or without a hunger gate for food-free species. Sanctified barriers still stop phasing.")]
         public bool canPhaseFences;

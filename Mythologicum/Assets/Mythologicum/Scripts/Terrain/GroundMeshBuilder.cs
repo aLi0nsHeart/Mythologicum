@@ -7,16 +7,16 @@ namespace Mythologicum
     {
         public static Mesh Surface(SquareBuildGrid grid,int startX,int startZ,int width,int depth,Vector3 origin,float lift=0,bool skirts=false,bool separateSkirts=false,bool naturalSoil=false)
         {
-            var v=new List<Vector3>();var t=new List<int>();var soilTriangles=new List<int>();var soilVertices=new List<int>();
+            int n = grid.Terrain == null ? 1 : GridHeightField.Subdivisions;
+            var samples = new Vector3[(n + 1) * (n + 1)];
+            int quads = width * depth * n * n;
+            var v=new List<Vector3>(quads * 4);var t=new List<int>(quads * 6);var soilTriangles=new List<int>();var soilVertices=new List<int>();
             for(int z=startZ;z<startZ+depth;z++)for(int x=startX;x<startX+width;x++)
             {
-                int firstTriangle=t.Count,firstVertex=v.Count;
-                AddCell(grid,new Vector2Int(x,z),origin,lift,v,t);
-                if(naturalSoil&&NatureGeneration.GroundIsSoil(x+.5f,z+.5f,grid.Terrain?.Seed??0))
-                {
-                    soilTriangles.AddRange(t.GetRange(firstTriangle,t.Count-firstTriangle));t.RemoveRange(firstTriangle,t.Count-firstTriangle);
-                    for(int i=firstVertex;i<v.Count;i+=4)soilVertices.Add(i);
-                }
+                int firstVertex=v.Count;
+                bool soil=naturalSoil&&NatureGeneration.GroundIsSoil(x+.5f,z+.5f,grid.Terrain?.Seed??0);
+                AddCell(grid,new Vector2Int(x,z),origin,lift,v,soil ? soilTriangles : t,samples);
+                if(soil)for(int i=firstVertex;i<v.Count;i+=4)soilVertices.Add(i);
             }
             int topTriangles=t.Count,topVertices=v.Count;
             if(skirts)
@@ -35,12 +35,13 @@ namespace Mythologicum
                 for(int x=startX;x<startX+width;x++)
                 {if(startZ==0)Skirt(new Vector2Int(x+1,0),new Vector2Int(x,0));if(startZ+depth==grid.Depth)Skirt(new Vector2Int(x,grid.Depth),new Vector2Int(x+1,grid.Depth));}
             }
-            var combined=new List<int>(t);combined.AddRange(soilTriangles);
-            var mesh=Finish("Terrain surface",v,combined);
+            int skirtTriangles = t.Count - topTriangles;
+            if (naturalSoil) t.AddRange(soilTriangles);
+            var mesh=Finish("Terrain surface",v,t);
             if(separateSkirts||naturalSoil)
             {
                 mesh.subMeshCount=naturalSoil?3:2;
-                mesh.SetTriangles(t.GetRange(0,topTriangles),0);mesh.SetTriangles(t.GetRange(topTriangles,t.Count-topTriangles),1);
+                mesh.SetTriangles(t,0,topTriangles,0);mesh.SetTriangles(t,topTriangles,skirtTriangles,1);
                 if(naturalSoil)mesh.SetTriangles(soilTriangles,2);
                 var uv=mesh.uv;
                 for(int i=topVertices;i<uv.Length;i+=4){uv[i]=new Vector2(0,1);uv[i+1]=new Vector2(0,0);uv[i+2]=new Vector2(1,0);uv[i+3]=new Vector2(1,1);}
@@ -51,17 +52,27 @@ namespace Mythologicum
         }
         public static Mesh Cells(SquareBuildGrid grid,IEnumerable<Vector2Int> cells,float lift)
         {
-            var v=new List<Vector3>();var t=new List<int>();foreach(var cell in cells)AddCell(grid,cell,Vector3.zero,lift,v,t);
+            int n = grid.Terrain == null ? 1 : GridHeightField.Subdivisions;
+            var samples = new Vector3[(n + 1) * (n + 1)];
+            var v=new List<Vector3>();var t=new List<int>();foreach(var cell in cells)AddCell(grid,cell,Vector3.zero,lift,v,t,samples);
             return Finish("Draped grid cells",v,t);
         }
-        private static void AddCell(SquareBuildGrid grid,Vector2Int cell,Vector3 origin,float lift,List<Vector3> v,List<int> t)
+        private static void AddCell(SquareBuildGrid grid,Vector2Int cell,Vector3 origin,float lift,List<Vector3> v,List<int> t,Vector3[] samples)
         {
             int subdivisions=grid.Terrain!=null?GridHeightField.Subdivisions:1;
+            // Reuse shared samples inside a tile only. Across a tank wall the two sides can differ.
+            int stride = subdivisions + 1;
+            for (int z = 0; z <= subdivisions; z++) for (int x = 0; x <= subdivisions; x++)
+            {
+                float u = cell.x + (float)x / subdivisions, w = cell.y + (float)z / subdivisions;
+                var point = grid.Origin + new Vector3(u * grid.CellSize, 0, w * grid.CellSize);
+                point.y = grid.GroundHeightInCell(cell, u, w) + lift;
+                samples[z * stride + x] = point - origin;
+            }
             for(int z=0;z<subdivisions;z++)for(int x=0;x<subdivisions;x++)
             {
-                float u=cell.x+(float)x/subdivisions,w=cell.y+(float)z/subdivisions,s=1f/subdivisions;
-                Vector3 Point(float a,float b){var p=grid.Origin+new Vector3(a*grid.CellSize,0,b*grid.CellSize);p.y=grid.GroundHeightInCell(cell,a,b)+lift;return p-origin;}
-                AddQuad(v,t,Point(u,w),Point(u,w+s),Point(u+s,w+s),Point(u+s,w));
+                int i = z * stride + x;
+                AddQuad(v,t,samples[i],samples[i+stride],samples[i+stride+1],samples[i+1]);
             }
         }
         private static void AddTankCuts(SquareBuildGrid grid,Vector2Int cell,Vector3 origin,List<Vector3> v,List<int> t)
@@ -86,11 +97,14 @@ namespace Mythologicum
             Side(cell+Vector2Int.down,cell+Vector2Int.right,cell);
         }
         public static void AddQuad(List<Vector3> v,List<int> t,Vector3 a,Vector3 b,Vector3 c,Vector3 d)
-        {int i=v.Count;v.Add(a);v.Add(b);v.Add(c);v.Add(d);t.AddRange(new[]{i,i+1,i+2,i,i+2,i+3});}
+        {
+            int i=v.Count;v.Add(a);v.Add(b);v.Add(c);v.Add(d);
+            t.Add(i);t.Add(i+1);t.Add(i+2);t.Add(i);t.Add(i+2);t.Add(i+3);
+        }
         public static Mesh Finish(string name,List<Vector3> v,List<int> t)
         {
             var mesh=new Mesh{name=name,indexFormat=IndexFormat.UInt32};mesh.SetVertices(v);mesh.SetTriangles(t,0);
-            var uv=new List<Vector2>();foreach(var p in v)uv.Add(new Vector2(p.x,p.z));mesh.SetUVs(0,uv);
+            var uv=new List<Vector2>(v.Count);foreach(var p in v)uv.Add(new Vector2(p.x,p.z));mesh.SetUVs(0,uv);
             mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
         }
         public static void Beam(List<Vector3> v,List<int> t,Vector3 a,Vector3 b,float width,float depth)
@@ -113,7 +127,7 @@ namespace Mythologicum
         private readonly List<RuntimeGroundMesh> chunks=new List<RuntimeGroundMesh>();
         private readonly bool separateSkirts;
         private readonly bool naturalSoil;
-        private int floorRevision;
+        private int floorRevision, terrainRevision;
         public GameObject Root=>root;
         public ParkTerrainSurface(SquareBuildGrid grid,Material material,Material cliff=null,Material soil=null)
         {
@@ -126,16 +140,23 @@ namespace Mythologicum
                 var chunk=go.GetComponent<RuntimeGroundMesh>();chunks.Add(chunk);
                 chunk.Set(GroundMeshBuilder.Surface(grid,x,z,Mathf.Min(16,grid.Width-x),Mathf.Min(16,grid.Depth-z),Vector3.zero,skirts:true,separateSkirts:separateSkirts,naturalSoil:naturalSoil));
             }
+            terrainRevision=grid.Terrain.Revision;
             grid.Terrain.Changed+=Rebuild;
             floorRevision=grid.Habitat.FloorRevision;grid.Habitat.Changed+=RefreshFloors;
         }
         private void RefreshFloors(){if(floorRevision!=grid.Habitat.FloorRevision)Rebuild();}
         private void Rebuild()
         {
+            var region = floorRevision == grid.Habitat.FloorRevision ? grid.Terrain.EditedCellsSince(terrainRevision) : null;
+            terrainRevision=grid.Terrain.Revision;
             floorRevision=grid.Habitat.FloorRevision;
             int index=0;
             for(int z=0;z<grid.Depth;z+=16)for(int x=0;x<grid.Width;x+=16)
-                chunks[index++].Set(GroundMeshBuilder.Surface(grid,x,z,Mathf.Min(16,grid.Width-x),Mathf.Min(16,grid.Depth-z),Vector3.zero,skirts:true,separateSkirts:separateSkirts,naturalSoil:naturalSoil));
+            {
+                var chunk=chunks[index++];
+                if (region.HasValue && !region.Value.Overlaps(new RectInt(x,z,16,16))) continue;
+                chunk.Set(GroundMeshBuilder.Surface(grid,x,z,Mathf.Min(16,grid.Width-x),Mathf.Min(16,grid.Depth-z),Vector3.zero,skirts:true,separateSkirts:separateSkirts,naturalSoil:naturalSoil));
+            }
         }
         public bool Raycast(Ray ray,out RaycastHit hit,float distance)
         {

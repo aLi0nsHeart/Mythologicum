@@ -28,7 +28,7 @@ public static class CreatureBurrowingChecks
             var ordinary = new CreatureNavigation(grid, fences);
             var burrowing = new CreatureNavigation(grid, fences, canBurrowFences: true);
             Check(!ordinary.CanCross(V(0), V(1)), "Ordinary ground movement stays fenced: " + kind);
-            bool hasFoundation = kind == FenceKind.Heavy || kind == FenceKind.Deep || kind == FenceKind.Aquarium;
+            bool hasFoundation = kind == FenceKind.Deep || kind == FenceKind.Aquarium;
             Check(fences.CanBurrow(edge) == !hasFoundation, "Default buried protection matches type: " + kind);
             Check(burrowing.CanCross(V(0), V(1)) == !hasFoundation, "Burrow route obeys foundation protection: " + kind);
             Check(burrowing.CanCross(V(1), V(0)) == !hasFoundation, "Foundation crossing is symmetric: " + kind);
@@ -45,10 +45,12 @@ public static class CreatureBurrowingChecks
         grid.TryOccupy(V(1), BuildCellContent.Building);
         Check(!dig.CanCross(V(0), V(1)), "A building exit blocks a tunnel");
         grid.TryRemove(V(1), BuildCellContent.Building);
-        var custom = new FenceRules(); custom.wooden.blocksBurrowing = true; custom.heavy.blocksBurrowing = false;
+        var custom = new FenceRules(); custom.wooden.blocksBurrowing = true; custom.heavy.blocksBurrowing = true;
         var customFence = new FenceLayout(grid, custom); customFence.TryAdd(edge);
         Check(!new CreatureNavigation(grid, customFence, canBurrowFences: true).CanCross(V(0), V(1)), "Designer can give wood buried protection");
         customFence.TrySetKind(edge, FenceKind.Heavy);
+        Check(!customFence.CanBurrow(edge), "Designer overrides can still give heavy fences a foundation");
+        custom.heavy.blocksBurrowing = false;
         Check(new CreatureNavigation(grid, customFence, canBurrowFences: true).CanCross(V(0), V(1)), "Designer can remove heavy buried protection");
         customFence.TrySetKind(edge, FenceKind.Deep);
         var customDig = new CreatureNavigation(grid, customFence, canBurrowFences: true);

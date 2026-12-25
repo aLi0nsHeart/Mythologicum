@@ -38,6 +38,9 @@ namespace Mythologicum
         public float MaximumEarthwork {get;private set;}
         public float UphillCostMultiplier {get;private set;}
         public int Revision {get;private set;}
+        private RectInt? editedCells;
+        // A null region requests a full refresh. Consumers may have missed edits during load or undo.
+        internal RectInt? EditedCellsSince(int previous) => previous == Revision - 1 ? editedCells : null;
         public event Action Changed;
         private readonly float[] heights,slopes;
         private readonly Dictionary<object,HashSet<int>> foundations=new Dictionary<object,HashSet<int>>();
@@ -106,7 +109,12 @@ namespace Mythologicum
             Array.Copy(values,heights,heights.Length);foundations.Clear();locks.Clear();Recalculate();
         }
         private void Recalculate()
-        {for(int z=0;z<Depth;z++)for(int x=0;x<Width;x++)slopes[z*Width+x]=Slope(x,z);Revision++;Changed?.Invoke();}
+        {
+            editedCells = null;
+            for(int z=0;z<Depth;z++)for(int x=0;x<Width;x++)slopes[z*Width+x]=Slope(x,z);
+            Revision++;
+            Changed?.Invoke();
+        }
 
         /// <summary>Tests positive brush influence against protected foundation corners for cursor feedback.</summary>
         public bool BrushTouchesFoundation(Vector2 center, float radius)
@@ -180,9 +188,13 @@ namespace Mythologicum
             }
             if (proposed.Count == 0) return false;
 
-            foreach (int index in AffectedCells(proposed.Keys))
+            var affected = AffectedCells(proposed.Keys);
+            int minX = Width, minZ = Depth, maxX = -1, maxZ = -1;
+            foreach (int index in affected)
             {
                 var cell = new Vector2Int(index % Width, index / Width);
+                minX = Math.Min(minX, cell.x); minZ = Math.Min(minZ, cell.y);
+                maxX = Math.Max(maxX, cell.x); maxZ = Math.Max(maxZ, cell.y);
                 if (grid.ContentAt(cell) == BuildCellContent.Building)
                 { reason = Loc.Text("park.grid_height_field.terrain_beneath_an_existing_building_cannot_be_reshaped"); return false; }
                 float before = slopes[index], after = Slope(cell.x, cell.y, proposed);
@@ -194,7 +206,11 @@ namespace Mythologicum
             }
 
             foreach (var change in proposed) heights[change.Key] = change.Value;
-            Recalculate();
+            // A node belongs to up to four tiles, including neighbours across mesh seams.
+            foreach (int index in affected) slopes[index] = Slope(index % Width, index / Width);
+            editedCells = new RectInt(minX, minZ, maxX - minX + 1, maxZ - minZ + 1);
+            Revision++;
+            Changed?.Invoke();
             return true;
         }
 

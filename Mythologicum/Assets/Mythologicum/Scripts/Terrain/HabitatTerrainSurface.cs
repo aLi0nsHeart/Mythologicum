@@ -89,7 +89,8 @@ namespace Mythologicum
             {
                 bool initial=habitatRevision<0;
                 var minimum=new Vector2Int(grid.Width,grid.Depth);var maximum=new Vector2Int(-1,-1);
-                for (int z = 0; z < grid.Depth; z++) for (int x = 0; x < grid.Width; x++)
+                var cells = grid.Habitat.CellsSince(habitatRevision, terrainRevision);
+                for (int z = cells.yMin; z < cells.yMax; z++) for (int x = cells.xMin; x < cells.xMax; x++)
                 {
                     int index=z*grid.Width+x;var cell=new Vector2Int(x,z);byte id=(byte)grid.Habitat.BiomeAt(cell);
                     if(!initial&&pixels[index].r==id)continue;
@@ -101,9 +102,14 @@ namespace Mythologicum
             // Painting updates only the small ID texture: no collider cooking or mesh allocation.
             if (terrainRevision != currentTerrain || floorRevision != grid.Habitat.FloorRevision)
             {
+                var region = floorRevision == grid.Habitat.FloorRevision ? grid.Terrain?.EditedCellsSince(terrainRevision) : null;
                 int index = 0;
                 for (int z = 0; z < grid.Depth; z += 16) for (int x = 0; x < grid.Width; x += 16)
-                    chunks[index++].Set(GroundMeshBuilder.Surface(grid, x, z, Math.Min(16, grid.Width-x), Math.Min(16, grid.Depth-z), Vector3.zero, .012f));
+                {
+                    var chunk = chunks[index++];
+                    if (region.HasValue && !region.Value.Overlaps(new RectInt(x,z,16,16))) continue;
+                    chunk.Set(GroundMeshBuilder.Surface(grid, x, z, Math.Min(16, grid.Width-x), Math.Min(16, grid.Depth-z), Vector3.zero, .012f));
+                }
                 terrainRevision = currentTerrain;
                 floorRevision = grid.Habitat.FloorRevision;
             }

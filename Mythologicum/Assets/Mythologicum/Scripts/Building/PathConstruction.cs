@@ -100,11 +100,12 @@ namespace Mythologicum
             var collider=tile.GetComponent<BoxCollider>();collider.center=bounds.center;
             collider.size=new Vector3(grid.CellSize,Mathf.Max(Height,bounds.size.y),grid.CellSize);
         }
-        public void RefreshTerrain()
+        public void RefreshTerrain(RectInt? area = null)
         {
             if(grid.Terrain==null)return;
             foreach(var pair in tiles)
             {
+                if (area.HasValue && !area.Value.Contains(pair.Key)) continue;
                 pair.Value.transform.position=grid.CellCenter(pair.Key)+Vector3.up*(Height/2);
                 pair.Value.GetComponentInChildren<GroundConformingVisual>().Refresh();FitSelection(pair.Value);
             }

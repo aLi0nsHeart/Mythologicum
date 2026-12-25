@@ -34,11 +34,11 @@ Animals remain free to use any physically available ground. Enclosures describe 
 1. Build a complete wooden enclosure. A motivated Chupacabra or Hitotsume can climb it; casual wandering does not climb just because a route exists. Goats cannot climb.
 2. Replace a segment with **Spiked** and compare climbing. Spikes block climbing but can receive physical damage.
 3. Place an Oni with food outside a vulnerable barrier. It should approach, strike the fence over time, and cross only after the segment is destroyed. Fence health reaches zero before its visual and barrier disappear. Repeated attacks must not generate repeated demolition effects.
-4. Repeat with **Heavy / reinforced** fence. It is immune to creature strikes, including Oni. It still has a health value, but creature attacks cannot breach it.
+4. Repeat with **Heavy / reinforced** fence. An Oni strike deals the same damage as it does to wood. Reinforced segments start at 800 HP and break at zero. Verify that climbers and burrowers can still bypass them.
 5. For a quick Yurei test, stop Play mode and temporarily set **Initial Hunger** to **85**. Restart and place it with prey beyond a barrier. Its default phasing threshold is **80**: only very hungry Yurei can phase. Its ordinary hunger rate is deliberately slow at 0.15 per second.
 6. Compare wooden, spiked, heavy and sanctified barriers. A very hungry Yurei can phase through the first three, but **Sanctified** blocks phasing. Phasing leaves the barrier intact.
 7. Sanctification does not make a fence physically indestructible: damaging creatures can still attack and destroy sanctified segments. Oni can break sanctified fences, while Yurei can phase through heavy ones. Use the appropriate protection for the animal.
-8. Test matching gate types too; replacing a segment with a gate must preserve that fence type's supernatural or reinforced protection. Restore Yurei's **Initial Hunger** to **20** afterwards.
+8. Test matching gate types too. Adding a staff gate must preserve the segment's remaining health and its phasing and burrowing rules. Restore Yurei's **Initial Hunger** to **20** afterwards.
 
 ## Exploration and escape urge
 

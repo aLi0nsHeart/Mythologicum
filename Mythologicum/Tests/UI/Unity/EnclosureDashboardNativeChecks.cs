@@ -69,6 +69,13 @@ public static class EnclosureDashboardNativeChecks
         }
         map.Refresh(_ => false); ui.Select(C(20, 20)); ui.Refresh(); yield return null;
         Check(ui.Selected.IsSecured && ui.Stats.Tiles == 36 && ui.Stats.Area == 144, "dashboard selects the actual closed enclosure");
+        Check(!park.GetComponent<IsometricCameraController>().IsFollowing && park.CloseManagementWindow(),
+            "Escape consumes the enclosure selection even when the camera is not following an actor");
+        ui.Refresh();
+        Check(ui.Selected == null && !ui.PanelRect.gameObject.activeSelf && !GameObject.Find("Selected enclosure area"),
+            "Escape clears the selected cell, dashboard and highlight across refreshes");
+        Check(!GameSaveMenu.IsOpen && !park.CloseManagementWindow(), "only a subsequent Escape reaches Pause");
+        ui.Select(C(20, 20));
         Check(ui.MetricValues["area"].text == Loc.Format("enclosure.inspection.area_value", 144, 36), "area and tile count show the real measurement");
         Check(ui.PanelRect.GetComponentsInChildren<Button>(true).Length == 1 && ui.CloseButton.gameObject.activeInHierarchy,
             "Close is the only enclosure button; neither tabs nor page switching remain");

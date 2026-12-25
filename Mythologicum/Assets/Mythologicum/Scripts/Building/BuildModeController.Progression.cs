@@ -110,9 +110,11 @@ namespace Mythologicum
             if(notifications?.IsOpen==true){notifications.Close();return true;}
             if(palette?.IsOpen==true||tool!=Tool.None){SelectTool(Tool.None);return true;}
             if(parkStatus?.View.CloseControls()==true)return true;
-            if(GetComponent<IsometricCameraController>()?.IsFollowing==true)
+            // Selecting enclosure ground opens its dashboard without starting camera follow.
+            var camera = GetComponent<IsometricCameraController>();
+            if (enclosurePresentation?.Selected != null || camera?.IsFollowing == true)
             {
-                GetComponent<IsometricCameraController>().StopFollowing();
+                camera?.StopFollowing();
                 ClearInspections();
                 return true;
             }

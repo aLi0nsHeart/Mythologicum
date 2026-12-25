@@ -15,7 +15,7 @@ namespace Mythologicum
         private readonly Dictionary<Transform,float> baseHeights=new Dictionary<Transform,float>();
         private readonly Dictionary<Transform,Vector3> baseScales=new Dictionary<Transform,Vector3>();
         private readonly float thicketScale;
-        private int terrainRevision = -1;
+        private int terrainRevision = -1, habitatRevision = -1;
         private readonly Predicate<Vector2Int> blocked;
 
         public GroundVegetation(SquareBuildGrid grid, EnvironmentGrid environment, VegetationDefinition definition,Predicate<Vector2Int> blocked=null)
@@ -58,23 +58,45 @@ namespace Mythologicum
         {
             if (gridRevision == grid.Revision && environmentRevision == environment.Revision) return;
             bool groundChanged=terrainRevision!=(grid.Terrain?.Revision??0);
-            foreach (var pair in cells)
+            // Occupancy, scenery or several edits since the last frame require a full refresh.
+            RectInt? region = null;
+            if (gridRevision >= 0 && gridRevision + 1 == grid.Revision && environmentRevision == environment.Revision
+                && habitatRevision + 1 == grid.Habitat.Revision)
+                region = groundChanged ? grid.Terrain?.EditedCellsSince(terrainRevision)
+                    : grid.Habitat.CellsSince(habitatRevision, terrainRevision);
+            if (region.HasValue)
             {
-                if(groundChanged)pair.Value.transform.position=grid.CellCenter(pair.Key);
-                var biome=grid.Habitat.BiomeAt(pair.Key);
-                foreach(Transform plant in pair.Value.transform)
-                {
-                    if(groundChanged){var p=plant.localPosition;p.y=baseHeights[plant]+grid.GroundHeight(plant.position)-pair.Value.transform.position.y;plant.localPosition=p;}
-                    var scale=baseScales[plant]*(biome==HabitatBiome.Thicket?thicketScale:1);if(plant.localScale!=scale)plant.localScale=scale;
-                }
-                bool visible = grid.IsAvailable(pair.Key) && environment.TreesAt(pair.Key) == 0
-                    && (biome==HabitatBiome.Grass||biome==HabitatBiome.Thicket)
-                    && environment.GravestonesAt(pair.Key) == 0 && !(blocked?.Invoke(pair.Key)??false);
-                if (pair.Value.activeSelf != visible) pair.Value.SetActive(visible);
+                foreach (var cell in region.Value.allPositionsWithin)
+                    if (cells.TryGetValue(cell, out var patch)) RefreshCell(cell, patch, groundChanged);
             }
+            else foreach (var pair in cells) RefreshCell(pair.Key, pair.Value, groundChanged);
             gridRevision = grid.Revision;
             environmentRevision = environment.Revision;
             terrainRevision=grid.Terrain?.Revision??0;
+            habitatRevision=grid.Habitat.Revision;
+        }
+
+        private void RefreshCell(Vector2Int cell, GameObject patch, bool groundChanged)
+        {
+            var parent = patch.transform;
+            if (groundChanged) parent.position = grid.CellCenter(cell);
+            var biome = grid.Habitat.BiomeAt(cell);
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                var plant = parent.GetChild(i);
+                if (groundChanged)
+                {
+                    var p = plant.localPosition;
+                    p.y = baseHeights[plant] + grid.GroundHeight(plant.position) - parent.position.y;
+                    plant.localPosition = p;
+                }
+                var scale = baseScales[plant] * (biome == HabitatBiome.Thicket ? thicketScale : 1);
+                if (plant.localScale != scale) plant.localScale = scale;
+            }
+            bool visible = grid.IsAvailable(cell) && environment.TreesAt(cell) == 0
+                && (biome == HabitatBiome.Grass || biome == HabitatBiome.Thicket)
+                && environment.GravestonesAt(cell) == 0 && !(blocked?.Invoke(cell) ?? false);
+            if (patch.activeSelf != visible) patch.SetActive(visible);
         }
 
         public void Dispose() => UnityEngine.Object.Destroy(root);

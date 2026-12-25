@@ -29,10 +29,10 @@ MonoBehaviour:
     heavy:
       constructionCost: 2
       maximumHealth: 800
-      allowsClimbing: 0
+      allowsClimbing: 1
       blocksPhasing: 0
-      resistsCreatureDamage: 1
-      blocksBurrowing: 1
+      resistsCreatureDamage: 0
+      blocksBurrowing: 0
     sanctified:
       constructionCost: 2
       maximumHealth: 300

@@ -225,17 +225,18 @@ public static class FenceAssetValidation
                     "Both protective fence kinds can be built");
                 View(construction, heavyEdge, cellSize, FenceConstruction.HeightFor(FenceKind.Heavy), catalog.heavy);
                 View(construction, sanctifiedEdge, cellSize, FenceConstruction.HeightFor(FenceKind.Sanctified), catalog.sanctified);
-                Check(!climbers.CanCross(heavyEdge.CellA, heavyEdge.CellB) && !climbers.CanCross(sanctifiedEdge.CellA, sanctifiedEdge.CellB),
-                    "Protective fences do not silently inherit wooden climbing permission");
+                Check(climbers.CanCross(heavyEdge.CellA, heavyEdge.CellB) && !climbers.CanCross(sanctifiedEdge.CellA, sanctifiedEdge.CellB),
+                    "Reinforced fences allow climbing and sanctified ones block it");
                 Check(construction.Layout.CanPhase(heavyEdge) && !construction.Layout.CanPhase(sanctifiedEdge),
                     "Heavy permits phasing while sanctified blocks it");
                 float heavyHealth = construction.Layout.HealthAt(heavyEdge);
-                Check(construction.Layout.TryDamage(heavyEdge, 9999) == 0 && construction.Layout.HealthAt(heavyEdge) == heavyHealth,
-                    "Heavy fence retains health under creature attacks");
+                Check(construction.Layout.TryDamage(heavyEdge, 90) == 90 && construction.Layout.HealthAt(heavyEdge) == heavyHealth - 90,
+                    "Heavy fence takes full damage under creature attacks");
                 Check(construction.Layout.TryDamage(sanctifiedEdge, 20) > 0 && construction.Layout.HealthAt(sanctifiedEdge) < construction.Layout.MaximumHealthAt(sanctifiedEdge),
                     "Sanctified fence retains phasing protection while taking physical damage");
-                Check(construction.TryPlaceGate(heavyEdge) && construction.Layout.KindAt(heavyEdge) == FenceKind.Heavy,
-                    "Reinforced gate inherits its fence protection");
+                Check(construction.TryPlaceGate(heavyEdge) && construction.Layout.KindAt(heavyEdge) == FenceKind.Heavy
+                    && construction.Layout.HealthAt(heavyEdge) == heavyHealth - 90 && construction.Layout.CanBurrow(heavyEdge),
+                    "Reinforced gate retains damage and allows burrowing");
                 Check(construction.TryPlaceGate(sanctifiedEdge) && !construction.Layout.CanPhase(sanctifiedEdge),
                     "Sanctified gate does not create a phasing loophole");
                 View(construction,heavyEdge,cellSize,FenceConstruction.HeightFor(FenceKind.Heavy),catalog.gate);
