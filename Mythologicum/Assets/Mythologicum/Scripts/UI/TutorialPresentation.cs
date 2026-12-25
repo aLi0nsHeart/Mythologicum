@@ -77,7 +77,9 @@ namespace Mythologicum
         private static string StepText(string id, TutorialGoal goal)
         {
             if (goal == TutorialGoal.MoveCamera) return Loc.Format(id, GameInput.KeyCaption(GameplayAction.MoveForward), GameInput.KeyCaption(GameplayAction.MoveLeft), GameInput.KeyCaption(GameplayAction.MoveBack), GameInput.KeyCaption(GameplayAction.MoveRight));
-            if (goal == TutorialGoal.RotateCamera) return Loc.Format(id, GameInput.KeyCaption(GameplayAction.RotateLeft), GameInput.KeyCaption(GameplayAction.RotateRight));
+            if (goal == TutorialGoal.RotateCamera) return Loc.Format(id,
+                GameInput.KeyCaption(GameplayAction.RotateLeft), GameInput.KeyCaption(GameplayAction.RotateRight),
+                GameInput.KeyCaption(GameplayAction.TiltSteeper), GameInput.KeyCaption(GameplayAction.TiltFlatter), GameInput.KeyCaption(GameplayAction.ResetTilt));
             if (goal == TutorialGoal.PlaceBuilding || goal == TutorialGoal.OpenBuilding) return Loc.Format(id, GameInput.KeyCaption(GameplayAction.RotateBuilding));
             return Loc.Resolve(id);
         }

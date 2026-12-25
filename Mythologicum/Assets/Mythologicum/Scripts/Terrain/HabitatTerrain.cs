@@ -53,6 +53,15 @@ namespace Mythologicum
         public int Revision { get; private set; }
         public Vector2Int ChangedMinimum { get; private set; }
         public Vector2Int ChangedMaximum { get; private set; }
+        // A terrain notification also advances Revision, but doesn't change any biome IDs.
+        // Only use the last painted rectangle when it is the entire pending change.
+        internal RectInt CellsSince(int previous, int previousTerrain)
+        {
+            if (previous < 0 || previous + 1 != Revision)
+                return new RectInt(0, 0, grid.Width, grid.Depth);
+            if (previousTerrain != (grid.Terrain?.Revision ?? 0)) return default;
+            return new RectInt(ChangedMinimum, ChangedMaximum - ChangedMinimum + Vector2Int.one);
+        }
         public event Action Changed;
         public HabitatTerrain(SquareBuildGrid grid)
         {

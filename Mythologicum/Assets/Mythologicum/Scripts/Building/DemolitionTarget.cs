@@ -12,6 +12,13 @@ namespace Mythologicum
         private Func<bool> canRemove;
         private List<Collider> selectionColliders;
         public bool CanDemolish => !removed && (canRemove?.Invoke() ?? true);
+        internal ConstructionSite Site { get; private set; }
+
+        internal void Initialize(ConstructionSite site, Action onRemoved, Func<bool> canRemove = null)
+        {
+            Site = site;
+            Initialize(onRemoved, canRemove);
+        }
 
         public void Initialize(Action onRemoved, Func<bool> canRemove = null) { this.onRemoved = onRemoved; this.canRemove = canRemove; }
 

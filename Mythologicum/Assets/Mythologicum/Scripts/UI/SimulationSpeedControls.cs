@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Mythologicum
@@ -31,6 +32,9 @@ namespace Mythologicum
     /// <summary>Compact play controls. Pausing the simulation does not open the game's pause menu.</summary>
     public sealed class SimulationSpeedControls : MonoBehaviour
     {
+        private bool pausePending;
+        private double pressedAt;
+        public bool OverviewHeld { get; private set; }
         private readonly Button[] buttons = new Button[4];
         private readonly Text[] captions = new Text[4];
         private int bindingRevision = -1;
@@ -72,15 +76,41 @@ namespace Mythologicum
         {
             bool textEntry = EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null
                 && EventSystem.current.currentSelectedGameObject.TryGetComponent<InputField>(out var input) && input.isFocused;
-            if (!textEntry && !GameSaveMenu.IsOpen && !SettingsPresentation.IsOpen && !GameInput.BlocksGameplayInput)
+            if (textEntry || GameSaveMenu.IsOpen || SettingsPresentation.IsOpen || GameInput.BlocksGameplayInput
+                || GameInput.CommandModifierHeld || Keyboard.current == null)
+                CancelGesture();
+            else
             {
-                if (GameInput.Pressed(GameplayAction.ToggleSimulationPause)) SimulationSpeed.TogglePause();
+                UpdatePauseGesture();
                 if (GameInput.Pressed(GameplayAction.NormalSpeed)) SimulationSpeed.Select(Speed(1));
                 if (GameInput.Pressed(GameplayAction.DoubleSpeed)) SimulationSpeed.Select(Speed(2));
                 if (GameInput.Pressed(GameplayAction.TripleSpeed)) SimulationSpeed.Select(Speed(3));
             }
             Refresh();
         }
+        // A tap only commits on release. A hold never changes the current speed, even at 0x.
+        private void UpdatePauseGesture()
+        {
+            const GameplayAction action = GameplayAction.ToggleSimulationPause;
+            if (!pausePending && GameInput.Pressed(action))
+            {
+                pausePending = true;
+                pressedAt = Time.unscaledTimeAsDouble;
+            }
+            if (!pausePending) return;
+            bool heldLongEnough = Time.unscaledTimeAsDouble - pressedAt >= PlayControlsDefinition.Current.overviewHoldSeconds;
+            if (GameInput.Held(action))
+            {
+                OverviewHeld = heldLongEnough;
+                return;
+            }
+            if (!heldLongEnough && !OverviewHeld && Keyboard.current[GameInput.GetKey(action)].wasReleasedThisFrame)
+                SimulationSpeed.TogglePause();
+            CancelGesture();
+        }
+        private void CancelGesture() => pausePending = OverviewHeld = false;
+        private void OnDisable() => CancelGesture();
+        private void OnApplicationFocus(bool focused) { if (!focused) CancelGesture(); }
         private void Refresh()
         {
             bool blocked = GameSaveMenu.IsOpen || SettingsPresentation.IsOpen || GameInput.BlocksGameplayInput;

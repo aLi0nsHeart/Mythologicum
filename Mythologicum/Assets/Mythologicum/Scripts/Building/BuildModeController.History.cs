@@ -40,6 +40,7 @@ namespace Mythologicum
             public bool charged;
             public double purchasedAt;
             public FinanceWindowBucket receipt;
+            public List<ConstructionPurchase> previousPurchases;
             public bool Changed => terrain.Count > 0 || habitat.Count > 0 || repaved.Count>0 || paths.Count + trees.Count + graves.Count + rocks.Count + scarecrows.Count + fences.Count + buildings.Count + caves.Count + troughs.Count + decorations.Count > 0;
         }
         private readonly List<ConstructionUndo> constructionHistory = new List<ConstructionUndo>();
@@ -107,6 +108,7 @@ namespace Mythologicum
                 receipt = constructionCost > 0 ? economy.CurrentExpenseBucket : null
             };
             if (!action.Changed) return;
+            RecordPurchases(action);
             constructionHistory.Add(action);
             int limit = ParkOperationsDefinition.Current.undoCapacity;
             while (constructionHistory.Count > limit) constructionHistory.RemoveAt(0);
@@ -292,6 +294,7 @@ namespace Mythologicum
                 }
                 if (action.habitat.Count > 0 && action.habitat.TryRevert(grid.Habitat.Capture(), out var restoredHabitat)) grid.Habitat.Restore(restoredHabitat);
                 RestoreSpecialConstructionUndo(action);
+                purchases.Restore(action.previousPurchases);
                 if (action.cost > 0) economy.RefundPurchase(action.cost, ParkTransactionCategory.Construction, action.charged, action.purchasedAt, action.receipt);
                 constructionHistory.RemoveAt(constructionHistory.Count - 1);
                 grid.NotifyPhysicalChange(); buildingConstruction.Network.Refresh(); RefreshTerrainAttachments();

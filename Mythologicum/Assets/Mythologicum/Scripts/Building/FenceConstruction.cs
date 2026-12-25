@@ -47,7 +47,7 @@ namespace Mythologicum
         public bool CanPlace(FenceEdge edge, FenceKind kind = FenceKind.Wooden)
         {
             if (!Layout.Contains(edge)) return false;
-            if (Layout.HasFence(edge)) return !Layout.IsGate(edge);
+            if (Layout.HasFence(edge)) return true;
             if (Layout.WouldSplitPath(edge)) return false;
             float height = HeightFor(kind);
             Vector3 half = edge.AlongX ? new Vector3(grid.CellSize / 2f - 0.01f, height / 2f - 0.01f, Thickness / 2f)
@@ -66,7 +66,7 @@ namespace Mythologicum
                 RemoveObject(edge);
             }
             else if (!Layout.TryAdd(edge, kind)) return false;
-            CreateObject(edge, false);
+            CreateObject(edge, Layout.IsGate(edge));
             return true;
         }
 
@@ -167,11 +167,16 @@ namespace Mythologicum
             RefreshLadder(edge, root);
             visualGates[edge] = gate;
             root.AddComponent<FenceSegment>().Initialize(edge);
-            root.AddComponent<DemolitionTarget>().Initialize(() =>
+            root.AddComponent<DemolitionTarget>().Initialize(ConstructionSite.Fence(edge, Layout.IsGate(edge)), () =>
             {
-                Layout.TryRemove(edge);
                 objects.Remove(edge);
                 visualGates.Remove(edge);
+                if (Layout.TryRemoveGate(edge))
+                {
+                    root.SetActive(false);
+                    CreateObject(edge, false);
+                }
+                else Layout.TryRemove(edge);
             });
         }
 
@@ -345,10 +350,15 @@ namespace Mythologicum
             float low=Mathf.Min(a.y,b.y,c.y,e.y),high=Mathf.Max(a.y,b.y,c.y,e.y)+h;
             var collider=root.GetComponent<BoxCollider>();collider.center=Vector3.up*((low+high)/2);collider.size=new Vector3(grid.CellSize,high-low,Thickness);
         }
-        public void RefreshTerrain()
+        public void RefreshTerrain(RectInt? area = null)
         {
-            if(grid.Terrain!=null)foreach(var pair in objects)if(Layout.HasFence(pair.Key))FitTerrain(pair.Key,pair.Value);
-            foreach(var pair in objects) RefreshLadder(pair.Key,pair.Value);
+            if (supportFloorRevision != grid.Habitat.FloorRevision || supportWaterRevision != grid.Habitat.WaterRevision) area = null;
+            foreach(var pair in objects)
+            {
+                if (area.HasValue && !area.Value.Contains(pair.Key.CellA) && !area.Value.Contains(pair.Key.CellB)) continue;
+                if (grid.Terrain != null && Layout.HasFence(pair.Key)) FitTerrain(pair.Key, pair.Value);
+                RefreshLadder(pair.Key,pair.Value);
+            }
             supportFloorRevision=grid.Habitat.FloorRevision;supportWaterRevision=grid.Habitat.WaterRevision;
         }
         private void RefreshLadder(FenceEdge edge, GameObject root)

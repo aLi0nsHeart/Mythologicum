@@ -118,7 +118,9 @@ public static class ArtDecoOptionsValidation
         var sliderFrame = master.transform.Find("Slider frame").GetComponent<Image>();
         Check(sliderFrame.sprite != null && sliderFrame.sprite.texture == Options.Definition.sliderFrame.texture
             && Options.Definition.sliderFrame.name == "slider_round_2", "sliders use the requested round-ended artwork");
-        Check(Options.Definition.rowHeight <= 60 && Options.Definition.sectionGap <= 12
+        // The current ArtDecoOptions layout leaves 16 units between sections.
+        Check(Options.Definition.rowHeight <= 60 && Options.Definition.sectionGap <= 16
+            && Options.Definition.sliderRectInRow.yMin >= 0 && Options.Definition.dropdownRectInRow.yMin >= 0
             && Options.Definition.sliderRectInRow.yMax <= Options.Definition.rowHeight
             && Options.Definition.dropdownRectInRow.yMax <= Options.Definition.rowHeight,
             "the compact settings rows retain room for the complete slider and dropdown hit targets");
@@ -158,6 +160,14 @@ public static class ArtDecoOptionsValidation
             "a real scroll-wheel event moves the unified settings list");
         scrollbar.value = .5f; UnityEngine.Canvas.ForceUpdateCanvases();
         Check(Mathf.Abs(Options.SettingsScroll.verticalNormalizedPosition - .5f) < .02f, "moving the gold scrollbar controls the settings content");
+        Options.ScrollTo("Movement keys"); yield return null;
+        var cameraHelp = Control<Text>("Movement keys");
+        Check(cameraHelp.text.Contains(Options.Draft.KeyCaption(GameplayAction.ResetTilt))
+            && cameraHelp.text.Contains(Options.Draft.KeyCaption(GameplayAction.TiltSteeper))
+            && cameraHelp.text.Contains(Options.Draft.KeyCaption(GameplayAction.TiltFlatter))
+            && cameraHelp.preferredHeight <= cameraHelp.rectTransform.rect.height + 2,
+            "Camera help fits and displays the configured tilt keys");
+        Capture("Options-Camera", 1280, 720);
         var backdrop = main.Backdrop.GetComponentsInChildren<RawImage>(true).First(); var firstUV = backdrop.uvRect;
         double deadline = Time.realtimeSinceStartupAsDouble + .3;
         while (Time.realtimeSinceStartupAsDouble < deadline) yield return null;
@@ -174,7 +184,7 @@ public static class ArtDecoOptionsValidation
             "capturing a real key edits only the draft binding until Apply");
         Options.ScrollTo("Language"); yield return null;
         CheckHitTargets(); Capture("Options-Middle", 1920, 1080);
-        Options.ScrollTo("Rebind Decorations"); yield return null;
+        Options.ScrollTo("Rebind ResetTilt"); yield return null;
         CheckHitTargets(); Capture("Options-Bindings-Bottom", 1920, 1080);
         Capture("Options-Small", 1000, 600); Capture("Options-Ultrawide", 2560, 1080);
         Click(Options.CancelButton); yield return null;

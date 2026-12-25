@@ -31,7 +31,7 @@ public static class HabitatTerrainNativeChecks
             Check(surface.Root.GetComponentsInChildren<MeshRenderer>().All(r=>r.sharedMaterial.shader.name=="Mythologicum/Blended Tile Biomes"),"All chunks share the border-blending shader");
             Check(!surface.Root.GetComponentsInChildren<MeshRenderer>().Any(r=>r.name.StartsWith("Pond water")),"No old water geometry");
             var state=new TerrainEditingPresentation(SceneTransition.GameplayCanvas,_=>{},()=>{});
-            Check(Mathf.Approximately(state.Radius,2f),"Fixed two-metre brush");
+            Check(Mathf.Approximately(state.Radius,2f),"Default two-metre brush");
             foreach(var mode in TerrainBrushRules.Available){state.SetMode(mode);Check(state.Mode==mode,"Ribbon tool selects "+mode);}
         }
         Object.Destroy(parent);return checks;

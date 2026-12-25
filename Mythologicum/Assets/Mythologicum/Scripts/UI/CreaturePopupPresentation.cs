@@ -21,6 +21,9 @@ namespace Mythologicum
         public float ActionsStart { get; private set; }
         private RectTransform canvasRect;
         private GameObject infoArtwork, actionsArtwork;
+        private GameObject portraitMask;
+        private RawImage portrait;
+        private CreatureDefinition portraitSpecies;
         private readonly List<Sprite> sprites = new List<Sprite>();
         private readonly List<Text> labels = new List<Text>();
         public static CreaturePopupPresentation Attach(GameObject root, PortraitInspectionSubject subject = PortraitInspectionSubject.Creature)
@@ -43,7 +46,7 @@ namespace Mythologicum
                 Definition.cornerRadius - 5, 1);
             Picture(transform, "Creature crest", Definition.crestRect, Definition.crest,
                 new Rect(.015625f, 0, .96875f, .8359375f));
-            // A rounded crown and square base give the paired birds their own recessed niche.
+            // Keep the paired birds for staff, visitors and species without a usable preview.
             var art = Definition.artworkRect; art.y = Definition.headerRect.yMax + Definition.sectionGap; ArtworkArea = art;
             var arch = Shape(transform, "Burgundy bird niche", art, Definition.recess, art.width * .5f, 0);
             arch.roundBottom = false;
@@ -55,6 +58,23 @@ namespace Mythologicum
             Picture(transform, "Right golden bird", new Rect(art.center.x + 3, art.y + 22, birdWidth, birdHeight), Definition.rightBird, Definition.rightBirdCrop);
             Line(transform, "Bird pedestal", new Rect(art.x + 26, art.yMax - 23, art.width - 52, 2));
             Line(transform, "Bird pedestal detail", new Rect(art.x + 43, art.yMax - 16, art.width - 86, 1));
+            if (subject == PortraitInspectionSubject.Creature)
+            {
+                var area = new Rect(art.position + Vector2.one * 8, art.size - Vector2.one * 16);
+                var mask = Shape(transform, "Creature portrait arch", area, Color.white, area.width * .5f, 0);
+                mask.roundBottom = false;
+                mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                portraitMask = mask.gameObject;
+                Shape(mask.transform, "Portrait ground", new Rect(Vector2.zero, area.size), Definition.recess, 0, 0);
+                if (Definition.burgundyPattern != null)
+                    Pattern(mask.transform, area.size, Definition.burgundyPattern, new Color(1f, 1f, 1f, .52f));
+                float span = Mathf.Max(area.width, area.height);
+                portrait = ManagementWidgets.Rect(mask.transform, "Creature portrait", (area.size - Vector2.one * span) * .5f,
+                    Vector2.one * span).gameObject.AddComponent<RawImage>();
+                portrait.raycastTarget = false;
+                UIThemeElement.Mark(portrait.gameObject, UIThemeRole.Ignore);
+                portraitMask.SetActive(false);
+            }
             Header = Panel(transform, "Creature blue title plaque", Definition.headerRect, Definition.bluePattern, Color.white, 26, 4);
             var infoArea = subject == PortraitInspectionSubject.Visitor ? Definition.visitorInfoRect
                 : subject == PortraitInspectionSubject.Staff ? Definition.staffInfoRect : Definition.infoRect;
@@ -93,6 +113,13 @@ namespace Mythologicum
         private void Line(Transform parent, string name, Rect area) => Shape(parent, name, area, Definition.gold, 0, 0);
         public void ShowDeveloperDetails(bool show)
         { infoArtwork.SetActive(!show); if (actionsArtwork != null) actionsArtwork.SetActive(!show); }
+        public void ShowPortrait(CreatureDefinition species)
+        {
+            if (portrait == null || portraitSpecies == species) return;
+            portraitSpecies = species;
+            portrait.texture = CreaturePreviewCache.TryGet(species, out var preview) ? preview.Portrait : null;
+            portraitMask.SetActive(portrait.texture != null);
+        }
         public void StyleLabel(Text label, int size)
         {
             label.font = LocalizationFonts.For(Definition.font != null ? Definition.font : UITheme.BodyFont, label.text);
@@ -125,19 +152,23 @@ namespace Mythologicum
                 var mask = Shape(rect, "Pattern mask", new Rect(Vector2.one * inset, area.size - Vector2.one * inset * 2),
                     Color.white, Mathf.Max(0, radius - inset), 0);
                 mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-                var image = ManagementWidgets.Rect(mask.transform, "Pattern", Vector2.zero, area.size - Vector2.one * inset * 2).gameObject.AddComponent<RawImage>();
-                image.texture = pattern.texture; image.color = tint; image.raycastTarget = false;
-                Rect crop = pattern == Definition.pattern ? new Rect(0, 0, 1, 1) : Definition.plaqueCrop;
-                float source = pattern.texture.width * crop.width / (pattern.texture.height * crop.height), aspect = area.width / area.height;
-                float width = Mathf.Min(1, aspect / source), height = Mathf.Min(1, source / aspect);
-                image.uvRect = new Rect(crop.x + crop.width * (1 - width) * .5f, crop.y + crop.height * (1 - height) * .5f, crop.width * width, crop.height * height);
-                UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore);
+                Pattern(mask.transform, area.size - Vector2.one * inset * 2, pattern, tint);
             }
             Shape(rect, "Gold trim", new Rect(Vector2.zero, area.size), Definition.gold, radius, stroke);
             float edge = Mathf.Min(1, stroke * .3f);
             Shape(rect, "Trim highlight", new Rect(Vector2.one * edge, area.size - Vector2.one * edge * 2), Definition.highlight,
                 Mathf.Max(0, radius - edge), edge);
             return rect;
+        }
+        private void Pattern(Transform parent, Vector2 size, Sprite pattern, Color tint)
+        {
+            var image = ManagementWidgets.Rect(parent, "Pattern", Vector2.zero, size).gameObject.AddComponent<RawImage>();
+            image.texture = pattern.texture; image.color = tint; image.raycastTarget = false;
+            Rect crop = pattern == Definition.pattern ? new Rect(0, 0, 1, 1) : Definition.plaqueCrop;
+            float source = pattern.texture.width * crop.width / (pattern.texture.height * crop.height), aspect = size.x / size.y;
+            float width = Mathf.Min(1, aspect / source), height = Mathf.Min(1, source / aspect);
+            image.uvRect = new Rect(crop.x + crop.width * (1 - width) * .5f, crop.y + crop.height * (1 - height) * .5f, crop.width * width, crop.height * height);
+            UIThemeElement.Mark(image.gameObject, UIThemeRole.Ignore);
         }
         private LoadingScreenRoundedGraphic Shape(Transform parent, string name, Rect area, Color color, float radius, float stroke)
         {

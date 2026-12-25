@@ -41,8 +41,8 @@ within a larger pool. An entirely water-filled exhibit will not feed it.
 
 Ninki Nanka, Dingonek and Inkanyamba use the existing aquatic capture-and-drag
 system. Their water and land routes still respect fences. Grootslang uses the
-existing agitation-based, one-strike fence attack rules; reinforced fences
-resist it. Manticore uses ordinary climbing, which spiked fences block.
+existing agitation-based, one-strike fence attack rules. Reinforced fences
+survive more strikes than wood. Manticore uses ordinary climbing, which spiked fences block.
 Existing shelter, drinking, research and containment systems also apply to the
 new species. Their size is visual and statistical: navigation still uses one
 grid cell, including for large animals and cave entrances.

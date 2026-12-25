@@ -20,6 +20,11 @@ public static class PlayControlChecks
         Equal(1.25f, GameSettings.SanitizeUIScale(1.25f, .75f, 1.5f), "Intermediate interface scale remains adjustable");
         Check(GameInput.DefaultKey(GameplayAction.Buildings) == Key.B && GameInput.DefaultKey(GameplayAction.MoveForward) == Key.W,
             "Default construction and movement shortcuts preserve current controls");
+        Check(GameInput.DefaultKey(GameplayAction.TiltSteeper) == Key.PageUp && GameInput.DefaultKey(GameplayAction.TiltFlatter) == Key.PageDown
+            && GameInput.DefaultKey(GameplayAction.ResetTilt) == Key.Home, "Tilt shortcuts start on Page Up, Page Down and Home");
+        var actions = (GameplayAction[])Enum.GetValues(typeof(GameplayAction));
+        Check(GameInput.ValidateBindings(Array.ConvertAll(actions, GameInput.DefaultKey), out _),
+            "The complete default key map contains only valid, distinct keys");
         Check(GameInput.DefaultKey(GameplayAction.ToggleSimulationPause) == Key.Space && GameInput.DefaultKey(GameplayAction.TripleSpeed) == Key.Digit3,
             "Simulation speed shortcuts have distinct defaults");
         Check(!GameInput.AllowedKey(Key.Escape, GameplayAction.Buildings) && GameInput.AllowedKey(Key.Escape, GameplayAction.Pause),

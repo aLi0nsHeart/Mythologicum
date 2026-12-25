@@ -19,8 +19,8 @@ strike. A creature whose usual method is a physical strike can only start it
 while agitated.
 
 One strike applies the creature's Damage once, then the attempt ends. Reinforced
-fences resist physical damage. A sufficiently damaged fence can still break from
-that single strike. Hunger, fleeing or an obstructed prey target alone do not
+fences take full damage and start with 800 HP. Any strike that depletes a
+segment's remaining health breaks it. Hunger, fleeing or an obstructed prey target alone do not
 grant repeated attacks. Successful crossings also consume the desire immediately.
 The creature waits for Escape Retry Seconds and a fresh desire before trying
 again. Needs-driven blocked attempts use the same cooldown to avoid rapid retries.
@@ -137,9 +137,8 @@ Play-mode validation fixture.
 
 Research **Deep fences**, then select **Building > Fences > Deep fence**. Its
 buried foundation blocks tunnelling, including beneath a staff gate or viewing
-window fitted to that fence. Heavy fences keep their existing burrow protection.
-Deep fences remain climbable, vulnerable to phasing and damageable; they are not
-a replacement for every specialist fence.
+window fitted to that fence. Burrowers can dig under reinforced fences.
+Deep fences remain climbable, vulnerable to phasing and damageable.
 
 Tune health and containment independently under **Resources/Fences/DefaultFences
 > Rules > Deep**. **Resources/Fences/FenceVisuals > Deep Foundation** controls the

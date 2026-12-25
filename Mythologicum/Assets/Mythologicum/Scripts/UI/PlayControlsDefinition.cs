@@ -21,6 +21,8 @@ namespace Mythologicum
         [Range(.1f, 6)] public float normalSpeed = 1f;
         [Range(.1f, 6)] public float doubleSpeed = 2f;
         [Range(.1f, 6)] public float tripleSpeed = 3f;
+        [Tooltip("Hold the pause shortcut for this many real seconds to show actor status bubbles.")]
+        [Range(.1f, .5f)] public float overviewHoldSeconds = .2f;
         [Header("Player interface scaling")]
         [Range(.5f, 1)] public float minimumUIScale = .75f;
         [Range(1, 2)] public float maximumUIScale = 1.5f;

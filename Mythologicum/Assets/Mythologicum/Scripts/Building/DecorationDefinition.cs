@@ -43,6 +43,7 @@ namespace Mythologicum
         [Min(0), Tooltip("Streetlamp glass emission. This does not create per-lamp realtime lights.")]
         public float emissionIntensity = 1.2f;
         public string DisplayName => Loc.Resolve(displayName);
+        public bool RequiresFixedBiome => swampOnly || aquariumOnly;
         public DecorationItemDefinition Copy() => (DecorationItemDefinition)MemberwiseClone();
 
         public void Validate()

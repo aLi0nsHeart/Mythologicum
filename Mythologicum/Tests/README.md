@@ -74,6 +74,18 @@ Read these files inside `LocalCache/SaveValidation`:
 A stale result from an earlier run is not evidence for the current source. Check
 the process exit code and the result/log modification times together.
 
+## Native camera controls
+
+Copy `Tests/UI/Unity/CameraRotationNativeChecks.cs` to the disposable project's
+`Assets/Editor` and run `-executeMethod CameraRotationNativeChecks.Start` with
+the graphics and self-exit settings above. Check `CameraRotationResults.txt`.
+The fixture uses virtual input devices and a real UI panel to exercise keyboard
+preferences, tilt, dragging, follow mode and input blocking.
+
+For a save round-trip in GameScene, run `TutorialNativeChecks.Start` with
+`Tests/UI/Unity/TutorialNativeChecks.cs` and its `ExhibitionStyleNativeChecks.cs`
+helper in the disposable editor project. See the [tutorial guide](../Assets/Mythologicum/Documentation/Tutorial-Guide.md).
+
 ## Native construction shortcut checks
 
 For a focused construction-shortcut regression, also copy

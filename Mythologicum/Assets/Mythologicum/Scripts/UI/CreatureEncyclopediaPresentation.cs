@@ -18,6 +18,7 @@ namespace Mythologicum
             get { var text = new StringBuilder(); for (int i = 0; i < UnlockedStages; i++) text.Append(bodies[i].text).Append('\n'); return text.ToString().Trim(); }
         }
         private readonly DatabaseScreen view;
+        private readonly CreatureSizeComparison comparison;
         private readonly Text overviewHeading, factsHeading, researchHeading, nextDiscovery;
         private readonly Text[] factLabels = new Text[4], factValues = new Text[4];
         private readonly Text[] headings = new Text[SpeciesResearch.StageCount], bodies = new Text[SpeciesResearch.StageCount];
@@ -30,6 +31,7 @@ namespace Mythologicum
         {
             this.view = view;
             Scroll = view.CreateScrollArea(view.Content, "Creature encyclopedia profile", view.Definition.creatureArticleRect);
+            comparison = new CreatureSizeComparison(view, Scroll.content);
             overviewHeading = Heading("Creature overview heading"); Overview = Body("Creature introduction");
             factsHeading = Heading("Creature facts heading");
             facts = ManagementWidgets.Rect(Scroll.content, "Species facts card", Vector2.zero, Vector2.one);
@@ -59,6 +61,8 @@ namespace Mythologicum
         {
             float width = Scroll.viewport.rect.width, y = 0, gap = view.Definition.creatureParagraphGap, sectionGap = view.Definition.creatureSectionGap;
             UnlockedStages = research.UnlockedStages(species);
+            y = comparison.Layout(species, width);
+            if (y > 0) y += gap;
             Loc.Set(overviewHeading, "ui.encyclopedia.creature.overview"); PlaceHeading(overviewHeading);
             Overview.text = CreatureBiography.Resolve(species, research.Progress(species));
             PlaceBody(Overview); y += sectionGap;

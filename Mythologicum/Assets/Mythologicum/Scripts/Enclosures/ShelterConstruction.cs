@@ -60,7 +60,8 @@ namespace Mythologicum
             float height = kind == ConstructedShelterKind.Cave ? settings.caveHeight : kind == ConstructedShelterKind.Nest ? .3f : settings.burrowHeight;
             collider.center = Vector3.up * height * .5f; collider.size = new Vector3(grid.CellSize * .88f, height, grid.CellSize * .88f);
             views.Add(cell, root);
-            root.AddComponent<DemolitionTarget>().Initialize(() => { Registry.TryRemove(cell); views.Remove(cell); });
+            var site = kind == ConstructedShelterKind.Cave ? new ConstructionSite(ConstructionPart.Cave, cell) : default;
+            root.AddComponent<DemolitionTarget>().Initialize(site, () => { Registry.TryRemove(cell); views.Remove(cell); });
             return true;
         }
         public bool TryRemove(Vector2Int cell) => views.TryGetValue(cell, out var root) && root != null && root.GetComponent<DemolitionTarget>().Demolish();

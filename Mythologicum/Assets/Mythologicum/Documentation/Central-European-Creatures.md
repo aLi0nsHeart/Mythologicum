@@ -26,9 +26,9 @@ and unwalkable slopes prevent a new burrow. Paving an occupied sleeping site
 wakes the animal safely. Burrows are temporary creature actions rather than
 permanent construction objects.
 
-An escape desire allows one tunnel attempt. Wooden, spiked and sanctified fences
-allow digging underneath; reinforced fences have buried foundations that reject
-it. Both entry and exit must be clear natural ground. The logical cell changes
+An escape desire allows one tunnel attempt. Creatures can dig under wooden,
+spiked, reinforced and sanctified fences. Deep fences have buried foundations
+that block digging. Both entry and exit must be clear natural ground. The logical cell changes
 only when the crossing finishes. A blocked attempt animates, ends the desire and
 retains its retry cooldown. Existing one-strike agitation rules remain in force.
 
@@ -53,7 +53,7 @@ tuning. The new Herbivore tag lets existing carnivores recognize these animals a
 potential prey without giving them the goat's domestic/infinite-placement status.
 
 In **Fences/DefaultFences**, each fence type's **Blocks Burrowing** setting controls
-buried protection. The reinforced-fence research description explains its default.
+buried protection. Deep and aquarium fences have this protection by default.
 
 The three profiles use distinct procedural placeholder bodies: an antlered rabbit,
 a horned horse, and a woody forest giant. Placeholder Kind, Body Scale and the
@@ -66,7 +66,7 @@ so an artist can replace the placeholder later without changing its behaviour.
    Survey/capture missions can find the first two creatures; dangerous missions
    can find Waldschrat.
 2. Give a Wolpertinger natural ground and observe burrow sleep when it tires. Compare
-   an escape attempt against a wooden fence and a reinforced fence.
+   escape attempts against wooden, reinforced and Deep fences. Only Deep blocks digging here.
 3. Compare a Unicorn's environment score in an open meadow and a densely wooded
    area, then observe ground rest near a reachable tree.
 4. Give Waldschrat a large forested area and compare its needs with a small, bare

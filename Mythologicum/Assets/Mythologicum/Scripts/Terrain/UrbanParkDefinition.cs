@@ -24,6 +24,8 @@ namespace Mythologicum
         [Min(1)] public float distantBlockScale=1.5f;
         [Min(100),Tooltip("Extends the ground behind the skyline so no square platform edge is visible.")]
         public float horizonGroundExtent=2000;
+        [Min(20), Tooltip("Metres beyond the park where the skyline disappears into the weather haze. Limited to the last building row.")]
+        public float smogDistance = 165f;
         [Tooltip("Optional 4 by 2 atlas of building facades, transparent above roof silhouettes. Empty generates an atlas once alongside the cached city meshes.")]
         public Texture2D farFacadeAtlas;
         [Min(6)] public float buildingWidth=12,buildingDepth=12;

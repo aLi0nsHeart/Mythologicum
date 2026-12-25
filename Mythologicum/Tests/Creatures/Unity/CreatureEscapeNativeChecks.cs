@@ -143,7 +143,7 @@ public static class CreatureEscapeNativeChecks
             f.Desire(); Check(f.Until(() => f.Actor.Activity == CreatureActivity.AttackingFence), "An agitated breaker tries its native method against " + kind);
             Check(f.Until(() => !Field<bool>(f.Actor, "EscapeIntent")), "A breaker finishes after one strike against " + kind);
             f.Advance(6);
-            Check(f.Fences.HealthAt(f.Edge) == initial - (kind == FenceKind.Heavy ? 0 : f.Profile.damage), "One strike obeys resistance and does not grind down " + kind);
+            Check(f.Fences.HealthAt(f.Edge) == initial - f.Profile.damage, "One strike applies exactly one damage increment to " + kind);
         }
         using (var f = new Fixture(FenceKind.Wooden, false, breaker: true))
         {

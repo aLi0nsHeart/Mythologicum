@@ -58,7 +58,7 @@ namespace Mythologicum
         private int buildingRotation;
         private GameObject entrancePreview;
         private Text status;
-        private Mesh gridMesh;
+        private BuildGridVisual buildGrid;
         private Material gridMaterial;
         private Material previewMaterial;
         private Material buildingMaterial;
@@ -80,7 +80,9 @@ namespace Mythologicum
         private readonly ConstructionRouteSelection<Vector2Int> pathSelection = new ConstructionRouteSelection<Vector2Int>();
         private readonly ConstructionRouteSelection<FenceEdge> fenceSelection = new ConstructionRouteSelection<FenceEdge>();
         private readonly List<GameObject> routePreviews = new List<GameObject>();
-        private int visiblePreviews;
+        private readonly List<GameObject> gatePreviews = new List<GameObject>();
+        private int visiblePreviews, visibleGatePreviews;
+        private readonly HashSet<FenceEdge> demolishedGates = new HashSet<FenceEdge>();
         private Vector2 previousPointer;
         private bool ready, preparationFailed;
         private static readonly ProfilerMarker CreatureTickProfile = new ProfilerMarker("Mythologicum.Creatures");
@@ -156,12 +158,9 @@ namespace Mythologicum
             pathMaterial = new Material(groundMaterial) { color = new Color(0.73f, 0.68f, 0.53f) };
             fenceMaterial = new Material(groundMaterial) { color = new Color(0.32f, 0.21f, 0.12f) };
             entranceMaterial = new Material(groundMaterial) { color = new Color(0.1f, 0.85f, 0.95f) };
-            gridMesh = BuildGridVisual.CreateMesh(grid);
-            gridObject = new GameObject("Build Grid", typeof(MeshFilter), typeof(MeshRenderer));
+            gridObject = new GameObject("Build Grid");
             gridObject.transform.position = origin + Vector3.up * 0.1f;
-            gridObject.GetComponent<MeshFilter>().sharedMesh = gridMesh;
-            gridObject.GetComponent<MeshRenderer>().sharedMaterial = gridMaterial;
-            gridObject.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            buildGrid = new BuildGridVisual(grid, gridObject.transform, gridMaterial);
             preview = GameObject.CreatePrimitive(PrimitiveType.Cube);
             preview.name = "Build Preview";
             preview.GetComponent<Collider>().enabled = false;
@@ -225,6 +224,9 @@ namespace Mythologicum
             yield return null;
             SeedBorderForest();
             groundVegetation = new GroundVegetation(grid, Environment, vegetation,rocks.Occupies);
+            var previews = CreaturePreviewCache.Prepare(creatureWorld, creatureCatalog,
+                visitorSettings.people != null ? visitorSettings.people : Resources.Load<PeopleDefinition>("People/People"));
+            while (previews.MoveNext()) yield return previews.Current;
             SceneTransition.ReportPreparation(.75f,"ui.loading.services");
             yield return null;
             entrancePreview = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -351,9 +353,7 @@ namespace Mythologicum
             if (selected == Tool.None && status != null) status.text = "";
             gatePreviewKind = null;
             ResetPlacementPreview();
-            foreach (GameObject item in routePreviews)
-                if (item != null) { item.SetActive(false); Destroy(item); }
-            routePreviews.Clear();
+            ClearRoutePreviews();
             palette?.Close();
             if (gridObject != null) gridObject.SetActive(tool != Tool.None && tool != Tool.Creature);
             terrainEditing?.SetActive(tool==Tool.Terraform);
@@ -374,14 +374,22 @@ namespace Mythologicum
         private void ResetStroke()
         {
             dragging = false;
+            demolishedGates.Clear();
         }
 
         // After camera movement, so the preview follows the final camera pose.
         private void LateUpdate()
         {
-            if(!ready||SceneTransition.IsLoading)return;
+            if (!ready || SceneTransition.IsLoading) { overview?.Hide(); return; }
             urbanSurroundings?.TickAmbience(view,GameSaveMenu.IsOpen?0:Time.deltaTime);
-            if (GameSaveMenu.IsOpen) {parkStatus?.Refresh();ResetTerrainStroke();if(terrainCursor!=null)terrainCursor.gameObject.SetActive(false);return;}
+            if (GameSaveMenu.IsOpen)
+            {
+                overview?.Hide();
+                parkStatus?.Refresh();
+                ResetTerrainStroke();
+                if (terrainCursor != null) terrainCursor.gameObject.SetActive(false);
+                return;
+            }
             RefreshTerrainAttachments();
             economy.Advance(Time.deltaTime);
             Weather.Tick(Time.deltaTime);
@@ -415,6 +423,7 @@ namespace Mythologicum
                 notifications.Refresh();
                 parkStatus?.View.SetMailCount(Progression.Inbox.UnreadCount);
                 encyclopedia?.Refresh();
+                RefreshOverview();
                 UpdateConstructionHistoryUI();
             }
             if (terrainStroke && Mouse.current != null && !Mouse.current.leftButton.isPressed) ResetTerrainStroke();
@@ -459,6 +468,7 @@ namespace Mythologicum
                 : tool == Tool.MoveCreature ? Loc.Text("park.build_mode_controller.choose_a_reachable_drop_off_for_a_zookeeper_staff_gates_pr")
                 : tool == Tool.DeliverCreature ? Loc.Format("delivery.choose_destination", selectedCreature?.DisplayName ?? "")
                 : tool == Tool.Decoration ? DecorationControls()
+                : tool == Tool.Terraform ? TerrainBrushControls()
                 : tool == Tool.Tree ? Loc.Format("park.build_mode_controller.click_plant_tree_tool_remove_trees_esc_finish", GameInput.KeyCaption(GameplayAction.Demolish))
                 : tool == Tool.Gravestone ? Loc.Format("park.build_mode_controller.click_place_gravestone_tool_remove_gravestones_esc_finish", GameInput.KeyCaption(GameplayAction.Demolish))
                 : tool == Tool.Scarecrow ? Loc.Format("enclosure.scarecrow.controls", GameInput.KeyCaption(GameplayAction.Demolish))
@@ -716,21 +726,26 @@ namespace Mythologicum
                 fitBounds: info != buildingInspection.PanelRect);
         }
 
-        private void ApplyGate(Mouse mouse, Vector3 point)
+        private FenceEdge PointedFenceEdge(Mouse mouse, Vector3 point)
         {
-            FenceEdge edge = fences.Layout.NearestEdge(point);
             if (Physics.Raycast(view.ScreenPointToRay(mouse.position.ReadValue()), out RaycastHit hit,
                 view.farClipPlane, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
             {
                 FenceSegment segment = hit.collider.GetComponentInParent<FenceSegment>();
-                if (segment != null) edge = segment.Edge;
+                if (segment != null) return segment.Edge;
             }
+            return fences.Layout.NearestEdge(point);
+        }
+
+        private void ApplyGate(Mouse mouse, Vector3 point)
+        {
+            FenceEdge edge = PointedFenceEdge(mouse, point);
             bool valid = fences.CanPlaceGate(edge);
             FenceKind kind = fences.Layout.KindAt(edge);
             if (gatePreviewKind != kind)
             {
-                foreach (GameObject item in routePreviews) if (item != null) { item.SetActive(false); Destroy(item); }
-                routePreviews.Clear(); visiblePreviews = 0; gatePreviewKind = kind;
+                ClearRoutePreviews();
+                gatePreviewKind = kind;
             }
             previewMaterial.color = valid ? ValidPreviewColor : new Color(0.95f, 0.15f, 0.12f);
             ShowFencePreview(edge);
@@ -775,7 +790,7 @@ namespace Mythologicum
         private void ApplyFenceRoute(Mouse mouse, Vector3 point)
         {
             if (!Progression.FenceUnlocked(selectedFenceKind)) { SelectTool(Tool.None); return; }
-            FenceEdge edge = fences.Layout.NearestEdge(point);
+            FenceEdge edge = PointedFenceEdge(mouse, point);
             ApplyRoute(mouse, edge, fenceSelection,
                 node => ConstructionRouteGraph.FenceNeighbors(node, fences.Layout),
                 node => fences.CanPlace(node, selectedFenceKind), ConstructionRouteGraph.EdgeDistance, ShowFencePreview,
@@ -835,7 +850,20 @@ namespace Mythologicum
             foreach(var attachment in highwalkAttachments)if(attachment!=null)attachment.SetActive(false);
             foreach (GameObject item in routePreviews)
                 if (item != null) item.SetActive(false);
-            visiblePreviews = 0;
+            foreach (GameObject item in gatePreviews)
+                if (item != null) item.SetActive(false);
+            visiblePreviews = visibleGatePreviews = 0;
+        }
+
+        private void ClearRoutePreviews()
+        {
+            foreach (GameObject item in routePreviews)
+                if (item != null) { item.SetActive(false); Destroy(item); }
+            foreach (GameObject item in gatePreviews)
+                if (item != null) { item.SetActive(false); Destroy(item); }
+            routePreviews.Clear();
+            gatePreviews.Clear();
+            visiblePreviews = visibleGatePreviews = 0;
         }
 
         private void PreparePreview(GameObject visual)
@@ -875,16 +903,19 @@ namespace Mythologicum
             modelPreview.SetActive(true);
         }
 
-        private void ShowRoutePreview(Vector3 position, Quaternion rotation, Action<Transform> createVisual)
+        private void ShowRoutePreview(Vector3 position, Quaternion rotation, Action<Transform> createVisual, bool gate = false)
         {
-            if (visiblePreviews == routePreviews.Count)
+            // A mixed fence route can cross existing gates at different positions each frame.
+            var pool = gate ? gatePreviews : routePreviews;
+            int index = gate ? visibleGatePreviews++ : visiblePreviews++;
+            if (index == pool.Count)
             {
                 var item = new GameObject("Route model preview");
                 createVisual(item.transform);
                 PreparePreview(item);
-                routePreviews.Add(item);
+                pool.Add(item);
             }
-            GameObject visual = routePreviews[visiblePreviews++];
+            GameObject visual = pool[index];
             visual.transform.SetPositionAndRotation(position, rotation);
             foreach(var conformer in visual.GetComponentsInChildren<GroundConformingVisual>(true))conformer.Refresh();
             visual.SetActive(true);
@@ -894,9 +925,13 @@ namespace Mythologicum
             grid.CellCenter(cell) + Vector3.up * (PathConstruction.Height / 2f + 0.02f),
             Quaternion.identity, parent=>paths.CreateVisual(parent,selectedPathKind));
 
-        private void ShowFencePreview(FenceEdge edge) => ShowRoutePreview(
-            fences.Layout.Center(edge), Quaternion.Euler(0f, edge.AlongX ? 0f : 90f, 0f),
-            parent => fences.CreateVisual(parent, tool == Tool.Gate ? fences.Layout.KindAt(edge) : selectedFenceKind, tool == Tool.Gate, edge));
+        private void ShowFencePreview(FenceEdge edge)
+        {
+            bool gate = tool == Tool.Gate || fences.Layout.IsGate(edge);
+            FenceKind kind = tool == Tool.Gate ? fences.Layout.KindAt(edge) : selectedFenceKind;
+            ShowRoutePreview(fences.Layout.Center(edge), Quaternion.Euler(0f, edge.AlongX ? 0f : 90f, 0f),
+                parent => fences.CreateVisual(parent, kind, gate, edge), gate);
+        }
 
         private DemolitionTarget TargetAt(Vector2 pointer)
         {
@@ -908,6 +943,18 @@ namespace Mythologicum
             return hit.collider.GetComponentInParent<DemolitionTarget>();
         }
 
+        private bool DemolishOnce(DemolitionTarget target)
+        {
+            // Multiple drag samples may hit the solid fence restored under a gate.
+            if (!target.TryGetComponent<FenceSegment>(out var segment)) return target.Demolish();
+            FenceEdge edge = segment.Edge;
+            if (demolishedGates.Contains(edge)) return false;
+            bool gate = fences.Layout.IsGate(edge);
+            if (!target.Demolish()) return false;
+            if (gate) demolishedGates.Add(edge);
+            return true;
+        }
+
         private void ApplyDemolition(Mouse mouse, Vector2 pointer)
         {
             Physics.SyncTransforms();
@@ -917,6 +964,13 @@ namespace Mythologicum
                     ||Railways?.Occupies(target.GetComponent<BuildingSelection>()?.Record)==true?"railway.demolition.busy":"attraction.demolition.in_use");
             if (target != null && target.TryGetBounds(out Bounds bounds))
             {
+                if (target.CanDemolish)
+                {
+                    if (target.Site.part == ConstructionPart.GateX || target.Site.part == ConstructionPart.GateZ)
+                        status.text = Loc.Text("park.construction.remove_gate");
+                    float refund = DemolitionRefund(target);
+                    if (refund > 0) status.text += Loc.Format("park.construction.refund", refund);
+                }
                 preview.transform.position = bounds.center;
                 preview.transform.localScale = bounds.size + Vector3.one * 0.04f;
                 previewMaterial.color = new Color(0.95f, 0.15f, 0.12f);
@@ -930,9 +984,10 @@ namespace Mythologicum
             if (!mouse.leftButton.isPressed) { ResetStroke(); return; }
             if (mouse.leftButton.wasPressedThisFrame)
             {
+                demolishedGates.Clear();
                 dragging = true;
                 previousPointer = pointer;
-                if (target != null && target.CanDemolish) { ResetConstructionHistory("park.build_mode_controller.demolition_clears_construction_undo_history"); target.Demolish(); }
+                TryDemolish(target);
                 preview.SetActive(false);
                 return;
             }
@@ -943,7 +998,7 @@ namespace Mythologicum
             for (int i = 1; i <= samples; i++)
             {
                 DemolitionTarget selected = TargetAt(Vector2.Lerp(previousPointer, pointer, (float)i / samples));
-                if (selected != null && selected.CanDemolish) { ResetConstructionHistory("park.build_mode_controller.demolition_clears_construction_undo_history"); selected.Demolish(); }
+                TryDemolish(selected);
             }
             previousPointer = pointer;
             preview.SetActive(false);
@@ -951,6 +1006,7 @@ namespace Mythologicum
 
         private void OnDisable()
         {
+            overview?.Hide();
             // Scene/application teardown can destroy the canvas before this controller.
             if (gridObject != null && palette?.Root != null && !SceneTransition.IsLoading) SelectTool(Tool.None);
         }
@@ -969,6 +1025,7 @@ namespace Mythologicum
             if(terrainCursorMaterial!=null)Destroy(terrainCursorMaterial);
             management?.Dispose();
             parkManagement?.Dispose();
+            overview?.Dispose();
             parkStatus?.Dispose();
             encyclopedia?.Dispose();
             notifications?.Dispose();
@@ -986,15 +1043,13 @@ namespace Mythologicum
             scarecrows?.Dispose();
             creatureWorld?.Dispose();
             enclosurePresentation?.Dispose();
-            foreach (GameObject item in routePreviews)
-                if (item != null) Destroy(item);
+            ClearRoutePreviews();
             if (gridObject != null) Destroy(gridObject);
             if (preview != null) Destroy(preview);
             if (modelPreview != null) Destroy(modelPreview);
             if (palette != null && palette.Root != null) Destroy(palette.Root);
             if (entrancePreview != null) Destroy(entrancePreview);
             if (buildings != null) Destroy(buildings);
-            if (gridMesh != null) Destroy(gridMesh);
             if (gridMaterial != null) Destroy(gridMaterial);
             if (previewMaterial != null) Destroy(previewMaterial);
             if (buildingMaterial != null) Destroy(buildingMaterial);

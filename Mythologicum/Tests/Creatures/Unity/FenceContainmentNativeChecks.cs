@@ -50,11 +50,26 @@ public static class FenceContainmentNativeChecks
         checks = 0; if (File.Exists(Result)) File.Delete(Result); SessionState.SetBool("FenceContainment.running", true);
         EditorSceneManager.OpenScene("Assets/Mythologicum/Scenes/MainMenuScene.unity"); EditorApplication.EnterPlaymode();
     }
+    private static void CheckFenceRules(FenceBalanceDefinition rules)
+    {
+        Check(rules != null && rules.rules.deep.blocksBurrowing, "Unity imports Deep foundation protection");
+        var barrier = new FenceLayout(new SquareBuildGrid(Vector3.zero, 2, 4, 4), rules.rules);
+        var edge = new FenceEdge(new Vector2Int(1, 1), false);
+        Check(barrier.TryAdd(edge, FenceKind.Heavy) && barrier.HealthAt(edge) == 800f
+            && barrier.CanClimb(edge) && barrier.CanPhase(edge) && barrier.CanBurrow(edge),
+            "Imported reinforced fences have 800 HP and allow climbing, phasing and digging");
+        Check(barrier.TryDamage(edge, 90f) == 90f && barrier.TrySetGate(edge) && barrier.HealthAt(edge) == 710f
+            && !barrier.CanClimb(edge) && barrier.CanPhase(edge) && barrier.CanBurrow(edge) && barrier.CanBreak(edge),
+            "Reinforced gates keep damage and allow the same escapes as wooden gates");
+        Check(barrier.TrySetKind(edge, FenceKind.Deep) && barrier.IsGate(edge) && !barrier.CanBurrow(edge)
+            && barrier.TrySetKind(edge, FenceKind.Heavy) && barrier.IsGate(edge) && barrier.CanBurrow(edge),
+            "Repainting a gate adds and removes Deep foundations immediately");
+    }
     private static IEnumerator Run()
     {
         while (Object.FindFirstObjectByType<MainMenuPresentation>() == null) yield return null;
         var rules = Resources.Load<FenceBalanceDefinition>("Fences/DefaultFences");
-        Check(rules != null && rules.rules.deep.blocksBurrowing, "Unity imports Deep foundation protection");
+        CheckFenceRules(rules);
         var a = Vector3.zero; var b = Vector3.forward * 10;
         foreach (float radius in new[] { .2f, .485f, .66f, .95f }) foreach (int side in new[] { -1, 1 })
             foreach (float separation in new[] { .05f, .5f, .99f, 1.01f, 0f })
@@ -116,8 +131,7 @@ public static class FenceContainmentNativeChecks
                     Set(actor, "StateTimer", 0f); Call(world, "TickBurrowTraversal", actor);
                     Check(actor.Cell == gate.CellA && !(bool)actor.GetType().GetField("EscapeIntent", Hidden).GetValue(actor), "One failed attempt ends without crossing or losing the retry cooldown");
 
-                    // Gates deliberately cannot be upgraded in place. Use an ordinary
-                    // neighbouring segment for the live fence-upgrade regression.
+                    // Exercise a live upgrade on an ordinary segment as well as the gate above.
                     var digEdge = new FenceEdge(new Vector2Int(5, 8), false);
                     Check(fences.TrySetKind(digEdge, FenceKind.Wooden), "A normal Deep segment can be replaced by wooden containment");
                     actor.transform.position = grid.CellCenter(digEdge.CellA) + Vector3.up * profile.bodyScale.y; Set(actor, "Cell", digEdge.CellA);

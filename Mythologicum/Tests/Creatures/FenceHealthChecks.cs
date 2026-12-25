@@ -31,13 +31,18 @@ public static class FenceHealthChecks
         layout.TryRemove(edge);
         Check(layout.TryAdd(edge, FenceKind.Heavy) && layout.HealthAt(edge) == 800f, "Heavy barrier has its own health reserve.");
         revision = layout.Revision;
-        Check(layout.TryDamage(edge, float.MaxValue) == 0f && layout.HealthAt(edge) == 800f,
-            "Reinforced barrier resists even extreme creature strikes.");
-        Check(layout.Revision == revision && layout.HasFence(edge), "Resisted attacks do not mutate containment.");
-        Check(layout.TrySetGate(edge) && layout.KindAt(edge) == FenceKind.Heavy && layout.HealthAt(edge) == 800f,
-            "Reinforced gate retains protection and health.");
-        Check(layout.TryDamage(edge, 100f) == 0f && layout.CanPhase(edge), "Reinforcement is physical protection, not sanctification.");
-        Check(layout.TryRemove(edge) && layout.TryAdd(edge), "Demolition still removes reinforced barriers for the player.");
+        Check(layout.TryDamage(edge, 120f) == 120f && layout.HealthAt(edge) == 680f,
+            "Reinforced barriers survive a strike that destroys wood and take its full damage.");
+        Check(layout.Revision == revision && layout.HasFence(edge), "Partial damage keeps containment intact.");
+        Check(layout.TrySetGate(edge) && layout.KindAt(edge) == FenceKind.Heavy && layout.HealthAt(edge) == 680f,
+            "Reinforced gate retains damage.");
+        Check(layout.TryDamage(edge, 100f) == 100f && layout.TryRepair(edge, 20f) == 20f && layout.HealthAt(edge) == 600f,
+            "Reinforced gates take damage and allow repairs.");
+        Check(layout.TryRemove(edge) && layout.TryAdd(edge, FenceKind.Heavy) && layout.TrySetGate(edge)
+            && layout.RestoreHealth(edge, 600f), "A saved reinforced gate restores its remaining health.");
+        Check(layout.TryDamage(edge, 600f) == 600f && !layout.HasFence(edge) && !layout.IsGate(edge),
+            "At zero HP the reinforced barrier and gate both disappear.");
+        Check(layout.TryAdd(edge), "A destroyed reinforced barrier can be rebuilt in wood.");
         Check(layout.HealthAt(edge) == 120f && !layout.IsGate(edge), "Rebuilding cannot inherit reinforcement, gate or damage data.");
         Console.WriteLine("PASS: " + checks + " fence health and protected-gate checks.");
     }

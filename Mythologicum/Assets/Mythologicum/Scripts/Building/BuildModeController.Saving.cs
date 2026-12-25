@@ -20,6 +20,8 @@ namespace Mythologicum
                 departedVisitors = visitorWorld.DepartedCount, lostVisitors = visitorWorld.LostCount };
             data.terrain=grid.Terrain?.Capture();
             data.cityPark=grid.CityPark;
+            data.hasConstructionPurchases = true;
+            data.constructionPurchases = purchases.Capture();
             data.sceneryAnchors=grid.Scenery.Capture();
             data.hasWeather = true; data.weather = Weather.Capture();
             data.parkAlarmActive=visitorWorld.AlarmActive;
@@ -35,7 +37,13 @@ namespace Mythologicum
             data.finance=economy.CaptureFinance();data.reputation=visitorWorld.Reputation.Capture();
             data.rejectedAdmissions=visitorWorld.RejectedAdmissions;data.expensiveServiceRefusals=visitorWorld.ExpensiveServiceRefusals;
             var camera = GetComponent<IsometricCameraController>();
-            if (camera != null) { data.focus = camera.SavedFocus; data.yaw = camera.SavedYaw; data.zoom = camera.SavedZoom; }
+            if (camera != null)
+            {
+                data.focus = camera.SavedFocus;
+                data.yaw = camera.SavedYaw;
+                data.zoom = camera.SavedZoom;
+                data.tilt = camera.SavedTilt;
+            }
             for (int x = 0; x < grid.Width; x++) for (int y = 0; y < grid.Depth; y++)
             {
                 var cell = new Vector2Int(x,y);
@@ -206,6 +214,7 @@ namespace Mythologicum
             if(data.rejectedAdmissions<0||data.expensiveServiceRefusals<0)throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_visitor_pricing_feedback"));
             if(data.width<1||data.depth<1||data.width>128||data.depth>128||!Finite(data.cellSize)||data.cellSize<.25f||data.cellSize>16f)
                 throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.unsupported_saved_map_dimensions"));
+            if (data.hasConstructionPurchases) ConstructionPurchases.Validate(data.constructionPurchases, data.width, data.depth);
             if(data.generation!=null&&(!data.generation.Validate(out _)||data.generation.width!=data.width||data.generation.depth!=data.depth))
                 throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.invalid_saved_generation_settings"));
             GridHeightField checkTerrain=null;
@@ -604,12 +613,13 @@ namespace Mythologicum
                 }
                 // A saved sandbox flag is legacy data, never permission to enable developer tools.
                 economy.Restore(data.balance, data.income, data.expenses, DeveloperMode.Enabled);
+                RestorePurchases(data);
                 economy.RestoreFinance(data.finance);
                 visitorWorld.Reputation.Restore(data.reputation);visitorWorld.RefreshReputation();
                 visitorWorld.RestoreFeedbackCounts(data.rejectedAdmissions,data.expensiveServiceRefusals);
                 visitorWorld.RestoreCounts(data.departedVisitors, data.lostVisitors);
                 Deliveries?.Restore(data.creatureDeliveries, data.nextCreatureDeliveryId, restored, RestoreActor);
-                GetComponent<IsometricCameraController>()?.RestorePose(data.focus, data.yaw, data.zoom);
+                GetComponent<IsometricCameraController>()?.RestorePose(data.focus, data.yaw, data.zoom, data.tilt);
                 RefreshTerrainAttachments();groundVegetation.Refresh();
                 creatureWorld.RefreshWellbeing();
                 alerts?.ResetBaseline();

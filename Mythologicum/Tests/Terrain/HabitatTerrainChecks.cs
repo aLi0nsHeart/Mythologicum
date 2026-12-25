@@ -13,8 +13,50 @@ public static class HabitatTerrainChecks
         => grid.Habitat.PaintBiome(new Vector2(x+.5f,y+.5f),.49f,biome,null,out _);
     private static void Reject(Action action,string why)
     { try { action(); } catch(InvalidDataException) { checks++; return; } throw new Exception(why); }
+    private static void CheckOccupiedPainting()
+    {
+        var grid = new SquareBuildGrid(Vector3.zero, 2, 12, 12, new GridHeightField(12, 12, 2));
+        Check(grid.Terrain.TryEdit(grid, new Vector2(1,1), 2f, .5f, TerrainBrushMode.Lower, 0, out _),
+            "Lower a pond away from the occupied tiles");
+        grid.Habitat.ConfigureNaturalWater(true, -.1f);
+        Check(grid.Habitat.IsNaturalPond(C(1,1)), "The fixture includes a natural pond");
+        var decorations = new System.Collections.Generic.Dictionary<Vector2Int, DecorationItemDefinition>
+        {
+            [C(4,5)] = new DecorationItemDefinition(),
+            [C(5,5)] = new DecorationItemDefinition { isFoodPlant = true },
+            [C(6,5)] = new DecorationItemDefinition { isFoodPlant = true, swampOnly = true }
+        };
+        Paint(grid, 6, 5, HabitatBiome.Swamp);
+        foreach (var item in decorations)
+            Check(grid.TryOccupy(item.Key, DecorationConstruction.Content(item.Value)), "Reserve scenery tile");
+        Check(grid.TryOccupy(C(3,5), BuildCellContent.Path) && grid.TryOccupy(C(7,5), BuildCellContent.Building), "Reserve path and building");
+        bool Editable(Vector2Int cell) => !decorations.TryGetValue(cell, out var item) || !item.RequiresFixedBiome;
+        var center = new Vector2(5.5f, 5.5f);
+        var before = grid.Habitat.Capture();
+        int heightRevision = grid.Terrain.Revision;
+        Check(grid.Habitat.PaintBiome(center, 2.1f, HabitatBiome.Dirt, Editable, out _), "Paint an occupied area in one stroke");
+        foreach (int x in new[] { 3, 4, 5, 7 })
+            Check(grid.Habitat.BiomeAt(C(x,5)) == HabitatBiome.Dirt, "Paint reaches the ground under " + grid.ContentAt(C(x,5)));
+        Check(grid.Habitat.IsSwamp(C(6,5)), "Reeds keep their required swamp biome");
+        Check(grid.Terrain.Revision == heightRevision && !grid.Terrain.TryEdit(grid, center, 2.1f, .1f, TerrainBrushMode.Raise, 0, out _),
+            "Painting leaves terrain heights and building sculpt protection intact");
+        var after = grid.Habitat.Capture();
+        var patch = new HabitatUndoPatch(before, after);
+        Check(patch.TryRevert(after, out var undone), "Occupied ground can be undone");
+        grid.Habitat.Restore(undone);
+        Check(grid.Habitat.BiomeAt(C(4,5)) == HabitatBiome.Grass, "Undo restores the ground beneath the decoration");
+        Check(grid.Habitat.IsNaturalPond(C(1,1)) && grid.Habitat.NaturalWaterLevel == -.1f,
+            "Undoing a paint stroke preserves natural ponds and their water level");
+        grid.Habitat.Restore(after);
+        foreach (var item in decorations)
+            Check(grid.ContentAt(item.Key) == DecorationConstruction.Content(item.Value) &&
+                DecorationConstruction.SuitableGround(grid, item.Value, item.Key), "Painted scenery remains in place on valid ground");
+        Check(grid.TryRemove(C(4,5), BuildCellContent.Building) && grid.Habitat.BiomeAt(C(4,5)) == HabitatBiome.Dirt,
+            "Removing the decoration reveals its saved painted ground");
+    }
     public static void Main()
     {
+        CheckOccupiedPainting();
         var grid=new SquareBuildGrid(new Vector3(20,7,-30),2,12,12,new GridHeightField(12,12,2));
         var habitat=grid.Habitat;var cell=C(5,5);int revision=grid.Revision;
         Check(Enum.GetValues(typeof(HabitatBiome)).Length==7,"Exclusive biomes include swamp and a fixed aquarium floor");

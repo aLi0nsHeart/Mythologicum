@@ -30,12 +30,13 @@ namespace Mythologicum
     [Serializable]
     public sealed class TerrainBrushSettings
     {
-        [Tooltip("Fixed in-game brush radius in world metres, independent of tile size.")]
+        [Header("Brush radius in metres")]
+        [Tooltip("Starting radius for both sculpting and painting.")]
         [Min(.1f)] public float radiusMetres = 2f;
         [HideInInspector, Min(1f)] public float initialRadius = 3f;
-        [HideInInspector, Min(1f)] public float minimumRadius = 1f;
-        [HideInInspector, Min(1f)] public float maximumRadius = 8f;
-        [HideInInspector, Min(.1f)] public float radiusStep = 1f;
+        [Min(1f)] public float minimumRadius = 1f;
+        [Min(1f)] public float maximumRadius = 8f;
+        [Min(.1f), Tooltip("Radius change per mouse wheel step.")] public float radiusStep = 1f;
         [Header("Height change in metres per simulation second")]
         [Min(.01f)] public float initialStrength = 1f;
         [Min(.01f)] public float minimumStrength = .25f;

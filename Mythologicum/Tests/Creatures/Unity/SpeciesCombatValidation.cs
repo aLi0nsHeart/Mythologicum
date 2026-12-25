@@ -195,7 +195,7 @@ public static class SpeciesCombatValidation
             typeof(CreatureAgent).GetField("EscapeUntil", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actor, fixture.World.SimulationTime + 30f);
             typeof(CreatureAgent).GetField("DecisionTimer", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actor, 0f);
         }
-        foreach (FenceKind kind in new[] { FenceKind.Wooden, FenceKind.Spiked, FenceKind.Sanctified })
+        foreach (FenceKind kind in new[] { FenceKind.Wooden, FenceKind.Spiked, FenceKind.Sanctified, FenceKind.Heavy })
         {
             var f = new Fixture(); f.Wall(kind); f.Hunter.damage = 90f; f.Hunter.canBreakFences = true;
             var oni = f.Spawn(f.Hunter, V(1,2)); f.Spawn(f.Goat, V(5,2));
@@ -212,8 +212,8 @@ public static class SpeciesCombatValidation
             var f = new Fixture(); f.Wall(FenceKind.Heavy, true); f.Hunter.damage = 90f; f.Hunter.canBreakFences = true;
             var oni = f.Spawn(f.Hunter, V(1,2)); f.Spawn(f.Goat, V(5,2)); Desire(f, oni); f.Tick(8f);
             var edge = new FenceEdge(V(3,2), false);
-            Check(f.Fences.HealthAt(edge) == 800f && f.Fences.IsGate(edge) && oni.Cell.x < 3,
-                "Reinforced fence and gate resist Oni damage and contain it");
+            Check(f.Fences.HealthAt(edge) == 710f && f.Fences.IsGate(edge) && oni.Cell.x < 3,
+                "The reinforced gate contains the Oni after a single 90 HP strike");
         }
         {
             var f = new Fixture(); f.Wall(FenceKind.Wooden); f.Hunter.canBreakFences = true;

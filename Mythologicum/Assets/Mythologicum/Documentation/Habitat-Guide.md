@@ -35,9 +35,14 @@ Open **Building > Terrain** and choose **Grass**, **Dirt**, **Thicket**, **Stone
 Each tile has exactly one biome. Repainting replaces it; biome percentages use
 all sampled ground tiles as their denominator. Unpainted tiles are Grass.
 
-The brush has a fixed **2 metre radius** (world units, independent of tile size).
-Raise, Lower, Smooth and Flatten use the same radius. There is no secondary terrain
-panel. Building foundations remain protected from sculpting.
+Use the **mouse wheel** to resize the brush from 1 to 8 metres in 1 metre steps.
+The radius starts at 2 metres and carries over between painting and sculpting
+tools in the current park. Hold **Shift** while scrolling to zoom the camera.
+The smallest brush snaps to one tile for paint or one height point for sculpting.
+
+Paint under buildings, paths, decorations and food bushes without moving them.
+Reeds and other swamp-only plants keep their swamp ground. Aquarium floors
+keep their own biome. Sculpting still protects building foundations.
 
 Tile edges blend visually. This does not create mixed gameplay biomes. Painting
 updates a compact GPU biome-ID map without rebuilding terrain meshes or colliders.
@@ -67,9 +72,9 @@ water; schema 4 also saves flat tank floors independently of shared terrain node
 Old completed sloped/swamp aquariums convert once their footprint
 is clear, after saved occupants are restored. An interrupted migration is saved.
 
-Select `Resources/Terrain/DefaultTerrain.asset` to adjust the brush's
-**Radius Metres** and **Initial Strength**. These are designer settings rather
-than extra in-game controls. `Resources/Terrain/TerrainArt.asset` supplies six
+Select `Resources/Terrain/DefaultTerrain.asset` to tune **Radius Metres**
+(starting size), **Minimum Radius**, **Maximum Radius**, **Radius Step** and
+**Initial Strength**. `Resources/Terrain/TerrainArt.asset` supplies six
 optional biome materials, **Swamp Tint** and **Biome Border Blend**. Empty biome
 materials use tinted existing grass texture; no imported palette atlas is sampled
 as a ground texture. Creature profiles expose **Aquatic > Swamp Submersion**, the

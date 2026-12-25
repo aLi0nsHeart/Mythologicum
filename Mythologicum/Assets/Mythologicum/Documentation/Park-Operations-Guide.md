@@ -104,24 +104,57 @@ select its three speeds. The standard bindings are:
 
 | Action | Default key |
 | --- | --- |
-| Pause or resume simulation | Space |
+| Pause or resume simulation | Tap Space |
+| Show moods and activities | Hold Space |
 | Normal / double / triple speed | 1 / 2 / 3 |
 | Pause menu | Escape |
-| Camera movement | W, A, S, D; arrow keys also work |
-| Camera rotation | Q / E |
+| Pan | W, A, S, D, arrow keys or right-drag |
+| Pan while keeping a construction tool | Shift + middle-drag |
+| Turn | Q / E or middle-drag sideways |
+| Steeper / flatter view | Page Up / Page Down or middle-drag up / down |
+| Reset tilt | Home |
+| Zoom | Mouse wheel, or Shift + wheel with a terrain brush active |
+| Resize terrain brush | Mouse wheel while painting or sculpting |
 | Buildings / paths / fences / creatures | B / P / F / C |
 | Enclosures / terrain / demolish | H / T / X |
 | Staff gate / rotate building | G / R |
 | Undo construction | Ctrl+Z |
 
+Hold **Space** for 0.2 seconds to see what the creatures, visitors and staff
+on screen are doing. Release to hide the bubbles. This works at any speed,
+including while paused. Rebinding the simulation pause key moves both gestures.
+The timing is adjustable under **Overview Hold Seconds** on
+`Resources/Interface/DefaultPlayControls.asset`.
+
+The portraits come from the [creature preview cache](CreatureProfiles.md).
+Goats and schools of fish are excluded. People use the same icons as the HUD.
+When space runs out, point at a small mood face to give that actor priority
+for a full bubble. You can still select actors through the overlay.
+
+The faces reflect creature happiness and agitation, visitor satisfaction and
+immediate danger. Staff have no happiness score, so their expression reflects
+fear and blocked tasks. The text uses the same activities as the inspection
+panels. None of these indicators changes the simulation.
+
 Camera movement and interface interaction remain responsive when the simulation
 is paused. Escape first closes an open menu or cancels the active tool.
+
+Start a drag over the park. Hold down the scroll wheel for a middle-drag.
+You can turn and tilt together by dragging diagonally. Release to stop.
+Pressing the right button still cancels the current construction tool immediately.
+Hold Shift before pressing the middle button to pan without losing that tool.
+
+Tilt ranges from 15° above the horizon to an almost overhead 80°. Home restores
+the starting angle (35.264° in GameScene) and keeps the heading and zoom.
+Each park saves its angle. Older saves open at the starting angle.
+For gentler controls, lower **Camera movement** for panning and **Camera
+rotation** for turning and tilting in Options. Both affect mouse and keyboard.
 
 Open **Settings > Keyboard shortcuts** to change an action's primary key. Click
 its binding, press the new key, and read the result in the capture window. Duplicate
 bindings are refused. Escape cancels capture and remains available for closing
-menus; arrow keys remain alternate camera controls. Camera zoom uses the mouse
-wheel. **Reset defaults** restores the standard settings and shortcuts.
+menus. Arrow keys remain alternate camera controls. **Reset defaults** restores
+the standard settings and shortcuts.
 
 Saved shortcuts are validated together on startup. Invalid values and duplicate
 bindings are repaired, preserving valid explicit custom choices. This prevents
@@ -143,6 +176,27 @@ Settings persist on this computer through Unity's PlayerPrefs.
 Design defaults for the three speed values, player UI-scale range and speed-dock
 geometry are in **Balancing Tools > Play controls**, using
 `Resources/Interface/DefaultPlayControls.asset`.
+
+## Demolition and staff gates
+
+Press **X** and hover over construction to see the refund. Click or drag to
+remove it. Demolition returns **50% of the price paid** by default. Change
+**Economy > Demolition Refund Percent** in `Resources/Management/DefaultParkBalance.asset`
+to tune it. The finance report records the proceeds as other income.
+Free scenery, creature-built shelters and unlimited-funds purchases have no resale value.
+
+Each path tile or fence segment has its own price. A tunnel or highwalk sells
+as one structure. Replacing a path or fence updates its price. Drawing over
+an unchanged stretch costs nothing and preserves its original price.
+
+Removing a staff gate refunds the gate alone. The fence keeps its material,
+health and containment. Release and click again to remove the fence. Drawing a
+different fence across a staff gate replaces the segment at its regular price.
+The gate stays in place and takes on the new fence's material and protections.
+
+Saved parks retain purchase prices. Older parks use current prices on first load.
+Legacy parks with unlimited funds and legacy food plants that could have grown
+naturally receive no backdated purchase value.
 
 ## Construction Undo
 

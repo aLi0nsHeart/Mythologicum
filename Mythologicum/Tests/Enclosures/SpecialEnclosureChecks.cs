@@ -96,14 +96,15 @@ public static class SpecialEnclosureChecks
         Check(poolGrid.Habitat.TryApplyTankWaterSurfaces(edits, out _) && notifications == 1, "A complete pool fills with one water-render/navigation notification.");
         Check(poolCells.All(poolGrid.Habitat.IsWater) && !poolGrid.Habitat.HasWaterSurface(C(2, 3)), "Water stays in the closed footprint and has real swim depth.");
         Check(poolCells.All(cell => new CreatureAquaticSettings{canSwim=true}.IsSwimmable(poolGrid,cell)), "All completed habitat cells support aquatic submersion without a depth requirement.");
-        Check(poolCells.All(c => poolGrid.Habitat.BiomeAt(c) == HabitatBiome.Grass && !poolGrid.Habitat.IsSwamp(c)), "Tank water never replaces the underlying ground biome with swamp.");
+        Check(poolCells.All(c => poolGrid.Habitat.BiomeAt(c) == HabitatBiome.Aquarium && !poolGrid.Habitat.IsSwamp(c)), "Tank cells use the dedicated aquarium biome.");
         var swimmer = new CreatureNavigation(poolGrid, poolFences, canSwim: true);
         var walker = new CreatureNavigation(poolGrid, poolFences);
         Check(swimmer.CanCross(C(4,4),C(5,4)) && !walker.IsWalkable(C(4,4)), "Swimmers use real pools while land routes avoid them.");
         var wet = poolGrid.Habitat.Capture();
         Check(wet.version == 4 && wet.water.Count == poolCells.Count, "Physical aquarium surfaces have an explicit new save schema.");
-        poolGrid.Habitat.PaintBiome(new Vector2(4.5f,4.5f), .49f, HabitatBiome.Sand, null, out _);
-        Check(poolGrid.Habitat.IsWater(C(4,4)) && poolGrid.Habitat.BiomeAt(C(4,4)) == HabitatBiome.Sand, "Painting tank substrate cannot drain the pool.");
+        Check(!poolGrid.Habitat.PaintBiome(new Vector2(4.5f,4.5f), .49f, HabitatBiome.Sand, _ => true, out _)
+            && poolGrid.Habitat.IsWater(C(4,4)) && poolGrid.Habitat.BiomeAt(C(4,4)) == HabitatBiome.Aquarium,
+            "Even an unrestricted decoration brush leaves the tank floor and water intact.");
         var wetPainted = poolGrid.Habitat.Capture(); poolGrid.Habitat.Restore(wetPainted);
         Check(poolGrid.Habitat.IsWater(C(4,4)) && Math.Abs(poolGrid.Habitat.WaterLevel(C(4,4)) - 7.08f) < .001f,
             "Native tank water levels round-trip relative to a nonzero map origin.");

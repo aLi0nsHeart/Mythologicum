@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Mythologicum;
+using UnityEngine;
 
 public static class ConstructionUndoChecks
 {
@@ -40,6 +42,60 @@ public static class ConstructionUndoChecks
         Check(buckets.RefundPurchase(20, ParkTransactionCategory.Construction, true, buckets.ClockSeconds, receipt),
             "A purchase receipt can be reversed at an exact bucket boundary");
         Equal(10, buckets.ExpensesInWindow(ParkTransactionCategory.Construction), "Exact receipts preserve earlier purchases in adjacent buckets");
-        Console.WriteLine("PASS: " + checks + " construction undo and purchase reversal checks.");
+        CheckDemolition();
+        Console.WriteLine("PASS: " + checks + " construction undo, purchase and demolition checks.");
+    }
+
+    static void CheckDemolition()
+    {
+        var rules = new ParkEconomyRules();
+        Equal(50, rules.demolitionRefundPercent, "Default demolition percentage");
+        rules.demolitionRefundPercent = 140;
+        rules.Validate();
+        Equal(100, rules.demolitionRefundPercent, "Demolition cannot pay more than the original purchase");
+        var money = new ParkEconomy(1000);
+        var purchases = new ConstructionPurchases();
+        var cell = new Vector2Int(4, 6);
+        var edge = new FenceEdge(cell, true);
+        var segment = ConstructionSite.Fence(edge);
+        var gate = ConstructionSite.Fence(edge, true);
+        var other = ConstructionSite.Fence(new FenceEdge(cell, false));
+        var path = ConstructionSite.Path(cell);
+        var route = new List<ConstructionSite> { segment, other };
+        purchases.Record(route, 60f, true);
+        purchases.Record(new List<ConstructionSite> { gate }, 9f, true);
+        purchases.Record(new List<ConstructionSite> { path }, 5f, true);
+        var upgrade = purchases.Record(new List<ConstructionSite> { segment }, 50f, true);
+        Equal(25, purchases.Refund(segment, 50), "Upgrading a fence updates its resale value");
+        Equal(4.5f, purchases.Refund(gate, 50), "A gate has a separate receipt");
+        purchases.Restore(upgrade);
+        Equal(15, purchases.Refund(segment, 50), "Undo of an upgrade restores its previous paid price");
+        Equal(15, purchases.Refund(other, 50), "Only the affected segment changes");
+        var saved = purchases.Capture();
+        ConstructionPurchases.Validate(saved, 8, 8);
+        purchases = new ConstructionPurchases();
+        purchases.Restore(saved);
+        purchases.Sell(gate, 50, money);
+        purchases.Sell(gate, 50, money);
+        Equal(1004.5f, money.Balance, "A loaded gate sells once");
+        Equal(15, purchases.Refund(segment, 50), "The underlying fence remains paid");
+        Equal(2.5f, purchases.Refund(path, 50), "A path on the same tile is independent");
+        purchases.Sell(segment, 50, money);
+        Equal(19.5f, money.IncomeInWindow(ParkTransactionCategory.Other), "Sale proceeds appear in other income");
+        var free = purchases.Record(route, 100, false);
+        Equal(0, purchases.Refund(other, 50), "Free upgrades cannot be sold for profit");
+        purchases.Restore(free);
+        Equal(15, purchases.Refund(other, 50), "Undo of free replacement restores a paid item");
+        Equal(0, purchases.Refund(segment, 50), "Undo of free new construction restores an empty site");
+        money.UnlimitedFunds = true;
+        purchases.Sell(other, 50, money);
+        money.UnlimitedFunds = false;
+        purchases.Sell(other, 50, money);
+        purchases.Sell(new ConstructionSite(ConstructionPart.Decoration, cell), 50, money);
+        Equal(1019.5f, money.Balance, "Unlimited demolition and generated decorations pay nothing");
+        saved.Add(saved[0]);
+        bool rejected = false;
+        try { ConstructionPurchases.Validate(saved, 8, 8); } catch (System.IO.InvalidDataException) { rejected = true; }
+        Check(rejected, "Duplicate construction receipts are not accepted");
     }
 }

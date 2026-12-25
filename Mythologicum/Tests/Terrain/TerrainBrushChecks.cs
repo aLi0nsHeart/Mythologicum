@@ -10,8 +10,47 @@ public static class TerrainBrushChecks
     static Vector2Int V(int x,int z)=>new Vector2Int(x,z);
     static void Same(float[] a,float[] b,string why)=>Check(a.SequenceEqual(b),why);
     static SquareBuildGrid Grid(GridHeightField field)=>new SquareBuildGrid(new Vector3(-20,5,-20),field.CellSize,field.Width,field.Depth,field);
+    static void CheckRadius()
+    {
+        var settings = new TerrainBrushSettings();
+        using (var brush = new TerrainEditingPresentation(null, null, null, settings))
+        {
+            Check(Near(brush.Radius, 2), "Brush starts at the configured two metres");
+            brush.ScrollRadius(.25f);
+            Check(Near(brush.Radius, 2), "A fractional scroll does not jump a whole step");
+            brush.ScrollRadius(.75f);
+            brush.SetMode(TerrainBrushMode.Dirt);
+            Check(Near(brush.Radius, 3), "Wheel fractions combine and the size carries over from sculpting to painting");
+            brush.ScrollRadius(12);
+            Check(Near(brush.Radius, 8), "Multiple wheel steps clamp at the maximum radius");
+            brush.ScrollRadius(-12);
+            brush.ScrollRadius(float.NaN);
+            Check(Near(brush.Radius, 1) && Near(settings.radiusMetres, 2), "Minimum size and designer defaults survive invalid input");
+            var field = new GridHeightField(12, 12, 2);
+            var grid = Grid(field);
+            float radius = brush.Radius / grid.CellSize;
+            Vector2 tile = TerrainBrushRules.SnapCenter(new Vector2(3.99f, 4.01f), radius, brush.Mode);
+            Check(grid.Habitat.PaintBiome(tile, radius, HabitatBiome.Dirt, null, out _)
+                && grid.Habitat.BiomeAt(V(3, 4)) == HabitatBiome.Dirt && grid.Habitat.BiomeAt(V(4, 4)) != HabitatBiome.Dirt,
+                "A one-metre paint brush selects exactly the hovered tile even near a corner");
+            Vector2 vertex = TerrainBrushRules.SnapCenter(new Vector2(3.49f, 4.51f), radius, TerrainBrushMode.Raise);
+            Check(field.TryEdit(grid, vertex, radius, .1f, TerrainBrushMode.Raise, 0, out _)
+                && Near(field.Node(3, 5), .1f) && Near(field.Node(4, 5), 0),
+                "A one-metre sculpting brush can reach a single vertex from the middle of a tile");
+            Vector2 point = new Vector2(3.1f, 4.9f);
+            Check(TerrainBrushRules.SnapCenter(point, 1, TerrainBrushMode.Raise) == point, "Larger brushes track the cursor freely");
+        }
+        settings.radiusStep = .5f;
+        settings.minimumRadius = 3;
+        using (var brush = new TerrainEditingPresentation(null, null, null, settings))
+        {
+            brush.ScrollRadius(1);
+            Check(Near(brush.Radius, 3.5f), "Custom radius limits and wheel step are in world metres");
+        }
+    }
     public static void Main()
     {
+        CheckRadius();
         Check(Near(TerrainBrushRules.Falloff(0,3),1)&&Near(TerrainBrushRules.Falloff(3,3),0),"Circular brush is full strength at its centre and zero at its boundary");
         Check(TerrainBrushRules.Falloff(1,3)>TerrainBrushRules.Falloff(2,3),"Brush influence decreases smoothly with distance");
         Check(TerrainBrushRules.Falloff(4,3)==0&&TerrainBrushRules.Falloff(1,float.NaN)==0,"Invalid and outside falloff samples are harmless");

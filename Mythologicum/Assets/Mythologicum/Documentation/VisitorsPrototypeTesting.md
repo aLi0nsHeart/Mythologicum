@@ -17,7 +17,7 @@ The top-left overview shows current visitors, average satisfaction, departed and
 
 Visitors fear a nearby, visible creature with higher threat when no ordinary ground barrier separates them. A Chupacabra behind a complete fence can be watched safely; an escaped Chupacabra can frighten and hunt visitors using the same prey rules as goats. Harmless Hitotsume can also frighten people without dealing damage. Friendly park staff do not trigger visitor fear. Fleeing visitors may leave the path to escape danger. Fence and gate placement therefore matters even when a visitor path is close to an enclosure.
 
-To test this, watch guests beside a safely fenced Chupacabra, then open a gap or let it climb a wooden fence. Compare their reactions once the predator is on accessible nearby ground. Spiked fences prevent climbing but can take physical damage; reinforced fences resist creature attacks and sanctified fences block phasing. Closed staff gates retain their barrier's protections.
+To test this, watch guests beside a safely fenced Chupacabra, then open a gap or let it climb a wooden or reinforced fence. Compare their reactions once the predator is on accessible nearby ground. Spiked fences prevent climbing and sanctified fences block phasing. Closed staff gates block climbing and retain their barrier's remaining health.
 
 Mercenaries can respond to escaped creatures, while zookeepers heal injured animals, repair standing fences, deliver feeder supplies, and handle sedation and transport. Staff need reachable routes and suitable gates. See [BuildingManagement.md](BuildingManagement.md) for the new building panels, hiring and care workflow.
 

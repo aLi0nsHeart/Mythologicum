@@ -64,7 +64,8 @@ namespace Mythologicum
             originalGroundColliderEnabled=ground.enabled;ground.enabled=false;originalGroundRenderer.enabled=false;
             terrainArt=Resources.Load<TerrainArtDefinition>("Terrain/TerrainArt");
             terrainSurface=new ParkTerrainSurface(grid,terrainArt!=null&&terrainArt.grass!=null?terrainArt.grass:material,terrainArt!=null?terrainArt.cliff:null,terrainArt!=null?terrainArt.soil:null);
-            GetComponent<IsometricCameraController>()?.SetMapBounds(grid.Origin,grid.Width*grid.CellSize,grid.Depth*grid.CellSize);
+            var streets = grid.CityPark ? new UrbanCityStreets(grid, UrbanParkDefinition.Current) : null;
+            GetComponent<IsometricCameraController>()?.SetMapBounds(grid.Origin, grid.Width*grid.CellSize, grid.Depth*grid.CellSize, streets);
         }
         private void SeedBorderForest()
         {
@@ -91,9 +92,14 @@ namespace Mythologicum
             if(grid!=null&&habitatAttachmentRevision!=grid.Habitat.Revision)
             {habitatAttachmentRevision=grid.Habitat.Revision;habitatSurface?.Refresh();}
             if(grid.Terrain==null||attachmentRevision==grid.Terrain.Revision&&floorAttachmentRevision==grid.Habitat.FloorRevision)return;
+            var area = floorAttachmentRevision == grid.Habitat.FloorRevision ? grid.Terrain.EditedCellsSince(attachmentRevision) : null;
             attachmentRevision=grid.Terrain.Revision;floorAttachmentRevision=grid.Habitat.FloorRevision;
-            if(gridMesh!=null)Destroy(gridMesh);gridMesh=BuildGridVisual.CreateMesh(grid);gridObject.GetComponent<MeshFilter>().sharedMesh=gridMesh;
-            paths.RefreshTerrain();fences.RefreshTerrain();trees.RefreshTerrain();graves.RefreshTerrain();scarecrows?.RefreshTerrain();rocks?.RefreshTerrain();creatureWorld.RefreshGroundPositions();
+            // Strips, posts and corner-snapped scenery can sample across the adjacent cell boundary.
+            if (area.HasValue) area = new RectInt(area.Value.min - Vector2Int.one, area.Value.size + Vector2Int.one * 2);
+            buildGrid.Refresh(area);
+            paths.RefreshTerrain(area);
+            fences.RefreshTerrain(area);
+            trees.RefreshTerrain();graves.RefreshTerrain();scarecrows?.RefreshTerrain();rocks?.RefreshTerrain(area);creatureWorld.RefreshGroundPositions();
             waterTroughs?.RefreshTerrain();shelters?.RefreshTerrain();
             decorations?.RefreshTerrain();
             pathSelection.Invalidate();fenceSelection.Invalidate();

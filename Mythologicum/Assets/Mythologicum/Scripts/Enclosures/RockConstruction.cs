@@ -84,7 +84,11 @@ namespace Mythologicum
             }
             root.GetComponent<RuntimeGroundMesh>().Set(GroundMeshBuilder.Finish("Natural rock",vertices,triangles));
         }
-        public void RefreshTerrain(){foreach(var pair in rocks)Rebuild(pair.Key,pair.Value);}
+        public void RefreshTerrain(RectInt? area = null)
+        {
+            foreach (var pair in rocks)
+                if (!area.HasValue || area.Value.Contains(pair.Key)) Rebuild(pair.Key, pair.Value);
+        }
         public List<Vector2Int> Capture()=>new List<Vector2Int>(rocks.Keys);
         public void Dispose()
         {
