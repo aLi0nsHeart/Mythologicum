@@ -10,6 +10,7 @@ namespace Mythologicum
         private sealed class CityCache
         {
             internal readonly List<CityPart> Parts=new List<CityPart>();
+            internal readonly Dictionary<(Mesh,int,Material),List<(Matrix4x4 matrix,Bounds bounds)>> BuildingsAndProps=new();
             internal Material material;internal Texture2D ownedAtlas;
             internal int references,lastUse;
         }
@@ -24,6 +25,7 @@ namespace Mythologicum
         {
             bool custom=false;
             if(settings.cityPrefabs!=null)foreach(var prefab in settings.cityPrefabs)if(prefab!=null){custom=true;break;}
+            if(!custom)brickCity=Resources.Load<BrickCityDefinition>("Terrain/BrickCity");
             // The skyline has its own stable seed. Terrain seeds do not require new city meshes.
             var key=Hash128.Compute(JsonUtility.ToJson(settings)+"|"+grid.Width+"|"+grid.Depth+"|"+grid.CellSize.ToString("R",System.Globalization.CultureInfo.InvariantCulture));
             if(!custom&&cityCaches.TryGetValue(key,out cityCache))

@@ -50,15 +50,15 @@ namespace Mythologicum
         }
         public static Mesh Rails(UrbanCityLoop loop,CityAmbienceDefinition settings)
         {
-            var b=new CityAmbienceMeshes();int count=Mathf.CeilToInt(loop.Length/Mathf.Max(.5f,settings.railSegmentLength));var color=Fixed(new Color(.14f,.17f,.18f));
+            var b=new CityAmbienceMeshes();int count=Mathf.CeilToInt(loop.Length/Mathf.Max(.5f,settings.railSegmentLength));var color=Fixed(new Color(.035f,.04f,.045f));
             for(int i=0;i<count;i++){
                 var a=loop.Evaluate(i*loop.Length/count,out var af);var c=loop.Evaluate((i+1)*loop.Length/count,out var cf);
                 a.y-=.03f;c.y-=.03f;
                 var ar=Vector3.Cross(Vector3.up,af);var cr=Vector3.Cross(Vector3.up,cf);
                 for(int side=-1;side<=1;side+=2){float offset=side*Mathf.Max(.5f,settings.trackGauge)*.5f;
-                    b.Quad(a+ar*(offset-.045f),c+cr*(offset-.045f),c+cr*(offset+.045f),a+ar*(offset+.045f),color);}
+                    b.Quad(a+ar*(offset-.07f),c+cr*(offset-.07f),c+cr*(offset+.07f),a+ar*(offset+.07f),color);}
             }
-            return b.Finish("Embedded rails on second city boulevard");
+            return b.Finish("Embedded city tram rails");
         }
     }
 }

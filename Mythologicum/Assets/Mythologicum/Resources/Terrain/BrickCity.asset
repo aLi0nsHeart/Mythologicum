@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71d03d21d1da46879c74e6ff443d0b25, type: 3}
+  m_Name: BrickCity
+  m_EditorClassIdentifier: 
+  houses:
+  - {fileID: 2933441652109186588, guid: b40f1a9b33684fa41a58a72b63c38bb5, type: 3}
+  - {fileID: 8094512155698756392, guid: f23fe225bf6691049b7bd4d491ed7368, type: 3}
+  - {fileID: 4183662301874563513, guid: cd2c3f9874d120e4384558b879d64283, type: 3}
+  - {fileID: 1348650408581861085, guid: 4b24a9fc6e2cd7a41b3134f2a086d036, type: 3}
+  - {fileID: 8222634586773124890, guid: 28db0c19e8981014c8c3611af85b7ed1, type: 3}
+  - {fileID: 4318619312796259560, guid: fc0ef996c68cb1f4d83cd7c66e89339f, type: 3}
+  - {fileID: 2838869928392989591, guid: 26b492e231b7b1146bac88823da5b7a7, type: 3}
+  hedges:
+  - {fileID: 7910827499815543021, guid: 36f5518a86eace54aaa29986049a4119, type: 3}
+  - {fileID: 4937943765824556656, guid: 32139665d5db7a84292e02059022f94a, type: 3}
+  - {fileID: 8405353544203574673, guid: ac866348c849f7f4b9e55c70f0e04234, type: 3}
+  church: {fileID: 1146060793637307468, guid: c096c189649578149a8521badc9999cc, type: 3}
+  tree: {fileID: 6524208677132933781, guid: a1800a31b0d0e8540babef6826b41df3, type: 3}
+  lamp: {fileID: 3013324181264259581, guid: 71080a8bd0eb209449b25cdc22a102f4, type: 3}
+  bench: {fileID: 204350213862842834, guid: 429bc4f88721206429e54ae0887ad553, type: 3}
+  table: {fileID: 5878069373619145486, guid: 5b7263ac521c0e142bd2be63caf3a694, type: 3}
+  chair: {fileID: 2957230343778644081, guid: 43dd51e413153c1439789c57e6eab08e, type: 3}
+  parasol: {fileID: 7657651092850339694, guid: b6c7aea4ab824e643a5ae113a0be2d2f, type: 3}
+  palettes:
+  - {fileID: 2100000, guid: 31f7a96218fb98a40b5263cad8705c5a, type: 2}
+  - {fileID: 2100000, guid: ec71fb6f011bf8f4381b309f5945fa8b, type: 2}
+  - {fileID: 2100000, guid: 31f7a96218fb98a40b5263cad8705c5a, type: 2}
+  - {fileID: 2100000, guid: ec71fb6f011bf8f4381b309f5945fa8b, type: 2}
+  - {fileID: 2100000, guid: 9c7006f75cc2c6e4c9753d8145c2c3c6, type: 2}
+  street: {fileID: 2100000, guid: 6f23304beb929ec4abfb48831c550772, type: 2}
+  pavement: {fileID: 2100000, guid: b4d959b7c00f29047b11555abb269f12, type: 2}

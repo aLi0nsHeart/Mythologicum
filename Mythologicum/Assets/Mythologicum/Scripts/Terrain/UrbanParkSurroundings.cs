@@ -67,9 +67,24 @@ namespace Mythologicum
             source.DisableKeyword("_EMISSION");if(source.HasProperty("_EmissionColor"))source.SetColor("_EmissionColor",Color.black);
             root=new GameObject("City surrounding the park");root.transform.position=grid.Origin+Vector3.up*(grid.Terrain?.Node(0,0)??settings.borderHeight);
             fenceRoot=new GameObject("Decorative cast-iron park boundary",typeof(MeshFilter),typeof(MeshRenderer));fenceRoot.transform.SetParent(root.transform,false);
-            BuildOrReuseCity();Refresh();
+            BuildOrReuseCity();
+            Refresh();
             smog = CreateSmog();
+            RenderPipelineManager.beginCameraRendering += PrepareCityView;
             ambience=new UrbanCityAmbience(grid,settings,root.transform.position.y,people);
+        }
+        private void PrepareCityView(ScriptableRenderContext context, Camera camera)
+        {
+            if (disposed || !root)
+            {
+                RenderPipelineManager.beginCameraRendering -= PrepareCityView;
+                return;
+            }
+            if (!root.activeInHierarchy || (camera.cullingMask & 1) == 0) return;
+            var sky = RenderSettings.skybox;
+            if (sky != null && sky.HasProperty("_WeatherWeights"))
+                smog.CopyMatchingPropertiesFromMaterial(sky);
+            if (brickCity != null) DrawBrickCity(camera);
         }
         private Material CreateSmog()
         {
@@ -85,10 +100,7 @@ namespace Mythologicum
             meshes.Add(mesh);
             var material = new Material(Resources.Load<Shader>("Terrain/CitySmog")) { name = "City smog" };
             material.SetVector("_Park", new Vector4(grid.Origin.x + width * .5f, grid.Origin.z + depth * .5f, width * .5f, depth * .5f));
-            float highestRoof = root.transform.position.y;
-            foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>())
-                highestRoof = Mathf.Max(highestRoof, renderer.bounds.max.y);
-            material.SetVector("_HazeRange", new Vector4(start, Mathf.Max(start + 1, streets.SmogEnd), highestRoof, 0));
+            material.SetVector("_HazeRange", new Vector4(start, Mathf.Max(start + 1, streets.SmogEnd), 0, 0));
             var go = new GameObject("City smog", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(root.transform, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -100,7 +112,17 @@ namespace Mythologicum
         public void TickAmbience(Camera camera,float deltaTime)=>ambience?.Tick(camera,deltaTime);
         private void View(string name,Batch batch,Color color,bool facade=false)
         {
-            var mesh=batch.Mesh(name);mesh.UploadMeshData(true);
+            if(batch.vertices.Count==0)return;
+            bool tiled=StreetMaterial(name)!=null;
+            if(tiled)
+                for(int i=0;i<batch.vertices.Count;i++)
+                {
+                    var point=batch.vertices[i];
+                    batch.uv[i]=new Vector2(point.x,point.z)*.25f;
+                }
+            var mesh=batch.Mesh(name);
+            if(tiled)mesh.RecalculateTangents();
+            mesh.UploadMeshData(true);
             if(cityCache!=null)cityCache.Parts.Add(new CityPart{name=name,mesh=mesh,color=color,facade=facade});else meshes.Add(mesh);
             ShowCityMesh(name,mesh,color,facade);
         }
@@ -108,6 +130,12 @@ namespace Mythologicum
         {
             var go=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(root.transform,false);
             go.GetComponent<MeshFilter>().sharedMesh=mesh;var renderer=go.GetComponent<MeshRenderer>();renderer.sharedMaterial=facade?facadeMaterial:source;renderer.shadowCastingMode=ShadowCastingMode.Off;
+            var surface=StreetMaterial(name);
+            if(surface!=null)
+            {
+                renderer.sharedMaterial=surface;
+                return;
+            }
             var tint=new MaterialPropertyBlock();tint.SetColor("_BaseColor",color);tint.SetColor("_Color",color);renderer.SetPropertyBlock(tint);
         }
         private void BuildCity()
@@ -127,6 +155,9 @@ namespace Mythologicum
                 float outer=Mathf.Max(settings.horizonGroundExtent,settings.pavementWidth+totalRows*(settings.roadWidth+settings.buildingDepth+settings.pavementWidth*2)*settings.distantBlockScale);
                 road.Box(At(length*.5f,-.2f,outer*.5f),Size(length+(horizontal?outer*2:0),.3f,outer));
                 paving.Box(At(length*.5f,-.01f,settings.pavementWidth*.5f),Size(length,.2f,settings.pavementWidth));
+                // Each side owns the square at its starting corner.
+                float pavement=settings.pavementWidth;
+                paving.Box(At(-pavement*.5f,-.01f,pavement*.5f),Size(pavement,.2f,pavement));
                 float front=streets.FirstBuildingFront;
                 for(int row=0;row<totalRows;row++)
                 {
@@ -144,6 +175,12 @@ namespace Mythologicum
                             for(int edge=-1;edge<=1;edge+=2)
                                 paving.Box(At(crossing+edge*(streets.StreetWidth+settings.pavementWidth)*.5f,.01f,front+blockDepth*.5f),Size(settings.pavementWidth,.2f,blockDepth));
                         }
+                    }
+                    if(detailed && brickCity!=null)
+                    {
+                        PlanBrickRow(streets,side,row,front,blockWidth,blockDepth,paving);
+                        front+=blockDepth+settings.roadWidth+settings.pavementWidth*2;
+                        continue;
                     }
                     int lotIndex=0;
                     foreach(var lot in streets.Lots(side,-extension,length+extension,blockWidth,row))
@@ -271,6 +308,7 @@ namespace Mythologicum
         {
             if (disposed) return;
             disposed = true;
+            RenderPipelineManager.beginCameraRendering -= PrepareCityView;
             ambience?.Dispose();
             if (root != null) UnityEngine.Object.Destroy(root);
             foreach (var mesh in meshes) UnityEngine.Object.Destroy(mesh);

@@ -122,7 +122,7 @@ namespace Mythologicum
             }
         }
         private void Draw(Mesh mesh,Matrix4x4[] matrices,int count,Camera camera,MaterialPropertyBlock block)
-        {Graphics.DrawMeshInstanced(mesh,0,material,matrices,count,block,ShadowCastingMode.Off,false,0,camera,LightProbeUsage.Off);}
+        {Graphics.DrawMeshInstanced(mesh,0,material,matrices,count,block,ShadowCastingMode.On,true,0,camera,LightProbeUsage.Off);}
         private bool InView(Camera camera,Bounds bounds)
         {var offset=bounds.ClosestPoint(camera.transform.position)-camera.transform.position;return offset.sqrMagnitude<=Mathf.Pow(Mathf.Max(10,settings.visibleDistance),2)&&GeometryUtility.TestPlanesAABB(planes,bounds);}
         private void ChooseSidewalks(Camera camera)

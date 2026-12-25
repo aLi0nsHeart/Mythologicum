@@ -42,7 +42,7 @@ namespace Mythologicum
             }
             foreach (Renderer renderer in renderers)
             {
-                if (!tree) renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.shadowCastingMode = tree ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 renderer.receiveShadows = true;
             }
             return visual;

@@ -137,7 +137,7 @@ namespace Mythologicum
             foreach(var group in groups)if(group.count>0) {
                 group.properties.SetFloat("_CityClock",clock);
                 foreach(var part in group.model.parts)for(int submesh=0;submesh<part.materials.Length;submesh++) {
-                    Graphics.DrawMeshInstanced(part.mesh,submesh,part.materials[submesh],group.matrices,group.count,group.properties,ShadowCastingMode.Off,false,0,camera,LightProbeUsage.Off);calls++;
+                    Graphics.DrawMeshInstanced(part.mesh,submesh,part.materials[submesh],group.matrices,group.count,group.properties,ShadowCastingMode.On,true,0,camera,LightProbeUsage.Off);calls++;
                 }
             }
             return calls;
