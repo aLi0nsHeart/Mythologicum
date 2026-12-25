@@ -104,7 +104,8 @@ select its three speeds. The standard bindings are:
 
 | Action | Default key |
 | --- | --- |
-| Pause or resume simulation | Space |
+| Pause or resume simulation | Tap Space |
+| Show moods and activities | Hold Space |
 | Normal / double / triple speed | 1 / 2 / 3 |
 | Pause menu | Escape |
 | Pan | W, A, S, D, arrow keys or right-drag |
@@ -118,6 +119,22 @@ select its three speeds. The standard bindings are:
 | Enclosures / terrain / demolish | H / T / X |
 | Staff gate / rotate building | G / R |
 | Undo construction | Ctrl+Z |
+
+Hold **Space** for 0.2 seconds to see what the creatures, visitors and staff
+on screen are doing. Release to hide the bubbles. This works at any speed,
+including while paused. Rebinding the simulation pause key moves both gestures.
+The timing is adjustable under **Overview Hold Seconds** on
+`Resources/Interface/DefaultPlayControls.asset`.
+
+The portraits come from the [creature preview cache](CreatureProfiles.md).
+Goats and schools of fish are excluded. People use the same icons as the HUD.
+When space runs out, point at a small mood face to give that actor priority
+for a full bubble. You can still select actors through the overlay.
+
+The faces reflect creature happiness and agitation, visitor satisfaction and
+immediate danger. Staff have no happiness score, so their expression reflects
+fear and blocked tasks. The text uses the same activities as the inspection
+panels. None of these indicators changes the simulation.
 
 Camera movement and interface interaction remain responsive when the simulation
 is paused. Escape first closes an open menu or cancels the active tool.

@@ -383,9 +383,16 @@ namespace Mythologicum
         // After camera movement, so the preview follows the final camera pose.
         private void LateUpdate()
         {
-            if(!ready||SceneTransition.IsLoading)return;
+            if (!ready || SceneTransition.IsLoading) { overview?.Hide(); return; }
             urbanSurroundings?.TickAmbience(view,GameSaveMenu.IsOpen?0:Time.deltaTime);
-            if (GameSaveMenu.IsOpen) {parkStatus?.Refresh();ResetTerrainStroke();if(terrainCursor!=null)terrainCursor.gameObject.SetActive(false);return;}
+            if (GameSaveMenu.IsOpen)
+            {
+                overview?.Hide();
+                parkStatus?.Refresh();
+                ResetTerrainStroke();
+                if (terrainCursor != null) terrainCursor.gameObject.SetActive(false);
+                return;
+            }
             RefreshTerrainAttachments();
             economy.Advance(Time.deltaTime);
             Weather.Tick(Time.deltaTime);
@@ -419,6 +426,7 @@ namespace Mythologicum
                 notifications.Refresh();
                 parkStatus?.View.SetMailCount(Progression.Inbox.UnreadCount);
                 encyclopedia?.Refresh();
+                RefreshOverview();
                 UpdateConstructionHistoryUI();
             }
             if (terrainStroke && Mouse.current != null && !Mouse.current.leftButton.isPressed) ResetTerrainStroke();
@@ -1001,6 +1009,7 @@ namespace Mythologicum
 
         private void OnDisable()
         {
+            overview?.Hide();
             // Scene/application teardown can destroy the canvas before this controller.
             if (gridObject != null && palette?.Root != null && !SceneTransition.IsLoading) SelectTool(Tool.None);
         }
@@ -1019,6 +1028,7 @@ namespace Mythologicum
             if(terrainCursorMaterial!=null)Destroy(terrainCursorMaterial);
             management?.Dispose();
             parkManagement?.Dispose();
+            overview?.Dispose();
             parkStatus?.Dispose();
             encyclopedia?.Dispose();
             notifications?.Dispose();

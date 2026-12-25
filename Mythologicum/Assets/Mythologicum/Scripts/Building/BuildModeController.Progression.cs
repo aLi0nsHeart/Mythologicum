@@ -11,6 +11,8 @@ namespace Mythologicum
         private NotificationPresentation notifications;
         private EncyclopediaPresentation encyclopedia;
         private ParkStatusPresentation parkStatus;
+        private SimulationSpeedControls speedControls;
+        private ParkOverview overview;
         private ParkAlertMonitor alerts;
         private ParkOverlayPresentation overlays;
         public bool ManagementOpen => (management?.IsOpen ?? false)||(parkManagement?.IsOpen ?? false)
@@ -44,7 +46,7 @@ namespace Mythologicum
             overlays=new ParkOverlayPresentation(canvas,grid,fences.Layout,buildingConstruction.Network,enclosureMap,creatureWorld.IsClear);
             alerts=new ParkAlertMonitor(grid,fences.Layout,buildingConstruction.Network,creatureWorld,visitorWorld,staffWorld,enclosureMap,Progression.Inbox);
             alerts.ResetBaseline();
-            SimulationSpeedControls.Attach(canvas,showButtons:false);
+            speedControls = SimulationSpeedControls.Attach(canvas, showButtons:false);
             InitializeConstructionHistory(canvas);
             encyclopedia=new EncyclopediaPresentation(canvas,creatureCatalog,staffWorld.Research);
             notifications=new NotificationPresentation(canvas,Progression.Inbox,cell=>{
@@ -60,6 +62,17 @@ namespace Mythologicum
             overlays.UseHudControls();
             hud.SetMailCount(Progression.Inbox.UnreadCount);
             palette.ConfigureProgression(Progression);
+        }
+        private void RefreshOverview()
+        {
+            if (speedControls == null || !speedControls.OverviewHeld || ManagementOpen || GameSaveMenu.IsOpen
+                || GameInput.BlocksGameplayInput)
+            {
+                overview?.Hide();
+                return;
+            }
+            overview ??= new ParkOverview(SceneTransition.GameplayCanvas, parkStatus.View);
+            overview.Refresh(view, creatureWorld, staffWorld, visitorWorld);
         }
         private void ChooseHudOverlay(ParkOverlayMode mode)
         {
