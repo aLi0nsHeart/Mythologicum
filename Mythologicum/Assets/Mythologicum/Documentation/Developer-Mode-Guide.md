@@ -16,6 +16,15 @@ are recorded, but the bank balance does not change. Turning the mode off resumes
 ordinary cash accounting. Legacy saved `unlimited` flags remain readable for
 compatibility, but loading a park follows the current Editor session's mode.
 
+## Testing unfinished creatures
+
+After placing a park entrance, enable Developer Mode and open **Creatures**.
+The developer menu uses **Manually Placeable** independently of **Active**.
+All 28 current creatures, including Fish School, support manual testing.
+Habitat and spacing rules still apply. Inactive species have no encyclopedia
+link or expedition listing, even in Developer Mode. Check **Active** on the
+species asset and reopen the park when it is ready for normal play.
+
 ## Adding developer tools
 
 `DeveloperMode.Available` identifies Editor availability.

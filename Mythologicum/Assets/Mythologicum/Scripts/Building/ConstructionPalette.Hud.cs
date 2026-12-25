@@ -159,7 +159,10 @@ namespace Mythologicum
                 : button == rockChoice ? "scenery.rocks"
                 : button == treeChoice ? "construction.item.trees" : button == gravestoneChoice ? "construction.item.gravestones"
                 : button == scarecrowChoice ? "construction.item.scarecrow" : button == troughChoice ? "habitat.trough.name" : button == caveChoice ? "habitat.cave.name" : null;
-            return new HudChoice { Artwork = button == rockChoice ? rockIcon : null, IconId = key, Title = () => titleId == null ? button.GetComponentInChildren<Text>().text : Loc.Text(titleId) };
+            Sprite artwork = button == rockChoice ? rockIcon
+                : button == gravestoneChoice ? ParkSceneryDefinition.Load()?.gravestoneIcon
+                : button == scarecrowChoice ? ParkSceneryDefinition.Load()?.scarecrowIcon : null;
+            return new HudChoice { Artwork = artwork, IconId = key, Title = () => titleId == null ? button.GetComponentInChildren<Text>().text : Loc.Text(titleId) };
         }
         private static string FenceTitle(FenceKind kind)
         {

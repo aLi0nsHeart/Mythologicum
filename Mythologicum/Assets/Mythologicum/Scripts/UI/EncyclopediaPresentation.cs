@@ -33,7 +33,8 @@ namespace Mythologicum
         {
             this.research = research ?? throw new ArgumentNullException(nameof(research)); AddGuides();
             var included = new HashSet<CreatureDefinition>();
-            if (species != null) foreach (var creature in species) if (creature != null && included.Add(creature)) sections[1].Add(new Entry(creature));
+            if (species != null) foreach (var creature in species)
+                if (creature != null && creature.active && included.Add(creature)) sections[1].Add(new Entry(creature));
             view = DatabaseScreen.Create(canvas, "Encyclopedia window", "ui.encyclopedia.encyclopedia", Close); root = view.gameObject;
             articleTitle = view.SectionHeading(view.Content, "Encyclopedia article title", new Rect(0, 16, 630, 54));
             articleTitle.alignment = TextAnchor.MiddleCenter;

@@ -13,11 +13,13 @@ namespace Mythologicum
         private readonly Material stoneMaterial;
         private readonly Dictionary<Vector2Int, GameObject> stones = new Dictionary<Vector2Int, GameObject>();
         private bool disposed;
+        public EnrichmentVariants Variants { get; } = new EnrichmentVariants(ParkSceneryDefinition.Load()?.gravestones);
 
         public GravestoneConstruction(SquareBuildGrid grid, EnvironmentGrid environment, Transform parent, Material material)
         {
             this.grid = grid; this.environment = environment; this.parent = parent;
-            stoneMaterial = new Material(material) { name = "Gravestone stone", color = new Color(.46f, .48f, .49f) };
+            if (Variants.Count == 0)
+                stoneMaterial = new Material(material) { name = "Gravestone stone", color = new Color(.46f, .48f, .49f) };
         }
 
         public bool Occupies(Vector2Int cell) => stones.ContainsKey(cell);
@@ -38,7 +40,7 @@ namespace Mythologicum
         }
 
         public bool TryPlace(Vector2Int cell)=>TryPlace(new SceneryAnchor(cell));
-        public bool TryPlace(SceneryAnchor anchor)
+        public bool TryPlace(SceneryAnchor anchor, string savedModel = null)
         {
             var cell=anchor.Cell;
             Physics.SyncTransforms();
@@ -46,18 +48,21 @@ namespace Mythologicum
             grid.Scenery.Add(SceneryKind.Gravestone,anchor);
             var root = new GameObject($"Gravestone [{cell.x}, {cell.y}]");
             root.transform.SetParent(parent, false); root.transform.position = anchor.Position(grid);
-            CreateVisual(root.transform);
+            CreateVisual(root.transform, cell, savedModel);
             var collider = root.AddComponent<BoxCollider>();
-            collider.isTrigger = true; collider.center = Vector3.up * .6f;
-            collider.size = new Vector3(grid.CellSize * .75f, 1.2f, grid.CellSize * .6f);
+            float height = Mathf.Max(1.2f, root.GetComponentInChildren<Renderer>(true).bounds.size.y);
+            collider.isTrigger = true; collider.center = Vector3.up * (height * .5f);
+            collider.size = new Vector3(grid.CellSize * .75f, height, grid.CellSize * .6f);
             stones.Add(cell, root);
             root.AddComponent<DemolitionTarget>().Initialize(() =>
-            { environment.RemoveGravestone(cell); stones.Remove(cell);grid.Scenery.Remove(SceneryKind.Gravestone,cell); });
+            { environment.RemoveGravestone(cell); stones.Remove(cell); Variants.Remove(cell); grid.Scenery.Remove(SceneryKind.Gravestone,cell); });
             return true;
         }
 
-        public void CreateVisual(Transform parent)
+        public void CreateVisual(Transform parent) => CreateVisual(parent, null, null);
+        private void CreateVisual(Transform parent, Vector2Int? cell, string savedModel)
         {
+            if (Variants.Count > 0) { Variants.Show(parent, 1.5f, 1.7f, cell, savedModel); return; }
             float width = Mathf.Min(1f, grid.CellSize * .65f);
             Part(parent, "Stone base", PrimitiveType.Cube, new Vector3(0f,.12f,0f), new Vector3(width * 1.2f,.24f,.55f));
             Part(parent, "Headstone", PrimitiveType.Cube, new Vector3(0f,.62f,0f), new Vector3(width,.75f,.22f));

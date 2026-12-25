@@ -13,6 +13,8 @@ namespace Mythologicum
     public sealed class CreatureDefinition : ScriptableObject
     {
         [Header("Species")]
+        [Tooltip("Include this species in the encyclopedia and expeditions when a park opens. Developer placement uses Manually Placeable independently.")]
+        public bool active = true;
         public string displayName = "creature.name.new";
         public string DisplayName => Loc.Resolve(displayName);
         [Min(0),Tooltip("Response to acoustic deterrents. Zero makes this species immune to loudspeakers.")]

@@ -21,6 +21,7 @@ namespace Mythologicum
         public List<WaterTroughSave> waterTroughs;
         public List<SavedShelter> shelters;
         public List<SavedTreeVisual> treeVisuals;
+        public List<SavedEnrichmentVisual> enrichmentVisuals;
         public MapGenerationOptions generation;
         public List<Vector2Int> rocks;
         // Generated rocks and older saves use the seed and cell to choose the model.

@@ -20,8 +20,16 @@ namespace Mythologicum
         private void InitializeProgression()
         {
             var definition=Resources.Load<ProgressionDefinition>("Progression/DefaultProgression");
-            var ratings=new Dictionary<string,int>();foreach(var creature in creatureCatalog)ratings[creature.name]=creature.rating;
-            Progression=new ParkProgression(definition!=null?definition.rules:new ProgressionRules(),economy,buildingConstruction.Network,ratings,
+            // Legacy stock and missions still need ratings for inactive species.
+            var ratings=new Dictionary<string,int>();
+            var activeSpecies=new HashSet<string>();
+            foreach(var creature in creatureCatalog)
+            {
+                ratings[creature.name]=creature.rating;
+                if(creature.active)activeSpecies.Add(creature.name);
+            }
+            var rules=definition!=null?definition.rules:new ProgressionRules();
+            Progression=new ParkProgression(rules.WithActiveSpecies(activeSpecies.Contains),economy,buildingConstruction.Network,ratings,
                 ()=>Random.value,id=>Species(id)?.displayName??id);
             if(grid.CityPark)Railways=new ExpeditionRailwayWorld(grid,buildingConstruction.Network,Progression,buildingMaterial);
             staffWorld.Progression=Progression;
@@ -95,7 +103,7 @@ namespace Mythologicum
         {SelectTool(Tool.None);management.Close();parkManagement.Close();notifications.Close();encyclopedia.Open();}
         private void OpenCreatureEncyclopedia(CreatureDefinition species)
         {
-            if (species == null || encyclopedia == null) return;
+            if (encyclopedia == null || !encyclopedia.HasSpecies(species)) return;
             SelectTool(Tool.None);
             management.Close(); parkManagement.Close(); notifications.Close();
             encyclopedia.OpenSpecies(species);

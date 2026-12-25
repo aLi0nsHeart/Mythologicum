@@ -452,9 +452,11 @@ namespace Mythologicum
                 if ((tool == Tool.Building || tool == Tool.ViewingWindow) && GameInput.Pressed(GameplayAction.RotateBuilding))
                     buildingRotation = (buildingRotation + (selectedBuilding.kind == BuildingKind.PettingZoo || selectedBuilding.kind == BuildingKind.ViewingWindow ? 2 : 1)) % 4;
                 if (tool == Tool.Decoration && GameInput.Pressed(GameplayAction.RotateBuilding)) buildingRotation = (buildingRotation + 1) % 4;
-                if (tool == Tool.Rock && GameInput.Pressed(GameplayAction.RotateBuilding))
+                if ((tool == Tool.Rock || tool == Tool.Gravestone || tool == Tool.Scarecrow) && GameInput.Pressed(GameplayAction.RotateBuilding))
                 {
-                    rocks.NextVariant();
+                    if (tool == Tool.Rock) rocks.NextVariant();
+                    else if (tool == Tool.Gravestone) graves.Variants.Next();
+                    else scarecrows.Variants.Next();
                     ResetPlacementPreview();
                 }
                 if (tool == Tool.Tree && trees.SelectedSpecies != null && GameInput.Pressed(GameplayAction.RotateBuilding))
@@ -483,8 +485,8 @@ namespace Mythologicum
                 : tool == Tool.Rock ? Loc.Format("scenery.rock.controls", rocks.Variant+1, rocks.VariantCount, GameInput.KeyCaption(GameplayAction.RotateBuilding))
                 : tool == Tool.Terraform ? TerrainBrushControls()
                 : tool == Tool.Tree ? Loc.Format("park.build_mode_controller.click_plant_tree_tool_remove_trees_esc_finish", GameInput.KeyCaption(GameplayAction.Demolish))
-                : tool == Tool.Gravestone ? Loc.Format("park.build_mode_controller.click_place_gravestone_tool_remove_gravestones_esc_finish", GameInput.KeyCaption(GameplayAction.Demolish))
-                : tool == Tool.Scarecrow ? Loc.Format("enclosure.scarecrow.controls", GameInput.KeyCaption(GameplayAction.Demolish))
+                : tool == Tool.Gravestone ? EnrichmentControls("construction.item.gravestones", graves.Variants)
+                : tool == Tool.Scarecrow ? EnrichmentControls("construction.item.scarecrow", scarecrows.Variants)
                 : tool == Tool.ViewingWindow ? Loc.Text("attraction.window.controls")
                 : tool == Tool.Path
                     ? Loc.Text("park.build_mode_controller.click_a_start_tile_esc_cancel")
@@ -594,6 +596,9 @@ namespace Mythologicum
             if (valid && mouse.leftButton.wasPressedThisFrame)
                 TryPlaceConstruction(() => trees.TryPlace(anchor), "park.build_mode_controller.plant_tree");
         }
+
+        private static string EnrichmentControls(string title, EnrichmentVariants variants) =>
+            Loc.Format("scenery.enrichment.controls", Loc.Text(title), variants.Index + 1, Mathf.Max(1, variants.Count), GameInput.KeyCaption(GameplayAction.RotateBuilding));
 
         private void ApplyGravestone(Mouse mouse, Vector2Int cell)
         {

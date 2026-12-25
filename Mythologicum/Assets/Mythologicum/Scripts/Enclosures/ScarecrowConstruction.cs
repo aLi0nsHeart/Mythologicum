@@ -15,6 +15,7 @@ namespace Mythologicum
         private readonly Material wood, clothing, straw;
         private readonly Dictionary<Vector2Int, GameObject> models = new Dictionary<Vector2Int, GameObject>();
         private bool disposed;
+        public EnrichmentVariants Variants { get; } = new EnrichmentVariants(ParkSceneryDefinition.Load()?.scarecrows);
 
         public ScarecrowConstruction(SquareBuildGrid grid, EnvironmentGrid environment, Transform parent, Material material,
             ScarecrowDefinition settings = null, ParkBuildingNetwork buildings = null)
@@ -22,6 +23,7 @@ namespace Mythologicum
             this.grid = grid; this.environment = environment; this.parent = parent;
             this.buildings = buildings;
             this.settings = settings != null ? settings : ScarecrowDefinition.Current;
+            if (Variants.Count > 0) return;
             wood = new Material(material) { name = "Scarecrow wood", color = this.settings.woodColor };
             clothing = new Material(material) { name = "Scarecrow clothing", color = this.settings.clothingColor };
             straw = new Material(material) { name = "Scarecrow straw", color = this.settings.strawColor };
@@ -48,7 +50,7 @@ namespace Mythologicum
         }
 
         public bool TryPlace(Vector2Int cell)=>TryPlace(new SceneryAnchor(cell));
-        public bool TryPlace(SceneryAnchor anchor)
+        public bool TryPlace(SceneryAnchor anchor, string savedModel = null)
         {
             var cell=anchor.Cell;
             Physics.SyncTransforms();
@@ -56,19 +58,21 @@ namespace Mythologicum
             grid.Scenery.Add(SceneryKind.Scarecrow,anchor);
             var model = new GameObject($"Scarecrow [{cell.x}, {cell.y}]");
             model.transform.SetParent(parent, false); model.transform.position = anchor.Position(grid);
-            CreateVisual(model.transform);
+            CreateVisual(model.transform, cell, savedModel);
             var collider = model.AddComponent<BoxCollider>();
             collider.isTrigger = true;
             collider.center = Vector3.up * settings.height * .5f;
             collider.size = new Vector3(grid.CellSize * .7f, settings.height, grid.CellSize * .45f);
             models.Add(cell, model);
             model.AddComponent<DemolitionTarget>().Initialize(new ConstructionSite(ConstructionPart.Scarecrow, cell), () =>
-            { environment.RemoveScarecrow(cell); models.Remove(cell);grid.Scenery.Remove(SceneryKind.Scarecrow,cell); });
+            { environment.RemoveScarecrow(cell); models.Remove(cell); Variants.Remove(cell); grid.Scenery.Remove(SceneryKind.Scarecrow,cell); });
             return true;
         }
 
-        public void CreateVisual(Transform parent)
+        public void CreateVisual(Transform parent) => CreateVisual(parent, null, null);
+        private void CreateVisual(Transform parent, Vector2Int? cell, string savedModel)
         {
+            if (Variants.Count > 0) { Variants.Show(parent, settings.height / 2f, settings.height, cell, savedModel); return; }
             float h = settings.height, width = Mathf.Min(grid.CellSize * .75f, h * .8f);
             Part(parent, "Stake", PrimitiveType.Cylinder, new Vector3(0, h * .38f, 0), new Vector3(h * .065f, h * .38f, h * .065f), wood);
             Part(parent, "Crossbar", PrimitiveType.Cube, new Vector3(0, h * .64f, 0), new Vector3(width, h * .055f, h * .06f), wood);

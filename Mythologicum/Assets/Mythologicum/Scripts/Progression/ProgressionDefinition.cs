@@ -11,6 +11,13 @@ namespace Mythologicum
         [Min(0), Tooltip("One-time price to unlock this location.")] public float accessCost = 350f;
         public Vector2 mapPosition;
         public string[] species = Array.Empty<string>();
+
+        internal ExpeditionRegion WithActiveSpecies(Predicate<string> active)
+        {
+            var copy = (ExpeditionRegion)MemberwiseClone();
+            copy.species = Array.FindAll(species ?? Array.Empty<string>(), active);
+            return copy;
+        }
     }
     [Serializable] public sealed class ExpeditionDifficulty
     {
@@ -66,6 +73,17 @@ namespace Mythologicum
         public float notificationMergeSeconds = 5f;
         [Header("Locations")]
         public ExpeditionRegion[] regions = DefaultRegions();
+
+        // The map and mission draw share the same per-park roster. Preserve the authored
+        // regions, including empty ones, so permits and capture history still resolve.
+        public ProgressionRules WithActiveSpecies(Predicate<string> active)
+        {
+            var copy = (ProgressionRules)MemberwiseClone();
+            copy.regions = Array.ConvertAll(regions, region => region.WithActiveSpecies(active));
+            copy.startingCreatures = Array.FindAll(startingCreatures ?? Array.Empty<CreatureStock>(),
+                item => item != null && active(item.species));
+            return copy;
+        }
         [Header("Mission difficulties")]
         public ExpeditionDifficulty[] difficulties = {
             new ExpeditionDifficulty { id="survey", name="park.progression_definition.survey", minimumRating=1, maximumRating=2, successChance=.8f, costPerTeam=120, seconds=60 },

@@ -61,6 +61,8 @@ Settings affect newly generated parks. Saved terrain and natural water level are
 
 ## Entrances and visitors
 
+The perimeter uses the two-metre iron and stone panel and the pillar in `Resources/Environment/ParkScenery.asset`. Each panel includes its final post. **Panel Span** and **Panel Post Offset** specify the spacing and post centre in the original mesh. **Fence Height** in `UrbanPark.asset` scales the assembly. Straight runs adjust to fit between corners, entrances and expedition centres. The perimeter is one decorative mesh with no enclosure or collision behaviour.
+
 Move an entrance preview near any map edge: it snaps and faces into the park. Its rear sits on the decorative boundary, which opens around the footprint. Interior placement is invalid. Add a public path to its inward-facing door to open it.
 
 A park starts with one entrance slot, plus one per full star, up to six slots. A rating drop does not remove existing entrances. Each additional **open** entrance doubles base visitor capacity: one entrance = 1x, two = 2x, three = 4x, etc. Arrival demand grows linearly with open entrances: by default one entrance = 1x, two = 2x, three = 3x, etc., before exhibition appeal, reputation, safety and prices apply. **DefaultVisitors > Arrivals > Arrival Demand Per Extra Entrance** adjusts this bonus; zero restores the old arrival rate. Disconnected entrances provide neither bonus. Visitors can enter and leave through different reachable entrances; each entrance collects its own ticket price. Separate entrance path networks can operate independently. Park Management lists built entrances, open entrances and the current slot limit.

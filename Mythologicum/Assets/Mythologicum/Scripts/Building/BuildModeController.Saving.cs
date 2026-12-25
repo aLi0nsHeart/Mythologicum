@@ -32,6 +32,9 @@ namespace Mythologicum
             data.aquariumTunnels=grid.Tunnels.Capture();
             data.waterTroughs = waterTroughs?.Capture(); data.shelters = shelters?.Capture();
             data.treeVisuals=trees.CaptureVisuals();
+            data.enrichmentVisuals = new List<SavedEnrichmentVisual>();
+            graves.Variants.Capture(data.enrichmentVisuals);
+            scarecrows.Variants.Capture(data.enrichmentVisuals);
             data.generation=mapOptions?.Clone();data.rocks=rocks.Capture();
             data.rockVisuals=rocks.CaptureVisuals();
             data.decorations = decorations?.Capture();
@@ -295,6 +298,14 @@ namespace Mythologicum
                 foreach (var record in network.Records)
                     if (record.Footprint.AccessCell == cell) throw new InvalidDataException(Loc.Text("park.save.scarecrow_blocks_entrance"));
             }
+            if (data.enrichmentVisuals != null)
+            {
+                var cells = new HashSet<Vector2Int>(data.graves);
+                if (data.scarecrows != null) cells.UnionWith(data.scarecrows);
+                foreach (var visual in data.enrichmentVisuals)
+                    if (visual == null || !cells.Remove(visual.cell) || string.IsNullOrEmpty(visual.prefab))
+                        throw new InvalidDataException(Loc.Text("scenery.enrichment.invalid"));
+            }
             var rockCells=new HashSet<Vector2Int>();
             if(data.rocks!=null)foreach(var cell in data.rocks)
             {
@@ -535,9 +546,14 @@ namespace Mythologicum
                     RestoreFenceWindow(edge, saved);
                 }
                 foreach (var cell in data.trees) if (!trees.RestoreTree(SceneryPlacement.Saved(data,SceneryKind.Tree,cell),data.treeVisuals?.Find(item=>item.cell==cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_tree"));
-                foreach (var cell in data.graves) if (!graves.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Gravestone,cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_gravestone"));
+                var enrichmentModels = new Dictionary<Vector2Int,string>();
+                if (data.enrichmentVisuals != null)
+                    foreach (var visual in data.enrichmentVisuals) enrichmentModels.Add(visual.cell, visual.prefab);
+                string ModelAt(Vector2Int cell) => enrichmentModels.TryGetValue(cell, out var name) ? name : string.Empty;
+                foreach (var cell in data.graves)
+                    if (!graves.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Gravestone,cell),ModelAt(cell))) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_gravestone"));
                 if (data.scarecrows != null) foreach (var cell in data.scarecrows)
-                    if (!scarecrows.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Scarecrow,cell))) throw new InvalidDataException(Loc.Text("park.save.restore_scarecrow_failed"));
+                    if (!scarecrows.TryPlace(SceneryPlacement.Saved(data,SceneryKind.Scarecrow,cell),ModelAt(cell))) throw new InvalidDataException(Loc.Text("park.save.restore_scarecrow_failed"));
                 if(data.rocks!=null)
                 {
                     var models=new Dictionary<Vector2Int,string>();

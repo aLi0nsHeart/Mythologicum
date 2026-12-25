@@ -2,6 +2,8 @@
 
 ## Placement
 
+Under **Enclosures**, choose **Gravestones** or **Scarecrow**. Use **R** (the rebindable **Rotate building** key) to cycle through seven gravestones or two scarecrows. The preview keeps your choice between clicks. Graves remain walkable sleep sites and scarecrows remain reusable fear sources. Their model lists and thumbnails live in `Resources/Environment/ParkScenery.asset`. Saves store prefab names. Older parks and missing models use the first variant.
+
 Park decorations, aquarium decorations, trees, gravestones, scarecrows and rocks snap automatically to either a tile centre or a tile vertex, whichever is nearer the pointer. The model preview shows the actual position. Rocks are available under Enclosures. Rotation, repeated placement, demolition, costs and construction undo use the existing tools.
 
 A corner belongs to one adjacent available cell for construction and habitat bookkeeping. The snap helper tries the neighboring cells when the cell under the pointer is occupied, allowing a streetlamp beside a path without replacing that path. The current one-object-per-bookkeeping-cell rule remains; nearby occupied cells or solid obstacles can still prevent placement. One vertex cannot host duplicate scenery objects. Decorations keep their existing category and aquarium/ground requirements. Functional buildings, feeders, troughs and caves retain their existing footprints.

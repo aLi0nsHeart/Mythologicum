@@ -1,5 +1,17 @@
 # Third-party art credits
 
+## Poly Halloween Pack — polyperfect
+
+The shared import stores the following 11 source prefabs under `Assets/polyperfect/Poly Christmas/Prefabs`.
+
+| Source folder | Models used | In game |
+| --- | --- | --- |
+| Halloween | Gravestone_Old_Classic_Cross, Gravestone_Old_Classic_Broken, Gravestone_Old_Cross, Gravestone_Old_Small_A, Gravestone_Old_Small_B, Gravestone_Old_Small_C, Gravestone_Old_Tower | Seven gravestone variants |
+| Halloween | Scarecrow_B, Scarecrow_A | Two scarecrow variants |
+| Modular Parts/Fences | Wall_Graveyard_2m, Wall_Graveyard_Pillar | Park perimeter and opening posts |
+
+Project copies live under `Assets/Mythologicum` in the `Environment/PolyHalloween` folders under Models, Prefabs and UI. The two menu images were rendered from Gravestone_Old_Classic_Cross and Scarecrow_B. All 11 models share the project's Poly Nature copy of M_Universal_A and Universal_A_Alb. No monster models or animations are used.
+
 ## Poly Nature — polyperfect
 
 The generated park, brush tools and construction menu use 350 models from the shared Nature library. Unity placed the prefabs, meshes, palettes and terrain textures under `Assets/polyperfect/Poly Christmas` and the tree wind shader under `Assets/polyperfect/Poly Nature`. The [model inventory](Poly-Nature-Models.csv) lists every source prefab. Winter, snow, ice and holiday props are excluded.

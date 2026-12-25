@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9f13e9dcb024d109430b42831e1204c, type: 3}
   m_Name: Goat
   m_EditorClassIdentifier: 
+  active: 1
   displayName: creature.name.goat
   visitorAppeal:
     thrill: 0.05

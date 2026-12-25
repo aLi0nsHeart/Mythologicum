@@ -285,6 +285,12 @@ namespace Mythologicum
                 if((entry.Footprint.Definition.kind==BuildingKind.ParkEntrance||entry.Footprint.Definition.kind==BuildingKind.ExpeditionCentre)&&grid.BoundaryEntrance(entry.Footprint))
                     signature=unchecked(signature*31+entry.RuntimeId);
             if(signature==entranceSignature)return;entranceSignature=signature;
+            var scenery = ParkSceneryDefinition.Load();
+            if (scenery != null && scenery.fencePanel && scenery.fencePillar)
+            {
+                BuildParkFence(scenery);
+                return;
+            }
             var batch=new Batch();float w=grid.Width*grid.CellSize,d=grid.Depth*grid.CellSize,h=settings.fenceHeight;
             for(int side=0;side<4;side++)
             {
@@ -304,6 +310,58 @@ namespace Mythologicum
             var renderer=fenceRoot.GetComponent<MeshRenderer>();renderer.sharedMaterial=source;
             var tint=new MaterialPropertyBlock();tint.SetColor("_BaseColor",settings.iron);tint.SetColor("_Color",settings.iron);renderer.SetPropertyBlock(tint);renderer.shadowCastingMode=ShadowCastingMode.Off;
         }
+        // Each panel includes its final post. Adjacent runs can share that post at a corner.
+        // A run following a doorway needs one extra pillar at its open end.
+        private void BuildParkFence(ParkSceneryDefinition scenery)
+        {
+            var panel = scenery.fencePanel.GetComponent<MeshFilter>().sharedMesh;
+            var pillar = scenery.fencePillar.GetComponent<MeshFilter>().sharedMesh;
+            float scale = settings.fenceHeight / panel.bounds.size.y;
+            float inset = pillar.bounds.extents.x * scale;
+            var parts = new List<CombineInstance>();
+            float w = grid.Width * grid.CellSize, d = grid.Depth * grid.CellSize;
+            var corners = new[] { Vector3.zero, new Vector3(w,0,0), new Vector3(w,0,d), new Vector3(0,0,d) };
+            for (int side=0; side<4; side++)
+            {
+                var start = corners[side];
+                var direction = (corners[(side+1)%4] - start).normalized;
+                var rotation = Quaternion.Euler(0, -90 * side, 0);
+                int cells = side%2==0 ? grid.Width : grid.Depth;
+                int first = 0;
+                for (int i=0; i<=cells; i++)
+                {
+                    if (i<cells && !Opening(start + direction * ((i+.5f)*grid.CellSize))) continue;
+                    if (i>first)
+                    {
+                        bool afterOpening = first>0 || Opening(start + (corners[(side+3)%4]-start).normalized * (.5f*grid.CellSize));
+                        float from = first * grid.CellSize + (first>0 ? inset : 0);
+                        float to = i * grid.CellSize - (i<cells ? inset : 0);
+                        if (afterOpening)
+                            parts.Add(new CombineInstance { mesh = pillar, transform = Matrix4x4.TRS(
+                                start + direction*from, rotation, Vector3.one*scale) });
+                        int count = Mathf.Max(1, Mathf.RoundToInt((to-from)/(scenery.panelSpan*scale)));
+                        float pitch = (to-from)/count;
+                        float stretch = pitch/scenery.panelSpan;
+                        for (int n=1; n<=count; n++)
+                        {
+                            float offset = from + pitch*n - scenery.panelPostOffset*stretch;
+                            parts.Add(new CombineInstance { mesh = panel, transform = Matrix4x4.TRS(
+                                start + direction*offset, rotation, new Vector3(stretch,scale,scale)) });
+                        }
+                    }
+                    first = i+1;
+                }
+            }
+            if (fenceMesh) UnityEngine.Object.Destroy(fenceMesh);
+            fenceMesh = new Mesh { name = "Decorative iron park boundary", indexFormat = IndexFormat.UInt32 };
+            fenceMesh.CombineMeshes(parts.ToArray(), true, true);
+            fenceMesh.UploadMeshData(true);
+            fenceRoot.GetComponent<MeshFilter>().sharedMesh = fenceMesh;
+            var renderer = fenceRoot.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = scenery.fencePanel.GetComponent<MeshRenderer>().sharedMaterial;
+            renderer.shadowCastingMode = ShadowCastingMode.On;
+        }
+
         public void Dispose()
         {
             if (disposed) return;

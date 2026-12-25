@@ -61,7 +61,7 @@ public static class PolyNatureValidation
     {
         if (!Directory.GetCurrentDirectory().Replace('\\','/').Contains("/LocalCache/"))
             throw new Exception("Use a disposable project");
-        foreach (var file in new[] {"Terrain/TerrainArt", "Decorations/DefaultDecorations", "Environment/Vegetation"})
+        foreach (var file in new[] {"Terrain/TerrainArt", "Decorations/DefaultDecorations", "Environment/Vegetation", "Environment/ParkScenery"})
         {
             var paths = AssetDatabase.GetDependencies("Assets/Mythologicum/Resources/" + file + ".asset", true);
             foreach (var path in paths)
@@ -125,6 +125,12 @@ public static class PolyNatureValidation
         palette.Toggle(ConstructionCategory.Enclosures);
         var rockButton = Field<Button>(palette, "rockChoice");
         Check(veg.rockIcon && rockButton.GetComponentsInChildren<Image>(true).Any(im=>im.sprite == veg.rockIcon), "Rock menu artwork");
+        var scenery = ParkSceneryDefinition.Load();
+        Check(scenery && scenery.gravestones.Length==7 && scenery.scarecrows.Length==2, "Halloween pack variants");
+        Check(scenery.gravestoneIcon && Field<Button>(palette,"gravestoneChoice").GetComponentsInChildren<Image>(true)
+            .Any(im=>im.sprite==scenery.gravestoneIcon), "Gravestone thumbnail");
+        Check(scenery.scarecrowIcon && Field<Button>(palette,"scarecrowChoice").GetComponentsInChildren<Image>(true)
+            .Any(im=>im.sprite==scenery.scarecrowIcon), "Scarecrow thumbnail");
         Check(buttons.All(p => p.Key.interactable && p.Key.GetComponentsInChildren<Image>(true)
             .Any(image => image.sprite == p.Value.icon)), "Tree menu icons");
         palette.Close();
@@ -160,11 +166,29 @@ public static class PolyNatureValidation
         var rockCell = rock.Capture().OrderByDescending(r => generated.Min(t => (t.cell-r).sqrMagnitude)).First();
         var rockPosition = grid.CellCenter(rockCell);
         Shot(camera, "Nature-Rock", rockPosition + new Vector3(-3,5,4), rockPosition);
+        var urban = Field<UrbanParkSurroundings>(park,"urbanSurroundings");
+        var perimeter = urban.Root.transform.Find("Decorative cast-iron park boundary");
+        var filter = perimeter.GetComponent<MeshFilter>();
+        var closed = filter.sharedMesh;
+        Check(closed.vertexCount>0 && !perimeter.GetComponent<Collider>() &&
+            perimeter.GetComponent<MeshRenderer>().sharedMaterial==scenery.fencePanel.GetComponent<MeshRenderer>().sharedMaterial, "Perimeter artwork");
         Check(construction.TryPlace(grid.SnapEntrance(entrance, grid.CellCenter(new Vector2Int(25,0)))), "Place test gate");
+        urban.Refresh();
+        Check(filter.sharedMesh != closed && filter.sharedMesh.vertexCount < closed.vertexCount, "Entrance opens perimeter");
+        var corner = grid.CellCenter(new Vector2Int(0,0));
+        Shot(camera,"Halloween-Fence",corner+new Vector3(6,4,7),corner+Vector3.up);
+        var gateCenter = grid.CellCenter(new Vector2Int(25,0));
+        Shot(camera,"Halloween-Gate",gateCenter+new Vector3(-3,12,-14),gateCenter+Vector3.up);
         palette.Refresh(true);
         rockButton.onClick.Invoke();
         Check(Field<object>(park, "tool").ToString()=="Rock", "Rocks button selects tool");
-        CheckRockTool(park, rock, veg);
+        CheckSceneryTools(park, rock, veg);
+        var tool = typeof(BuildModeController).GetNestedType("Tool", BindingFlags.NonPublic);
+        typeof(BuildModeController).GetMethod("SelectTool",BindingFlags.Instance|BindingFlags.NonPublic)
+            .Invoke(park,new[]{Enum.Parse(tool,"None")});
+        yield return null;
+        var display = grid.CellCenter(new Vector2Int(2,24));
+        Shot(camera,"Halloween-Scenery",display+new Vector3(-2,6,9),display+Vector3.up*.7f);
         var sandbox = new SquareBuildGrid(new Vector3(500,3,500), 2, 20, 20);
         var env = new EnvironmentGrid(sandbox);
         var ground = new GroundVegetation(sandbox, env, veg);
@@ -221,9 +245,21 @@ public static class PolyNatureValidation
         trees.Dispose();
         deco.Dispose();
         ground.Dispose();
+        var snapshot = JsonUtility.FromJson<ParkSaveData>(JsonUtility.ToJson(park.CapturePark()));
+        park.ValidateSave(snapshot);
+        Check(snapshot.enrichmentVisuals.Count==9,"All nine enrichment choices saved");
+        Check(park.UndoLastConstruction() && park.CapturePark().enrichmentVisuals.Count==8, "Undo removes selected scarecrow model");
+        ParkSaveStore.Pending = snapshot;
+        SceneTransition.Load("GameScene");
+        while (SceneTransition.IsLoading || Object.FindFirstObjectByType<BuildModeController>()==park ||
+            Object.FindFirstObjectByType<BuildModeController>()?.IsReady!=true) yield return null;
+        var loaded = Object.FindFirstObjectByType<BuildModeController>();
+        var restoredVisuals = loaded.CapturePark().enrichmentVisuals;
+        Check(snapshot.enrichmentVisuals.All(v=>restoredVisuals.Any(r=>r.cell==v.cell && r.prefab==v.prefab)), "Enrichment save round trip");
+        Debug.Log("HALLOWEEN PASS perimeter, entrance, icons, variant keys, placement and scene reload");
     }
 
-    static void CheckRockTool(BuildModeController park, RockConstruction rocks, VegetationDefinition veg)
+    static void CheckSceneryTools(BuildModeController park, RockConstruction rocks, VegetationDefinition veg)
     {
         var oldSettings = InputSystem.settings;
         var settings = Object.Instantiate(oldSettings);
@@ -279,6 +315,30 @@ public static class PolyNatureValidation
                 Check(restored.TryPlace(new Vector2Int(4,4)) && restored.CaptureVisuals().Count==1, "Legacy seeded rock");
             }
             Object.Destroy(parent);
+            var palette=Field<ConstructionPalette>(park,"palette");
+            var scenery=ParkSceneryDefinition.Load();
+            void PlaceVariants(string button,string handler,GameObject[] choices,int offset)
+            {
+                Field<Button>(palette,button).onClick.Invoke();
+                var place=typeof(BuildModeController).GetMethod(handler,BindingFlags.Instance|BindingFlags.NonPublic);
+                for(int n=0;n<choices.Length;n++)
+                {
+                    int slot=n+offset;
+                    var target=new Vector2Int(slot%5,slot<5?23:25);
+                    Input(n!=0,false);
+                    late.Invoke(park,null);
+                    Input(false,false);
+                    place.Invoke(park,new object[]{mouse,target});
+                    var expected=choices[n].GetComponent<MeshFilter>().sharedMesh;
+                    Check(Field<GameObject>(park,"modelPreview").GetComponentInChildren<MeshFilter>().sharedMesh==expected, "Preview "+choices[n].name);
+                    Input(false,true);
+                    place.Invoke(park,new object[]{mouse,target});
+                    Input(false,false);
+                    Check(park.Environment.GravestonesAt(target)+park.Environment.ScarecrowsAt(target)==1,"Place "+choices[n].name);
+                }
+            }
+            PlaceVariants("gravestoneChoice","ApplyGravestone",scenery.gravestones,0);
+            PlaceVariants("scarecrowChoice","ApplyScarecrow",scenery.scarecrows,7);
         }
         finally
         {

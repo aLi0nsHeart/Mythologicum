@@ -40,9 +40,10 @@ remain visible for future content; their expedition permits cannot be purchased.
 | West Asia | Manticore |
 | East Asia | Hitotsume, Yurei, Oni, Kappa, Allghoi Khorkhoi |
 
-All 24 mythological species remain available, plus the domestic goat outside
-the expedition catalogue (25 species assets in total). The other eleven regions
-are currently empty. See [North American creatures](North-American-Creatures-Guide.md)
+The table records authored assignments. Each park filters these assignments
+by the **Active** checkbox on each creature asset. During the model replacement
+only Goat is active. Goats are domestic, so all 23 expedition rosters start
+empty. The map keeps its markers and existing permits. See [North American creatures](North-American-Creatures-Guide.md)
 for the new profiles and aviary/aquarium care. Bigfoot, Yeti and the Loch Ness
 Monster remain reserved for DLC and are absent from the base expedition pools.
 
@@ -52,6 +53,13 @@ found through **East Asia** expeditions. Adding a creature from a new country
 means assigning it to one of the existing regions.
 
 ## Designer settings
+
+Select a species under **Assets > Mythologicum > Resources > Creatures** and
+check **Active** when its model is ready. Open or reload a park to update the
+encyclopedia, regional rosters, eligible captures and holding lists. The game
+retains existing animals, research, stored specimens and in-flight missions.
+The tutorial's expedition and encyclopedia lessons require Chupacabra to be
+active. Its Central America assignment is already configured.
 
 Select **Assets > Mythologicum > Resources > Progression > DefaultProgression**.
 Under **Rules > Regions**, each entry has its stable ID, localized name,
@@ -115,9 +123,9 @@ schema marker so a later load does not repeat the old split.
 
 1. Open **Park Management > Expeditions**. Check that all 23 world-map markers are visible
    together and that hovering them reveals the correct region names.
-2. Select East Asia and confirm both the Japanese creatures and Allghoi Khorkhoi
-   are offered at the relevant mission difficulties.
-3. Compare West Africa's Ninki Nanka with Central Africa's Mokele-Mbembe and
-   Abada. Empty regions should explain that no species are assigned.
+2. Select East Asia and confirm that only active species are offered at their
+   relevant mission difficulties.
+3. Check that empty regions show the empty roster and disable permit purchases
+   and mission launches.
 4. Load an older park with permits or active missions. Check migrated access,
    remaining mission time and specimen stock, then save and load again.
