@@ -20,7 +20,10 @@ compatibility, but loading a park follows the current Editor session's mode.
 
 After placing a park entrance, enable Developer Mode and open **Creatures**.
 The developer menu uses **Manually Placeable** independently of **Active**.
-All 28 current creatures, including Fish School, support manual testing.
+All 28 current creatures, including School of Fish, support manual testing.
+For species with multiple models, press **R** (Rotate Building) to cycle the
+preview. The selected model stays selected for repeated placement. Fish
+schools require deep water in an aquarium.
 Habitat and spacing rules still apply. The Research Centre, encyclopedia,
 expeditions and holding lists show only active species, even in Developer Mode.
 Leaving Developer Mode takes inactive animals off the map. Saves retain their

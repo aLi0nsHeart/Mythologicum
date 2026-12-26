@@ -36,6 +36,7 @@ namespace Mythologicum
         private BuildingDefinition selectedBuilding;
         private CreatureDefinition[] creatureCatalog;
         private CreatureDefinition selectedCreature;
+        private int selectedCreatureVariant;
         private CreatureWorld creatureWorld;
         private TreeConstruction trees;
         private GravestoneConstruction graves;
@@ -332,6 +333,7 @@ namespace Mythologicum
         {
             if (!DeveloperMode.Enabled || definition == null || !definition.manuallyPlaceable) return;
             selectedCreature = definition;
+            selectedCreatureVariant = 0;
             SelectTool(Tool.Creature);
         }
 
@@ -460,6 +462,12 @@ namespace Mythologicum
                     else scarecrows.Variants.Next();
                     ResetPlacementPreview();
                 }
+                if (tool == Tool.Creature && selectedCreature != null && selectedCreature.VisualVariantCount > 1
+                    && GameInput.Pressed(GameplayAction.RotateBuilding))
+                {
+                    selectedCreatureVariant = (selectedCreatureVariant + 1) % selectedCreature.VisualVariantCount;
+                    ResetPlacementPreview();
+                }
                 if (tool == Tool.Tree && trees.SelectedSpecies != null && GameInput.Pressed(GameplayAction.RotateBuilding))
                 {
                     trees.SelectSpecies(trees.SelectedSpecies, trees.Variant + 1);
@@ -479,6 +487,9 @@ namespace Mythologicum
             HideRoutePreviews();
             status.text = tool == Tool.Building
                 ? Loc.Format("park.build_mode_controller.click_place_building_rotate_90_degrees_cyan_tile_path_entr", GameInput.KeyCaption(GameplayAction.RotateBuilding))
+                : tool == Tool.Creature && selectedCreature != null && selectedCreature.VisualVariantCount > 1
+                    ? Loc.Format("scenery.enrichment.controls", selectedCreature.DisplayName, selectedCreatureVariant + 1,
+                        selectedCreature.VisualVariantCount, GameInput.KeyCaption(GameplayAction.RotateBuilding))
                 : tool == Tool.Creature ? Loc.Text("park.build_mode_controller.click_place_creature_anywhere_on_clear_ground_esc_cancel")
                 : tool == Tool.MoveCreature ? Loc.Text("park.build_mode_controller.choose_a_reachable_drop_off_for_a_zookeeper_staff_gates_pr")
                 : tool == Tool.DeliverCreature ? Loc.Format("delivery.choose_destination", selectedCreature?.DisplayName ?? "")
@@ -540,7 +551,7 @@ namespace Mythologicum
             bool valid = staffWorld.CanMoveTo(movingCreature,cell);
             previewMaterial.color = valid ? ValidPreviewColor : new Color(.95f,.15f,.12f);
             ShowModelPreview(grid.CellCenter(cell) + Vector3.up * movingCreature.Definition.bodyScale.y,Quaternion.identity,
-                parent => creatureWorld.CreateVisual(parent,movingCreature.Definition,movingCreature.Definition.visualPrefab,out _));
+                parent => creatureWorld.CreateVisual(parent,movingCreature.Definition,movingCreature.Definition.VisualFor(movingCreature.VisualVariant),out _));
             if (!valid) status.text = Loc.Text(!movingCreature.IsSedated || movingCreature.CarriedBy != null
                 ? "construction.placement.move_unavailable" : "park.build_mode_controller.choose_clear_ground_reachable_through_staff_gates_the_crea");
             if (valid && mouse.leftButton.wasPressedThisFrame && staffWorld.RequestMove(movingCreature,cell)) CompletePlacement();
@@ -638,9 +649,10 @@ namespace Mythologicum
             if (selectedCreature.Aquatic.IsSwimmable(grid,cell))
                 previewPoint.y = selectedCreature.Aquatic.SwimmingHeight(grid, previewPoint, selectedCreature.bodyScale.y) - selectedCreature.bodyScale.y;
             ShowModelPreview(previewPoint + Vector3.up * selectedCreature.bodyScale.y, Quaternion.identity,
-                parent => creatureWorld.CreateVisual(parent, selectedCreature, selectedCreature.visualPrefab, out _));
-            if (!valid) status.text = Loc.Text("park.build_mode_controller.choose_clear_walkable_ground_away_from_other_creatures_or");
-            if (valid && mouse.leftButton.wasPressedThisFrame && creatureWorld.TrySpawnForTesting(selectedCreature, cell)) CompletePlacement();
+                parent => creatureWorld.CreateVisual(parent, selectedCreature, selectedCreature.VisualFor(selectedCreatureVariant), out _));
+            if (!valid) status.text = Loc.Text(selectedCreature.Aquatic.waterOnly ? "creature.placement.deep_water"
+                : "park.build_mode_controller.choose_clear_walkable_ground_away_from_other_creatures_or");
+            if (valid && mouse.leftButton.wasPressedThisFrame && creatureWorld.TrySpawnForTesting(selectedCreature, cell, selectedCreatureVariant)) CompletePlacement();
         }
 
         private void InspectEnclosure()

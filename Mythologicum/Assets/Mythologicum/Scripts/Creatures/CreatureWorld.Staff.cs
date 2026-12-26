@@ -82,10 +82,10 @@ namespace Mythologicum
         }
 
         /// <summary>Creates only a held cargo actor, including aquatic species temporarily carried over dry land.</summary>
-        public CreatureAgent SpawnCarried(CreatureDefinition definition, CreatureAgent carrier)
+        public CreatureAgent SpawnCarried(CreatureDefinition definition, CreatureAgent carrier, int visualVariant = -1)
         {
             if (!RegisteredLiving(carrier) || !carrier.ExternallyControlled || definition == null
-                || !TrySpawnActor(definition, carrier.Cell, null, null, false, true)) return null;
+                || !TrySpawnActor(definition, carrier.Cell, null, null, false, true, visualVariant: visualVariant)) return null;
             var actor = agents[agents.Count - 1];
             actor.transform.position = carrier.transform.position;
             // The transport owner supplies its configured sedation lifetime before ticking.

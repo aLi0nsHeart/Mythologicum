@@ -24,6 +24,7 @@ namespace Mythologicum
         private GameObject portraitMask;
         private RawImage portrait;
         private CreatureDefinition portraitSpecies;
+        private int portraitVariant;
         private readonly List<Sprite> sprites = new List<Sprite>();
         private readonly List<Text> labels = new List<Text>();
         public static CreaturePopupPresentation Attach(GameObject root, PortraitInspectionSubject subject = PortraitInspectionSubject.Creature)
@@ -113,11 +114,12 @@ namespace Mythologicum
         private void Line(Transform parent, string name, Rect area) => Shape(parent, name, area, Definition.gold, 0, 0);
         public void ShowDeveloperDetails(bool show)
         { infoArtwork.SetActive(!show); if (actionsArtwork != null) actionsArtwork.SetActive(!show); }
-        public void ShowPortrait(CreatureDefinition species)
+        public void ShowPortrait(CreatureDefinition species, int variant = 0)
         {
-            if (portrait == null || portraitSpecies == species) return;
+            if (portrait == null || portraitSpecies == species && portraitVariant == variant) return;
             portraitSpecies = species;
-            portrait.texture = CreaturePreviewCache.TryGet(species, out var preview) ? preview.Portrait : null;
+            portraitVariant = variant;
+            portrait.texture = CreaturePreviewCache.TryGet(species, out var preview, variant) ? preview.Portrait : null;
             portraitMask.SetActive(portrait.texture != null);
         }
         public void StyleLabel(Text label, int size)

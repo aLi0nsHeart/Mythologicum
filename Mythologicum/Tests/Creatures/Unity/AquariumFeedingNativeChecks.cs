@@ -19,7 +19,7 @@ public static class AquariumFeedingNativeChecks
         checks=0;
         var fishResource=Resources.Load<CreatureDefinition>("Creatures/FishSchool");
         var whaleResource=Resources.Load<CreatureDefinition>("Creatures/Illhveli");
-        Check(fishResource!=null&&fishResource.IsDomestic&&!fishResource.manuallyPlaceable&&fishResource.tags==CreatureTags.Fish,"Fish school imports as feeder-only food");
+        Check(fishResource!=null&&fishResource.active&&fishResource.IsDomestic&&fishResource.manuallyPlaceable&&fishResource.tags==CreatureTags.Fish,"Fish school imports as domestic feeder prey available for developer placement");
         Check(whaleResource!=null&&whaleResource.Aquatic.waterOnly&&whaleResource.Aquatic.canSwim&&whaleResource.Shelter.mode==CreatureShelterMode.Water,"Illhveli imports as a water-only whale with aquatic shelter");
         Check(whaleResource.origin=="creature.origin.nordic"&&(whaleResource.preyTags&CreatureTags.Fish)!=0&&whaleResource.damage>=fishResource.maximumHealth,"Whale imports Nordic origin and lethal fish diet");
         var catalog=BuildingCatalogDefinition.Current.CreateRuntimeCatalog();var definition=catalog.Single(d=>d.kind==BuildingKind.FishDispenser).Copy();
@@ -92,7 +92,7 @@ public static class AquariumFeedingNativeChecks
             var school=world.Agents.Single(a=>(a.Definition.tags&CreatureTags.Fish)!=0);
             Check(Field<ParkBuildingRecord>(school,"SourceDispenser")==feeder&&world.IsSwimming(school)&&feeder.FeedStock==before-1,"Supply unit releases one actual swimming school with dispenser ownership");
             var schoolBody=Field<Transform>(school,"Body");
-            Check(schoolBody.GetComponentsInChildren<MeshRenderer>().Length==1&&schoolBody.GetComponent<MeshFilter>().sharedMesh.vertexCount>100,"A whole school uses one generated mesh and one creature agent");
+            Check(schoolBody.GetComponentsInChildren<Renderer>().Length==1&&schoolBody.GetComponent<SkinnedMeshRenderer>().sharedMesh.blendShapeCount==2,"A whole school uses one animated mesh and one creature agent");
             for(int i=0;i<80;i++)world.Tick(.05f);
             Check(world.Agents.Count(a=>a.Alive&&(a.Definition.tags&CreatureTags.Fish)!=0)==1&&feeder.FeedStock==before-1,"Living-school cap prevents runaway spawning and supply consumption");
             Check(!world.TrySpawn(whale,C(2,10)),"Illhveli is rejected on land");

@@ -245,6 +245,11 @@ namespace Mythologicum
         [Header("Presentation")]
         [Tooltip("Optional visual prefab. Movement and collisions remain controlled by the creature simulation.")]
         public GameObject visualPrefab;
+        [Tooltip("Optional alternatives to the main model. Keep their order stable for saved parks.")]
+        public GameObject[] additionalVisuals;
+        public int VisualVariantCount => 1 + (additionalVisuals?.Length ?? 0);
+        public GameObject VisualFor(int variant) => variant > 0 && variant < VisualVariantCount
+            && additionalVisuals[variant - 1] != null ? additionalVisuals[variant - 1] : visualPrefab;
         public Vector3 visualScale = Vector3.one;
 
         [Header("Placeholder appearance and simulation bounds")]

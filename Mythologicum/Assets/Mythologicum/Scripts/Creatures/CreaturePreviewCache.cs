@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 
 namespace Mythologicum
 {
-    /// <summary>One still pair per species. Size is the visible side view in world metres.</summary>
+    /// <summary>One still pair per visual variant. Size is the visible side view in world metres.</summary>
     public sealed class CreaturePreview
     {
         public Texture2D Portrait { get; }
@@ -19,15 +19,15 @@ namespace Mythologicum
 
     public static class CreaturePreviewCache
     {
-        private static readonly Dictionary<string, CreaturePreview> images = new Dictionary<string, CreaturePreview>();
+        private static readonly Dictionary<(string, int), CreaturePreview> images = new Dictionary<(string, int), CreaturePreview>();
         public static Texture2D Human { get; private set; }
         public static Vector2 HumanSize { get; private set; }
         private const float ReferenceHeight = 1.8f;
 
-        public static bool TryGet(CreatureDefinition definition, out CreaturePreview image)
+        public static bool TryGet(CreatureDefinition definition, out CreaturePreview image, int variant = 0)
         {
             image = null;
-            return definition != null && images.TryGetValue(definition.name, out image);
+            return definition != null && images.TryGetValue((definition.name, variant), out image);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -53,7 +53,7 @@ namespace Mythologicum
         internal static IEnumerator Prepare(CreatureWorld world, CreatureDefinition[] species, PeopleDefinition people)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) yield break;
-            if (Human != null && Array.TrueForAll(species, d => d == null || images.ContainsKey(d.name))) yield break;
+            if (Human != null && Array.TrueForAll(species, d => d == null || images.ContainsKey((d.name, d.VisualVariantCount-1)))) yield break;
             var timer = System.Diagnostics.Stopwatch.StartNew();
             var shader = Resources.Load<Shader>("CreaturePreview");
             if (shader == null || !shader.isSupported) yield break;
@@ -73,9 +73,11 @@ namespace Mythologicum
                     catch (Exception error) { Debug.LogWarning("Human silhouette unavailable. " + error.Message); }
                 }
                 foreach (var definition in species)
+                for (int variant = 0; definition != null && variant < definition.VisualVariantCount; variant++)
                 {
-                    if (definition == null || images.ContainsKey(definition.name)) continue;
-                    try { images.Add(definition.name, studio.Capture(world, definition)); }
+                    var key = (definition.name, variant);
+                    if (images.ContainsKey(key)) continue;
+                    try { images.Add(key, studio.Capture(world, definition, variant)); }
                     catch (Exception error)
                     {
                         // A missing model must never stop the park from opening.
@@ -89,7 +91,7 @@ namespace Mythologicum
                 }
             }
 #if UNITY_EDITOR
-            Debug.Log($"[Creature previews] {images.Count} species. {activeMs + timer.Elapsed.TotalMilliseconds:F1} ms of preparation across {frames} loading frames.");
+            Debug.Log($"[Creature previews] {images.Count} models. {activeMs + timer.Elapsed.TotalMilliseconds:F1} ms of preparation across {frames} loading frames.");
 #endif
         }
     }

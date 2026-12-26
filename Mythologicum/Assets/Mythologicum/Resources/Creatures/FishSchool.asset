@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9f13e9dcb024d109430b42831e1204c, type: 3}
   m_Name: FishSchool
   m_EditorClassIdentifier:
-  active: 0
+  active: 1
   displayName: creature.name.fish_school
   diet: 2
   tags: 32
@@ -127,7 +127,11 @@ MonoBehaviour:
   feedingSeconds: 4
   fleeSafeDistance: 7
   agitatedSpeedMultiplier: 1.35
-  visualPrefab: {fileID: 0}
+  visualPrefab: {fileID: 1465501535308860479, guid: c6d0baefc24afe140aecbc6f14a954b9, type: 3}
+  additionalVisuals:
+  - {fileID: 3434678543679441675, guid: dbe535d8698000943b874b28a5079077, type: 3}
+  - {fileID: 3252854877261032710, guid: 4df4830d35fef064ebb305f46262e17a, type: 3}
+  - {fileID: 8788546398984447494, guid: d2ad42f06e50de641bdb57183fd98267, type: 3}
   visualScale: {x: 1, y: 1, z: 1}
   color: {r: .62, g: .8, b: .85, a: 1}
   bodyScale: {x: .7, y: .45, z: .7}

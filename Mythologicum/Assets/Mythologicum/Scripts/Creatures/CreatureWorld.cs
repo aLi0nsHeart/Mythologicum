@@ -231,16 +231,18 @@ namespace Mythologicum
             return false;
         }
 
-        public bool TrySpawn(CreatureDefinition definition, Vector2Int cell, ParkBuildingRecord dispenser = null, GameObject visualPrefab = null)
-            => TrySpawnActor(definition, cell, dispenser, visualPrefab, false);
+        public bool TrySpawn(CreatureDefinition definition, Vector2Int cell, ParkBuildingRecord dispenser = null,
+            GameObject visualPrefab = null, int visualVariant = -1)
+            => TrySpawnActor(definition, cell, dispenser, visualPrefab, false, visualVariant: visualVariant);
 
         /// <summary>Direct developer placement never reserves expedition stock or raises the normal population limit.</summary>
-        public bool TrySpawnForTesting(CreatureDefinition definition, Vector2Int cell)
+        public bool TrySpawnForTesting(CreatureDefinition definition, Vector2Int cell, int visualVariant = -1)
             => DeveloperMode.Enabled && definition != null && definition.manuallyPlaceable
-                && TrySpawnActor(definition, cell, null, null, false, ignorePopulationLimit: true);
+                && TrySpawnActor(definition, cell, null, null, false, ignorePopulationLimit: true, visualVariant: visualVariant);
 
         private bool TrySpawnActor(CreatureDefinition definition, Vector2Int cell, ParkBuildingRecord dispenser,
-            GameObject visualPrefab, bool externallyControlled, bool carriedSpawn = false, bool ignorePopulationLimit = false)
+            GameObject visualPrefab, bool externallyControlled, bool carriedSpawn = false, bool ignorePopulationLimit = false,
+            int visualVariant = -1)
         {
             if (definition == null || (RestoringSave ? !grid.Contains(cell)
                 : carriedSpawn ? !grid.Contains(cell) || NonVisitorPopulation >= PopulationLimit : !CanSpawn(definition, cell, ignorePopulationLimit))) return false;
@@ -250,11 +252,18 @@ namespace Mythologicum
             var collider = go.AddComponent<CapsuleCollider>();
             collider.isTrigger = true; collider.radius = Mathf.Max(definition.bodyScale.x, definition.bodyScale.z) * 0.5f;
             collider.height = Mathf.Max(definition.bodyScale.y * 2f, collider.radius * 2f);
-            GameObject model = visualPrefab != null ? visualPrefab : definition.visualPrefab;
+            int count = definition.VisualVariantCount;
+            if (visualVariant < 0 && count > 1) visualVariant = UnityEngine.Random.Range(0, count);
+            if (visualVariant < 0 || visualVariant >= count || visualPrefab != null) visualVariant = 0;
+            GameObject model = visualPrefab != null ? visualPrefab : definition.VisualFor(visualVariant);
             GameObject body = CreateVisual(go.transform, definition, model, out MeshRenderer renderer);
             CreatureAgent agent = go.AddComponent<CreatureAgent>();
             agent.Body = body.transform; agent.BodyRenderer = renderer;
             agent.HasVisualModel = model != null;
+            agent.VisualVariant = visualVariant;
+            if ((definition.tags & CreatureTags.Fish) != 0 && body.TryGetComponent(out SkinnedMeshRenderer school)
+                && school.sharedMesh != null && school.sharedMesh.GetBlendShapeIndex("SwimSin") == 0
+                && school.sharedMesh.GetBlendShapeIndex("SwimCos") == 1) agent.SchoolRenderer = school;
             agent.BodyAnimator = body.GetComponentInChildren<Animator>();
             if (agent.BodyAnimator != null) agent.BodyAnimator.applyRootMotion = false;
             agent.Definition = definition; agent.Vitals = new CreatureVitals(definition.StartingHunger,
@@ -1110,6 +1119,14 @@ namespace Mythologicum
             // The model's origin is at its feet; the simulation origin is at body height.
             agent.Body.localPosition = Vector3.down * agent.Definition.bodyScale.y;
             agent.Body.localRotation = Quaternion.identity;
+            if (agent.SchoolRenderer != null && agent.Alive && !agent.IsSedated)
+            {
+                // Both shapes carry the individual fish offsets. The simulation clock also handles pause and speed.
+                float phase = time * 10f + (agent.GetInstanceID() % 127) * .17f;
+                float amplitude = agent.Activity == CreatureActivity.Sleeping ? 24f : 100f;
+                agent.SchoolRenderer.SetBlendShapeWeight(0, Mathf.Sin(phase) * amplitude);
+                agent.SchoolRenderer.SetBlendShapeWeight(1, Mathf.Cos(phase) * amplitude);
+            }
             if (agent.CapturedBy != null && agent.CapturedBy.Definition.Aquatic.dragPreyToWater)
             {
                 if (agent.BodyAnimator != null)

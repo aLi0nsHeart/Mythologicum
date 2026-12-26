@@ -137,7 +137,7 @@ namespace Mythologicum
                 }
                 if (item.hasCargo)
                 {
-                    order.Cargo = creatures.SpawnCarried(order.Definition, order.Carrier);
+                    order.Cargo = creatures.SpawnCarried(order.Definition, order.Carrier, item.cargo.visualVariant);
                     if (order.Cargo == null) throw InvalidDelivery();
                     restoreActor(order.Cargo, item.cargo);
                     ConfigureCargo(order);

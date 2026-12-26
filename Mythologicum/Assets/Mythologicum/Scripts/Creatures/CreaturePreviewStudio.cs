@@ -45,17 +45,18 @@ namespace Mythologicum
             finally { ReleaseModel(); }
         }
 
-        public CreaturePreview Capture(CreatureWorld world, CreatureDefinition definition)
+        public CreaturePreview Capture(CreatureWorld world, CreatureDefinition definition, int variant = 0)
         {
             Texture2D portrait = null;
             try
             {
                 holder = new GameObject("Creature portrait sampling");
-                var body = world.CreateVisual(holder.transform, definition, definition.visualPrefab, out _);
+                var body = world.CreateVisual(holder.transform, definition, definition.VisualFor(variant), out _);
                 Sample(body, false);
                 var size = new Vector2(bounds.size.z, bounds.size.y);
                 GetPortraitFrame(body.transform, definition, out Vector3 centre, out float diameter);
-                var eye = new Vector3(-.66f, .12f, .85f).normalized;
+                var eye = ((definition.tags & CreatureTags.Fish) != 0
+                    ? new Vector3(1f, 1.15f, .3f) : new Vector3(-.66f, .12f, .85f)).normalized;
                 portrait = Render(definition.name + " portrait", eye, centre, Vector2.one * diameter, 256, 256, false);
                 var silhouette = Silhouette(definition.name, Vector3.left, size);
                 return new CreaturePreview(portrait, silhouette, size);

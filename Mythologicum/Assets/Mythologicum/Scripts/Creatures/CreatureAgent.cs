@@ -117,6 +117,8 @@ namespace Mythologicum
         internal Transform Body;
         internal MeshRenderer BodyRenderer;
         internal bool HasVisualModel;
+        public int VisualVariant { get; internal set; }
+        internal SkinnedMeshRenderer SchoolRenderer;
         internal Animator BodyAnimator;
         internal string AnimationState;
         internal bool WantsSleep;

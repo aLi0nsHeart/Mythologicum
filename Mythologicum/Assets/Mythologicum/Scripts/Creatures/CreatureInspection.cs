@@ -113,7 +113,7 @@ namespace Mythologicum
             bool show = inspecting && selected != null && selected.Alive; panel.SetActive(show); if (!show) return;
             frame.RefreshLayout(); if (!DeveloperMode.Enabled) developerView = false;
             title.text = selected.Definition.DisplayName;
-            frame.ShowPortrait(selected.Definition);
+            frame.ShowPortrait(selected.Definition, selected.VisualVariant);
             Information.Set("territory", selected.Territory);
             Information.Set("origin", selected.Definition.Origin);
             Information.Set("diet", Loc.Enum(selected.Definition.DietCategory));

@@ -33,8 +33,8 @@ namespace Mythologicum
                 var definition = Species(saved.species);
                 if (!definition.active && !DeveloperMode.Enabled) continue;
                 if (!creatureWorld.CanOccupy(definition, saved.cell)) continue;
-                if (!(DeveloperMode.Enabled ? creatureWorld.TrySpawnForTesting(definition, saved.cell)
-                    : creatureWorld.TrySpawn(definition, saved.cell))) continue;
+                if (!(DeveloperMode.Enabled ? creatureWorld.TrySpawnForTesting(definition, saved.cell, saved.visualVariant)
+                    : creatureWorld.TrySpawn(definition, saved.cell, visualVariant: saved.visualVariant))) continue;
                 RestoreActor(creatureWorld.Agents[creatureWorld.Agents.Count-1], saved);
                 inactiveCreatures.RemoveAt(i);
             }
@@ -175,6 +175,7 @@ namespace Mythologicum
         }
         private SavedActor CaptureActor(CreatureAgent actor) => new SavedActor { species = actor.Definition.name,
             personality = actor.PersonalityId,
+            visualVariant = actor.VisualVariant,
             captureRegion=actor.CaptureRegion,
             hasWorldPosition = CaptureWorldPose(actor),
             worldPosition = actor.transform.position,
@@ -647,9 +648,9 @@ namespace Mythologicum
                     var dispenser = saved.building >= 0 && saved.building < restored.Count ? restored[saved.building] : null;
                     CreatureAgent actor;
                     if(saved.hasStaffTransport)
-                    {actor=creatureWorld.SpawnCarried(Species(saved.species),staffWorld.Staff[saved.staffCarrier].Actor);if(actor==null)throw new InvalidDataException(Loc.Text("transport.save.invalid"));actor.SourceDispenser=dispenser;}
+                    {actor=creatureWorld.SpawnCarried(Species(saved.species),staffWorld.Staff[saved.staffCarrier].Actor,saved.visualVariant);if(actor==null)throw new InvalidDataException(Loc.Text("transport.save.invalid"));actor.SourceDispenser=dispenser;}
                     else
-                    {if (!creatureWorld.TrySpawn(Species(saved.species), saved.cell, dispenser)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_creature"));actor=creatureWorld.Agents[creatureWorld.Agents.Count - 1];}
+                    {if (!creatureWorld.TrySpawn(Species(saved.species), saved.cell, dispenser, visualVariant: saved.visualVariant)) throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.could_not_restore_creature"));actor=creatureWorld.Agents[creatureWorld.Agents.Count - 1];}
                     RestoreActor(actor, saved);
                     restoredCreatures.Add(actor); restoredActors.Add(saved,actor);
                     if (!creatureWorld.RestoreShelterState(actor, saved.hasShelterHome ? saved.shelterHome : (Vector2Int?)null, saved.shelterSleeping, saved.shelterRetreat))

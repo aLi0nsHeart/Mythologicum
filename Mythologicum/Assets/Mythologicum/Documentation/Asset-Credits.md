@@ -1,5 +1,17 @@
 # Third-party art credits
 
+## Fish - PolyPack — Alstra Infinite
+
+School of Fish uses `Models/FishV1.fbx` through `Models/FishV4.fbx` and
+`Texture/PolyPackFish.png` from `Assets/Alstra Infinite/Fish - PolyPack`.
+Each source mesh forms one seven-fish school. The game supplies its own
+swimming animation and shared URP material. The shark, showcase, original
+prefabs and original material are unused.
+
+The project copies live in `Assets/Mythologicum` under `Models`, `Materials`,
+`Textures` and `Prefabs`, each in `Creatures/FishSchool`. The conversion
+tool is `Tests/Creatures/Unity/FishSchoolBake.cs`.
+
 ## Poly Halloween Pack — polyperfect
 
 The shared import stores the following 11 source prefabs under `Assets/polyperfect/Poly Christmas/Prefabs`.
