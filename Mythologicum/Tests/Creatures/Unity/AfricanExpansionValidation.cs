@@ -100,7 +100,8 @@ public static class AfricanExpansionValidation
         Call(park, "SelectTool", Enum.ToObject(typeof(BuildModeController).GetNestedType("Tool", BindingFlags.NonPublic), 0));
         Check(Application.companyName == "MythologicumValidation" && Application.productName == "AfricanExpansionValidation",
             "validation has its own application identity and cannot access the player's save directory");
-        checks += AfricanSpeciesNativeChecks.RunChecks();
+        foreach (var frame in AfricanSpeciesNativeChecks.RunChecks()) yield return frame;
+        checks += AfricanSpeciesNativeChecks.CheckCount;
         foreach (string name in new[] { "Enrichment trees", "Natural rocks" })
         {
             var group = GameObject.Find(name);

@@ -34,6 +34,12 @@ For new prefabs, face the model along local +Z. The portrait camera recognizes
 head or face, it frames the full prefab. Check the framing in the creature
 panel after swapping in a new model.
 
+For unusual proportions, set **Portrait Diameter** to a positive width in
+model units and adjust **Portrait Offset** along the model axes. The offset
+starts at the head joint or, if absent, the model centre. The Nandi Bear uses
+this to keep its eyes and muzzle in frame below the branches. A width of zero
+restores automatic framing. These controls leave the encyclopedia scale unchanged.
+
 The encyclopedia compares each silhouette with an adult visitor scaled to
 **1.80 metres**. Both share the same ground line and scale. The displayed length
 and height measure the visible side view, including horns, tails and other

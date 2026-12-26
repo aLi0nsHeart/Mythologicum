@@ -4,6 +4,8 @@ Shader "Hidden/Mythologicum/Creature Preview"
     {
         _Albedo ("Albedo", 2D) = "white" {}
         _Tint ("Tint", Color) = (1,1,1,1)
+        _EmissionMap ("Emission", 2D) = "black" {}
+        _EmissionColor ("Emission tint", Color) = (0,0,0,0)
     }
     SubShader
     {
@@ -17,10 +19,13 @@ Shader "Hidden/Mythologicum/Creature Preview"
 
             TEXTURE2D(_Albedo);
             SAMPLER(sampler_Albedo);
+            TEXTURE2D(_EmissionMap);
+            SAMPLER(sampler_EmissionMap);
             CBUFFER_START(UnityPerMaterial)
                 float4x4 _StudioView;
                 float4 _Scale;
                 float4 _Tint;
+                float4 _EmissionColor;
                 float4 _Albedo_ST;
                 float _AlphaClip;
             CBUFFER_END
@@ -64,6 +69,7 @@ Shader "Hidden/Mythologicum/Creature Preview"
                 half3 fill = lerp(half3(.24,.18,.18), half3(.53,.65,.78), n.y * .5 + .5);
                 half3 colour = albedo.rgb * (fill + key * half3(1.12,1,.78));
                 colour += half3(1,.70,.32) * rim * .86 + specular * .12;
+                colour += SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).rgb * _EmissionColor.rgb;
                 return half4(colour, 1);
             }
             ENDHLSL

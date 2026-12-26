@@ -21,8 +21,14 @@ the fixed global list and migration of older permits and expeditions.
 
 These ratings, diets, group sizes, habitat requirements and abilities are
 editable starting designs. They do not claim to reproduce one definitive
-folklore account. All ten have procedural placeholder bodies; each asset's
-**Visual Prefab** can replace its appearance independently of its simulation.
+folklore account. Only species marked **Active** are available to players.
+Each asset's **Visual Prefab** controls its appearance independently of its
+simulation.
+
+The Nandi Bear uses **Bear Fantasy Forest** from polyperfect at its native
+scale. Select **Capture** or **Dangerous** in East Africa to obtain one.
+Feeding and drinking use the same low stance. The resting pose is visible
+during sedation. The bear stays hidden while asleep inside its cave.
 
 ## Designer controls
 
@@ -50,15 +56,15 @@ grid cell, including for large animals and cave entrances.
 Edit **Resources > Progression > DefaultProgression** to change regional pools,
 access costs or mission difficulty ranges. Species ratings control eligibility:
 the default Survey finds ratings 1–2, Capture 2–3, and Dangerous 3–5. New species
-start with zero inventory; successful expeditions grant placeable specimens.
-The construction palette and encyclopedia discover the imported species
-automatically. Names and origin labels use IDs in `Resources/Localization/localization.csv`;
-only their English source cells are filled in.
+start with zero inventory. Claim a successful capture at the expedition centre
+and choose a delivery location. Active species appear in the encyclopedia
+and the Research Centre. Names and origin labels use IDs in
+`Resources/Localization/localization.csv`.
 
 ## Play-mode check
 
-1. Open a park with an expedition centre. Buy regional access and dispatch an
-   appropriate mission; verify that the returned specimen appears in Creatures.
+1. Send a Capture expedition to East Africa. Check the Nandi Bear in the
+   expedition centre's holding list and deliver it to an enclosure.
 2. Give Mokele-Mbembe water, an accessible bank and edible bushes or swamp reeds.
    Watch it approach plants to eat and return to water to sleep.
 3. Provide caves for Nandi Bear, Grootslang and Manticore, and trees for Abada

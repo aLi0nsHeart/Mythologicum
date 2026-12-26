@@ -19,6 +19,8 @@ namespace Mythologicum
         private Bounds bounds;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
+        private static readonly int EmissionMap = Shader.PropertyToID("_EmissionMap");
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
         public CreaturePreviewStudio(Shader shader)
         {
@@ -129,6 +131,12 @@ namespace Mythologicum
         private void GetPortraitFrame(Transform body, CreatureDefinition definition, out Vector3 centre, out float diameter)
         {
             var head = FindHead(body);
+            if (definition.portraitDiameter > 0f)
+            {
+                centre = (head != null ? head.position : bounds.center) + body.TransformVector(definition.portraitOffset);
+                diameter = definition.portraitDiameter * body.lossyScale.y;
+                return;
+            }
             if (head != null)
             {
                 centre = head.position;
@@ -174,7 +182,8 @@ namespace Mythologicum
             foreach (var part in body.GetComponentsInChildren<Transform>())
             {
                 string name = part.name;
-                if (name.Equals("Head", StringComparison.OrdinalIgnoreCase) || name == "Head_M_joint" || name == "def_head"
+                if (name.Equals("Head", StringComparison.OrdinalIgnoreCase) || name == "Head_M_joint"
+                    || name.Equals("def_head", StringComparison.OrdinalIgnoreCase)
                     || name.EndsWith(" head", StringComparison.OrdinalIgnoreCase)
                     || name.EndsWith(" face", StringComparison.OrdinalIgnoreCase) || name == "Mouth rim") return part;
             }
@@ -224,6 +233,12 @@ namespace Mythologicum
                         props.SetTexture("_Albedo", mapped && original.GetTexture(BaseMap) != null ? original.GetTexture(BaseMap) : Texture2D.whiteTexture);
                         props.SetVector("_Albedo_ST", new Vector4(1, 1, 0, 0));
                         props.SetColor("_Tint", !tinted && original != null && original.HasProperty(BaseColor) ? original.GetColor(BaseColor) : colour);
+                        if (!silhouette && original != null && original.IsKeywordEnabled("_EMISSION")
+                            && original.HasProperty(EmissionMap) && original.HasProperty(EmissionColor))
+                        {
+                            props.SetTexture(EmissionMap, original.GetTexture(EmissionMap) ?? Texture2D.whiteTexture);
+                            props.SetColor(EmissionColor, original.GetColor(EmissionColor));
+                        }
                         props.SetFloat("_AlphaClip", mapped && original.IsKeywordEnabled("_ALPHATEST_ON") ? original.GetFloat("_Cutoff") : 0f);
                         commands.DrawMesh(part.mesh, source.localToWorldMatrix, material, i, 0, props);
                     }

@@ -251,6 +251,10 @@ namespace Mythologicum
         public GameObject VisualFor(int variant) => variant > 0 && variant < VisualVariantCount
             && additionalVisuals[variant - 1] != null ? additionalVisuals[variant - 1] : visualPrefab;
         public Vector3 visualScale = Vector3.one;
+        [Min(0), Tooltip("Width of the portrait in model units. Zero uses automatic framing.")]
+        public float portraitDiameter;
+        [Tooltip("Offset from the head joint in model axes when a portrait width is set.")]
+        public Vector3 portraitOffset;
 
         [Header("Placeholder appearance and simulation bounds")]
         public Color color = new Color(0.85f, 0.8f, 0.65f);

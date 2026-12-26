@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
-/// <summary>Imported African/Middle Eastern profiles, procedural bodies, and a few species-specific production AI journeys.</summary>
+/// <summary>Imported African/Middle Eastern profiles, creature models, and species-specific AI journeys.</summary>
 public static class AfricanSpeciesNativeChecks
 {
     public static readonly string[] Ids = { "MokeleMbembe", "NinkiNanka", "Abada", "NandiBear", "Dingonek",
@@ -36,10 +36,12 @@ public static class AfricanSpeciesNativeChecks
         public readonly CreatureWorld World;
         public readonly ShelterConstruction Shelters;
         public readonly CreatureDefinition Profile;
+        private DecorationConstruction forage;
         private CreatureDefinition preyProfile;
         public Fixture(string id, int index, bool tired = false)
         {
-            Grid = new SquareBuildGrid(new Vector3(133000 + index * 100, 0, 133000), 2, 26, 16);
+            // Stay clear of the park while retaining sub-centimetre navigation precision.
+            Grid = new SquareBuildGrid(new Vector3(1300 + index * 100, 0, 1300), 2, 26, 16);
             Fences = new FenceLayout(Grid); Environment = new EnvironmentGrid(Grid);
             material = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Hidden/InternalErrorShader"));
             simulation = ScriptableObject.CreateInstance<CreatureSimulationDefinition>(); simulation.placementSpacingTiles = 0;
@@ -54,7 +56,7 @@ public static class AfricanSpeciesNativeChecks
             Profile.requiredTrees = Profile.requiredGravestones = Profile.minimumCompanions = 0;
             Profile.maximumCompanions = -1; Profile.fearRange = 0;
             Profile.happinessThreshold = Profile.happinessChangePerSecond = 0;
-            Profile.decisionInterval = .05f; Profile.walkSpeed = Profile.runSpeed = Profile.Aquatic.swimSpeed = 10;
+            Profile.decisionInterval = .05f;
             Profile.pauseMinSeconds = Profile.pauseMaxSeconds = 10000; Profile.settlingSeconds = 0;
             Profile.attackSeconds = Profile.feedingSeconds = Profile.grazeSeconds = Profile.fenceClimbSeconds = .3f;
             Profile.Aquatic.captureSeconds = .2f; Profile.Aquatic.drowningSeconds = .5f;
@@ -64,11 +66,17 @@ public static class AfricanSpeciesNativeChecks
             World.ConfigureShelters(Shelters);
             Field<GameObject>(World, "root").transform.SetParent(root.transform, false);
         }
+        public void PlantFood(Vector2Int cell)
+        {
+            forage = new DecorationConstruction(Grid,root.transform,material);
+            World.ConfigureForagePlants(forage);
+            Check(forage.TryPlace(forage.Get("food-bush"),cell), "Fixture supplies edible vegetation");
+        }
         public void Pond(int fromX, int toX)
         {
             bool placed = true;
             for (int x = fromX; x <= toX; x++) for (int z = 3; z <= 11; z++) placed &= Grid.Habitat.TrySetWater(new Vector2Int(x, z), 1);
-            Check(placed, "fixture creates a real contiguous swimming pond");
+            Check(placed, "fixture creates contiguous swimmable swamp");
         }
         public CreatureAgent Spawn(Vector2Int cell)
         {
@@ -85,23 +93,41 @@ public static class AfricanSpeciesNativeChecks
             Check(World.TrySpawn(preyProfile, cell), "a real goat supplies an ordinary herbivore prey target");
             var actor = World.Agents.Last(); Set(actor, "DecisionTimer", 10000f); return actor;
         }
+        // The native navigation surface is created lazily and bakes across real frames.
+        // A tight simulation loop alone cannot finish the initial bake.
+        public System.Collections.IEnumerable PrepareNavigation(CreatureAgent actor)
+        {
+            var goal = typeof(CreatureWorld).GetMethod("SetGoal", Members, null,
+                new[] {typeof(CreatureAgent),typeof(Vector3),typeof(bool)},null);
+            Set(actor,"DecisionTimer",10000f);
+            goal.Invoke(World,new object[]{actor,actor.transform.position,true});
+            for(int frame=0;actor.Motion.Result==CreaturePathResult.Pending && frame<800;frame++)
+            {
+                World.Tick(.05f);
+                yield return null;
+            }
+            Check(actor.Motion.Result!=CreaturePathResult.Pending, Profile.name+" finishes navigation preparation");
+            Set(actor,"DecisionTimer",0f);
+        }
         public bool Until(Func<bool> done, int maximum = 900)
         { for (int i = 0; i < maximum; i++) { if (done()) return true; World.Tick(.05f); } return done(); }
         public void Dispose()
         {
-            root.SetActive(false); World.Dispose(); Shelters.Dispose(); Object.Destroy(root);
+            root.SetActive(false); World.Dispose(); forage?.Dispose(); Shelters.Dispose(); Object.Destroy(root);
             Object.Destroy(Profile); if (preyProfile != null) Object.Destroy(preyProfile);
             Object.Destroy(simulation); Object.Destroy(shelterSettings); Object.Destroy(material);
         }
     }
 
-    public static int RunChecks()
+    public static int CheckCount => checks;
+    public static System.Collections.IEnumerable RunChecks()
     {
         checks = 0; Check(Application.isPlaying, "fixtures use ordinary Play-mode object lifetimes");
         var all = Resources.LoadAll<CreatureDefinition>("Creatures");
-        Check(all.Length == 25 && all.Count(item => !item.IsDomestic) == 24
+        Check(all.Count(item => !item.IsDomestic) >= 24
+            && all.Any(item=>item.name=="Goat" && item.IsDomestic) && all.Any(item=>item.name=="FishSchool" && item.IsDomestic)
             && all.Select(item => item.name).Distinct(StringComparer.Ordinal).Count() == all.Length,
-            "the shipped catalog contains 24 mythical species plus the domestic goat, each with a unique save identity");
+            "mythical species and domestic feeders have unique save identities");
         var profiles = Ids.Select(id => Resources.Load<CreatureDefinition>("Creatures/" + id)).ToArray();
         Check(profiles.All(item => item != null) && profiles.Distinct().Count() == 10, "all ten stable resource IDs import as distinct profiles");
         var waterIds = new[] { "MokeleMbembe", "NinkiNanka", "Dingonek", "Inkanyamba" };
@@ -114,7 +140,8 @@ public static class AfricanSpeciesNativeChecks
         foreach (var profile in profiles)
         {
             int index = Array.IndexOf(Ids, profile.name);
-            Check(profile.name == Ids[index] && (int)profile.placeholderKind == index + 8 && profile.visualPrefab == null,
+            Check(profile.name == Ids[index] && (int)profile.placeholderKind == index + 8
+                && (profile.name == "NandiBear" ? profile.active && profile.visualPrefab != null : profile.visualPrefab == null),
                 profile.name + " preserves the appended serialized placeholder and species identities"
                 + " (index=" + index + ", kind=" + (int)profile.placeholderKind + "/" + profile.placeholderKind
                 + ", prefab=" + (profile.visualPrefab == null ? "null" : profile.visualPrefab.name)
@@ -161,7 +188,9 @@ public static class AfricanSpeciesNativeChecks
             Check(!profile.canPhaseFences && !profile.canBurrowFences && !profile.requiresTreeForSleep
                 && !profile.requiresBurrowForSleep && !profile.requiresGravestoneForSleep,
                 profile.name + " uses only supported configured movement abilities");
-            var research = new SpeciesResearch(new[] { profile }); research.Study(profile, 100);
+            var research = new SpeciesResearch(new[] { profile });
+            Check(research.Study(profile, 100) == profile.active, profile.name + " respects research availability");
+            if (!profile.active) continue;
             string food = herbivore ? "herbivore" : profile.Aquatic.dragPreyToWater ? "water_hunter" : "carnivore";
             string sleep = mode == CreatureShelterMode.Water ? "water" : mode == CreatureShelterMode.Cave ? "cave"
                 : mode == CreatureShelterMode.TreeShade ? "shade" : "ground";
@@ -176,31 +205,43 @@ public static class AfricanSpeciesNativeChecks
         Check(profiles[6].canBreakFences && profiles[9].canClimbWoodenFences
             && profiles.Where(item => item.name != "Manticore").All(item => !item.canClimbWoodenFences),
             "Grootslang selects physical fence breaking and Manticore selects supported fence climbing");
-        Check(!typeof(CreatureDefinition).GetFields().Any(item => item.Name.IndexOf("fly", StringComparison.OrdinalIgnoreCase) >= 0
-            || item.Name.IndexOf("flight", StringComparison.OrdinalIgnoreCase) >= 0), "no unsupported flight ability is introduced for these species");
+        Check(profiles.All(profile => !profile.Flight.canFly), "these species remain grounded");
 
         var random = UnityEngine.Random.state;
         try
         {
             UnityEngine.Random.InitState(528133);
             CheckBodies(profiles);
+            using (var f = new Fixture("NandiBear", 9, true))
+            {
+                var cave = new Vector2Int(6,5);
+                Check(f.Shelters.TryPlaceCave(cave), "Nandi Bear cave placed");
+                var actor = f.Spawn(new Vector2Int(4,5));
+                foreach (var frame in f.PrepareNavigation(actor)) yield return frame;
+                Check(f.Until(() => actor.Activity == CreatureActivity.Sleeping && f.World.IsHiddenInShelter(actor))
+                    && f.World.CaptureValidShelterHome(actor) == cave, $"Nandi Bear sleeps inside its cave, activity {actor.Activity}, cell {actor.Cell}, home {f.World.CaptureValidShelterHome(actor)}, position {actor.transform.position}");
+            }
             using (var f = new Fixture("MokeleMbembe", 1))
             {
                 f.Pond(7, 17); f.Profile.initialHunger = 90;
+                f.PlantFood(new Vector2Int(5,7));
                 var actor = f.Spawn(new Vector2Int(12, 7));
-                Check(f.Until(() => actor.Activity == CreatureActivity.Grazing && !f.Grid.Habitat.IsWater(actor.Cell)),
+                foreach (var frame in f.PrepareNavigation(actor)) yield return frame;
+                Check(f.Until(() => actor.Activity == CreatureActivity.Grazing && !f.Grid.Habitat.IsAquaticHabitat(actor.Cell)),
                     "a hungry Mokele-mbembe swims out of the pond and reaches edible shoreline");
                 Check(f.Until(() => actor.Vitals.Hunger < 90), "shoreline grazing actually relieves Mokele-mbembe hunger");
                 actor.Vitals.Restore(0, 0); actor.Energy.Spend(100); Set(actor, "DecisionTimer", 0f);
-                Check(f.Until(() => actor.Activity == CreatureActivity.Sleeping && f.Grid.Habitat.IsWater(actor.Cell))
+                Check(f.Until(() => actor.Activity == CreatureActivity.Sleeping && f.Profile.Aquatic.IsSwimmable(f.Grid,actor.Cell))
                     && f.World.CaptureValidShelterHome(actor).HasValue && f.World.IsShelterProtected(actor),
                     "after eating, exhausted Mokele-mbembe returns to a real water home to sleep");
             }
             using (var f = new Fixture("Abada", 2))
             {
                 f.Profile.initialHunger = 90; var tree = new Vector2Int(9, 6); f.Environment.AddTree(tree);
+                f.PlantFood(new Vector2Int(8,5));
                 var actor = f.Spawn(new Vector2Int(7, 5));
-                Check(f.Until(() => actor.Vitals.Hunger < 90), "Abada satisfies hunger by ordinary ground grazing");
+                foreach (var frame in f.PrepareNavigation(actor)) yield return frame;
+                Check(f.Until(() => actor.Vitals.Hunger < 90), "Abada satisfies hunger by grazing an edible bush");
                 actor.Vitals.Restore(0, 0); actor.Energy.Spend(100); Set(actor, "DecisionTimer", 0f);
                 Check(f.Until(() => actor.Activity == CreatureActivity.Sleeping)
                     && ConstructionRouteGraph.CellDistance(actor.Cell, tree) == 1 && Field<float>(actor, "Elevation") == 0,
@@ -211,12 +252,17 @@ public static class AfricanSpeciesNativeChecks
                 using (var f = new Fixture(id, index++))
                 {
                     f.Pond(10, 15); f.Profile.initialHunger = 90;
-                    var hunter = f.Spawn(new Vector2Int(7, 5)); var prey = f.Prey(new Vector2Int(8, 5));
+                    var hunter = f.Spawn(new Vector2Int(7, 5));
+                    foreach (var frame in f.PrepareNavigation(hunter)) yield return frame;
+                    if (f.Profile.Aquatic.ambushFromWater)
+                        Check(f.Until(() => hunter.Activity == CreatureActivity.Ambushing), id + " settles at the shoreline");
+                    // The bank is one tile from the water, within the hunter's strike range.
+                    var prey = f.Prey(new Vector2Int(9, 5));
                     Check(f.Until(() => hunter.Activity == CreatureActivity.DraggingPrey) && prey.Alive
                         && prey.Health.Current == prey.Health.Maximum && Field<CreatureAgent>(prey, "CapturedBy") == hunter,
                         id + " captures ordinary prey alive on the bank before dragging it");
                     Check(f.Until(() => hunter.Activity == CreatureActivity.DrowningPrey)
-                        && f.Grid.Habitat.IsWater(hunter.Cell) && f.Grid.Habitat.IsWater(prey.Cell) && prey.Alive,
+                        && f.Profile.Aquatic.IsSwimmable(f.Grid,hunter.Cell) && f.Profile.Aquatic.IsSwimmable(f.Grid,prey.Cell) && prey.Alive,
                         id + " physically reaches water with its living captive before the drowning phase");
                     Check(f.Until(() => !prey.Alive && hunter.Vitals.Hunger < 90), id + " receives food relief only after its completed water meal");
                 }
@@ -224,6 +270,7 @@ public static class AfricanSpeciesNativeChecks
             {
                 var cave = new Vector2Int(6, 5); Check(f.Shelters.TryPlaceCave(cave), "a real cave can house Grootslang");
                 var actor = f.Spawn(new Vector2Int(4, 5));
+                foreach (var frame in f.PrepareNavigation(actor)) yield return frame;
                 Check(f.Until(() => actor.Activity == CreatureActivity.Sleeping && actor.Cell == cave)
                     && f.World.IsHiddenInShelter(actor) && f.World.CaptureValidShelterHome(actor) == cave,
                     "Grootslang walks into an actual cave and binds its persistent sleeping home");
@@ -236,6 +283,7 @@ public static class AfricanSpeciesNativeChecks
                         new FenceEdge(start + Vector2Int.up, true), new FenceEdge(start + Vector2Int.right, false) };
                     foreach (var edge in edges) Check(f.Fences.TryAdd(edge), "an ordinary wooden fence closes the species fixture");
                     var actor = f.Spawn(start);
+                    foreach (var frame in f.PrepareNavigation(actor)) yield return frame;
                     if (id == "Grootslang") { f.Profile.happinessThreshold = 100; actor.Wellbeing.Restore(0, 1); }
                     else actor.Wellbeing.Restore(100, 0);
                     Set(actor, "EscapeIntent", true); Set(actor, "EscapeUntil", f.World.SimulationTime + 30);
@@ -257,7 +305,44 @@ public static class AfricanSpeciesNativeChecks
                 }
         }
         finally { UnityEngine.Random.state = random; }
-        return checks;
+    }
+
+    private static void CheckNandiBear(CreatureAgent actor, Transform body, float ground)
+    {
+        var skin = body.GetComponentsInChildren<SkinnedMeshRenderer>().Single();
+        var animator = body.GetComponent<Animator>();
+        var material = skin.sharedMaterial;
+        Check(actor.Definition.VisualVariantCount == 1 && Field<bool>(actor, "HasVisualModel")
+            && skin.sharedMesh.name == "bear-fantasy-forest" && animator != null && !animator.applyRootMotion,
+            "Nandi Bear uses the Forest Bear rig with simulation-controlled movement");
+        Check(material.GetTexture("_BaseMap") && material.GetTexture("_OcclusionMap") && material.GetTexture("_EmissionMap")
+            && material.IsKeywordEnabled("_EMISSION") && material.IsKeywordEnabled("_OCCLUSIONMAP"),
+            "Nandi Bear colour, occlusion and emission are wired to the material");
+        Check(UnityEditor.AssetDatabase.GetDependencies(UnityEditor.AssetDatabase.GetAssetPath(actor.Definition))
+            .All(path => !path.StartsWith("Assets/") || path.StartsWith("Assets/Mythologicum/")),
+            "Nandi Bear can ship independently of the source pack");
+        Check(actor.GetComponent<CapsuleCollider>().isTrigger && body.GetComponentsInChildren<Collider>(true).All(c=>!c.enabled),
+            "Nandi Bear uses only the creature collider");
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        animator.Rebind();
+        var nose = skin.bones.Single(t => t.name == "DEF_nose");
+        foreach (var id in new[]{"walk_forward","run_forward","attack","hit","death","stand_to_sit","eating","idle"})
+        {
+            int hash = Animator.StringToHash("Base Layer." + id);
+            Check(animator.HasState(0, hash), "Nandi Bear has " + id);
+            animator.Play(hash, 0, .3f);
+            animator.Update(0f);
+            Check(animator.GetCurrentAnimatorClipInfo(0).Length == 1, "Nandi Bear plays " + id);
+            if (id == "eating") Check(nose.position.y-ground < .55f, "Nandi Bear lowers its muzzle for food");
+        }
+        var mesh = new Mesh();
+        try
+        {
+            skin.BakeMesh(mesh);
+            float floor = mesh.vertices.Min(v => skin.transform.TransformPoint(v).y);
+            Check(Mathf.Abs(floor-ground)<.06f && nose.position.z>body.position.z+1f, "Nandi Bear faces forward with feet grounded");
+        }
+        finally { Object.Destroy(mesh); }
     }
 
     private static void CheckBodies(CreatureDefinition[] profiles)
@@ -275,6 +360,11 @@ public static class AfricanSpeciesNativeChecks
             {
                 var profile = profiles[i]; Check(world.TrySpawn(profile, new Vector2Int(3 + 5 * (i % 5), 3 + 8 * (i / 5))), "actual imported body spawns for " + profile.name);
                 var actor = world.Agents.Last(); var body = Field<Transform>(actor, "Body");
+                if (profile.name == "NandiBear")
+                {
+                    CheckNandiBear(actor, body, grid.CellCenter(actor.Cell).y);
+                    continue;
+                }
                 var renderers = body.GetComponentsInChildren<MeshRenderer>();
                 Check(body.name == profile.placeholderKind + " placeholder" && body.localScale == profile.bodyScale
                     && !Field<bool>(actor, "HasVisualModel") && Field<MeshRenderer>(actor, "BodyRenderer") != null && renderers.Length >= 8,
@@ -291,7 +381,7 @@ public static class AfricanSpeciesNativeChecks
                     new[] { "Mokele-Mbembe lower neck", "Mokele-Mbembe upper neck" },
                     new[] { "Ninki Nanka crocodile snout", "Ninki Nanka horn" },
                     new[] { "Abada forehead horn", "Abada nose horn" },
-                    new[] { "Nandi Bear shoulder hump", "Nandi Bear round ear" },
+                    Array.Empty<string>(), // Rigged Nandi Bear is verified above.
                     new[] { "Dingonek walrus head", "Dingonek saber tusk" },
                     new[] { "Marozi flank spot", "Marozi lion head" },
                     new[] { "Grootslang elephant head", "Grootslang serpent tail segment 0" },
