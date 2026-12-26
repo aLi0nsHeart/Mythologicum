@@ -32,7 +32,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | North America | Chupacabra, Wendigo, Thunderbird, Kalupelik |
 | Central America, Caribbean, South America | Chupacabra |
 | British Isles | Aspidochelone, Kelpie |
-| Northern Europe | Illhveli |
+| Northern Europe | Illhveli, Bjarndýrakóngur |
 | Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm |
 | West Africa | Ninki Nanka |
 | Central Africa | Mokele-Mbembe, Abada |
@@ -42,9 +42,9 @@ remain visible for future content; their expedition permits cannot be purchased.
 | East Asia | Hitotsume, Yurei, Oni, Kappa, Allghoi Khorkhoi |
 
 The table records authored assignments. Each park filters these assignments
-by the **Active** checkbox on each creature asset. During the model replacement
-only Goat is active. Goats are domestic, so all 23 expedition rosters start
-empty. The map keeps its markers and existing permits. See [North American creatures](North-American-Creatures-Guide.md)
+by the **Active** checkbox on each creature asset. Domestic feeders stay out
+of expedition rosters. The map keeps its markers and existing permits.
+See [North American creatures](North-American-Creatures-Guide.md)
 for the new profiles and aviary/aquarium care. Bigfoot, Yeti and the Loch Ness
 Monster remain reserved for DLC and are absent from the base expedition pools.
 

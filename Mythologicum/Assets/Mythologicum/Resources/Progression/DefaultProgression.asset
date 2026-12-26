@@ -65,6 +65,7 @@ MonoBehaviour:
       mapPosition: {x: .53, y: .86}
       species:
       - Illhveli
+      - Bjarndyrakongur
     - id: western-europe
       name: expedition.region.western_europe
       continent: 1

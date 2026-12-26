@@ -21,7 +21,7 @@ namespace Mythologicum
             Region("caribbean", ExpeditionContinent.Americas, .33f, .53f, "Chupacabra"),
             Region("south-america", ExpeditionContinent.Americas, .31f, .26f, "Chupacabra"),
             Region("british-isles", ExpeditionContinent.Europe, .45f, .76f, "Aspidochelone", "Nokk"),
-            Region("northern-europe", ExpeditionContinent.Europe, .53f, .86f, "Illhveli"),
+            Region("northern-europe", ExpeditionContinent.Europe, .53f, .86f, "Illhveli", "Bjarndyrakongur"),
             Region("western-europe", ExpeditionContinent.Europe, .49f, .70f, "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm"),
             Region("eastern-europe", ExpeditionContinent.Europe, .57f, .72f),
             Region("southern-europe", ExpeditionContinent.Europe, .52f, .63f),

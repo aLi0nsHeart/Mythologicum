@@ -13,6 +13,12 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 | Hitotsume | Yokai | 80 / 0 / 20 | Feeds by frightening visitors; eager to escape; climbs wood | 1 |
 | Yurei | Yokai | 120 / 35 / 60 | Hunts goats and visitors; very slow hunger; graveyard habitat and gravestone sleep | 1-20 |
 | Oni | Yokai | 400 / 90 / 100 | Hunts goats and visitors; rapid hunger; seeks to break vulnerable fences | 1-3 |
+| Bjarndýrakóngur | Nordic folklore | 220 / 48 / 58 | Hunts live prey on rocky ground and sleeps in a cave | 1 |
+
+Find **Bjarndýrakóngur** in Northern Europe on Capture or Dangerous expeditions.
+Its territory is Iceland. Edit `Bjarndyrakongur.asset` to tune this species
+independently of the Nandi Bear. Its rumour draws on the guiding light in
+[Iceland's Halló heimur 1](https://vefir.mms.is/flettibaekur/namsefni/hallo_heimur_1/97/).
 
 These are prototype balancing values. Chupacabra damage equals goat health, so one successful strike kills a full-health goat. A non-lethal strike reduces health rather than automatically killing its target. **Attack Seconds** controls strike timing. There is no automatic resurrection. **Origin** identifies the species' setting; it does not assign an enclosure or change combat by itself.
 

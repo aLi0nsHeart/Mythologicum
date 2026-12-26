@@ -100,6 +100,7 @@ radius. Fences affect access, rather than assigning a creature to an enclosure.
 | Wolpertinger | Digs or reuses a burrow. | At least 40% Grass and 20% Dirt, at most 20% Stone. |
 | Kappa | Requires reachable water. | No ground mix required; wants 40 m² of water at least 0.4 m deep. |
 | Kelpie | Requires reachable water. | No ground mix required; wants 96 m² of water at least 0.65 m deep. |
+| Bjarndýrakóngur | Requires a cave. | At least 40% Stone and 20% Grass. No tree requirement. |
 
 Place caves through **Building > Enclosures > Cave**. Caves start with room for
 three compatible occupants. Give each species enough reachable shelter capacity
