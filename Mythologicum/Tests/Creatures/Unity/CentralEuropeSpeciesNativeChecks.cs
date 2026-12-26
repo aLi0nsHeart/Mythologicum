@@ -33,31 +33,35 @@ public static class CentralEuropeSpeciesNativeChecks
         }
     }
 
-    private static void CheckUnicorn(Transform body, CreatureDefinition species, float ground)
+    private static void CheckModel(Transform body, CreatureDefinition species, float ground)
     {
+        bool stag = species.name == "Waldschrat";
+        string prefix = stag ? "Stag_Fantasy_Undead_" : "Horse_Unicorn_";
         var skin = body.GetComponentsInChildren<SkinnedMeshRenderer>().Single();
         var animator = body.GetComponent<Animator>();
         Check(AssetDatabase.GetDependencies(AssetDatabase.GetAssetPath(species)).All(path =>
-            !path.StartsWith("Assets/") || path.StartsWith("Assets/Mythologicum/")), "Project-owned Unicorn dependencies");
+            !path.StartsWith("Assets/") || path.StartsWith("Assets/Mythologicum/")), "Project-owned dependencies for " + species.name);
         Check(skin.sharedMesh != null && skin.sharedMaterial.GetTexture("_BaseMap") != null
-            && skin.sharedMaterial.GetTexture("_OcclusionMap") != null && !animator.applyRootMotion,
-            "Unicorn uses its skinned mesh and both textures with simulation-controlled movement");
+            && skin.sharedMaterial.GetTexture("_OcclusionMap") != null && skin.sharedMaterial.IsKeywordEnabled("_OCCLUSIONMAP")
+            && !animator.applyRootMotion, species.name + " uses its skinned mesh and both textures with simulation-controlled movement");
         var clips = animator.runtimeAnimatorController.animationClips;
-        var nose = skin.bones.Single(t => t.name == "def_nostril.L");
+        var nose = skin.bones.Single(t => t.name == (stag ? "DEF_nose" : "def_nostril.L"));
         var mesh = new Mesh();
         try
         {
             foreach (var id in new[]{"Idle","Walk","Run","Attack","Hit","Death"})
-                Check(clips.Any(c=>c.name=="Horse_Unicorn_"+id && c.length>0), "Unicorn clip " + id);
-            clips.Single(c=>c.name=="Horse_Unicorn_Idle").SampleAnimation(body.gameObject,0);
+                Check(clips.Any(c => c.name == prefix + id && c.length > 0), species.name + " clip " + id);
+            clips.Single(c => c.name == prefix + "Idle").SampleAnimation(body.gameObject, 0);
             skin.BakeMesh(mesh);
             var vertices = mesh.vertices.Select(v=>skin.transform.TransformPoint(v)).ToArray();
             Check(Mathf.Abs(vertices.Min(v=>v.y)-ground)<.05f && nose.position.z>body.position.z+1f,
-                "Unicorn faces forward with hooves on the ground");
-            clips.Single(c=>c.name=="Unicorn Graze").SampleAnimation(body.gameObject,0);
-            Check(nose.position.y-ground<.35f && nose.position.y>ground, "Unicorn grazes above the ground");
-            clips.Single(c=>c.name=="Unicorn Rest").SampleAnimation(body.gameObject,0);
-            Check(nose.position.y-ground>.5f && nose.position.y-ground<1.2f, "Unicorn rests with its head lowered");
+                species.name + " faces forward with hooves on the ground");
+            var graze = clips.Single(c => c.name == (stag ? prefix + "Eat" : "Unicorn Graze"));
+            // The stag first lowers its head. Sample while eating during the actual grazing window.
+            graze.SampleAnimation(body.gameObject, stag ? 2f : 0f);
+            Check(nose.position.y-ground<.35f && nose.position.y>ground, species.name + " grazes above the ground");
+            clips.Single(c => c.name == species.name + " Rest").SampleAnimation(body.gameObject, 0);
+            Check(nose.position.y-ground>.5f && nose.position.y-ground<1.2f, species.name + " rests with its head lowered");
         }
         finally { Object.DestroyImmediate(mesh); }
     }
@@ -75,7 +79,7 @@ public static class CentralEuropeSpeciesNativeChecks
                 && !species.IsDomestic, "Mythical herbivore uses specimen stock rather than domestic placement: " + ids[i]);
             Check(species.origin == "creature.origin.central_europe" && species.rating == i + 1,
                 "Origin and expedition tier are configured: " + ids[i]);
-            Check(species.name == "Unicorn" ? species.active && species.visualPrefab != null && species.VisualVariantCount == 1
+            Check(species.name != "Wolpertinger" ? species.active && species.visualPrefab != null && species.VisualVariantCount == 1
                 : species.visualPrefab == null && species.placeholderKind == (CreaturePlaceholderKind)(i + 1),
                 "Species uses its expected model: " + ids[i]);
         }
@@ -128,9 +132,9 @@ public static class CentralEuropeSpeciesNativeChecks
                 Check(body.GetComponentsInChildren<Collider>(true).All(collider => !collider.enabled)
                     && actor.GetComponent<CapsuleCollider>().isTrigger,
                     "Only the shared creature controller owns collision and selection: " + species.name);
-                if (species == unicorn)
+                if (species == unicorn || species == waldschrat)
                 {
-                    CheckUnicorn(body, unicorn, grid.CellCenter(actor.Cell).y);
+                    CheckModel(body, species, grid.CellCenter(actor.Cell).y);
                     continue;
                 }
                 var primary = Field<MeshRenderer>(actor, "BodyRenderer");
@@ -144,11 +148,8 @@ public static class CentralEuropeSpeciesNativeChecks
                 foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
                 Check(Mathf.Abs(bounds.min.y - grid.CellCenter(actor.Cell).y) < .08f && bounds.size.y > .5f,
                     "Placeholder feet align with the terrain: " + species.name);
-                if (species.placeholderKind == CreaturePlaceholderKind.Wolpertinger)
-                    Check(body.Find("Left long ear") != null && body.Find("Antler stem") != null,
-                        "Wolpertinger is visually identifiable by rabbit ears and antlers");
-                else Check(body.Find("Leaf crown") != null && body.Find("Bark torso") != null,
-                    "Waldschrat is visually identifiable by its woody body and foliage crown");
+                Check(body.Find("Left long ear") != null && body.Find("Antler stem") != null,
+                    "Wolpertinger is visually identifiable by rabbit ears and antlers");
                 // Placeholder animation must preserve its authored scale and never create material instances.
                 typeof(CreatureWorld).GetMethod("Animate", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(world, new object[] { actor });
                 Check(body.localScale == species.bodyScale && renderers.All(renderer => renderer.sharedMaterial == material),

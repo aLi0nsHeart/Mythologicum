@@ -9,13 +9,17 @@ Version 2.2, Unity Asset Store package 292803. Imported under
 | --- | --- | --- |
 | Unicorn | `Meshes/Horses Fantasy/SKM_Horse_Unicorn.fbx`, `Textures/Creatures/Horse_Unicorn_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Horse_Unicorn_COL_AO.png` | Original mesh and rig at native scale, idle, walk, run, attack, hit and death clips, colour and ambient occlusion maps |
 | Nandi Bear | `Meshes/Bears Fantasy/SKM_Bear_Fantasy_Forest.fbx`, `Textures/Creatures/Bear_Fantasy_Forest_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Bear_Fantasy_Forest_AO_2k.png`, `Textures/Creatures/Textures_Creatures_EMIT/Bear_Fantasy_Forest_EMIT_2k.png` | Bear Fantasy Forest mesh and rig at native scale, idle, walk, run, attack, hit and death clips, colour, ambient occlusion and emission maps |
+| Waldschrat | `Meshes/Stags/SKM_Stag_Fantasy_Undead.fbx`, `Textures/Creatures/Stag_Fantasy_Undead_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Stag_Fantasy_Undead_AO_2k.png` | Stag Fantasy Undead mesh and rig at native scale, idle, walk, run, eat, attack, hit and death clips, colour and ambient occlusion maps |
 
 Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
-`Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn` or
-`Creatures/NandiBear`. Each uses a project URP material and Animator Controller.
+`Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`,
+`Creatures/NandiBear` or `Creatures/Waldschrat`. Each uses a project URP material
+and Animator Controller.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear
 feeding and resting loops adapt poses from the hit and death clips respectively.
+Waldschrat's standing rest uses the stag's idle pose with a lowered neck and
+gentle ear motion. The FBX also retains the unused jog clip.
 The pack's showcase, scripts, icons and override controllers are unused.
 
 ## Fish - PolyPack — Alstra Infinite

@@ -1,9 +1,9 @@
 # Central European creatures
 
-The Unicorn is available through **Western Europe** expeditions. Central Europe
-is its mythological origin. Stock starts at zero. Claim captured animals at
-the expedition centre for delivery. Wolpertinger and Waldschrat use the same
-region when marked active. Inactive species remain available for developer tests.
+The Unicorn and Waldschrat are available through **Western Europe** expeditions.
+Both have Central European origins. Stock starts at zero. Claim captured animals
+at the expedition centre for delivery. The Wolpertinger remains available for
+developer tests.
 
 ## Starting balance
 
@@ -16,7 +16,9 @@ region when marked active. Inactive species remain available for developer tests
 These are editable starting values. Creature space, food and habitat are measured
 at its actual position, including outside any enclosure. Meadow counts reachable,
 unpaved nonforest ground. Extra meadow does not replace the Unicorn's tree need.
-The Unicorn needs a clear sleeping spot beside a reachable tree.
+Both the Unicorn and Waldschrat need a clear sleeping spot beside a reachable
+tree. Give the Waldschrat at least 50% Thicket and 15% Grass. Plant edible
+bushes within reach to feed it.
 
 ## Burrowing
 
@@ -59,19 +61,23 @@ The Unicorn uses one rigged model at its original scale. Its project prefab is
 `Prefabs/Creatures/Unicorn/Unicorn.prefab`. The animator uses the pack's idle,
 walk, run, hit, attack and death motions. Grazing and drinking share the lowered
 muzzle animation. Sleep and sedation use a standing rest pose. Movement stays
-under simulation control. Wolpertinger and Waldschrat still use placeholders.
+under simulation control. The Wolpertinger still uses a placeholder.
+
+The Waldschrat uses **Stag Fantasy Undead** at native scale in
+`Prefabs/Creatures/Waldschrat/Waldschrat.prefab`. Grazing and drinking share the
+stag's eating motion. Sleep and sedation use a separate resting loop.
 
 ## Play-mode check
 
 1. Buy Western Europe expedition access and a team at a connected expedition centre.
-   Survey and capture missions can find the Unicorn.
-2. Give a Wolpertinger natural ground and observe burrow sleep when it tires. Compare
+   Capture missions can find both the Unicorn and Waldschrat.
+2. In developer mode, give a Wolpertinger natural ground and observe burrow sleep when it tires. Compare
    escape attempts against wooden, reinforced and Deep fences. Only Deep blocks digging here.
 3. Compare a Unicorn's environment score in an open meadow and a densely wooded
    area, then observe ground rest near a reachable tree.
-4. Give Waldschrat a large forested area and compare its needs with a small, bare
-   enclosure. Its food is ground vegetation rather than goats or visitors.
-5. Save and load with all three present; check specimen counts, needs and positions.
+4. Give the Waldschrat a large forested area, edible bushes and water. Check its
+   grazing motion, shaded rest and portrait.
+5. Save and load with both active species present. Check specimen counts, needs and positions.
 
 The Unicorn also supports petting-zoo visits. See the [attractions guide](Attractions-Guide.md).
 Native and model test entry points are described in `Tests/README.md`.
