@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9f13e9dcb024d109430b42831e1204c, type: 3}
   m_Name: Nokk
   m_EditorClassIdentifier:
-  active: 0
+  active: 1
   displayName: creature.name.nokk
   diet: 0
   tags: 2
@@ -21,10 +21,10 @@ MonoBehaviour:
   manuallyPlaceable: 1
   pettable: 0
   rating: 3
-  origin: creature.origin.nordic
-  mythology: 6
-  territory: expedition.region.northern_europe
-  territoryRegion: northern-europe
+  origin: creature.origin.scottish
+  mythology: 17
+  territory: creature.territory.scotland
+  territoryRegion: british-isles
   habitatCategory: 0
   maximumHealth: 180
   damage: 65
@@ -86,6 +86,7 @@ MonoBehaviour:
     drowningSeconds: 4
     swimmingBodyOffset: -0.8
     restingBodyOffset: -1.05
+    swampSubmersion: 0.15
   shelter:
     mode: 7
     requiredForSleep: 1
@@ -143,7 +144,9 @@ MonoBehaviour:
   feedingSeconds: 4
   fleeSafeDistance: 7
   agitatedSpeedMultiplier: 1.35
-  visualPrefab: {fileID: 0}
+  visualPrefab: {fileID: 3673167367231852187, guid: 198bcc5e95360be4eab2be4b63ad7335, type: 3}
+  portraitDiameter: 0.96
+  portraitOffset: {x: 0, y: -0.16, z: 0.12}
   visualScale: {x: 1, y: 1, z: 1}
   color: {r: 0.54, g: 0.7, b: 0.72, a: 1}
   bodyScale: {x: 1.1, y: 1.2, z: 1.3}

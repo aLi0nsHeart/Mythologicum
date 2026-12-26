@@ -58,7 +58,7 @@ Closed aquarium walls create a real sunken pool with one standard depth and a
 level water surface. Its floor has the fixed **Aquarium** biome and cannot be
 repainted with land or swamp brushes. Ordinary land routes avoid its water.
 Amphibious species can use swamp and tanks, but fully aquatic species require
-real aquarium water. Nökk also needs reachable dry land. A courier can deliver a
+real aquarium water. Kelpie also needs reachable dry land. A courier can deliver a
 swimming creature to a bank-adjacent water tile through a staff gate.
 
 Tank walls cut vertically through uneven terrain; the whole interior gets a flat
@@ -99,7 +99,7 @@ radius. Fences affect access, rather than assigning a creature to an enclosure.
 | Waldschrat | Requires tree shade. | At least 50% Thicket and 15% Grass. |
 | Wolpertinger | Digs or reuses a burrow. | At least 40% Grass and 20% Dirt, at most 20% Stone. |
 | Kappa | Requires reachable water. | No ground mix required; wants 40 m² of water at least 0.4 m deep. |
-| Nokk | Requires reachable water. | No ground mix required; wants 96 m² of water at least 0.65 m deep. |
+| Kelpie | Requires reachable water. | No ground mix required; wants 96 m² of water at least 0.65 m deep. |
 
 Place caves through **Building > Enclosures > Cave**. Caves start with room for
 three compatible occupants. Give each species enough reachable shelter capacity
@@ -156,10 +156,10 @@ Newly added water-free creatures can disable **Thirst > Needs Water**.
 The models remain simple placeholders. Biome and shelter data are separate
 from their appearance, so later art changes can keep these gameplay rules.
 
-## Kappa and Nökk: swamp predators
+## Kappa and Kelpie swamp predators
 
-Kappa has Yokai origin and belongs to the **East Asia** expedition region. Nökk
-has Nordic origin and belongs to **Northern Europe**. Their stable IDs remain
+Kappa has Yokai origin and belongs to the **East Asia** expedition region. The
+Kelpie comes from Scottish folklore and belongs to **British Isles**. Their stable IDs remain
 `Kappa` and `Nokk`. Expeditions supply specimens to claim at an expedition centre.
 
 Both species can walk on land, swim in aquariums and dive into Swamp. They prefer reachable aquatic

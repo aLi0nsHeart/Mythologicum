@@ -31,7 +31,8 @@ remain visible for future content; their expedition permits cannot be purchased.
 | --- | --- |
 | North America | Chupacabra, Wendigo, Thunderbird, Kalupelik |
 | Central America, Caribbean, South America | Chupacabra |
-| Northern Europe | Nökk |
+| British Isles | Aspidochelone, Kelpie |
+| Northern Europe | Illhveli |
 | Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm |
 | West Africa | Ninki Nanka |
 | Central Africa | Mokele-Mbembe, Abada |

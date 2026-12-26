@@ -10,16 +10,20 @@ Version 2.2, Unity Asset Store package 292803. Imported under
 | Unicorn | `Meshes/Horses Fantasy/SKM_Horse_Unicorn.fbx`, `Textures/Creatures/Horse_Unicorn_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Horse_Unicorn_COL_AO.png` | Original mesh and rig at native scale, idle, walk, run, attack, hit and death clips, colour and ambient occlusion maps |
 | Nandi Bear | `Meshes/Bears Fantasy/SKM_Bear_Fantasy_Forest.fbx`, `Textures/Creatures/Bear_Fantasy_Forest_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Bear_Fantasy_Forest_AO_2k.png`, `Textures/Creatures/Textures_Creatures_EMIT/Bear_Fantasy_Forest_EMIT_2k.png` | Bear Fantasy Forest mesh and rig at native scale, idle, walk, run, attack, hit and death clips, colour, ambient occlusion and emission maps |
 | Waldschrat | `Meshes/Stags/SKM_Stag_Fantasy_Undead.fbx`, `Textures/Creatures/Stag_Fantasy_Undead_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Stag_Fantasy_Undead_AO_2k.png` | Stag Fantasy Undead mesh and rig at native scale, idle, walk, run, eat, attack, hit and death clips, colour and ambient occlusion maps |
+| Kelpie | `Meshes/Horses Fantasy/SKM_Horse_Thoroughbred.fbx`, `Textures/Creatures/Horse_Thoroughbred_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Horse_Thoroughbred_AO_2k.png` | Horse Thoroughbred mesh and rig at native scale, idle, walk, run, attack, hit and death clips, colour and ambient occlusion maps |
 
 Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
 `Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`,
-`Creatures/NandiBear` or `Creatures/Waldschrat`. Each uses a project URP material
+`Creatures/NandiBear`, `Creatures/Waldschrat` or `Creatures/Kelpie`. Each uses a project URP material
 and Animator Controller.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear
 feeding and resting loops adapt poses from the hit and death clips respectively.
 Waldschrat's standing rest uses the stag's idle pose with a lowered neck and
 gentle ear motion. The FBX also retains the unused jog clip.
+The Kelpie material tints the Thoroughbred's coat turquoise. The project texture
+importer uses the red channel for all three colour channels to preserve the
+contrast of the mane and markings. Feeding and resting adapt the horse's idle clip.
 The pack's showcase, scripts, icons and override controllers are unused.
 
 ## Fish - PolyPack — Alstra Infinite
@@ -61,6 +65,13 @@ The generated park, brush tools and construction menu use 350 models from the sh
 | Hedges | 6 | Formal gardens and topiary |
 
 Project copies are in `Assets/Mythologicum` under `Models`, `Prefabs`, `Materials`, `Textures` and `UI`, each in `Environment/PolyNature`. Meshes use ground-level pivots. The 49 menu images were rendered from those models, including `Rock_B` for the Rocks tool. Surface maps use Grass A, Dirt A, Rock and Sand albedos. The models use Universal A–D and Foliage A–D palettes. Living trees use Polyperfect Shader Leaves, Compute Tree Sway, Compute Leaf Sway, Position Hash and PolylithicShaderUtils. Wind is shader driven.
+
+The Kelpie also uses seven models from this inventory. `Kelpie Wetland.asset`
+combines `Moss_Simple_A`, `Seaweed_Sea_Beech_A`, `Seaweed_Small_A`,
+`Seawater_Water_Grass_Long_A`, `Seawater_Water_Grass_Long_B`,
+`Waterlily_Single_Mature_A` and `Waterlily_Single_Flower_Mature_A`.
+The foliage uses the project's Universal A palette and follows the Thoroughbred
+rig. The original plant prefabs remain available for landscaping.
 
 See the [nature guide](Poly-Nature-Guide.md) for placement and generation settings.
 

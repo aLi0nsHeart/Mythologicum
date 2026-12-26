@@ -115,7 +115,10 @@ To add another profile, right-click the Creatures folder and choose **Create > M
 ## Aquatic species
 
 Kappa (`Kappa.asset`) is a Yokai predator from Japan, with a preferred total group
-of 2-3. Nökk (`Nokk.asset`) is a solitary Nordic predator from Northern Europe.
+of 2-3. The Kelpie is a solitary Scottish water horse. New specimens come from
+**British Isles** expeditions. Keep `Nokk.asset` and its internal ID `Nokk` for
+saved animals, research and expedition stock. Previously captured individuals
+retain their recorded region.
 Both swim, walk on land and use reachable water as their required shelter. They
 prefer human prey and also accept goats and other matching meat prey, dragging
 captured victims into water before feeding.
@@ -123,7 +126,8 @@ captured victims into water before feeding.
 Their editable **Aquatic** settings cover swimming depth and speed, water search
 radius and preferred area, water preference, preferred prey, capture timing,
 dragging speed and time spent subduing prey. Their ordinary **Prey Tags** still
-define which actors they may hunt. The turtle-like Kappa and horse-like Nökk are
-temporary procedural visuals; no creature behaviour depends on those models.
-See the [habitat guide](Habitat-Guide.md#kappa-and-nökk-water-predators) for starting
+define which actors they may hunt. The Kelpie uses the Horse Thoroughbred rig
+with a turquoise material in `Materials/Creatures/Kelpie`. Its extra swamp
+submersion is 0.15 m to keep the muzzle above water at rest.
+See the [habitat guide](Habitat-Guide.md#kappa-and-kelpie-swamp-predators) for starting
 values, pond setup and manual checks.

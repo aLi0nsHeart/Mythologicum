@@ -23,15 +23,15 @@ public static class AquaticProgressionChecks
         var economy = new ParkEconomy(100000);
         var park = new ParkProgression(rules, economy, network, ratings, () => 0d);
         Check(park.Region("east-asia").species.Contains("Kappa") && !park.Region("east-asia").species.Contains("Nokk"),
-            "Kappa is discoverable in East Asia without moving the Nordic species there");
-        Check(park.Region("northern-europe").species.Contains("Nokk") && !park.Region("northern-europe").species.Contains("Kappa"),
-            "Nokk is discoverable in Northern Europe");
+            "Kappa is discoverable in East Asia");
+        Check(park.Region("british-isles").species.Contains("Nokk") && !park.Region("northern-europe").species.Contains("Nokk"),
+            "Kelpie is discoverable in the British Isles and retains the Nokk save ID");
         Check(park.Stock("Kappa") == 0 && park.Stock("Nokk") == 0, "Neither species grants free starting specimens");
         Check(park.Eligible("east-asia", "survey").SequenceEqual(new[] { "Kappa" }), "Survey missions accept the rating-two Kappa");
-        Check(park.Eligible("northern-europe", "survey").Count == 0, "Survey missions cannot grant a rating-three Nokk");
-        Check(park.Eligible("northern-europe", "capture").SequenceEqual(new[] { "Nokk" }), "Capture missions can grant a Nokk");
+        Check(park.Eligible("british-isles", "survey").Count == 0, "Survey missions cannot grant a rating-three Kelpie");
+        Check(park.Eligible("british-isles", "capture").SequenceEqual(new[] { "Nokk" }), "Capture missions can grant a Kelpie");
         Check(park.BuyTeam(centre), "An ordinary expedition team can be purchased");
-        foreach (var request in new[] { new[] { "east-asia", "survey", "Kappa" }, new[] { "northern-europe", "capture", "Nokk" } })
+        foreach (var request in new[] { new[] { "east-asia", "survey", "Kappa" }, new[] { "british-isles", "capture", "Nokk" } })
         {
             Check(park.BuyAccess(centre, request[0]), "The appropriate region can be unlocked: " + request[0]);
             Check(park.Launch(centre, request[0], request[1], 1), "A mission launches through the existing expedition flow");
@@ -49,12 +49,23 @@ public static class AquaticProgressionChecks
             Check(park.TryPlace(request[2], () => true) && park.Stock(request[2]) == mission.quantity - 1,
                 "Successful placement consumes one specimen");
         }
+        var legacyRules = new ProgressionRules();
+        legacyRules.regions.Single(r => r.id == "northern-europe").species = new[] { "Nokk", "Illhveli" };
+        legacyRules.regions.Single(r => r.id == "british-isles").species = new[] { "Aspidochelone" };
+        var legacy = new ParkProgression(legacyRules, economy, network, ratings, () => 0d);
+        Check(legacy.BuyTeam(centre) && legacy.BuyAccess(centre, "northern-europe")
+            && legacy.Launch(centre, "northern-europe", "capture", 1), "Launch a pre-Kelpie expedition");
+        var restored = new ParkProgression(rules, economy, network, ratings, () => 0d);
+        restored.Restore(legacy.Capture(network.Records), network.Records);
+        restored.Tick(restored.Missions.Single().remaining + 1);
+        Check(restored.TryReserveCreature("Nokk", out var region) && region == "northern-europe"
+            && restored.ReturnReservedCreature("Nokk", region), "Existing Kelpie captures retain their original location");
         var oldPark = new ParkProgression(rules, economy, network, new Dictionary<string, int> { { "Goat", 1 } }, () => 0d);
         var oldSave = oldPark.Capture(network.Records);
         var upgraded = new ParkProgression(rules, economy, network, ratings, () => 0d); upgraded.Restore(oldSave, network.Records);
         Check(upgraded.Stock("Kappa") == 0 && upgraded.Stock("Nokk") == 0,
             "An older park with no aquatic inventory remains valid and does not duplicate specimens");
-        Check(upgraded.RegionHasCreatures("east-asia") && upgraded.RegionHasCreatures("northern-europe"),
+        Check(upgraded.RegionHasCreatures("east-asia") && upgraded.RegionHasCreatures("british-isles"),
             "The existing park can discover both newly populated regions after an upgrade");
         Console.WriteLine("PASS: " + checks + " aquatic expedition eligibility, inventory, placement and old-save progression checks.");
     }

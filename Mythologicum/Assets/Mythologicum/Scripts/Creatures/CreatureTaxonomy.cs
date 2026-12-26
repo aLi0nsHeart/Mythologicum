@@ -8,7 +8,8 @@ namespace Mythologicum
     {
         Unspecified=0, Domestic=1, Yokai=2, MedievalBestiary=3, Germanic=4, Alpine=5,
         Nordic=6, Mongolian=7, Persian=8, Algonquian=9, Inuit=10, IndigenousNorthAmerican=11,
-        WestAfrican=12, CentralAfrican=13, EastAfrican=14, SouthernAfrican=15, NewWorld=16
+        WestAfrican=12, CentralAfrican=13, EastAfrican=14, SouthernAfrican=15, NewWorld=16,
+        Scottish=17
     }
     public enum CreatureHabitatCategory { Automatic=0, Terrestrial=1, Amphibious=2, Aquatic=3, Aerial=4 }
 
@@ -35,6 +36,7 @@ namespace Mythologicum
                 case CreatureMythology.EastAfrican:return "creature.origin.eastern_africa";
                 case CreatureMythology.SouthernAfrican:return "creature.origin.southern_africa";
                 case CreatureMythology.NewWorld:return "creature.origin.southern_new_world";
+                case CreatureMythology.Scottish:return "creature.origin.scottish";
                 default:return null;
             }
         }

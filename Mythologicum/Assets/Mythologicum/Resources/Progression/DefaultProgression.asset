@@ -57,13 +57,13 @@ MonoBehaviour:
       mapPosition: {x: .45, y: .76}
       species:
       - Aspidochelone
+      - Nokk
     - id: northern-europe
       name: expedition.region.northern_europe
       continent: 1
       accessCost: 350
       mapPosition: {x: .53, y: .86}
       species:
-      - Nokk
       - Illhveli
     - id: western-europe
       name: expedition.region.western_europe

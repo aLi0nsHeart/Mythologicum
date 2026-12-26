@@ -2,11 +2,11 @@
 
 ## Playing
 
-**Swamp** is shallow wetland ground. Land animals can walk across it, and amphibious creatures such as Kappa and Nökk can submerge in it. **Aquarium water** is the separate, deep water inside constructed tanks. Illhveli and fish schools require real aquarium water and cannot live in swamp or on land. A stranded fully aquatic creature takes health damage after its species' grace period.
+**Swamp** is shallow wetland ground. Land animals can walk across it, and amphibious creatures such as Kappa and Kelpie can submerge in it. **Aquarium water** is the separate, deep water inside constructed tanks. Illhveli and fish schools require real aquarium water and cannot live in swamp or on land. A stranded fully aquatic creature takes health damage after its species' grace period.
 
-**Nökk needs reachable dry land as well as water.** Missing land reduces habitat satisfaction. After 45 simulation seconds in deep aquarium water it attempts to return ashore. After 90 seconds it starts taking drowning damage. Dry land clears immersion exposure at four seconds per second spent ashore. Swamp does not accumulate deep-water immersion time, but dry ground is still needed for land satisfaction and recovering existing exposure. These are game rules, adjustable per species. Other species only receive this land requirement when their profile enables it.
+**Kelpie needs reachable dry land as well as water.** Missing land reduces habitat satisfaction. After 45 simulation seconds in deep aquarium water it attempts to return ashore. After 90 seconds it starts taking drowning damage. Dry land clears immersion exposure at four seconds per second spent ashore. Swamp does not accumulate deep-water immersion time, but dry ground is still needed for land satisfaction and recovering existing exposure. These are game rules, adjustable per species. Other species only receive this land requirement when their profile enables it.
 
-An ordinary aquarium staff ladder remains staff access; it does not let animals climb out. Putting Nökk in an entirely water-filled, sealed tank is therefore unsafe. Use a swamp habitat with accessible dry land for it.
+An ordinary aquarium staff ladder remains staff access; it does not let animals climb out. Putting Kelpie in an entirely water-filled, sealed tank is therefore unsafe. Use a swamp habitat with accessible dry land for it.
 
 ### Herbivore feeding
 
@@ -18,7 +18,7 @@ Browsing takes the species' existing Graze Seconds and relieves hunger by its Fo
 
 ### Shoreline ambush hunting
 
-Kappa, Nökk, Kalupelik, Dingonek, Ninki Nanka and Inkanyamba use ambush hunting. When hungry, they choose a reachable water/wetland spot near walkable ground, preferring mature cover and adjacent food plants. They settle there and wait, concealed at distance. Prey can approach naturally for plant food or drinking.
+Kappa, Kelpie, Kalupelik, Dingonek, Ninki Nanka and Inkanyamba use ambush hunting. When hungry, they choose a reachable water/wetland spot near walkable ground, preferring mature cover and adjacent food plants. They settle there and wait, concealed at distance. Prey can approach naturally for plant food or drinking.
 
 When suitable prey enters strike range, the predator reveals itself and makes a short pursuit. It uses the existing capture, drag-to-water, drowning and feeding sequence. If prey escapes beyond the configured pursuit distance or time, the predator returns to its ambush instead of chasing across the whole park. Cover does not bypass fences, visibility obstructions, sealed tunnels or viewing galleries.
 
@@ -45,7 +45,7 @@ Plant regrowth, immersion exposure and invalid-habitat exposure save their remai
 1. Make a swamp patch with some dry land. Place reeds on the swamp and bushes nearby. A hungry herbivore should approach and browse a plant, leaving a smaller, depleted plant that regrows.
 2. With no plants nearby, a hungry herbivore should remain hungry even on Grass or Thicket.
 3. Place a hungry Kappa in or near the reeds. It should show **Waiting in ambush**, then strike when prey approaches. Watch it drag prey back into swamp and feed.
-4. A whale must reject swamp placement. Nökk can use swamp, while an all-water tank makes it seek land and eventually take drowning damage. Watch the normal activity label; immersion and dry-land diagnostics are available in the developer details.
-5. Try painting every land biome on the aquarium floor. It must remain Aquarium. Save and reload a browsed plant and an immersed Nökk; recovery/exposure values must persist.
+4. A whale must reject swamp placement. Kelpie can use swamp, while an all-water tank makes it seek land and eventually take drowning damage. Watch the normal activity label; immersion and dry-land diagnostics are available in the developer details.
+5. Try painting every land biome on the aquarium floor. It must remain Aquarium. Save and reload a browsed plant and a submerged Kelpie; recovery/exposure values must persist.
 
 `Tests/Creatures/Unity/WetlandEcosystemValidation.cs` runs these interactions and an actual disk/scene save/load round trip in the disposable validation project. It also checks imported profile values and the aquarium terrain shader. Never run this fixture against the designer's working scene/save.

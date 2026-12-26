@@ -81,8 +81,8 @@ public static class AquaticIntegrationValidation
         Call(park,"RefreshTerrainAttachments");
         var kappa=Object.Instantiate(Resources.Load<CreatureDefinition>("Creatures/Kappa")); kappa.name="Kappa";
         var nokk=Resources.Load<CreatureDefinition>("Creatures/Nokk");
-        Check(kappa!=null && nokk!=null && kappa.origin=="creature.origin.yokai" && nokk.origin=="creature.origin.nordic",
-            "The two new species retain their confirmed origins.");
+        Check(kappa!=null && nokk!=null && kappa.origin=="creature.origin.yokai" && nokk.OriginKey=="creature.origin.scottish",
+            "Kappa and Kelpie have their expected origins.");
         kappa.initialHunger=0; kappa.initialEnergy=0; kappa.energyDrainPerSecond=0; kappa.sleepRecoveryPerSecond=0;
         kappa.randomEscapeChance=kappa.hungryEscapeChance=kappa.agitatedEscapeChance=kappa.crowdedEscapeChance=0;
         var wet=grid.Habitat.WaterCells.First(cell=>kappa.Aquatic.CanOccupy(grid,cell));

@@ -222,7 +222,7 @@ Tree ambushes climb to a real elevated waiting position. If the strike misses,
 it can pursue and use another leap after its cooldown. A bare habitat still
 permits ordinary chasing, and unmet rest/thirst/fear needs can interrupt waiting.
 
-Nökk prefers reachable reed cover over an open bank, including reeds placed
+Kelpie prefers reachable reed cover over an open bank, including reeds placed
 after it started waiting. It retains a bank fallback when no cover exists.
 Grazing depletes a reed/bush's food supply without deleting its hiding cover.
 
