@@ -13,6 +13,12 @@ staff jobs and creature needs use the ordinary gameplay systems.
 
 ## First playable lesson sequence
 
+The list below describes the full sequence. Lessons 5 through 12 form the
+Chupacabra exercise. While that species is inactive, the tutorial goes from
+the rest area to finances. Loading a save during the exercise resumes at the
+next available lesson. Set a lesson's **Species** to its required creature
+asset name to apply the same rule to future lessons.
+
 1. Move, rotate and zoom the camera. Right-drag counts as movement and dragging
    the middle mouse button sideways counts as rotation. Vertical tilt is optional.
    Prompts use the player's current bindings.

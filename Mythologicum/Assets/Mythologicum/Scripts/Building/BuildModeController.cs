@@ -284,6 +284,7 @@ namespace Mythologicum
         {
             if (economy != null) economy.UnlimitedFunds = DeveloperMode.Enabled;
             if (!enabled && tool == Tool.Creature) SelectTool(Tool.None);
+            if (ready) RefreshCreatureAvailability();
             palette?.Refresh(buildingConstruction.Network.HasEntrance);
         }
 
@@ -291,7 +292,7 @@ namespace Mythologicum
         {
             Canvas canvas = SceneTransition.GameplayCanvas;
             Button template = canvas.GetComponentInChildren<Button>();
-            palette = new ConstructionPalette(canvas, template, buildingCatalog, SelectBuilding,
+            palette = new ConstructionPalette(canvas, template, Array.FindAll(buildingCatalog, creatureWorld.CanOfferBuilding), SelectBuilding,
                 () => SelectTool(Tool.Path), SelectFence,
                 () => SelectTool(Tool.Gate),
                 () => SelectTool(tool == Tool.Demolish ? Tool.None : Tool.Demolish), OpenConstructionMenu,

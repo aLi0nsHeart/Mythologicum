@@ -21,9 +21,13 @@ compatibility, but loading a park follows the current Editor session's mode.
 After placing a park entrance, enable Developer Mode and open **Creatures**.
 The developer menu uses **Manually Placeable** independently of **Active**.
 All 28 current creatures, including Fish School, support manual testing.
-Habitat and spacing rules still apply. Inactive species have no encyclopedia
-link or expedition listing, even in Developer Mode. Check **Active** on the
-species asset and reopen the park when it is ready for normal play.
+Habitat and spacing rules still apply. The Research Centre, encyclopedia,
+expeditions and holding lists show only active species, even in Developer Mode.
+Leaving Developer Mode takes inactive animals off the map. Saves retain their
+data, stored specimens and research progress. Current jobs and study assignments
+are cleared. Enabling Developer Mode again restores animals if their old cells
+are usable. To release a species for normal play, check **Active** on its
+asset and reload the park.
 
 ## Adding developer tools
 

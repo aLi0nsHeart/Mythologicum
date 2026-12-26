@@ -17,20 +17,40 @@ namespace Mythologicum
         private ParkOverlayPresentation overlays;
         public bool ManagementOpen => (management?.IsOpen ?? false)||(parkManagement?.IsOpen ?? false)
             ||(encyclopedia?.IsOpen ?? false)||(notifications?.IsOpen ?? false)||SettingsPresentation.IsOpen;
+        internal bool IsActiveSpecies(string id) => Species(id)?.active == true;
         private void InitializeProgression()
         {
             var definition=Resources.Load<ProgressionDefinition>("Progression/DefaultProgression");
             // Legacy stock and missions still need ratings for inactive species.
             var ratings=new Dictionary<string,int>();
-            var activeSpecies=new HashSet<string>();
             foreach(var creature in creatureCatalog)
             {
                 ratings[creature.name]=creature.rating;
-                if(creature.active)activeSpecies.Add(creature.name);
             }
             var rules=definition!=null?definition.rules:new ProgressionRules();
-            Progression=new ParkProgression(rules.WithActiveSpecies(activeSpecies.Contains),economy,buildingConstruction.Network,ratings,
-                ()=>Random.value,id=>Species(id)?.displayName??id);
+            bool Unavailable(BuildingKind kind) => System.Array.Exists(buildingCatalog,
+                b => b.kind == kind && !creatureWorld.CanOfferBuilding(b));
+            Progression=new ParkProgression(rules.WithActiveSpecies(IsActiveSpecies,Unavailable),economy,buildingConstruction.Network,ratings,
+                ()=>Random.value,id=>IsActiveSpecies(id) ? Species(id).displayName : null);
+            var hiddenNames = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var species in creatureCatalog)
+                if (!species.active)
+                {
+                    hiddenNames.Add(species.name);
+                    hiddenNames.Add(species.displayName);
+                    hiddenNames.Add(species.DisplayName);
+                }
+            hiddenNames.Remove(null);
+            hiddenNames.Remove("");
+            bool Hidden(string[] args) => args != null && System.Array.Exists(args, hiddenNames.Contains);
+            bool fishFeederHidden = Unavailable(BuildingKind.FishDispenser);
+            bool goatFeederHidden = Unavailable(BuildingKind.GoatDispenser);
+            Progression.Inbox.Visible = notice =>
+                !(fishFeederHidden && notice.bodyId == "park.notification.fish_feeder_empty_body") &&
+                !(goatFeederHidden && notice.bodyId == "park.notification.feeder_empty_body") &&
+                !Hidden(notice.titleArguments) && !Hidden(notice.bodyArguments) &&
+                (notice.key == null || !notice.key.StartsWith("creature-study:", System.StringComparison.Ordinal) ||
+                    !hiddenNames.Contains(notice.key.Substring("creature-study:".Length)));
             if(grid.CityPark)Railways=new ExpeditionRailwayWorld(grid,buildingConstruction.Network,Progression,buildingMaterial);
             staffWorld.Progression=Progression;
             visitorWorld.SafetyProgression=Progression;

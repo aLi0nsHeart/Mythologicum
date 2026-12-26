@@ -45,8 +45,25 @@ namespace Mythologicum
         private int nextId;
         public int Revision { get; private set; }
         public float Time { get; private set; }
-        public IReadOnlyList<ParkNotice> Entries => entries;
-        public int UnreadCount { get { int count=0; foreach(var n in entries) if(!n.read) count++; return count; } }
+        internal IReadOnlyList<ParkNotice> SavedEntries => entries;
+        internal Predicate<ParkNotice> Visible { get; set; }
+        private readonly List<ParkNotice> visibleEntries = new List<ParkNotice>();
+        private int visibleRevision = -1;
+        public IReadOnlyList<ParkNotice> Entries
+        {
+            get
+            {
+                if (Visible == null) return entries;
+                if (visibleRevision != Revision)
+                {
+                    visibleEntries.Clear();
+                    foreach (var notice in entries) if (Visible(notice)) visibleEntries.Add(notice);
+                    visibleRevision = Revision;
+                }
+                return visibleEntries;
+            }
+        }
+        public int UnreadCount { get { int count=0; var items=Entries; for(int i=0;i<items.Count;i++)if(!items[i].read)count++; return count; } }
         public void Tick(float dt) { if(dt>0 && !float.IsNaN(dt) && !float.IsInfinity(dt)) Time+=dt; }
         public void Post(string key, ParkNoticeKind kind, string title, string body, Vector2Int? location=null,
             ParkNoticeSeverity? severity=null)
@@ -74,7 +91,13 @@ namespace Mythologicum
             notice.titleArguments=titleArguments==null?null:(string[])titleArguments.Clone();
             notice.bodyArguments=bodyArguments==null?null:(string[])bodyArguments.Clone();
         }
-        public void MarkAllRead() { if (entries.Count == 0) return; entries.Clear(); Revision++; }
+        public void MarkAllRead()
+        {
+            if (Entries.Count == 0) return;
+            if (Visible == null) entries.Clear();
+            else entries.RemoveAll(Visible);
+            Revision++;
+        }
         public static ParkNoticeSeverity SeverityFor(ParkNoticeKind kind)
             => kind == ParkNoticeKind.VisitorDied ? ParkNoticeSeverity.Critical
                 : kind == ParkNoticeKind.FenceOpened || kind == ParkNoticeKind.ExpeditionFailure

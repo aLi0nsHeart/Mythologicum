@@ -44,6 +44,12 @@ namespace Mythologicum
         public bool keepersCanSwim;
         [Tooltip("Retained for old saves and active projects, hidden from new research choices.")]
         public bool legacyOnly;
+        internal TechnologyDefinition HiddenCopy()
+        {
+            var copy = (TechnologyDefinition)MemberwiseClone();
+            copy.legacyOnly = true;
+            return copy;
+        }
         public bool unlockShotgunners, keeperPredatorDeterrent, unlockParkAlarm;
         [Range(0, 1)] public float expeditionSuccessBonus;
         [Min(.01f)] public float expeditionDurationMultiplier = 1f;
@@ -76,12 +82,16 @@ namespace Mythologicum
 
         // The map and mission draw share the same per-park roster. Preserve the authored
         // regions, including empty ones, so permits and capture history still resolve.
-        public ProgressionRules WithActiveSpecies(Predicate<string> active)
+        public ProgressionRules WithActiveSpecies(Predicate<string> active, Predicate<BuildingKind> unavailable = null)
         {
             var copy = (ProgressionRules)MemberwiseClone();
             copy.regions = Array.ConvertAll(regions, region => region.WithActiveSpecies(active));
             copy.startingCreatures = Array.FindAll(startingCreatures ?? Array.Empty<CreatureStock>(),
                 item => item != null && active(item.species));
+            if (unavailable != null)
+                copy.technologies = Array.ConvertAll(technologies, tech =>
+                    tech.buildings?.Length > 0 && !(tech.fences?.Length > 0) && Array.TrueForAll(tech.buildings, unavailable)
+                        ? tech.HiddenCopy() : tech);
             return copy;
         }
         [Header("Mission difficulties")]

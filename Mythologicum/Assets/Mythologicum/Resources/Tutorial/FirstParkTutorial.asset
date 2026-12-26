@@ -244,7 +244,7 @@ MonoBehaviour:
     role: 2
     technology: spiked-fences
     region: 
-    species: 
+    species: Chupacabra
     quantity: 1
   - id: enclosure
     title: tutorial.enclosure.title
@@ -266,7 +266,7 @@ MonoBehaviour:
     role: 2
     technology: 
     region: 
-    species: 
+    species: Chupacabra
     quantity: 1
   - id: keepers
     title: tutorial.keepers.title
@@ -277,7 +277,7 @@ MonoBehaviour:
     role: 2
     technology: 
     region: 
-    species: 
+    species: Chupacabra
     quantity: 1
   - id: staff_gate
     title: tutorial.staff_gate.title
@@ -310,7 +310,7 @@ MonoBehaviour:
     role: 2
     technology: 
     region: 
-    species: 
+    species: Chupacabra
     quantity: 1
   - id: expedition
     title: tutorial.expedition.title
@@ -387,7 +387,7 @@ MonoBehaviour:
     role: 2
     technology: 
     region: 
-    species: 
+    species: Chupacabra
     quantity: 1
   - id: sedation
     title: tutorial.sedation.title

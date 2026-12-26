@@ -67,10 +67,16 @@ namespace Mythologicum
         public float NextDiscovery(CreatureDefinition species) => Rules.Threshold(Math.Min(StageCount, UnlockedStages(species) + 1));
         public bool Study(CreatureDefinition species,float amount)
         {
-            if (species == null || !progress.TryGetValue(species,out ResearchProgress value)) return false;
+            if (species == null || !species.active || !progress.TryGetValue(species,out ResearchProgress value)) return false;
             bool changed = value.Study(amount);
             if (changed && value.Progress >= 100f) Finished?.Invoke(species);
             return changed;
+        }
+
+        // Retain earned knowledge for inactive species without awarding new discoveries.
+        internal void RestoreProgress(CreatureDefinition species, float amount)
+        {
+            if (species != null && progress.TryGetValue(species, out var value)) value.Study(amount);
         }
 
         public string Description(CreatureDefinition species)

@@ -6,6 +6,40 @@ namespace Mythologicum
 {
     public sealed partial class BuildModeController
     {
+        private readonly List<SavedActor> inactiveCreatures = new List<SavedActor>();
+
+        // Keep disabled animals out of the simulation, including guest sightings, alerts
+        // and staff tasks. Restoring them is safe only while their old cell is usable.
+        private void RefreshCreatureAvailability()
+        {
+            if (!DeveloperMode.Enabled)
+            {
+                for (int i = creatureWorld.Agents.Count - 1; i >= 0; i--)
+                {
+                    var actor = creatureWorld.Agents[i];
+                    if (!actor.Alive || actor.ExternallyControlled || actor.Definition.active) continue;
+                    staffWorld.CancelJobsFor(actor);
+                    var saved = CaptureActor(actor);
+                    // Nests, transport and jobs may change while this animal is off-map.
+                    saved.hasMoveDestination = saved.hasTransportContainer = saved.hasFlightNest = false;
+                    saved.flightSleeping = false;
+                    inactiveCreatures.Add(saved);
+                    creatureWorld.SuspendCreature(actor);
+                }
+            }
+            for (int i = inactiveCreatures.Count - 1; i >= 0; i--)
+            {
+                var saved = inactiveCreatures[i];
+                var definition = Species(saved.species);
+                if (!definition.active && !DeveloperMode.Enabled) continue;
+                if (!creatureWorld.CanOccupy(definition, saved.cell)) continue;
+                if (!(DeveloperMode.Enabled ? creatureWorld.TrySpawnForTesting(definition, saved.cell)
+                    : creatureWorld.TrySpawn(definition, saved.cell))) continue;
+                RestoreActor(creatureWorld.Agents[creatureWorld.Agents.Count-1], saved);
+                inactiveCreatures.RemoveAt(i);
+            }
+        }
+
         public ParkSaveData CapturePark()
         {
             RefreshSpecialEnclosures();
@@ -18,6 +52,7 @@ namespace Mythologicum
                 balance = economy.Balance, income = economy.Income, expenses = economy.Expenses,
                 unlimited = economy.UnlimitedFunds, savedAt = DateTime.UtcNow.ToString("O"),
                 departedVisitors = visitorWorld.DepartedCount, lostVisitors = visitorWorld.LostCount };
+            if (inactiveCreatures.Count > 0) data.inactiveCreatures = new List<SavedActor>(inactiveCreatures);
             data.terrain=grid.Terrain?.Capture();
             data.cityPark=grid.CityPark;
             data.hasConstructionPurchases = true;
@@ -357,6 +392,11 @@ namespace Mythologicum
                 // Floor scenery does not occupy the swimming water column. Land scenery remains solid.
                 if (!item.aquariumOnly && !item.isFoodPlant) decorationCells.Add(saved.cell);
             }
+            if (data.inactiveCreatures != null)
+                foreach (var saved in data.inactiveCreatures)
+                    if (!ValidActor(saved, checkGrid, true, true) || Species(saved.species) == null ||
+                        saved.hasFlightNest || saved.hasMoveDestination || saved.hasStaffTransport || saved.hasTransportContainer)
+                        throw new InvalidDataException(Loc.Text("park.build_mode_controller__saving.a_saved_creature_is_unavailable_or_invalid"));
             var transportWorkers=new HashSet<int>();
             foreach (var saved in data.creatures)
             {
@@ -639,7 +679,9 @@ namespace Mythologicum
                 }
                 RestoreAquaticLinks(data,restoredActors,restoredCreatures);
                 RestoreAerialLinks(data,restoredActors,restoredCreatures);
-                foreach (var saved in data.research) staffWorld.Research.Study(Species(saved.species), saved.progress);
+                if (data.inactiveCreatures != null) inactiveCreatures.AddRange(data.inactiveCreatures);
+                RefreshCreatureAvailability();
+                foreach (var saved in data.research) staffWorld.Research.RestoreProgress(Species(saved.species), saved.progress);
                 for (int i = 0; i < restored.Count; i++)
                 {
                     var saved = data.buildings[i];

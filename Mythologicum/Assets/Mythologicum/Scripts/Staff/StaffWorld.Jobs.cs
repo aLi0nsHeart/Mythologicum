@@ -34,7 +34,8 @@ namespace Mythologicum
                 CreatureDefinition species = ResearchTarget(worker.Home);
                 if (species == null)
                     foreach (CreatureAgent creature in creatures.Agents)
-                        if (ValidCreature(creature)) { species = creature.Definition; researchTargets[worker.Home] = species; break; }
+                        if (ValidCreature(creature) && SetResearchTarget(worker.Home, creature.Definition))
+                        { species = creature.Definition; break; }
                 if (species != null && Research.Progress(species) < 100f)
                     foreach (CreatureAgent creature in creatures.Agents)
                         if (ValidCreature(creature) && creature.Definition == species && RangedPosition(worker, creature, tuning.studyRange).HasValue)
@@ -71,7 +72,8 @@ namespace Mythologicum
             if (TryAssignWaterRefill(worker)) return;
             foreach (ParkBuildingRecord feeder in Buildings.Records)
             {
-                if (!feeder.Footprint.Definition.IsCreatureDispenser || feeder.FeedStock > tuning.feederRestockThreshold) continue;
+                if (!feeder.Footprint.Definition.IsCreatureDispenser || !creatures.CanOfferBuilding(feeder.Footprint.Definition)
+                    || feeder.FeedStock > tuning.feederRestockThreshold) continue;
                 bool reserved = false; foreach (StaffAgent other in workers) if (other.Feeder == feeder) reserved = true;
                 if (reserved || !SetGoal(worker, feeder.Footprint.AccessCell)) continue;
                 worker.Feeder = feeder; SetStatus(worker, StaffTask.Restocking, "staff.status.taking_feeder_supplies", feeder.Footprint.Definition.displayName); return;

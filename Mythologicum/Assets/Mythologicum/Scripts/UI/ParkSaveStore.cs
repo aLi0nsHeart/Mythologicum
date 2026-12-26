@@ -54,6 +54,8 @@ namespace Mythologicum
         public List<SavedBuilding> buildings = new List<SavedBuilding>();
         public List<SavedFence> fences = new List<SavedFence>();
         public List<SavedActor> creatures = new List<SavedActor>(), visitors = new List<SavedActor>(), staff = new List<SavedActor>();
+        // Off-map individuals keep their original species, provenance and vitals across model updates.
+        public List<SavedActor> inactiveCreatures;
         public List<SavedResearch> research = new List<SavedResearch>();
     }
     [Serializable] public sealed class SavedBuilding
@@ -331,7 +333,7 @@ namespace Mythologicum
                 }
                 // Preserve unknown legacy species in metadata; loading the park
                 // still performs its usual full catalogue validation.
-                if (definition == null || definition.CountsTowardsParkTotal) count++;
+                if (definition == null || definition.active && definition.CountsTowardsParkTotal) count++;
             }
             return count;
         }

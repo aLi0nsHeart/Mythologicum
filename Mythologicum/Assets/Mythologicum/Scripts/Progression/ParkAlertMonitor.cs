@@ -168,7 +168,7 @@ namespace Mythologicum
 
             foreach (var building in buildings.Records)
             {
-                if (!building.Footprint.Definition.IsCreatureDispenser) continue;
+                if (!building.Footprint.Definition.IsCreatureDispenser || !creatures.CanOfferBuilding(building.Footprint.Definition)) continue;
                 string key = "empty-feeder:" + building.RuntimeId;
                 if (Observe(key, Rules.emptyFeeders && building.FeedStock <= 0, Rules.emptyFeederDelaySeconds, silent))
                     inbox.PostLocalized(key, ParkNoticeKind.FeederEmpty, "park.notification.feeder_empty",

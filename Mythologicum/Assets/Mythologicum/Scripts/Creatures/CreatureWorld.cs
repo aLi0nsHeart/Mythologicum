@@ -177,6 +177,18 @@ namespace Mythologicum
             RemoveActor(actor);
         }
 
+        internal void SuspendCreature(CreatureAgent actor)
+        {
+            if (actor.CapturedBy != null)
+            {
+                ReleaseAerialCargo(actor.CapturedBy);
+                if (actor.CapturedBy != null) ReleaseAquaticCapture(actor.CapturedBy);
+            }
+            ReleaseAerialCargo(actor);
+            ReleaseAquaticCapture(actor);
+            RemoveActor(actor);
+        }
+
         private void RemoveActor(CreatureAgent actor)
         {
             EndTransport(actor);
@@ -1155,6 +1167,21 @@ namespace Mythologicum
             agent.AnimationState = state;
         }
 
+        internal CreatureDefinition ReleasedSpecies(BuildingDefinition building)
+        {
+            if (building.kind == BuildingKind.AquaticFeedingPlatform)
+            {
+                var fish = AquariumAttractionDefinition.Current.feedingFish;
+                return fish != null ? fish : defaultFish;
+            }
+            if (building.dispensedCreature != null) return building.dispensedCreature;
+            return building.requiresWater ? defaultFish : defaultGoat;
+        }
+
+        internal bool CanOfferBuilding(BuildingDefinition building) =>
+            !building.IsCreatureDispenser && building.kind != BuildingKind.AquaticFeedingPlatform ||
+            ReleasedSpecies(building)?.active == true;
+
         private CreatureNavigation DispenserNavigation(CreatureDefinition definition) => !definition.Aquatic.canSwim ? navigation
             : new CreatureNavigation(grid, fences, IsAquaticPhysicallyClear, canSwim: true, waterOnly: definition.Aquatic.waterOnly);
 
@@ -1164,14 +1191,14 @@ namespace Mythologicum
             foreach (ParkBuildingRecord building in buildings.Records)
             {
                 BuildingDefinition definition = building.Footprint.Definition;
-                if (!definition.IsCreatureDispenser) continue;
+                if (!definition.IsCreatureDispenser || !CanOfferBuilding(definition)) continue;
                 activeDispensers.Add(building);
                 if (!dispenserTimers.TryGetValue(building, out float remaining)) remaining = definition.dispenseInterval;
                 // Respect each building's operating state; dispensers do not require park paths.
                 if (building.IsOpen && building.FeedStock > 0) remaining -= dt;
                 if (remaining <= 0f && building.FeedStock > 0)
                 {
-                    CreatureDefinition goat = definition.dispensedCreature != null ? definition.dispensedCreature : definition.requiresWater ? defaultFish : defaultGoat;
+                    CreatureDefinition goat = ReleasedSpecies(definition);
                     var region = definition.kind == BuildingKind.GoatDispenser ? DispenserRegion(building.Footprint.Anchor) : null;
                     int living = LivingDispenserStock(building, goat, region);
                     if (living < definition.maximumDispensed && goat != null)

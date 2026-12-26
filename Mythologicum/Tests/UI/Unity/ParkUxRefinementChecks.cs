@@ -65,10 +65,10 @@ public static class ParkUxRefinementChecks
         check(Field<GameObject[]>(park,"highwalkAttachments").Any(item=>item!=null&&item.activeSelf),"hovering a fence before the first highwalk click shows its attachment preview");Tool(park,"None");
         var inspection=Field<BuildingInspection>(park,"buildingInspection");inspection.Select(lab);inspection.ChooseStudyButton.onClick.Invoke();
         check(inspection.StudyPickerRoot.activeInHierarchy&&!inspection.PreviousSpeciesButton.gameObject.activeSelf,"research species opens a picker instead of cycling arrows");
-        yield return null;Capture("UX-Study-Picker");inspection.StudySearch.text="unicorn";
+        yield return null;Capture("UX-Study-Picker");inspection.StudySearch.text=Resources.LoadAll<CreatureDefinition>("Creatures").Single(c=>c.name=="Goat").DisplayName;
         check(inspection.StudyPickerButtons.Count(button=>button.gameObject.activeSelf)==1,"species search narrows the available study choices");
         inspection.StudyPickerButtons.First(button=>button.gameObject.activeSelf).onClick.Invoke();
-        check(!inspection.StudyPickerRoot.activeSelf&&park.Personnel.ResearchTarget(lab).name=="Unicorn","clicking a result sets the study target immediately");
+        check(!inspection.StudyPickerRoot.activeSelf&&park.Personnel.ResearchTarget(lab).name=="Goat","clicking a result sets the study target immediately");
         inspection.Select(centre);yield return null;Capture("UX-Captured-Creatures");
         check(inspection.HoldingRows.Count>0&&inspection.HoldingRows.All(row=>row.NameText.transform.parent.GetComponent<ExhibitionSurface>()!=null),"captured stock uses the shared exhibition cards");inspection.Select(null);
         var management=Field<ProgressionPresentation>(park,"management");management.OpenExpeditions(centre);

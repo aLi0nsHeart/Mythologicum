@@ -120,11 +120,11 @@ namespace Mythologicum
             return false;
         }
         public CreatureDefinition ResearchTarget(ParkBuildingRecord home) => home != null
-            && researchTargets.TryGetValue(home, out var species) ? species : null;
+            && researchTargets.TryGetValue(home, out var species) && species != null && species.active ? species : null;
         public bool SetResearchTarget(ParkBuildingRecord home, CreatureDefinition species)
         {
-            if (species != null && Progression?.AllowsSpeciesStudy(species.name) == false) return false;
-            if (home == null || !Buildings.Contains(home) || home.Footprint.Definition.kind != BuildingKind.ResearchCentre || species == null) return false;
+            if (species == null || !species.active || Progression?.AllowsSpeciesStudy(species.name) == false) return false;
+            if (home == null || !Buildings.Contains(home) || home.Footprint.Definition.kind != BuildingKind.ResearchCentre) return false;
             researchTargets[home] = species;
             foreach (StaffAgent worker in workers) if (worker.Home == home) ClearJob(worker);
             return true;
@@ -253,7 +253,7 @@ namespace Mythologicum
             }
         }
         private bool ValidCreature(CreatureAgent target) => target != null && target.Alive && !target.ExternallyControlled;
-        private void CancelJobsFor(CreatureAgent target)
+        internal void CancelJobsFor(CreatureAgent target)
         { foreach (StaffAgent worker in workers) if (worker.Target == target) ClearJob(worker); }
         private void RemoveWorker(int index)
         {

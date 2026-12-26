@@ -97,19 +97,55 @@ public static class CreatureAvailabilityValidation
         var grid=Field<SquareBuildGrid>(park,"grid");
         var gate=Field<BuildingDefinition[]>(park,"buildingCatalog").Single(b=>b.kind==BuildingKind.ParkEntrance);
         Check(Field<BuildingConstruction>(park,"buildingConstruction").TryPlace(grid.SnapEntrance(gate,grid.CellCenter(new Vector2Int(16,0)))),"Gate");
+        var construction=Field<BuildingConstruction>(park,"buildingConstruction");
+        var labType=Field<BuildingDefinition[]>(park,"buildingCatalog").Single(b=>b.kind==BuildingKind.ResearchCentre);
+        Check(construction.TryPlace(new BuildingFootprint(labType,new Vector2Int(6,7),0)), "Research centre");
+        int labIndex=construction.Network.Records.Count-1;
+        var lab=construction.Network.Records[labIndex];
+        var goat=catalog.Single(c=>c.name=="Goat");
+        var hidden=catalog.Where(c=>!c.active && c.manuallyPlaceable && !c.Aquatic.waterOnly)
+            .OrderByDescending(c=>c.name=="Chupacabra").First();
+        var inspection=Field<BuildingInspection>(park,"buildingInspection");
+        inspection.Select(lab);
+        inspection.ChooseStudyButton.onClick.Invoke();
+        Check(inspection.StudyPickerRoot.activeInHierarchy &&
+            inspection.StudyPickerButtons.Count(b=>b.gameObject.activeSelf)==Math.Min(inspection.StudyPickerButtons.Count,active.Count) &&
+            inspection.NextStudyPage.interactable==(active.Count>inspection.StudyPickerButtons.Count), "Research roster and pages");
+        inspection.StudySearch.text=hidden.DisplayName;
+        Check(!inspection.StudyPickerButtons.Any(b=>b.gameObject.activeSelf), "Disabled species search");
+        inspection.StudySearch.text=goat.DisplayName;
+        inspection.StudyPickerButtons.Single(b=>b.gameObject.activeSelf).onClick.Invoke();
+        Check(park.Personnel.ResearchTarget(lab)==goat && !park.Personnel.SetResearchTarget(lab,hidden), "Active study only");
+        inspection.Select(null);
         DeveloperMode.SetEnabled(true);
         var palette=Field<ConstructionPalette>(park,"palette");
+        var buildings=Field<List<KeyValuePair<BuildingDefinition,Button>>>(palette,"buildingButtons");
+        Check(buildings.Any(b=>b.Key.kind==BuildingKind.GoatDispenser), "Active feeder available");
+        if(!active.Contains("FishSchool"))
+        {
+            Check(!buildings.Any(b=>b.Key.kind==BuildingKind.FishDispenser || b.Key.kind==BuildingKind.AquaticFeedingPlatform)
+                && park.Progression.Technology("aquatic-feeding").legacyOnly, "Disabled feeders and unlocks");
+        }
         palette.Toggle(ConstructionCategory.Creatures);
         var buttons=Field<List<KeyValuePair<CreatureDefinition,Button>>>(palette,"creatureButtons");
         Check(buttons.Count==catalog.Length && buttons.All(b=>b.Value.interactable), "All species available to developers");
-        var test=buttons.Single(b=>b.Key.name=="Chupacabra");
+        var test=buttons.Single(b=>b.Key==hidden);
         test.Value.onClick.Invoke();
         var world=Field<CreatureWorld>(park,"creatureWorld");
         Check(Field<CreatureDefinition>(park,"selectedCreature")==test.Key &&
             world.TrySpawnForTesting(test.Key,new Vector2Int(16,16)), "Developer placement");
+        var inbox=park.Progression.Inbox;
+        foreach (var species in new[]{hidden,goat})
+            inbox.PostLocalized("creature-study:"+species.name,ParkNoticeKind.ResearchFinished,
+                "park.notification.creature_study_finished","park.notification.creature_study_finished_body",
+                titleArguments:new[]{species.displayName});
+        Check(!park.Personnel.Research.Study(hidden,20), "Cannot research inactive test subjects");
+        var save=JsonUtility.FromJson<ParkSaveData>(JsonUtility.ToJson(park.CapturePark()));
         DeveloperMode.SetEnabled(false);
         Check(!world.TrySpawnForTesting(test.Key,new Vector2Int(12,12)), "Normal mode blocks developer placement");
-        var save=JsonUtility.FromJson<ParkSaveData>(JsonUtility.ToJson(park.CapturePark()));
+        Check(!world.Agents.Any(a=>a.Definition==hidden), "Hide test animals on developer exit");
+        save.buildings[labIndex].research=hidden.name;
+        save.research.Single(r=>r.species==hidden.name).progress=42;
         save.progression.inventory.Add(new CreatureStock{species=test.Key.name,count=2});
         park.ValidateSave(save);
         ParkSaveStore.Pending=save;
@@ -117,8 +153,25 @@ public static class CreatureAvailabilityValidation
         while(SceneTransition.IsLoading || Object.FindFirstObjectByType<BuildModeController>()==park ||
               Object.FindFirstObjectByType<BuildModeController>()?.IsReady!=true) yield return null;
         var loaded=Object.FindFirstObjectByType<BuildModeController>();
-        Check(loaded.Progression.Stock(test.Key.name)==2 && Field<CreatureWorld>(loaded,"creatureWorld").Agents.Any(a=>a.Definition==test.Key),
-            "Preserve saved stock and placed creatures");
-        Debug.Log($"AVAILABILITY PASS active={string.Join(",",active)} developer={buttons.Count} regions={pins.Count} saved stock and placement");
+        var loadedWorld=Field<CreatureWorld>(loaded,"creatureWorld");
+        var letters=loaded.Progression.Inbox.Entries;
+        Check(letters.Any(n=>n.key=="creature-study:Goat") && !letters.Any(n=>n.key=="creature-study:"+hidden.name),
+            "Only active species letters shown after load");
+        loaded.Progression.Inbox.MarkAllRead();
+        var loadedLab=Field<BuildingConstruction>(loaded,"buildingConstruction").Network.Records[labIndex];
+        Check(loaded.Personnel.ResearchTarget(loadedLab)==null && loaded.Personnel.Research.Progress(hidden)==42,
+            "Clear unavailable study but preserve knowledge");
+        var captured=JsonUtility.FromJson<ParkSaveData>(JsonUtility.ToJson(loaded.CapturePark()));
+        loaded.ValidateSave(captured);
+        Check(captured.progression.notices.Any(n=>n.key=="creature-study:"+hidden.name) &&
+            loaded.Progression.Inbox.UnreadCount==0, "Hidden letters preserved outside unread count");
+        Check(loaded.Progression.Stock(hidden.name)==2 && !loadedWorld.Agents.Any(a=>a.Definition==hidden) &&
+            captured.inactiveCreatures.Single().species==hidden.name, "Preserve inactive animals off map");
+        DeveloperMode.SetEnabled(true);
+        Check(loadedWorld.Agents.Count(a=>a.Definition==hidden)==1, "Restore developer placement");
+        DeveloperMode.SetEnabled(false);
+        var tutorial=TutorialController.Attach(loaded,new TutorialSave{step="study"});
+        Check(tutorial.Current?.id==(active.Contains("Chupacabra")?"study":"finances"), "Resume past unavailable lessons");
+        Debug.Log($"AVAILABILITY PASS active={string.Join(",",active)} developer={buttons.Count} regions={pins.Count} research picker, save, tutorial and placement");
     }
 }

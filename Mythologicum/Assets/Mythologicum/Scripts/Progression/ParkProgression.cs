@@ -235,10 +235,12 @@ namespace Mythologicum
                 // The presentation docks the returning vehicle before rewards and its letter are published.
                 ExpeditionArrived?.Invoke(m);
                 if(m.succeeds) {int before=Stock(m.species);stock[m.species]=(int)Math.Min(int.MaxValue,(long)before+m.quantity);AddCaptureStock(m.species,m.region,Stock(m.species)-before);}
-                Inbox.PostLocalized("mission:"+m.id,m.succeeds?ParkNoticeKind.ExpeditionSuccess:ParkNoticeKind.ExpeditionFailure,
+                var rewardName = m.succeeds ? speciesName(m.species) : null;
+                if (!m.succeeds || rewardName != null)
+                    Inbox.PostLocalized("mission:"+m.id,m.succeeds?ParkNoticeKind.ExpeditionSuccess:ParkNoticeKind.ExpeditionFailure,
                     m.succeeds?"park.notification.expedition_success":"park.notification.expedition_failure",
                     m.succeeds?"park.notification.expedition_success_body":"park.notification.expedition_failure_body",
-                    titleArguments:new[]{Region(m.region).name},bodyArguments:m.succeeds?new[]{m.quantity.ToString(),speciesName(m.species)}:null);
+                    titleArguments:new[]{Region(m.region).name},bodyArguments:m.succeeds?new[]{m.quantity.ToString(),rewardName}:null);
                 missions.RemoveAt(i);Revision++;
             }
             for(int i=projects.Count-1;i>=0;i--)
@@ -258,7 +260,7 @@ namespace Mythologicum
             foreach(var mission in missions){var copy=mission.Copy();if(copy.railTravelSeconds>0)copy.railStation=RailStationIndex(records,mission.RailHome);result.missions.Add(copy);}
             foreach(var p in projects)
             {int index=-1;for(int i=0;i<records.Count;i++)if(records[i]==p.Home)index=i;if(index>=0)result.projects.Add(new SavedTechnology{building=index,technology=p.Definition.id,work=p.Work});}
-            foreach(var n in Inbox.Entries)result.notices.Add(n.Copy());
+            foreach(var n in Inbox.SavedEntries)result.notices.Add(n.Copy());
             return result;
         }
         public void Validate(ProgressionSave saved,IReadOnlyList<ParkBuildingRecord> records)

@@ -19,8 +19,8 @@ namespace Mythologicum
                 if(timer<=0)
                 {
                     int living=0;foreach(var animal in creatures.Agents)if(animal.Alive&&animal.SourceDispenser==building)living++;
-                    var fish=settings.feedingFish!=null?settings.feedingFish:Resources.Load<CreatureDefinition>("Creatures/FishSchool");
-                    if(living<settings.feedingSchoolLimit&&fish!=null&&economy.CanAfford(settings.fishCostPerSchool))
+                    var fish=creatures.ReleasedSpecies(building.Footprint.Definition);
+                    if(living<settings.feedingSchoolLimit&&fish!=null&&fish.active&&economy.CanAfford(settings.fishCostPerSchool))
                     {
                         var footprint=building.Footprint;
                         for(int distance=footprint.Definition.depth+1;distance<=footprint.Definition.depth+3;distance++)

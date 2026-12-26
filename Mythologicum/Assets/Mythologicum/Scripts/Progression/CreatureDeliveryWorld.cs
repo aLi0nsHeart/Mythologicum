@@ -89,7 +89,7 @@ namespace Mythologicum
                 return Loc.Text("delivery.block.centre");
             buildings.Refresh();
             if (!home.IsOpen) return Loc.Text("delivery.block.connection");
-            if (definition == null || string.IsNullOrEmpty(definition.name) || !species.ContainsKey(definition.name))
+            if (definition == null || !definition.active || string.IsNullOrEmpty(definition.name) || !species.ContainsKey(definition.name))
                 return Loc.Text("delivery.block.species");
             if (progression.Stock(definition.name) < 1) return Loc.Text("delivery.block.stock");
             if (nextId == int.MaxValue || creatures.NonVisitorPopulation > creatures.PopulationLimit - 2) return Loc.Text("delivery.block.population");

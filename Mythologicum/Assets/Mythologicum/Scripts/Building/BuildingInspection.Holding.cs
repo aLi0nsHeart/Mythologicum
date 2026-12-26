@@ -70,7 +70,6 @@ namespace Mythologicum
             {
                 foreach (var definition in species)
                 {
-                    if (!definition.active) continue;
                     int stock = holdingProgression.Stock(definition.name), pending = holdingDeliveries?.PendingCount(definition.name) ?? 0;
                     if (stock <= 0 && pending <= 0) continue;
                     heldSpecies.Add(definition);

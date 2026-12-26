@@ -71,7 +71,9 @@ namespace Mythologicum
 
         public BuildingInspection(Canvas canvas, Font font, StaffWorld staff, SpeciesResearch research, CreatureDefinition[] species)
         {
-            this.staff = staff; this.research = research; this.species = species ?? Array.Empty<CreatureDefinition>();
+            this.staff = staff; this.research = research;
+            // Study defaults, search, paging and expedition holding all use the public roster.
+            this.species = Array.FindAll(species ?? Array.Empty<CreatureDefinition>(), item => item != null && item.active);
             panel = new GameObject("Building information", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(canvas.transform, false);
             var rect = (RectTransform)panel.transform;
@@ -314,6 +316,7 @@ namespace Mythologicum
             studyRow.CaptionText.text = Loc.Text("amenity.ui.study"); studyRow.CostText.text = "";
             StudyNameText.text = selected != null ? staff.ResearchTarget(selected)?.DisplayName ?? Loc.Text("amenity.ui.no_species") : "";
             ChooseStudyButton.GetComponentInChildren<Text>().text=StudyNameText.text;
+            ChooseStudyButton.interactable = species.Length > 0;
             PreviousSpeciesButton.gameObject.SetActive(false);NextSpeciesButton.gameObject.SetActive(false);
             StudyNameText.transform.parent.gameObject.SetActive(false);
         }

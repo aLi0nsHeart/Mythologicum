@@ -113,6 +113,13 @@ namespace Mythologicum
             if (saved == null) return;
             foreach (var item in saved)
             {
+                if (!species[item.species].active)
+                {
+                    // A returning courier already dropped off its cargo.
+                    if (item.phase != CreatureDeliveryPhase.Returning)
+                        progression.ReturnReservedCreature(item.species, item.captureRegion);
+                    continue;
+                }
                 var order = new CreatureDelivery
                 {
                     Id = item.id, Home = item.building >= 0 ? records[item.building] : null,

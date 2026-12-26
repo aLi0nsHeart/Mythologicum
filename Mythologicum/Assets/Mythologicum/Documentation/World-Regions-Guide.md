@@ -56,10 +56,10 @@ means assigning it to one of the existing regions.
 
 Select a species under **Assets > Mythologicum > Resources > Creatures** and
 check **Active** when its model is ready. Open or reload a park to update the
-encyclopedia, regional rosters, eligible captures and holding lists. The game
-retains existing animals, research, stored specimens and in-flight missions.
-The tutorial's expedition and encyclopedia lessons require Chupacabra to be
-active. Its Central America assignment is already configured.
+encyclopedia, Research Centre, regional rosters, eligible captures and holding
+lists. The game keeps inactive animals off the map and preserves their saved
+data, knowledge and inventory. The tutorial skips the Chupacabra lessons until
+that species is active. Its Central America assignment is already configured.
 
 Select **Assets > Mythologicum > Resources > Progression > DefaultProgression**.
 Under **Rules > Regions**, each entry has its stable ID, localized name,
