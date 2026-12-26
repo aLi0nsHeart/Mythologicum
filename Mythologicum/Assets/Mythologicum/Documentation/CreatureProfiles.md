@@ -29,8 +29,8 @@ the same session reuse the generated textures. The stills use a neutral pose
 and fixed lighting, so moving a creature or changing the weather leaves them
 unchanged. Staff and visitor information cards keep the paired birds.
 
-For new prefabs, face the model along local +Z and name the head transform
-`Head` or `Head_M_joint` for a close-up. When the renderer cannot find a
+For new prefabs, face the model along local +Z. The portrait camera recognizes
+`Head`, `Head_M_joint` and the Unicorn rig's `def_head`. When the renderer cannot find a
 head or face, it frames the full prefab. Check the framing in the creature
 panel after swapping in a new model.
 

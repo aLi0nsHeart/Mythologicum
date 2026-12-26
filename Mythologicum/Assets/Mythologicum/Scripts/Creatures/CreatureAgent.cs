@@ -121,6 +121,7 @@ namespace Mythologicum
         internal SkinnedMeshRenderer SchoolRenderer;
         internal Animator BodyAnimator;
         internal string AnimationState;
+        internal float LastVisualHealth, HitAnimationUntil;
         internal bool WantsSleep;
         internal float SleepRetryAfter;
         internal bool ShelterRetreat;

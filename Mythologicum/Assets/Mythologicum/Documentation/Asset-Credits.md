@@ -1,5 +1,21 @@
 # Third-party art credits
 
+## Low Poly Animated Fantasy Creatures — polyperfect
+
+Version 2.2, Unity Asset Store package 292803. Imported under
+`Assets/polyperfect/Low Poly Animated Fantasy Creatures`.
+
+| Creature | Source assets | Game use |
+| --- | --- | --- |
+| Unicorn | `Meshes/Horses Fantasy/SKM_Horse_Unicorn.fbx`, `Textures/Creatures/Horse_Unicorn_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Horse_Unicorn_COL_AO.png` | Original mesh and rig at native scale, idle, walk, run, attack, hit and death clips, colour and ambient occlusion maps |
+
+Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
+`Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`.
+The game uses a project URP material and Animator Controller. Grazing and
+standing rest are adapted from the idle animation. The FBX also retains its
+initial pose and alternative dramatic death. The pack's showcase, scripts,
+icons and override controllers are unused.
+
 ## Fish - PolyPack — Alstra Infinite
 
 School of Fish uses `Models/FishV1.fbx` through `Models/FishV4.fbx` and

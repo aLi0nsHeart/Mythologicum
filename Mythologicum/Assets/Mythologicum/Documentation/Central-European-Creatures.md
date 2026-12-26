@@ -1,9 +1,9 @@
 # Central European creatures
 
-Wolpertinger, Unicorn and Waldschrat are available through **Central Europe**
-expeditions. Their specimen stock starts at zero; successful missions add them
-to the normal creature placement menu. Research, inspection, health, needs,
-economy/reputation and saving use the same systems as the existing roster.
+The Unicorn is available through **Western Europe** expeditions. Central Europe
+is its mythological origin. Stock starts at zero. Claim captured animals at
+the expedition centre for delivery. Wolpertinger and Waldschrat use the same
+region when marked active. Inactive species remain available for developer tests.
 
 ## Starting balance
 
@@ -16,7 +16,7 @@ economy/reputation and saving use the same systems as the existing roster.
 These are editable starting values. Creature space, food and habitat are measured
 at its actual position, including outside any enclosure. Meadow counts reachable,
 unpaved nonforest ground. Extra meadow does not replace the Unicorn's tree need.
-Shade is a resting preference; an exhausted Unicorn can still sleep on bare ground.
+The Unicorn needs a clear sleeping spot beside a reachable tree.
 
 ## Burrowing
 
@@ -55,16 +55,16 @@ potential prey without giving them the goat's domestic/infinite-placement status
 In **Fences/DefaultFences**, each fence type's **Blocks Burrowing** setting controls
 buried protection. Deep and aquarium fences have this protection by default.
 
-The three profiles use distinct procedural placeholder bodies: an antlered rabbit,
-a horned horse, and a woody forest giant. Placeholder Kind, Body Scale and the
-coat/accent/detail colors are editable. Assigning a Visual Prefab takes precedence,
-so an artist can replace the placeholder later without changing its behaviour.
+The Unicorn uses one rigged model at its original scale. Its project prefab is
+`Prefabs/Creatures/Unicorn/Unicorn.prefab`. The animator uses the pack's idle,
+walk, run, hit, attack and death motions. Grazing and drinking share the lowered
+muzzle animation. Sleep and sedation use a standing rest pose. Movement stays
+under simulation control. Wolpertinger and Waldschrat still use placeholders.
 
 ## Play-mode check
 
-1. Buy Central Europe expedition access and a team at a connected expedition centre.
-   Survey/capture missions can find the first two creatures; dangerous missions
-   can find Waldschrat.
+1. Buy Western Europe expedition access and a team at a connected expedition centre.
+   Survey and capture missions can find the Unicorn.
 2. Give a Wolpertinger natural ground and observe burrow sleep when it tires. Compare
    escape attempts against wooden, reinforced and Deep fences. Only Deep blocks digging here.
 3. Compare a Unicorn's environment score in an open meadow and a densely wooded
@@ -73,5 +73,5 @@ so an artist can replace the placeholder later without changing its behaviour.
    enclosure. Its food is ground vegetation rather than goats or visitors.
 5. Save and load with all three present; check specimen counts, needs and positions.
 
-Petting-zoo visits are intentionally reserved for a separate feature, as agreed.
+The Unicorn also supports petting-zoo visits. See the [attractions guide](Attractions-Guide.md).
 Native and model test entry points are described in `Tests/README.md`.

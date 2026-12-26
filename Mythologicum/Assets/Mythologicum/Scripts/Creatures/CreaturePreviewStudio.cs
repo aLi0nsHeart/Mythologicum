@@ -145,6 +145,12 @@ namespace Mythologicum
                     centre.y = Mathf.Max(centre.y, bounds.max.y - diameter * .39f);
                 }
                 centre += Vector3.forward * (diameter * .045f);
+                // This rig pivots at the poll. Frame the long muzzle and horn together.
+                if (head.name == "def_head")
+                {
+                    centre.y -= diameter * .13f;
+                    diameter *= 1.1f;
+                }
                 return;
             }
             centre = bounds.center;
@@ -168,7 +174,7 @@ namespace Mythologicum
             foreach (var part in body.GetComponentsInChildren<Transform>())
             {
                 string name = part.name;
-                if (name.Equals("Head", StringComparison.OrdinalIgnoreCase) || name == "Head_M_joint"
+                if (name.Equals("Head", StringComparison.OrdinalIgnoreCase) || name == "Head_M_joint" || name == "def_head"
                     || name.EndsWith(" head", StringComparison.OrdinalIgnoreCase)
                     || name.EndsWith(" face", StringComparison.OrdinalIgnoreCase) || name == "Mouth rim") return part;
             }

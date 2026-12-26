@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9f13e9dcb024d109430b42831e1204c, type: 3}
   m_Name: Unicorn
   m_EditorClassIdentifier: 
-  active: 0
+  active: 1
   displayName: creature.name.unicorn
   visitorAppeal:
     thrill: 0.1
@@ -93,7 +93,7 @@ MonoBehaviour:
   feedingSeconds: 4
   fleeSafeDistance: 6
   agitatedSpeedMultiplier: 1.35
-  visualPrefab: {fileID: 0}
+  visualPrefab: {fileID: 7103180755469452247, guid: 151fdc497bbf9d44f880104add30ce4e, type: 3}
   visualScale: {x: 1, y: 1, z: 1}
   color: {r: 0.94, g: 0.92, b: 0.84, a: 1}
   bodyScale: {x: 1, y: 0.9, z: 1.5}

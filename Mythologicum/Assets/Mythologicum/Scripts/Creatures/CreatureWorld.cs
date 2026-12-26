@@ -1144,8 +1144,15 @@ namespace Mythologicum
                 capturedAnimatorStates.Remove(agent);
             }
             if (agent.BodyAnimator == null) return;
+            // Only interrupt locomotion on rigs with a hit reaction. Loading an injured
+            // animal starts with no previous health sample and plays its normal pose.
+            if (agent.Health.Current < agent.LastVisualHealth && agent.Alive && !agent.IsSedated
+                && agent.BodyAnimator.HasState(0, ActorAnimationHashes.Hit))
+                agent.HitAnimationUntil = time + .38f;
+            agent.LastVisualHealth = agent.Health.Current;
             string state = !agent.Alive ? "death"
                 : agent.Activity == CreatureActivity.Sleeping || agent.IsSedated ? "stand_to_sit"
+                : agent.HitAnimationUntil > time ? "hit"
                 : agent.Activity == CreatureActivity.Grazing || agent.Activity == CreatureActivity.Feeding || agent.Activity == CreatureActivity.Drinking ? "eating"
                 : agent.Activity == CreatureActivity.Attacking || agent.Activity == CreatureActivity.AttackingFence ? "attack"
                 : agent.DrivingTransport!=null ? "idle"
