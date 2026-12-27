@@ -33,6 +33,7 @@ namespace Mythologicum
                 {
                     var species = Species(actor.species);
                     if (species == null || !species.Flight.canFly || !homes.Add(actor.flightNest)
+                        || species.Flight.requiresTreeNest && !data.trees.Contains(actor.flightNest)
                         || data.shelters == null || !data.shelters.Exists(s => s.kind == ConstructedShelterKind.Nest && s.cell == actor.flightNest))
                         throw new InvalidDataException(Loc.Text("flight.save.invalid"));
                 }

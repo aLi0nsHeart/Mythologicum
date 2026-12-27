@@ -2112,6 +2112,26 @@ On success: {5} specimens
 "creature.name.illhveli","Illhveli","","","","","","","","","","",""
 "creature.name.bjarndyrakongur","Bjarndýrakóngur","","","","","","","","","","",""
 "creature.name.gargoyle","Gargoyle","","","","","","","","","","",""
+"creature.name.gryphon","Gryphon","","","","","","","","","","",""
+"creature.alias.gryphon","Hyppogryph","","","","","","","","","","",""
+"creature.territory.greece","Greece","","","","","","","","","","",""
+"creature.origin.greek","Greek mythology","","","","","","","","","","",""
+"creature.biography.gryphon","The Gryphon, also called a Hyppogryph, comes in two forms. One has the hindquarters of a lion, the other those of a horse. Both fish on the wing and build their own nests in trees. Give each bird a tree with room below the aviary roof and stock the pond with schools of fish.","","","","","","","","","","",""
+"creature.biography.gryphon.rumour","Fishermen in {1} watch for a broad shadow crossing the water. When it turns sharply, they cast their nets where the shadow fell.","","","","","","","","","","",""
+"creature.biography.gryphon.observed","Keepers have seen {0} skim the pond and carry a catch to its nest. The horse-bodied Hyppogryph fishes in the same way as its lion-bodied kin.","","","","","","","","","","",""
+"creature.needs.fishing_water","Fishing water","","","","","","","","","","",""
+"habitat.creature.fishing_water","
+Fishing water: {0:0.#} / {1:0.#} m², at least {2:0.##} m deep. Stock with fish.","","","","","","","","","","",""
+"habitat.creature.sleep.tree_nest","
+Builds a nest in a tree and sleeps there.
+","","","","","","","","","","",""
+"research.creature.food.fishing","Eats only fish. Place a fish dispenser in the aviary pond and keep it stocked.
+","","","","","","","","","","",""
+"research.creature.habitat.fishing","
+Provide {0:0.#} m² of fishing water at least {1:0.##} m deep inside the aviary.
+","","","","","","","","","","",""
+"research.creature.sleep.tree_nest","The bird builds its own nest. Provide one tree per bird with room under the roof.
+","","","","","","","","","","",""
 "creature.alias.gargoyle","Groteske","","","","","","","","","","",""
 "creature.territory.france","France","","","","","","","","","","",""
 "creature.biography.gargoyle","A Gargoyle, also known as a Groteske, folds its wings so tightly in sleep that it passes for carved stone. Keep it in a roofed aviary with at least 300 m² of space and 40% stone ground. Provide live prey, drinking water and a separate boulder or gravestone for each sleeper.","","","","","","","","","","",""

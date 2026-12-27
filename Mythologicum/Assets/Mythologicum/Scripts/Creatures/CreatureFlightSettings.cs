@@ -23,6 +23,8 @@ namespace Mythologicum
         [Range(12, 96)] public int navigationMaximumNodes = 48;
         [Header("Swooping and nests")]
         public bool swoopHunting = true, buildsNest = true;
+        [Tooltip("Only build and sleep in elevated tree nests. No ground or cliff fallback.")]
+        public bool requiresTreeNest;
         [Range(0, 1)] public float carryPreyChance = .65f;
         [Min(.1f)] public float maximumCarryVolume = 8;
         [Min(.1f)] public float nestSearchRadius = 32;

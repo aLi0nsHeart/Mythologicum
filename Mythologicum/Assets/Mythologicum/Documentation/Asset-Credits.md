@@ -23,10 +23,19 @@ Their colour maps are `Textures/Creatures/Gargoyle_COL_2k.png` and
 offsets the height baked into flight clips so navigation controls altitude.
 Sleep holds a folded-wing idle pose.
 
+Gryphon (also called Hyppogryph) uses `Meshes/Gryphons/SKM_Gryphon.fbx`
+and `Meshes/Hippogryph/SKM_Hippogryph.fbx` with their respective rigs and
+Idle, Walking, Run, Attack, Hit, Death, TakingOff, FlyingInPlace and Landing
+clips. Colour maps are `Textures/Creatures/Gryphon_COL_2k.png` and
+`Textures/Creatures/Hippogryph_COL_2k.png`. Occlusion maps are
+`Gryphon_AO_2k.png` and `Hippogryph_AO_2k.png` under
+`Textures/Creatures/Textures_Creatures_AO`. Both controllers compensate for
+the vertical movement in the flight clips and hold a still pose for sleep.
+
 Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
 `Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`,
 `Creatures/NandiBear`, `Creatures/Bjarndyrakongur`, `Creatures/Waldschrat`,
-`Creatures/Kelpie`, `Creatures/Gargoyle` or `Creatures/Groteske`. Each uses a project URP material
+`Creatures/Kelpie`, `Creatures/Gargoyle`, `Creatures/Groteske` or `Creatures/Gryphon`. Each uses a project URP material
 and Animator Controller.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear

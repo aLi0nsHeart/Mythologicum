@@ -103,6 +103,7 @@ namespace Mythologicum
         {
             if (stage == 1) text.Append(Loc.Text(!species.needsFood ? "research.creature.food.none"
                 : species.feedsOnFear || species.diet == CreatureDiet.Fear ? "research.creature.food.fear"
+                : species.FishesFromAir ? "research.creature.food.fishing"
                 : species.diet == CreatureDiet.Pescatarian ? "research.creature.food.pescatarian"
                 : species.HuntsPrey ? species.Aquatic.dragPreyToWater
                     ? "research.creature.food.water_hunter" : "research.creature.food.carnivore"
@@ -111,6 +112,8 @@ namespace Mythologicum
             {
                 if(species.Aquatic.requiresLand)text.Append('\n').Append(Loc.Format("research.creature.habitat.needs_land",species.Aquatic.minimumDryLandArea)).Append('\n');
                 if(species.Aquatic.waterOnly)text.Append('\n').Append(Loc.Text("research.creature.habitat.aquarium_only")).Append('\n');
+                if (species.FishesFromAir)
+                    text.Append(Loc.Format("research.creature.habitat.fishing", species.Aquatic.preferredWaterArea, species.Aquatic.minimumSwimDepth));
                 if (species.Aquatic.canSwim && species.Aquatic.preferredWaterArea > 0)
                     text.Append(Loc.Format("research.creature.habitat.water", species.Aquatic.preferredWaterArea, species.Aquatic.minimumSwimDepth));
                 else if (species.requiredTrees > 0) text.Append(Loc.Format("research.creature.habitat.trees", species.requiredTrees));
@@ -120,7 +123,8 @@ namespace Mythologicum
                     text.Append(Loc.Format("research.creature.habitat.meadow", species.minimumOpenGroundFraction * 100f));
                 AppendGroundPreferences(text, species.Habitat);
                 var shelter = species.Shelter.mode;
-                text.Append(Loc.Text(shelter == CreatureShelterMode.Water ? "research.creature.sleep.water"
+                text.Append(Loc.Text(species.Flight.requiresTreeNest ? "research.creature.sleep.tree_nest"
+                    : shelter == CreatureShelterMode.Water ? "research.creature.sleep.water"
                     : shelter == CreatureShelterMode.Cave ? "research.creature.sleep.cave"
                     : shelter == CreatureShelterMode.Burrow ? "research.creature.sleep.burrow"
                     : shelter == CreatureShelterMode.Gravestone ? "research.creature.sleep.grave"

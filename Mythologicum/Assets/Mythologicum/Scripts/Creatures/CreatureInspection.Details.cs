@@ -65,6 +65,7 @@ namespace Mythologicum
             Add(CreatureUnmetNeeds.Gravestones, "creature.needs.gravestones");
             Add(CreatureUnmetNeeds.Ground, "creature.needs.ground");
             Add(CreatureUnmetNeeds.Shelter, "creature.needs.shelter");
+            Add(CreatureUnmetNeeds.FishingWater, "creature.needs.fishing_water");
             Add(CreatureUnmetNeeds.Space, "creature.needs.space");
             Add(CreatureUnmetNeeds.Herd, "creature.needs.herd");
             Add(CreatureUnmetNeeds.OpenGround, "creature.needs.open_ground");
@@ -74,7 +75,8 @@ namespace Mythologicum
         private string ShelterInformation(CreatureDefinition definition)
         {
             var shelter = definition.Shelter;
-            string description = shelter.mode == CreatureShelterMode.TreeCanopy ? "habitat.creature.sleep.canopy"
+            string description = definition.Flight.requiresTreeNest ? "habitat.creature.sleep.tree_nest"
+                : shelter.mode == CreatureShelterMode.TreeCanopy ? "habitat.creature.sleep.canopy"
                 : shelter.mode == CreatureShelterMode.TreeShade ? shelter.requiredForSleep ? "habitat.creature.sleep.shade_required" : "habitat.creature.sleep.shade"
                 : shelter.mode == CreatureShelterMode.Gravestone ? "habitat.creature.sleep.grave"
                 : shelter.mode == CreatureShelterMode.StonePerch ? "habitat.creature.sleep.perch"
@@ -90,6 +92,8 @@ namespace Mythologicum
         private string AquaticInformation(CreatureDefinition definition)
         {
             var water = definition.Aquatic;
+            if (definition.FishesFromAir)
+                return Loc.Format("habitat.creature.fishing_water", selected.ReachableWaterArea, water.preferredWaterArea, water.minimumSwimDepth);
             if (!water.canSwim) return "";
             return Loc.Format("aquatic.creature.water_habitat", selected.ReachableWaterArea,
                 water.preferredWaterArea, selected.WaterSatisfaction)

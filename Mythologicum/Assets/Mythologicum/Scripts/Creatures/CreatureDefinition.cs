@@ -25,6 +25,7 @@ namespace Mythologicum
         public float noiseSensitivity=1;
         public CreatureDiet diet;
         public bool HuntsPrey => diet==CreatureDiet.Carnivore || diet==CreatureDiet.Pescatarian;
+        public bool FishesFromAir => diet == CreatureDiet.Pescatarian && Flight.canFly;
         public CreatureDiet DietCategory => !needsFood ? CreatureDiet.None : feedsOnFear ? CreatureDiet.Fear : diet;
         [Header("Player classification")]
         public CreatureMythology mythology;

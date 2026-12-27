@@ -194,7 +194,81 @@ public static class AerialMovementValidation
             finally { world.Dispose(); Object.Destroy(bird); }
         }
         CheckStonePerches(material);
+        CheckGryphon(material);
         Object.Destroy(material);
+    }
+
+    public static void CheckGryphon(Material material)
+    {
+        var species = Resources.Load<CreatureDefinition>("Creatures/Gryphon");
+        var fish = Resources.Load<CreatureDefinition>("Creatures/FishSchool");
+        Check(species.active && species.MatchesName("Hyppogryph") && species.VisualVariantCount == 2
+            && species.VisualFor(0) != species.VisualFor(1), "one Gryphon species with two models");
+        Check(species.FishesFromAir && species.EdiblePreyTags == CreatureTags.Fish
+            && species.Flight.requiresTreeNest && species.Flight.buildsNest, "fish-only diet and tree nests");
+        var terrain = new GridHeightField(32,32,2);
+        var grid = new SquareBuildGrid(new Vector3(1900,0,-2000),2,32,32,terrain);
+        grid.Habitat.ConfigureNaturalWater(true,-.5f);
+        var fences = new FenceLayout(grid);
+        for (int i = 4; i < 28; i++)
+            foreach (var edge in new[] { new FenceEdge(new Vector2Int(i,4),true), new FenceEdge(new Vector2Int(i,28),true),
+                new FenceEdge(new Vector2Int(4,i),false), new FenceEdge(new Vector2Int(28,i),false) })
+                fences.TryAdd(edge,FenceKind.Aviary);
+        var map = new SpecialEnclosureMap(grid,fences); map.Refresh();
+        var environment = new EnvironmentGrid(grid);
+        var buildings = new ParkBuildingNetwork(grid,fences);
+        var world = new CreatureWorld(grid,fences,buildings,null,material,new[]{species,fish},environment);
+        world.ConfigureFlightContainment(map.CanFlyAcross,map.FlightCeiling,()=>{ map.Refresh(); return map.Revision; });
+        var root = new GameObject("Fishing aviary");
+        using var shelters = new ShelterConstruction(grid,environment,root.transform,material);
+        world.ConfigureShelters(shelters);
+        try
+        {
+            Check(world.TrySpawn(species,new Vector2Int(12,13),visualVariant:1),"spawn Hyppogryph in aviary");
+            var bird = world.Agents.Last();
+            world.RefreshWellbeing();
+            Check(bird.WaterSatisfaction == 0 && (bird.Wellbeing.Scores.UnmetNeeds & CreatureUnmetNeeds.FishingWater) != 0,
+                "dry aviary reports missing fishing water");
+            var floor = terrain.Capture();
+            for (int x=0; x<=3; x++) for (int z=11; z<=17; z++) floor.heights[z*33+x]=-2;
+            terrain.Restore(floor);
+            world.RefreshWellbeing();
+            Check(bird.WaterSatisfaction == 0,"a pond across the aviary wall does not meet the need");
+            for (int x=16; x<=22; x++) for (int z=11; z<=17; z++) floor.heights[z*33+x]=-2;
+            terrain.Restore(floor);
+            world.RefreshWellbeing();
+            Check(bird.WaterSatisfaction == 100 && !world.IsSwimming(bird),"natural pond meets fishing needs without swimming");
+            var tree = new Vector2Int(12,16);
+            environment.AddTree(tree); environment.SetTreeHeight(tree,4);
+            for(int i=0;i<400 && !world.CaptureFlightNest(bird).HasValue;i++) world.Tick(.05f);
+            Check(world.CaptureFlightNest(bird)==tree && shelters.Registry.HeightAt(tree)==4,"built nest on the tree");
+            var entrance = BuildingDefinition.Defaults().Single(d=>d.kind==BuildingKind.ParkEntrance);
+            Check(buildings.TryPlace(new BuildingFootprint(entrance,new Vector2Int(6,6),0))!=null,"place test entrance");
+            var feeder = BuildingDefinition.Defaults().Single(d=>d.kind==BuildingKind.FishDispenser);
+            feeder.dispenseInterval = .1f;
+            feeder.maximumDispensed = 1;
+            var record = buildings.TryPlace(new BuildingFootprint(feeder,new Vector2Int(19,15),0));
+            Check(record!=null,"place fish dispenser on the aviary pond");
+            for(int i=0;i<20 && world.Agents.Count==1;i++) world.Tick(.05f);
+            Check(world.Agents.Any(a=>a.Definition==fish),"dispenser stocks pond with a school of fish");
+            bird.Vitals.Restore(75,0);
+            bool carried = false;
+            for(int i=0;i<800 && bird.Vitals.Hunger>50;i++)
+            {
+                world.Tick(.05f);
+                carried |= bird.Activity == CreatureActivity.CarryingPrey;
+            }
+            Check(carried && bird.Vitals.Hunger<50 && bird.Cell==tree,"Gryphon catches fish and returns to eat at its nest");
+            bird.Energy.Spend(100);
+            for(int i=0;i<400 && bird.Activity!=CreatureActivity.Sleeping;i++) world.Tick(.05f);
+            Check(bird.Activity==CreatureActivity.Sleeping && bird.Cell==tree && world.FlightAltitude(bird)>3.9f,
+                "Gryphon sleeps in its elevated nest");
+            environment.RemoveTree(tree);
+            for(int i=0;i<180;i++) world.Tick(.05f);
+            Check(!world.CaptureFlightNest(bird).HasValue && bird.Activity!=CreatureActivity.Sleeping,
+                "removing the nesting tree wakes the Gryphon without a ground fallback");
+        }
+        finally { world.Dispose(); Object.Destroy(root); }
     }
 
     public static void CheckStonePerches(Material material)

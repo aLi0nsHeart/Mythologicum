@@ -96,7 +96,7 @@ namespace Mythologicum
         }
         public float WaterArea(CreatureAgent actor)
         {
-            if (actor == null || !actor.Definition.Aquatic.canSwim) return 0;
+            if (actor == null || !actor.Definition.Aquatic.canSwim && !actor.Definition.FishesFromAir) return 0;
             var region = StrictRegion(actor); float area = 0, dryArea = 0;
             float radius = actor.Definition.Aquatic.waterSearchRadius;
             TryLocalSampleBounds(grid, actor.transform.position, radius, out var minimum, out var maximum);
@@ -104,7 +104,9 @@ namespace Mythologicum
             {
                 var cell = new Vector2Int(x, z);
                 if (!region.Contains(cell) || HorizontalDistance(grid.CellCenter(cell), actor.transform.position) > radius) continue;
-                if (actor.Definition.Aquatic.IsSwimmable(grid, cell)) area += grid.CellSize * grid.CellSize;
+                if (actor.Definition.FishesFromAir
+                    ? grid.Habitat.IsWater(cell) && grid.Habitat.WaterDepth(cell) >= actor.Definition.Aquatic.minimumSwimDepth
+                    : actor.Definition.Aquatic.IsSwimmable(grid, cell)) area += grid.CellSize * grid.CellSize;
                 if (DryLand(cell)) dryArea += grid.CellSize * grid.CellSize;
             }
             actor.ReachableDryLandArea = dryArea;
@@ -115,7 +117,8 @@ namespace Mythologicum
             actor.ReachableWaterArea = WaterArea(actor);
             float required = actor.Definition.Aquatic.preferredWaterArea;
             var water = actor.Definition.Aquatic;
-            float score = !water.canSwim || required <= 0 ? 100f : Mathf.Clamp01(actor.ReachableWaterArea / required) * 100f;
+            float score = required <= 0 || !water.canSwim && !actor.Definition.FishesFromAir
+                ? 100f : Mathf.Clamp01(actor.ReachableWaterArea / required) * 100f;
             if(water.requiresLand && water.minimumDryLandArea>0)score=Mathf.Min(score,Mathf.Clamp01(actor.ReachableDryLandArea/water.minimumDryLandArea)*100);
             if(water.waterOnly && !water.IsSwimmable(grid,actor.Cell))return 0;
             return score;

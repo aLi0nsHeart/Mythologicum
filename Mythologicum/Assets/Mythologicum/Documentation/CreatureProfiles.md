@@ -15,6 +15,13 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 | Oni | Yokai | 400 / 90 / 100 | Hunts goats and visitors; rapid hunger; seeks to break vulnerable fences | 1-3 |
 | Bjarndýrakóngur | Nordic folklore | 220 / 48 / 58 | Hunts live prey on rocky ground and sleeps in a cave | 1 |
 | Gargoyle (Groteske) | Medieval bestiary | 155 / 32 / 45 | Swoops on live prey and sleeps on a boulder or gravestone | 1 |
+| Gryphon (Hyppogryph) | Greek mythology | 190 / 36 / 32 | Hunts schools of fish from the air and builds a tree nest | 1 |
+
+**Gryphon** has two forms, the lion-bodied Gryphon and horse-bodied Hyppogryph.
+Both use `Gryphon.asset`, one Southern Europe expedition entry and shared research.
+Use **R** in developer placement to cycle between them. The **Aquatic** settings
+for preferred water area and minimum swim depth specify how much fishing water
+the bird needs and which depths qualify. Leave swimming disabled.
 
 **Gargoyle** and **Groteske** are names for the same Western Europe species.
 Use `Gargoyle.asset` for both. The Research Centre accepts either name.

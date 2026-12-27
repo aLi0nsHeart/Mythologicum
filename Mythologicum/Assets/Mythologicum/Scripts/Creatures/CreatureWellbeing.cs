@@ -7,7 +7,7 @@ namespace Mythologicum
     {
         None = 0, Hunger = 1, Thirst = 2, Exhaustion = 4, Fear = 8,
         Trees = 16, Gravestones = 32, Ground = 64, Shelter = 128,
-        Space = 256, Herd = 512, OpenGround = 1024
+        Space = 256, Herd = 512, OpenGround = 1024, FishingWater = 2048
     }
 
     /// <summary>Satisfaction scores: higher always means better, from 0 to 100.</summary>
@@ -52,7 +52,8 @@ namespace Mythologicum
             int nearbyGravestones = 0, int requiredGravestones = 0,
             float nearbyOpenGroundFraction = 1f, float minimumOpenGroundFraction = 0f,
             float thirst = 0, bool needsWater = false, float biomeScore = -1, float shelterScore = -1,
-            float energy = 100f, bool needsFood = true, bool needsRest = false, float herdDissatisfaction = 1f)
+            float energy = 100f, bool needsFood = true, bool needsRest = false, float herdDissatisfaction = 1f,
+            float fishingWaterScore = -1f)
         {
             settings = settings ?? DefaultSettings;
             float food = 100f - ClampScore(hunger), water = 100f - ClampScore(thirst);
@@ -74,6 +75,7 @@ namespace Mythologicum
             }
             if (biomeScore >= 0) { environmentTotal += ClampScore(biomeScore); environmentNeeds++; }
             if (shelterScore >= 0) { environmentTotal += ClampScore(shelterScore); environmentNeeds++; }
+            if (fishingWaterScore >= 0) { environmentTotal += ClampScore(fishingWaterScore); environmentNeeds++; }
             float environment = environmentNeeds > 0 ? environmentTotal / environmentNeeds : 100f;
             float space = minimumSpace <= 0f ? 100f : ClampScore(100f * Math.Max(0f, accessibleArea) / minimumSpace);
             companions = Math.Max(0, companions);
@@ -127,6 +129,7 @@ namespace Mythologicum
                 Consider(100f * Math.Max(0, nearbyOpenGroundFraction) / Math.Min(1f, minimumOpenGroundFraction), environmentWeight, CreatureUnmetNeeds.OpenGround);
             if (biomeScore >= 0f) Consider(biomeScore, environmentWeight, CreatureUnmetNeeds.Ground);
             if (shelterScore >= 0f) Consider(shelterScore, environmentWeight, CreatureUnmetNeeds.Shelter);
+            if (fishingWaterScore >= 0f) Consider(fishingWaterScore, environmentWeight, CreatureUnmetNeeds.FishingWater);
             happiness = Math.Min(happiness, 100f - (100f - ClampScore(settings.criticalHappinessCap)) * maximumSeverity);
             return new CreatureNeedScores(environment, space, herd, happiness, rest, (float)(1d - calmProduct), unmet);
         }

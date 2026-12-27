@@ -36,6 +36,8 @@ namespace Mythologicum
         {
             if (actor == null || !actor.Alive) return false;
             var settings = actor.Definition.Shelter;
+            if (actor.Definition.Flight.canFly && actor.Definition.Flight.buildsNest && actor.Definition.Flight.requiresTreeNest)
+                return actor.HasShelter = HasFlightNest(actor);
             bool available = !settings.requiredForSleep || settings.mode == CreatureShelterMode.Ground
                 || settings.mode == CreatureShelterMode.Burrow && FindBurrowSite(actor, out _)
                 || settings.mode == CreatureShelterMode.Water && TryFindWater(actor, false, out _)

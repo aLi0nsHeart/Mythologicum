@@ -34,6 +34,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | British Isles | Aspidochelone, Kelpie |
 | Northern Europe | Illhveli, Bjarndýrakóngur |
 | Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle |
+| Southern Europe | Gryphon (Hyppogryph) |
 | West Africa | Ninki Nanka |
 | Central Africa | Mokele-Mbembe, Abada |
 | East Africa | Nandi Bear, Dingonek, Marozi |

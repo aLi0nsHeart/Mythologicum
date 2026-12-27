@@ -888,10 +888,12 @@ namespace Mythologicum
                 definition.minimumCompanions, definition.maximumCompanions, definition.Behaviour,
                 agent.NearbyGravestones, definition.requiredGravestones, agent.NearbyOpenGroundFraction, definition.minimumOpenGroundFraction,
                 agent.Vitals.Thirst, definition.Thirst.needsWater, definition.Habitat.HasPreferences ? agent.BiomeSatisfaction : -1,
-                definition.Shelter.requiredForSleep ? Mathf.Min(agent.ShelterSatisfaction, agent.WaterSatisfaction)
+                definition.FishesFromAir ? agent.ShelterSatisfaction
+                    : definition.Shelter.requiredForSleep ? Mathf.Min(agent.ShelterSatisfaction, agent.WaterSatisfaction)
                     : definition.Aquatic.canSwim && definition.Aquatic.preferredWaterArea > 0 ? agent.WaterSatisfaction : -1,
                 agent.Energy.Energy, definition.needsFood, needsRest: true,
-                herdDissatisfaction: CreaturePersonalityDefinition.Multiplier(agent.Personality.herdDissatisfaction)), dt,
+                herdDissatisfaction: CreaturePersonalityDefinition.Multiplier(agent.Personality.herdDissatisfaction),
+                fishingWaterScore: definition.FishesFromAir ? agent.WaterSatisfaction : -1f), dt,
                 definition.happinessChangePerSecond, definition.happinessThreshold, definition.Behaviour);
         }
 

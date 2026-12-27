@@ -40,6 +40,13 @@ namespace Mythologicum
                 state.HuntRemaining -= dt;
                 if (state.HuntRemaining > 0) return true;
                 StrikeAerialPrey(actor);
+                // A live school must stay in the pond. A caught meal can be taken to the nest.
+                if (state.MealReady && actor.Definition.FishesFromAir && HasFlightNest(actor)
+                    && UnityEngine.Random.value < actor.Definition.Flight.carryPreyChance)
+                {
+                    state.CarryHome = true;
+                    state.HuntLanding = NestPosition(actor, state.Nest.Value);
+                }
                 state.HuntPhase = AerialHuntPhase.Returning; actor.Activity = CreatureActivity.CarryingPrey;
                 if (!PlanAir(actor, state.HuntLanding, true))
                 {

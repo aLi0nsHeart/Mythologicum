@@ -65,6 +65,7 @@ namespace Mythologicum
                     || environment.GravestonesAt(cell) > 0 || environment.ScarecrowsAt(cell) > 0
                     || shelterConstruction != null && !shelterConstruction.CanPlaceNest(cell)) continue;
                 Vector3 point = grid.Scenery.ResourcePosition(grid,cell); float tree = environment.TreeHeightAt(cell);
+                if (settings.requiresTreeNest && tree <= 0) continue;
                 float cliff = 0;
                 foreach (var direction in ShelterDirections)
                     if (grid.Contains(cell + direction)) cliff = Mathf.Max(cliff, point.y - grid.CellCenter(cell + direction).y);
@@ -88,6 +89,13 @@ namespace Mythologicum
             {
                 var cell = state.BuildingNest.Value;
                 float height = environment.TreeHeightAt(cell);
+                if (settings.requiresTreeNest && height <= 0)
+                {
+                    state.BuildingNest = null; state.Landing = false;
+                    actor.ClearMovementPath(); actor.Goal = null;
+                    actor.Activity = CreatureActivity.Resting; actor.DecisionTimer = 0;
+                    return false;
+                }
                 Vector3 point = grid.Scenery.ResourcePosition(grid,cell); point.y = airNavigation.Floor(actor.Definition, point) + height;
                 actor.Activity = CreatureActivity.BuildingNest;
                 if (Vector3.Distance(actor.transform.position, point) > settings.arrivalDistance)
@@ -125,7 +133,17 @@ namespace Mythologicum
             if (!FlightEnabled(actor) || !actor.Definition.Flight.buildsNest) return false;
             var state = FlightState(actor);
             if (!HasFlightNest(actor))
-            { actor.Activity = CreatureActivity.SeekingSleep; state.LandingForSleep = true; return false; }
+            {
+                actor.Activity = CreatureActivity.SeekingSleep;
+                state.LandingForSleep = !actor.Definition.Flight.requiresTreeNest;
+                if (actor.Definition.Flight.requiresTreeNest)
+                {
+                    // Leave the flight motor free to find a tree and build before sleeping.
+                    actor.SleepTree = actor.ShelterCell = null;
+                    return true;
+                }
+                return false;
+            }
             var point = NestPosition(actor, state.Nest.Value);
             if (Vector3.Distance(actor.transform.position, point) <= actor.Definition.Flight.arrivalDistance && actor.Motion.Speed < .3f)
             {
