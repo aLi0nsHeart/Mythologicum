@@ -120,9 +120,41 @@ public static class AfricanSpeciesNativeChecks
     }
 
     public static int CheckCount => checks;
+    public static System.Collections.IEnumerable CheckCatoblepas()
+    {
+        var profile = Resources.Load<CreatureDefinition>("Creatures/Catoblepas");
+        Check(profile != null && profile.active && profile.manuallyPlaceable && !profile.pettable
+            && profile.rating == 3 && profile.diet == CreatureDiet.Herbivore && profile.canBreakFences
+            && !profile.Aquatic.canSwim && profile.Shelter.mode == CreatureShelterMode.Ground,
+            "Catoblepas imports its active wetland herbivore profile");
+        Check(profile.Habitat.preferences.Any(p => p.biome == HabitatBiome.Swamp && p.minimumFraction > 0),
+            "Catoblepas needs marsh habitat");
+        using (var f = new Fixture("Catoblepas", 21))
+        {
+            f.PlantFood(new Vector2Int(9, 8));
+            var actor = f.Spawn(new Vector2Int(7, 8));
+            var animator = actor.GetComponentInChildren<Animator>();
+            Check(animator != null && !animator.applyRootMotion && actor.GetComponentInChildren<SkinnedMeshRenderer>() != null,
+                "Bull Fantasy uses the movement system and a skinned model");
+            foreach (var state in new[] { "idle", "walk_forward", "run_forward", "attack", "hit", "death", "eating", "stand_to_sit" })
+                Check(animator.HasState(0, Animator.StringToHash("Base Layer." + state)), "Catoblepas has " + state);
+            var clips = animator.runtimeAnimatorController.animationClips;
+            Check(clips.Any(c => c.name == "Bull_Fantasy_Eat") && clips.Any(c => c.name == "Bull_Fantasy_Sleep"),
+                "Catoblepas uses the native feeding and sleeping clips");
+            foreach (var frame in f.PrepareNavigation(actor)) yield return frame;
+            actor.Vitals.Restore(100, 0);
+            Check(f.Until(() => actor.Activity == CreatureActivity.Grazing) && f.Until(() => actor.Vitals.Hunger < 90),
+                "Catoblepas reaches and eats a food bush");
+            actor.Energy.Spend(100);
+            Check(f.Until(() => actor.Activity == CreatureActivity.Sleeping) && !f.World.IsHiddenInShelter(actor),
+                "Catoblepas sleeps on the ground without a shelter");
+        }
+    }
+
     public static System.Collections.IEnumerable RunChecks()
     {
         checks = 0; Check(Application.isPlaying, "fixtures use ordinary Play-mode object lifetimes");
+        foreach (var frame in CheckCatoblepas()) yield return frame;
         var all = Resources.LoadAll<CreatureDefinition>("Creatures");
         Check(all.Count(item => !item.IsDomestic) >= 24
             && all.Any(item=>item.name=="Goat" && item.IsDomestic) && all.Any(item=>item.name=="FishSchool" && item.IsDomestic)

@@ -127,8 +127,9 @@ public static class AfricanExpansionValidation
         Check(buildings.Network.Entrance.IsOpen && expedition.IsOpen, "the expedition centre uses the ordinary park entrance and connected path network");
         var progression = park.Progression;
         string[] regions = { "west-africa", "central-africa", "east-africa", "south-africa", "west-asia" };
-        string[][] pools = { new[] { "NinkiNanka" }, new[] { "MokeleMbembe", "Abada" }, new[] { "NandiBear", "Dingonek", "Marozi" },
-            new[] { "Grootslang", "Inkanyamba", "Aigamuxa" }, new[] { "Manticore" } };
+        string[][] pools = { new[] { "NinkiNanka", "Catoblepas" }, new[] { "MokeleMbembe", "Abada", "Catoblepas" },
+            new[] { "NandiBear", "Dingonek", "Marozi", "Catoblepas" },
+            new[] { "Grootslang", "Inkanyamba", "Aigamuxa", "Catoblepas" }, new[] { "Manticore" } };
         for (int i = 0; i < regions.Length; i++)
         {
             Check(progression.Region(regions[i]) != null && progression.Region(regions[i]).species.SequenceEqual(pools[i]),

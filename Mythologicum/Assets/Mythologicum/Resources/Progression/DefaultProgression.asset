@@ -103,6 +103,7 @@ MonoBehaviour:
       mapPosition: {x: .46, y: .43}
       species:
       - NinkiNanka
+      - Catoblepas
     - id: central-africa
       name: expedition.region.central_africa
       continent: 2
@@ -111,6 +112,7 @@ MonoBehaviour:
       species:
       - MokeleMbembe
       - Abada
+      - Catoblepas
     - id: east-africa
       name: expedition.region.east_africa
       continent: 2
@@ -120,6 +122,7 @@ MonoBehaviour:
       - NandiBear
       - Dingonek
       - Marozi
+      - Catoblepas
     - id: south-africa
       name: expedition.region.south_africa
       continent: 2
@@ -129,6 +132,7 @@ MonoBehaviour:
       - Grootslang
       - Inkanyamba
       - Aigamuxa
+      - Catoblepas
     - id: west-asia
       name: expedition.region.west_asia
       continent: 3

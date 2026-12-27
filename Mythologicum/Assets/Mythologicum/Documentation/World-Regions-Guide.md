@@ -35,10 +35,10 @@ remain visible for future content; their expedition permits cannot be purchased.
 | Northern Europe | Illhveli, Bjarndýrakóngur |
 | Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle |
 | Southern Europe | Gryphon (Hyppogryph) |
-| West Africa | Ninki Nanka |
-| Central Africa | Mokele-Mbembe, Abada |
-| East Africa | Nandi Bear, Dingonek, Marozi |
-| Southern Africa | Grootslang, Inkanyamba, Aigamuxa |
+| West Africa | Ninki Nanka, Catoblepas |
+| Central Africa | Mokele-Mbembe, Abada, Catoblepas |
+| East Africa | Nandi Bear, Dingonek, Marozi, Catoblepas |
+| Southern Africa | Grootslang, Inkanyamba, Aigamuxa, Catoblepas |
 | West Asia | Manticore |
 | East Asia | Hitotsume, Yurei, Oni, Kappa, Allghoi Khorkhoi |
 

@@ -13,6 +13,13 @@ Version 2.2, Unity Asset Store package 292803. Imported under
 | Waldschrat | `Meshes/Stags/SKM_Stag_Fantasy_Undead.fbx`, `Textures/Creatures/Stag_Fantasy_Undead_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Stag_Fantasy_Undead_AO_2k.png` | Stag Fantasy Undead mesh and rig at native scale, idle, walk, run, eat, attack, hit and death clips, colour and ambient occlusion maps |
 | Kelpie | `Meshes/Horses Fantasy/SKM_Horse_Thoroughbred.fbx`, `Textures/Creatures/Horse_Thoroughbred_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Horse_Thoroughbred_AO_2k.png` | Horse Thoroughbred mesh and rig at native scale, idle, walk, run, attack, hit and death clips, colour and ambient occlusion maps |
 
+Catoblepas uses `Meshes/Bulls Fantasy/SKM_Bull_Fantasy.fbx` at native scale
+with its rig and Idle, Walk, Run, Attack, Eat, Sleep, Hit and Death clips.
+The source model also includes Jog. The material uses the colour map
+`Textures/Creatures/Bull_Fantasy_COL_2k.png`, ambient occlusion map
+`Textures/Creatures/Textures_Creatures_AO/Bull_Fantasy_AO_2k.png` and emission map
+`Textures/Creatures/Textures_Creatures_EMIT/Bull_Fantasy_EMIT_2k.png`.
+
 Gargoyle (also called Groteske) uses both `Meshes/Gargoyles/SKM_Gargoyle.fbx`
 and `Meshes/Gargoyles/SKM_Gargoyle_Boss.fbx`. Both variants use their own
 rig, Idle, Walk, Run, Attack, Hit, Death, TakingOff, Flying and Landing clips.
@@ -35,7 +42,8 @@ the vertical movement in the flight clips and hold a still pose for sleep.
 Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
 `Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`,
 `Creatures/NandiBear`, `Creatures/Bjarndyrakongur`, `Creatures/Waldschrat`,
-`Creatures/Kelpie`, `Creatures/Gargoyle`, `Creatures/Groteske` or `Creatures/Gryphon`. Each uses a project URP material
+`Creatures/Kelpie`, `Creatures/Gargoyle`, `Creatures/Groteske`, `Creatures/Gryphon`
+or `Creatures/Catoblepas`. Each uses a project URP material
 and Animator Controller.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear

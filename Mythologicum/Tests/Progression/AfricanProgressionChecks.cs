@@ -24,13 +24,13 @@ public static class AfricanProgressionChecks
             { "MokeleMbembe", 4 }, { "NinkiNanka", 3 }, { "Abada", 1 },
             { "NandiBear", 3 }, { "Dingonek", 4 }, { "Marozi", 2 },
             { "Grootslang", 5 }, { "Inkanyamba", 3 }, { "Aigamuxa", 2 },
-            { "Manticore", 4 }, { "Chupacabra", 2 }
+            { "Manticore", 4 }, { "Chupacabra", 2 }, { "Catoblepas", 3 }
         };
         var pools = new Dictionary<string, string[]> {
-            { "west-africa", new[] { "NinkiNanka" } },
-            { "central-africa", new[] { "MokeleMbembe", "Abada" } },
-            { "east-africa", new[] { "NandiBear", "Dingonek", "Marozi" } },
-            { "south-africa", new[] { "Grootslang", "Inkanyamba", "Aigamuxa" } },
+            { "west-africa", new[] { "NinkiNanka", "Catoblepas" } },
+            { "central-africa", new[] { "MokeleMbembe", "Abada", "Catoblepas" } },
+            { "east-africa", new[] { "NandiBear", "Dingonek", "Marozi", "Catoblepas" } },
+            { "south-africa", new[] { "Grootslang", "Inkanyamba", "Aigamuxa", "Catoblepas" } },
             { "west-asia", new[] { "Manticore" } }
         };
         var rolls = new Queue<double>();
@@ -46,8 +46,8 @@ public static class AfricanProgressionChecks
             && park.Region("central-africa").name == "expedition.region.central_africa",
             "West Africa and Central Africa have separate canonical expedition labels.");
         Check(pools.Count(pair => pair.Key != "west-asia") == 4
-            && pools.Where(pair => pair.Key != "west-asia").SelectMany(pair => pair.Value).Distinct().Count() == 9,
-            "All nine African creatures remain available across four populated African regions.");
+            && pools.Where(pair => pair.Key != "west-asia").SelectMany(pair => pair.Value).Distinct().Count() == 10,
+            "Ten African species are available across four populated African regions.");
         Check(park.BuyTeam(centre), "A team can be bought through the ordinary centre.");
         foreach (var pool in pools)
         {
@@ -58,9 +58,9 @@ public static class AfricanProgressionChecks
                     "Both entry-level and high-difficulty discoveries are available: " + pool.Key);
             if (pool.Key == "west-africa")
                 Check(park.Eligible(pool.Key, "survey").Count == 0
-                    && park.Eligible(pool.Key, "capture").SequenceEqual(new[] { "NinkiNanka" })
-                    && park.Eligible(pool.Key, "dangerous").SequenceEqual(new[] { "NinkiNanka" }),
-                    "West Africa's rating-three Ninki Nanka requires a capture or dangerous mission.");
+                    && park.Eligible(pool.Key, "capture").SequenceEqual(pool.Value)
+                    && park.Eligible(pool.Key, "dangerous").SequenceEqual(pool.Value),
+                    "Both West African species require a capture or dangerous mission.");
             foreach (var difficulty in rules.difficulties)
                 Check(park.Eligible(pool.Key, difficulty.id).SequenceEqual(pool.Value.Where(id => ratings[id] >= difficulty.minimumRating && ratings[id] <= difficulty.maximumRating)),
                     "Production rarity filtering respects the mission tier: " + pool.Key + "/" + difficulty.id);
@@ -82,12 +82,17 @@ public static class AfricanProgressionChecks
                     "An active mission and region survive restoration without an early reward: " + species);
                 park.Tick(mission.remaining + 1);
                 Check(park.Stock(species) == quantity && park.AvailableTeams == 1, "Completion returns its team and awards specimens: " + species);
+                Check(park.Capture(network.Records).captures.Any(batch => batch.species == species
+                    && batch.region == pool.Key && batch.count == quantity), "Award records the capture region: " + pool.Key);
                 Check(!park.TryPlace(species, () => false) && park.Stock(species) == quantity, "Blocked placement preserves specimen stock: " + species);
                 Check(park.TryPlace(species, () => true) && park.Stock(species) == quantity - 1, "Successful placement consumes one specimen: " + species);
                 var complete = park.Capture(network.Records);
                 park = new ParkProgression(rules, economy, network, ratings, roll);
                 park.Restore(complete, network.Records);
                 Check(park.Stock(species) == quantity - 1 && !park.Missions.Any(), "Loading completed progress does not duplicate the reward: " + species);
+                for (int i = 1; i < quantity; i++)
+                    Check(park.TryReserveCreature(species, out string origin) && origin == pool.Key,
+                        "Remaining specimens retain the correct capture region after reload: " + pool.Key);
             }
         }
         Check(!park.RegionHasCreatures("north-africa") && !park.BuyAccess(centre, "north-africa"), "An empty region is still not sold.");

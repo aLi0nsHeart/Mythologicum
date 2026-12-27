@@ -1,7 +1,7 @@
 # African creatures and the Manticore
 
 The permanent map has five African regions: North, West, Central, East and
-Southern Africa. The nine existing African species populate four of them;
+Southern Africa. The ten African species populate four of them.
 North Africa is reserved for future creatures. The Manticore is available
 separately through West Asia. See [World Regions](World-Regions-Guide.md) for
 the fixed global list and migration of older permits and expeditions.
@@ -17,6 +17,7 @@ the fixed global list and migration of older permits and expeditions.
 | Southern Africa | Grootslang | 5 | Large cave-dwelling predator; substantial space and reinforced containment |
 | Southern Africa | Inkanyamba | 3 | Water serpent; water shelter and a mixed shoreline habitat |
 | Southern Africa | Aigamuxa | 2 | Solitary desert predator; sandy open ground and ground sleep |
+| West, Central, East and Southern Africa | Catoblepas | 3 | Heavy wetland herbivore that grazes on edible plants and sleeps on the ground, alone or in a group of up to three |
 | West Asia | Manticore | 4 | Carnivore comfortable alone or paired; cave shelter, climbing and open habitat |
 
 These ratings, diets, group sizes, habitat requirements and abilities are
@@ -24,6 +25,11 @@ editable starting designs. They do not claim to reproduce one definitive
 folklore account. Only species marked **Active** are available to players.
 Each asset's **Visual Prefab** controls its appearance independently of its
 simulation.
+
+The Catoblepas uses **Bull Fantasy** from polyperfect at native scale. Choose
+**Capture** or **Dangerous** in any of its four regions. The species article
+covers Sub-Saharan Africa. Each expedition animal retains the specific region
+where it was caught, so leave the shared profile's **Territory Region** empty.
 
 The Nandi Bear uses **Bear Fantasy Forest** from polyperfect at its native
 scale. Select **Capture** or **Dangerous** in East Africa to obtain one.
