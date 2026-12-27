@@ -214,6 +214,7 @@ public static class HabitatIntegrationValidation
 
         checks += CreatureWaterNativeChecks.RunChecks();
         checks += CreatureShelterNativeChecks.RunChecks();
+        foreach (var frame in CreatureShelterNativeChecks.CheckRevenant()) yield return frame;
         checks += HabitatTerrainNativeChecks.RunChecks();
         slot = ParkSaveStore.NewManualSlotId(); ParkSaveStore.WriteSlot(saved, slot, "Habitat integration"); ParkSaveStore.Pending = ParkSaveStore.ReadSlot(slot);
         Object.Destroy(goatProfile); Object.Destroy(wolpertingerProfile); Object.Destroy(oniProfile);

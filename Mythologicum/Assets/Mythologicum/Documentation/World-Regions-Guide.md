@@ -34,6 +34,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | British Isles | Aspidochelone, Kelpie |
 | Northern Europe | Illhveli, Bjarndýrakóngur |
 | Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle |
+| Eastern Europe | Revenant |
 | Southern Europe | Gryphon (Hyppogryph) |
 | West Africa | Ninki Nanka, Catoblepas |
 | Central Africa | Mokele-Mbembe, Abada, Catoblepas |

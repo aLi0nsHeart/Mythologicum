@@ -73,6 +73,59 @@ public static class CreatureShelterNativeChecks
         }
     }
 
+    public static System.Collections.IEnumerable CheckRevenant()
+    {
+        var profile = Resources.Load<CreatureDefinition>("Creatures/Revenant");
+        Check(profile != null && profile.active && profile.visualPrefab != null, "Revenant has an active model");
+        Check(!profile.needsFood && !profile.Thirst.needsWater && profile.requiredGravestones == 2
+            && profile.Shelter.mode == CreatureShelterMode.Gravestone && profile.Shelter.retreatWhenAfraid,
+            "Revenant has graveyard needs and retreats into gravestones");
+        var material = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Hidden/InternalErrorShader"));
+        try
+        {
+            foreach (var kind in new[] { FenceKind.Sanctified, FenceKind.Wooden })
+            {
+                var grid = new SquareBuildGrid(new Vector3(1100, 0, -1600), 2, 16, 16);
+                var fences = new FenceLayout(grid);
+                for (int z = 0; z < 16; z++)
+                    Check(fences.TryAdd(new FenceEdge(V(8, z), false), kind), "continuous barrier across the grid");
+                var environment = new EnvironmentGrid(grid);
+                var grave = V(9, 8);
+                Check(environment.AddGravestone(grave) && environment.AddGravestone(V(11, 8)),
+                    "two gravestones on the far side of the fence");
+                var world = new CreatureWorld(grid, fences, new ParkBuildingNetwork(grid, fences),
+                    null, material, new[] { profile }, environment);
+                try
+                {
+                    Check(world.TrySpawn(profile, V(7, 8)), "spawn a Revenant beside the barrier");
+                    var actor = world.Agents.Single();
+                    actor.Energy.Spend(100);
+                    Check(world.HasShelterAvailable(actor) == (kind == FenceKind.Wooden),
+                        "only the ordinary fence permits a route to the graves");
+                    if (kind == FenceKind.Sanctified) continue;
+                    var animator = actor.GetComponentInChildren<Animator>();
+                    Check(animator != null && !animator.applyRootMotion && animator.GetComponentsInChildren<MeshRenderer>()
+                        .Any(mesh => mesh.name == "Skeleton Staff" && mesh.transform.parent.name == "Weapon"),
+                        "Skeleton Mage carries the staff on its animated weapon socket");
+                    foreach (var state in new[] { "idle", "walk_forward", "run_forward", "attack", "hit", "death", "stand_to_sit" })
+                        Check(animator.HasState(0, Animator.StringToHash("Base Layer." + state)), "Revenant has " + state);
+                    bool phased = false;
+                    // The initial navigation mesh builds asynchronously across Unity frames.
+                    for (int i = 0; i < 800 && !world.IsHiddenInShelter(actor); i++)
+                    {
+                        world.Tick(.05f);
+                        phased |= actor.Activity == CreatureActivity.PhasingFence;
+                        if (actor.Motion.Result == CreaturePathResult.Pending) yield return null;
+                    }
+                    Check(phased && actor.Cell == grave && world.IsHiddenInShelter(actor),
+                        "the tired Revenant phases through the fence and sleeps inside the closest gravestone");
+                }
+                finally { world.Dispose(); }
+            }
+        }
+        finally { Object.Destroy(material); }
+    }
+
     public static int RunChecks()
     {
         checks = 0; Check(Application.isPlaying, "the fixture uses normal Play-mode object lifetime");
