@@ -10,7 +10,9 @@ namespace Mythologicum
             if (state.ManualTarget) return target;
             state.Landed = false;
             state.Circling = false;
-            state.Landing = state.LandingForSleep || actor.WantsSleep || FlightLandedActivity(actor.Activity);
+            // Stone sleepers land only on the explicit elevated destination from PlanAir.
+            state.Landing = state.LandingForSleep || FlightLandedActivity(actor.Activity)
+                || actor.WantsSleep && actor.Definition.Shelter.mode != CreatureShelterMode.StonePerch;
             float floor = airNavigation.Floor(actor.Definition, target), ceiling = airNavigation.Ceiling(actor.Definition, target);
             if (state.Landing) target.y = floor;
             else if (actor.Prey != null && actor.Activity == CreatureActivity.Hunting) target.y = Mathf.Max(floor, target.y);

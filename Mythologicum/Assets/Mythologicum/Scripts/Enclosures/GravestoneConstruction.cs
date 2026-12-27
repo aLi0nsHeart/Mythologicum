@@ -49,6 +49,10 @@ namespace Mythologicum
             var root = new GameObject($"Gravestone [{cell.x}, {cell.y}]");
             root.transform.SetParent(parent, false); root.transform.position = anchor.Position(grid);
             CreateVisual(root.transform, cell, savedModel);
+            float top = 0f;
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                top = Mathf.Max(top, renderer.bounds.max.y - root.transform.position.y);
+            grid.Scenery.SetStoneTop(cell,top);
             var collider = root.AddComponent<BoxCollider>();
             float height = Mathf.Max(1.2f, root.GetComponentInChildren<Renderer>(true).bounds.size.y);
             collider.isTrigger = true; collider.center = Vector3.up * (height * .5f);

@@ -2111,6 +2111,18 @@ On success: {5} specimens
 "creature.placement.deep_water","Choose clear, deep water away from other creatures.","Wähle eine freie Stelle in tiefem Wasser mit Abstand zu anderen Kreaturen.","","","","","","","","","",""
 "creature.name.illhveli","Illhveli","","","","","","","","","","",""
 "creature.name.bjarndyrakongur","Bjarndýrakóngur","","","","","","","","","","",""
+"creature.name.gargoyle","Gargoyle","","","","","","","","","","",""
+"creature.alias.gargoyle","Groteske","","","","","","","","","","",""
+"creature.territory.france","France","","","","","","","","","","",""
+"creature.biography.gargoyle","A Gargoyle, also known as a Groteske, folds its wings so tightly in sleep that it passes for carved stone. Keep it in a roofed aviary with at least 300 m² of space and 40% stone ground. Provide live prey, drinking water and a separate boulder or gravestone for each sleeper.","","","","","","","","","","",""
+"creature.biography.gargoyle.rumour","A mason in {1} counts the figures on the cathedral each morning. After a storm, one or two are usually missing. By dusk they are back, facing a different way.","","","","","","","","","","",""
+"creature.biography.gargoyle.observed","Keepers call {0} a Groteske as well. Both forms hunt from the air. When tired, each claims a boulder or gravestone and sits perfectly still with its wings folded.","","","","","","","","","","",""
+"enum.CreatureShelterMode.StonePerch","Stone perch","","","","","","","","","","",""
+"habitat.creature.sleep.perch","
+Sleeps on a boulder or gravestone.
+","","","","","","","","","","",""
+"research.creature.sleep.perch","Provide one boulder or gravestone per sleeper. Stone ground alone is insufficient.
+","","","","","","","","","","",""
 "enum.CreatureTags.Fish","Fish","","","","","","","","","","",""
 "technology.keeper_swimming.name","Keeper swimming training","","","","","","","","","","",""
 "technology.keeper_swimming.description","Train zookeepers to swim in aquarium tanks. They use ladders at aquarium staff gates to reach equipment and care for aquatic creatures.","","","","","","","","","","",""

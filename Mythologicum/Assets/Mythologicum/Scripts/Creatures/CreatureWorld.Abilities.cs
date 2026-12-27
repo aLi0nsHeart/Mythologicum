@@ -49,6 +49,7 @@ namespace Mythologicum
             {
                 case CreatureShelterMode.Water: return agent.Definition.Aquatic.IsSwimmable(grid, cell) ? 1 : 0;
                 case CreatureShelterMode.Gravestone: return environment.GravestonesAt(cell);
+                case CreatureShelterMode.StonePerch: return grid.Scenery.StoneTops.ContainsKey(cell) ? 1 : 0;
                 case CreatureShelterMode.TreeCanopy:
                 case CreatureShelterMode.TreeShade: return environment.TreesAt(cell);
                 case CreatureShelterMode.Cave: return ShelterRegistry.Contains(cell, ConstructedShelterKind.Cave) ? 1 : 0;
@@ -68,6 +69,8 @@ namespace Mythologicum
                 return agent.InBurrow && CanDigAt(agent.Cell) && ShelterRegistry.Contains(agent.Cell, ConstructedShelterKind.Burrow);
             if (!settings.requiredForSleep && !agent.SleepTree.HasValue) return true;
             if (!agent.SleepTree.HasValue || SleepSitesAt(agent, agent.SleepTree.Value) == 0) return false;
+            if (settings.mode == CreatureShelterMode.StonePerch)
+                return Vector3.Distance(agent.transform.position, StonePerchPosition(agent,agent.SleepTree.Value)) <= agent.Definition.Flight.arrivalDistance;
             if (settings.mode != CreatureShelterMode.TreeShade) return AtResource(agent,agent.SleepTree.Value);
             return ConstructionRouteGraph.CellDistance(agent.Cell, agent.SleepTree.Value) == 1
                 || (agent.Definition.shelter == null || agent.Definition.shelter.mode == CreatureShelterMode.Legacy) && agent.Cell == agent.SleepTree.Value;

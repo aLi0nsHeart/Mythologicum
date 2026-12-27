@@ -94,9 +94,9 @@ public static class CentralEuropeSpeciesNativeChecks
             && waldschrat.hungerPerSecond >= 3 && waldschrat.damage >= 50,
             "Waldschrat is a large hungry forest herbivore with an agitated physical strike");
         var settings = Resources.Load<ProgressionDefinition>("Progression/DefaultProgression");
-        string[] regionalIds = { "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm" };
+        string[] regionalIds = { "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm", "Gargoyle" };
         Check(settings != null && settings.rules.regions.Single(region => region.id == "western-europe").species.SequenceEqual(regionalIds),
-            "The actual Western Europe expedition region preserves the three herbivores and Tatzelwurm in their stable order");
+            "The Western Europe expedition region preserves its roster order and adds Gargoyle once");
         Check(new ProgressionRules().regions.Single(region => region.id == "western-europe").species.SequenceEqual(regionalIds),
             "The code fallback matches the expedition asset");
         foreach (var species in profiles)

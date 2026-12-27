@@ -593,6 +593,7 @@ namespace Mythologicum
 
         private void SeekSleep(CreatureAgent agent)
         {
+            if (agent.Definition.Shelter.mode == CreatureShelterMode.StonePerch) { SeekStonePerch(agent); return; }
             if (SeekFlightRest(agent)) return;
             if (TryLandBeforeSleep(agent)) return;
             if (agent.Definition.shelter != null && agent.Definition.shelter.mode != CreatureShelterMode.Legacy)
@@ -1156,6 +1157,7 @@ namespace Mythologicum
                 : agent.Activity == CreatureActivity.Grazing || agent.Activity == CreatureActivity.Feeding || agent.Activity == CreatureActivity.Drinking ? "eating"
                 : agent.Activity == CreatureActivity.Attacking || agent.Activity == CreatureActivity.AttackingFence ? "attack"
                 : agent.DrivingTransport!=null ? "idle"
+                : agent.IsAirborne && agent.BodyAnimator.HasState(0, ActorAnimationHashes.Fly) ? AirborneAnimation(agent)
                 : LocomotionVisible(agent) || agent.AttractionWalking ? (agent.Activity == CreatureActivity.Fleeing
                     || agent.Activity == CreatureActivity.Hunting ? "run_forward" : "walk_forward")
                 : "idle";

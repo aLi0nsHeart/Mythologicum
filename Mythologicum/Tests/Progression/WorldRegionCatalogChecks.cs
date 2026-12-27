@@ -44,7 +44,7 @@ public static class WorldRegionCatalogChecks
             foreach (GameLanguage language in Enum.GetValues(typeof(GameLanguage)))
                 Check(!string.IsNullOrWhiteSpace(Loc.Table.Get(region.name, language)), "The region resolves with localized text or English fallback: " + region.id + "/" + language);
         }
-        var expectedSpecies = new[] { "Chupacabra", "Hitotsume", "Yurei", "Oni", "Kappa", "Nokk", "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm",
+        var expectedSpecies = new[] { "Chupacabra", "Hitotsume", "Yurei", "Oni", "Kappa", "Nokk", "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm", "Gargoyle",
             "AllghoiKhorkhoi", "MokeleMbembe", "NinkiNanka", "Abada", "NandiBear", "Dingonek", "Marozi", "Grootslang", "Inkanyamba", "Aigamuxa", "Manticore",
             "Wendigo", "Thunderbird", "Kalupelik", "Illhveli", "Aspidochelone", "Bjarndyrakongur" };
         var actualSpecies = new HashSet<string>(regions.SelectMany(region => region.species));

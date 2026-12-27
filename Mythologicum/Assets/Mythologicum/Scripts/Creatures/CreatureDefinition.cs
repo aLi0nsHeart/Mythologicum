@@ -17,6 +17,10 @@ namespace Mythologicum
         public bool active = true;
         public string displayName = "creature.name.new";
         public string DisplayName => Loc.Resolve(displayName);
+        public string alternateName;
+        public bool MatchesName(string query) => string.IsNullOrEmpty(query)
+            || DisplayName.IndexOf(query, System.StringComparison.CurrentCultureIgnoreCase) >= 0
+            || !string.IsNullOrEmpty(alternateName) && Loc.Resolve(alternateName).IndexOf(query, System.StringComparison.CurrentCultureIgnoreCase) >= 0;
         [Min(0),Tooltip("Response to acoustic deterrents. Zero makes this species immune to loudspeakers.")]
         public float noiseSensitivity=1;
         public CreatureDiet diet;

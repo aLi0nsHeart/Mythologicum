@@ -24,10 +24,20 @@ namespace Mythologicum
     {
         private readonly Dictionary<(SceneryKind,Vector2Int),SceneryAnchor> anchors=new Dictionary<(SceneryKind,Vector2Int),SceneryAnchor>();
         private readonly HashSet<Vector2Int> vertices=new HashSet<Vector2Int>();
+        // Only constructed scenery has a stable perch. Biome scatter is purely visual.
+        private readonly Dictionary<Vector2Int,float> stoneTops = new Dictionary<Vector2Int,float>();
+        internal IReadOnlyDictionary<Vector2Int,float> StoneTops => stoneTops;
+        internal void SetStoneTop(Vector2Int cell, float height) => stoneTops[cell] = height;
         public SceneryAnchor Get(SceneryKind kind,Vector2Int cell)=>anchors.TryGetValue((kind,cell),out var anchor)?anchor:new SceneryAnchor(cell);
         public bool Available(SceneryAnchor anchor){if(anchor.AtVertex&&vertices.Contains(anchor.Vertex))return false;for(int i=0;i<5;i++)if(anchors.ContainsKey(((SceneryKind)i,anchor.Cell)))return false;return true;}
         public void Add(SceneryKind kind,SceneryAnchor anchor){anchors.Add((kind,anchor.Cell),anchor);if(anchor.AtVertex)vertices.Add(anchor.Vertex);}
-        public void Remove(SceneryKind kind,Vector2Int cell){if(anchors.TryGetValue((kind,cell),out var anchor)){if(anchor.AtVertex)vertices.Remove(anchor.Vertex);anchors.Remove((kind,cell));}}
+        public void Remove(SceneryKind kind,Vector2Int cell)
+        {
+            if (!anchors.TryGetValue((kind,cell),out var anchor)) return;
+            if (anchor.AtVertex) vertices.Remove(anchor.Vertex);
+            if (kind == SceneryKind.Rock || kind == SceneryKind.Gravestone) stoneTops.Remove(cell);
+            anchors.Remove((kind,cell));
+        }
         public bool HasCornerAt(Vector2Int cell){if(vertices.Count==0)return false;for(int i=0;i<5;i++)if(anchors.TryGetValue(((SceneryKind)i,cell),out var anchor)&&anchor.AtVertex)return true;return false;}
         public Vector3 ResourcePosition(SquareBuildGrid grid,Vector2Int cell)
         {

@@ -77,6 +77,7 @@ namespace Mythologicum
             string description = shelter.mode == CreatureShelterMode.TreeCanopy ? "habitat.creature.sleep.canopy"
                 : shelter.mode == CreatureShelterMode.TreeShade ? shelter.requiredForSleep ? "habitat.creature.sleep.shade_required" : "habitat.creature.sleep.shade"
                 : shelter.mode == CreatureShelterMode.Gravestone ? "habitat.creature.sleep.grave"
+                : shelter.mode == CreatureShelterMode.StonePerch ? "habitat.creature.sleep.perch"
                 : shelter.mode == CreatureShelterMode.Burrow ? "habitat.creature.sleep.burrow"
                 : shelter.mode == CreatureShelterMode.Cave ? "habitat.creature.sleep.cave"
                 : shelter.mode == CreatureShelterMode.Water ? "aquatic.creature.sleep.water" : "habitat.creature.sleep.ground";

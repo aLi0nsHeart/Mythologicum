@@ -52,6 +52,8 @@ namespace Mythologicum
             var site = actor.SleepTree ?? actor.ShelterCell;
             if (!site.HasValue || !grid.Contains(site.Value)) return null;
             var mode = actor.Definition.Shelter.mode;
+            if (mode == CreatureShelterMode.StonePerch && actor.Activity != CreatureActivity.SeekingSleep
+                && actor.Activity != CreatureActivity.Sleeping) return null;
             if (mode == CreatureShelterMode.Ground || SleepSitesAt(actor, site.Value) == 0
                 || mode == CreatureShelterMode.Burrow && !CanDigAt(site.Value)) return null;
             return site;
@@ -82,7 +84,8 @@ namespace Mythologicum
             actor.InBurrow = mode == CreatureShelterMode.Burrow;
             actor.Elevation = mode == CreatureShelterMode.TreeCanopy ? actor.Definition.Shelter.treeHeight
                 : mode == CreatureShelterMode.Gravestone ? -.9f : actor.InBurrow ? -actor.Definition.burrowDepth : 0;
-            actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position) + Vector3.up * actor.Elevation;
+            if (mode == CreatureShelterMode.StonePerch) LandOnStone(actor, home.Value);
+            else actor.transform.position = ProjectAquaticPosition(actor, actor.transform.position) + Vector3.up * actor.Elevation;
             actor.DecisionTimer = 0; RefreshVisual(actor); return true;
         }
 
@@ -96,15 +99,94 @@ namespace Mythologicum
                 if (group.Key.Shelter.mode != mode) continue;
                 foreach (var other in group.Value)
                     if (other != actor && other.Alive && !other.ExternallyControlled && other.SleepTree == site
+                        && (mode != CreatureShelterMode.StonePerch || other.Activity == CreatureActivity.SeekingSleep || other.Activity == CreatureActivity.Sleeping)
                         && ++count >= capacity) return true;
             }
             return false;
+        }
+
+        private Vector3 StonePerchPosition(CreatureAgent actor, Vector2Int cell) =>
+            grid.Scenery.ResourcePosition(grid,cell) + Vector3.up * (grid.Scenery.StoneTops[cell] + actor.Definition.bodyScale.y);
+
+        private bool FindStonePerch(CreatureAgent actor, bool checkRoute, out Vector2Int site)
+        {
+            site = default;
+            if (!FlightEnabled(actor) || grid.Scenery.StoneTops.Count == 0) return false;
+            var region = AbilityRegion(actor);
+            float nearest = actor.Definition.Shelter.searchRadius;
+            bool found = false;
+            foreach (var cell in grid.Scenery.StoneTops.Keys)
+            {
+                if (!region.Contains(cell)) continue;
+                var point = StonePerchPosition(actor, cell);
+                float distance = HorizontalDistance(actor.transform.position, point);
+                if (distance > nearest || SiteReserved(actor, cell, CreatureShelterMode.StonePerch)
+                    || !airNavigation.PointClear(TravelProfile(actor), point)) continue;
+                if (!checkRoute) { site = cell; return true; }
+                if (airNavigation.Find(TravelProfile(actor), actor.transform.position, point, movementScratch) != CreaturePathResult.Complete) continue;
+                site = cell; nearest = distance; found = true;
+            }
+            return found;
+        }
+
+        private void LandOnStone(CreatureAgent actor, Vector2Int cell)
+        {
+            actor.transform.position = StonePerchPosition(actor, cell);
+            actor.Cell = cell; actor.ClearMovementPath(); actor.Goal = null;
+            actor.Motion.Velocity = Vector3.zero;
+            actor.Activity = CreatureActivity.Sleeping;
+            var state = FlightState(actor);
+            state.Circling = state.Landing = state.LandingForSleep = false;
+            state.Landed = true; state.Altitude = FlightAltitude(actor);
+        }
+
+        private void SeekStonePerch(CreatureAgent actor)
+        {
+            ReleaseClaim(actor);
+            var state = FlightState(actor);
+            if (actor.Activity == CreatureActivity.Sleeping && actor.Energy.Energy >= actor.Definition.wakeThreshold)
+            {
+                actor.SleepTree = actor.ShelterCell = null;
+                actor.WantsSleep = false; actor.Activity = CreatureActivity.Resting;
+                actor.StateTimer = PauseDuration(actor);
+                return;
+            }
+            if (actor.SleepTree.HasValue && grid.Scenery.StoneTops.ContainsKey(actor.SleepTree.Value)
+                && !SiteReserved(actor, actor.SleepTree.Value, CreatureShelterMode.StonePerch))
+            {
+                var target = StonePerchPosition(actor, actor.SleepTree.Value);
+                if (actor.Activity == CreatureActivity.Sleeping)
+                { actor.transform.position = target; return; }
+                if (actor.Motion.Speed < .3f
+                    && Vector3.Distance(actor.transform.position,target) <= actor.Definition.Flight.arrivalDistance)
+                { LandOnStone(actor,actor.SleepTree.Value); return; }
+                if (actor.Activity == CreatureActivity.SeekingSleep && actor.Motion.Destination == target
+                    && actor.MovementWaypointCount > 0) return;
+            }
+            if (actor.SleepTree.HasValue) { actor.ClearMovementPath(); actor.Goal = null; }
+            actor.SleepTree = actor.ShelterCell = null;
+            if (actor.Activity == CreatureActivity.Sleeping) actor.Activity = CreatureActivity.Resting;
+            state.LandingForSleep = state.Landing = false;
+            actor.HasShelter = FindStonePerch(actor, true, out var site);
+            if (!actor.HasShelter) return;
+            actor.Activity = CreatureActivity.SeekingSleep;
+            actor.SleepTree = actor.ShelterCell = site;
+            if (!PlanAir(actor, StonePerchPosition(actor, site), true))
+            {
+                actor.SleepTree = actor.ShelterCell = null;
+                state.Landing = false;
+            }
         }
 
         private bool FindShelterSite(CreatureAgent actor, bool retreat, out Vector2Int source, out Vector2Int stand)
         {
             source = stand = default;
             var settings = actor.Definition.Shelter; var mode = settings.mode;
+            if (mode == CreatureShelterMode.StonePerch)
+            {
+                if (!FindStonePerch(actor, false, out source)) return false;
+                stand = source; return true;
+            }
             if (mode == CreatureShelterMode.Water)
             {
                 if(actor.SleepTree.HasValue)

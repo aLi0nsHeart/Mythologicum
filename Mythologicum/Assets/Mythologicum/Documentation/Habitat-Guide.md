@@ -101,6 +101,7 @@ radius. Fences affect access, rather than assigning a creature to an enclosure.
 | Kappa | Requires reachable water. | No ground mix required; wants 40 m² of water at least 0.4 m deep. |
 | Kelpie | Requires reachable water. | No ground mix required; wants 96 m² of water at least 0.65 m deep. |
 | Bjarndýrakóngur | Requires a cave. | At least 40% Stone and 20% Grass. No tree requirement. |
+| Gargoyle (Groteske) | One reachable boulder or gravestone per sleeper in a roofed aviary. | At least 300 m² and 40% Stone. Painted ground and small stones in ground cover do not provide perches. |
 
 Place caves through **Building > Enclosures > Cave**. Caves start with room for
 three compatible occupants. Give each species enough reachable shelter capacity

@@ -13,10 +13,20 @@ Version 2.2, Unity Asset Store package 292803. Imported under
 | Waldschrat | `Meshes/Stags/SKM_Stag_Fantasy_Undead.fbx`, `Textures/Creatures/Stag_Fantasy_Undead_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Stag_Fantasy_Undead_AO_2k.png` | Stag Fantasy Undead mesh and rig at native scale, idle, walk, run, eat, attack, hit and death clips, colour and ambient occlusion maps |
 | Kelpie | `Meshes/Horses Fantasy/SKM_Horse_Thoroughbred.fbx`, `Textures/Creatures/Horse_Thoroughbred_COL_2k.png`, `Textures/Creatures/Textures_Creatures_AO/Horse_Thoroughbred_AO_2k.png` | Horse Thoroughbred mesh and rig at native scale, idle, walk, run, attack, hit and death clips, colour and ambient occlusion maps |
 
+Gargoyle (also called Groteske) uses both `Meshes/Gargoyles/SKM_Gargoyle.fbx`
+and `Meshes/Gargoyles/SKM_Gargoyle_Boss.fbx`. Both variants use their own
+rig, Idle, Walk, Run, Attack, Hit, Death, TakingOff, Flying and Landing clips.
+Their colour maps are `Textures/Creatures/Gargoyle_COL_2k.png` and
+`Textures/Creatures/Gargoyle_Boss_COL_2k.png`. Occlusion maps are
+`Gargoyle_AO_2k.png` and `Gargoyle_Boss_AO_2k.png` in
+`Textures/Creatures/Textures_Creatures_AO`. A synchronized controller layer
+offsets the height baked into flight clips so navigation controls altitude.
+Sleep holds a folded-wing idle pose.
+
 Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
 `Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`,
-`Creatures/NandiBear`, `Creatures/Bjarndyrakongur`, `Creatures/Waldschrat` or
-`Creatures/Kelpie`. Each uses a project URP material
+`Creatures/NandiBear`, `Creatures/Bjarndyrakongur`, `Creatures/Waldschrat`,
+`Creatures/Kelpie`, `Creatures/Gargoyle` or `Creatures/Groteske`. Each uses a project URP material
 and Animator Controller.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear

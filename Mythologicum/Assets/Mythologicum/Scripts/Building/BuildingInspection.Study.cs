@@ -48,7 +48,8 @@ namespace Mythologicum
         private void RefreshStudyPicker()
         {
             studyMatches.Clear();string query=StudySearch.text.Trim();
-            foreach(var definition in species)if(definition!=null&&(query.Length==0||definition.DisplayName.IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0))studyMatches.Add(definition);
+            foreach (var definition in species)
+                if (definition != null && definition.MatchesName(query)) studyMatches.Add(definition);
             studyMatches.Sort((a,b)=> {
                 int allowed = (staff.Progression?.AllowsSpeciesStudy(b.name) ?? true).CompareTo(staff.Progression?.AllowsSpeciesStudy(a.name) ?? true);
                 return allowed != 0 ? allowed : string.Compare(a.DisplayName,b.DisplayName,StringComparison.CurrentCultureIgnoreCase);

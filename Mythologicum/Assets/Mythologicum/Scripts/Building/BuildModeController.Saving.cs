@@ -415,7 +415,7 @@ namespace Mythologicum
                     ||data.staff[saved.staffCarrier].building<0||data.staff[saved.staffCarrier].building>=data.buildings.Count
                     ||data.buildings[data.staff[saved.staffCarrier].building].kind!=BuildingKind.ZookeeperHut))
                     throw new InvalidDataException(Loc.Text("transport.save.invalid"));
-                ValidateShelterHome(saved, species, checkGrid, shelterKinds, data.trees, data.graves);
+                ValidateShelterHome(saved, species, checkGrid, shelterKinds, data.trees, data.graves, rockCells);
                 if (saved.hasSwimmingState && (!species.Aquatic.canSwim || species.Flight.canFly)) throw new InvalidDataException(Loc.Text("swimming.save.invalid"));
             }
             var hired = new Dictionary<int,int>();
@@ -479,7 +479,7 @@ namespace Mythologicum
             return false;
         }
         private static void ValidateShelterHome(SavedActor actor, CreatureDefinition species, SquareBuildGrid checkGrid,
-            Dictionary<Vector2Int, ConstructedShelterKind> constructed, List<Vector2Int> trees, List<Vector2Int> graves)
+            Dictionary<Vector2Int, ConstructedShelterKind> constructed, List<Vector2Int> trees, List<Vector2Int> graves, HashSet<Vector2Int> rocks)
         {
             if (!actor.hasShelterHome)
             {
@@ -490,6 +490,7 @@ namespace Mythologicum
             bool valid = checkGrid.Contains(home) && (mode == CreatureShelterMode.Water || !checkGrid.Habitat.IsWater(home))
                 && (mode == CreatureShelterMode.TreeCanopy || mode == CreatureShelterMode.TreeShade ? trees.Contains(home)
                     : mode == CreatureShelterMode.Gravestone ? graves.Contains(home)
+                    : mode == CreatureShelterMode.StonePerch ? species.Flight.canFly && (rocks.Contains(home) || graves.Contains(home))
                     : mode == CreatureShelterMode.Cave ? constructed.TryGetValue(home, out var cave) && cave == ConstructedShelterKind.Cave
                     : mode == CreatureShelterMode.Burrow ? constructed.TryGetValue(home, out var burrow) && burrow == ConstructedShelterKind.Burrow
                         && CreatureBurrowing.CanDigGround(checkGrid, home)

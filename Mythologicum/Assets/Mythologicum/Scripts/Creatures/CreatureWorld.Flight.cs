@@ -7,6 +7,7 @@ namespace Mythologicum
     internal sealed class CreatureFlightRuntime
     {
         internal float Altitude;
+        internal float TakeoffUntil;
         internal bool LandingForSleep;
         internal Transform Body, LeftWing, RightWing, LeftEye, RightEye;
         internal Quaternion LeftRest, RightRest;
@@ -288,6 +289,17 @@ namespace Mythologicum
             state.RightRest = state.RightWing != null ? state.RightWing.localRotation : Quaternion.identity;
         }
 
+        private string AirborneAnimation(CreatureAgent actor)
+        {
+            var state = actor.FlightState;
+            if (state.Landing && actor.Motion.Destination.HasValue
+                && Vector3.Distance(actor.transform.position, actor.Motion.Destination.Value) < .75f) return "land";
+            if (actor.AnimationState == "idle" || actor.AnimationState == "walk_forward"
+                || actor.AnimationState == "stand_to_sit" || actor.AnimationState == "eating")
+                state.TakeoffUntil = time + .45f;
+            return time < state.TakeoffUntil ? "takeoff" : "fly";
+        }
+
         private void AnimateFlight(CreatureAgent actor)
         {
             if (!FlightEnabled(actor) || actor.Body == null) return;
@@ -298,6 +310,7 @@ namespace Mythologicum
             if (flying)
             {
                 float pitch = -Mathf.Atan2(actor.Motion.Velocity.y, new Vector2(actor.Motion.Velocity.x, actor.Motion.Velocity.z).magnitude) * Mathf.Rad2Deg;
+                if (actor.BodyAnimator != null) pitch = Mathf.Clamp(pitch,-20f,20f);
                 actor.Body.localRotation *= Quaternion.Euler(pitch, 0, -state.Bank);
             }
             float beat = flying ? Mathf.Sin(time * settings.wingBeatFrequency * Mathf.PI * 2f) : 0;

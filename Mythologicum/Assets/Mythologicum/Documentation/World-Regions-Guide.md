@@ -33,7 +33,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | Central America, Caribbean, South America | Chupacabra |
 | British Isles | Aspidochelone, Kelpie |
 | Northern Europe | Illhveli, Bjarndýrakóngur |
-| Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm |
+| Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle |
 | West Africa | Ninki Nanka |
 | Central Africa | Mokele-Mbembe, Abada |
 | East Africa | Nandi Bear, Dingonek, Marozi |

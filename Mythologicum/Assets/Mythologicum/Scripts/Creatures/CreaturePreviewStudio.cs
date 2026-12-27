@@ -94,7 +94,9 @@ namespace Mythologicum
                 {
                     mesh = new Mesh();
                     baked.Add(mesh);
-                    skin.BakeMesh(mesh);
+                    // DrawMesh and the bounds pass both apply localToWorldMatrix.
+                    // Compensate for transform scale when baking so it is applied only once.
+                    skin.BakeMesh(mesh, true);
                 }
                 else if (renderer is MeshRenderer && renderer.TryGetComponent<MeshFilter>(out var filter))
                     mesh = filter.sharedMesh;

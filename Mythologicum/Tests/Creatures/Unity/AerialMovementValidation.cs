@@ -193,6 +193,65 @@ public static class AerialMovementValidation
             }
             finally { world.Dispose(); Object.Destroy(bird); }
         }
+        CheckStonePerches(material);
         Object.Destroy(material);
+    }
+
+    public static void CheckStonePerches(Material material)
+    {
+        var species = Resources.Load<CreatureDefinition>("Creatures/Gargoyle");
+        Check(species.active && species.MatchesName("Groteske") && species.VisualVariantCount == 2
+            && species.VisualFor(0) != species.VisualFor(1), "one Gargoyle species with two distinct models");
+        Check(species.Flight.canFly && !species.Flight.buildsNest && !species.Flight.lightningAttack
+            && species.Shelter.mode == CreatureShelterMode.StonePerch, "Gargoyle uses stone perches");
+        var root = new GameObject("Perch test");
+        var grid = new SquareBuildGrid(new Vector3(1500, 0, -1800), 2, 32, 32);
+        var fences = new FenceLayout(grid);
+        var environment = new EnvironmentGrid(grid);
+        var world = new CreatureWorld(grid, fences, new ParkBuildingNetwork(grid, fences), null, material, new[] { species }, environment);
+        using var rocks = new RockConstruction(grid, root.transform, material);
+        using var graves = new GravestoneConstruction(grid, environment, root.transform, material);
+        try
+        {
+            var rock = new Vector2Int(12, 12);
+            var grave = new Vector2Int(19, 12);
+            Check(world.TrySpawn(species, rock + Vector2Int.up * 4, visualVariant: 0)
+                && world.TrySpawn(species, grave + Vector2Int.up * 4, visualVariant: 1), "both Gargoyle variants spawn");
+            var pair = world.Agents.ToArray();
+            Check(!world.HasShelterAvailable(pair[0]), "ground alone is not a perch");
+            Check(rocks.TryPlace(rock) && graves.TryPlace(new SceneryAnchor(grave, grave + Vector2Int.one)), "place boulder and corner gravestone");
+            Physics.SyncTransforms();
+            foreach (var actor in pair)
+            {
+                world.RestoreFlightAltitude(actor, 4f);
+                actor.Energy.Spend(100f);
+            }
+            bool flew = false, landed = false;
+            for (int i = 0; i < 300 && pair.Any(a => a.Activity != CreatureActivity.Sleeping); i++)
+            {
+                world.Tick(.05f);
+                string state = Value<string>(pair[0], "AnimationState");
+                flew |= state == "fly";
+                landed |= state == "land";
+            }
+            Check(flew && landed && pair.All(a => Value<string>(a, "AnimationState") == "stand_to_sit"),
+                "flight and landing animations lead into the statue pose");
+            Check(pair.All(a => a.Activity == CreatureActivity.Sleeping && !a.IsAirborne && world.FlightAltitude(a) > .5f),
+                "both land and sleep above ground");
+            Check(world.CaptureValidShelterHome(pair[0]) == rock && world.CaptureValidShelterHome(pair[1]) == grave,
+                "each sleeper claims a separate stone");
+            Check((bool)typeof(RockConstruction).GetMethod("TryRemove", Hidden).Invoke(rocks, new object[] { rock }), "demolish occupied boulder");
+            for (int i = 0; i < 20; i++) world.Tick(.05f);
+            Check(pair[0].Activity != CreatureActivity.Sleeping && !world.CaptureValidShelterHome(pair[0]).HasValue
+                && !world.HasShelterAvailable(pair[0]), "displaced sleeper cannot share the occupied grave");
+            bool tookOff = false;
+            for (int i = 0; i < 225; i++)
+            {
+                world.Tick(.05f);
+                tookOff |= Value<string>(pair[1], "AnimationState") == "takeoff";
+            }
+            Check(tookOff && pair[1].IsAirborne && pair[1].Energy.Energy > 75, "rested Gargoyle takes off again");
+        }
+        finally { world.Dispose(); Object.Destroy(root); }
     }
 }

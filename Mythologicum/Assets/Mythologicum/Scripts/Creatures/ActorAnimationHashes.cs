@@ -13,8 +13,12 @@ namespace Mythologicum
         private static readonly int Attack = Animator.StringToHash("Base Layer.attack");
         private static readonly int Run = Animator.StringToHash("Base Layer.run_forward");
         private static readonly int Walk = Animator.StringToHash("Base Layer.walk_forward");
+        internal static readonly int Fly = Animator.StringToHash("Base Layer.fly");
+        private static readonly int Takeoff = Animator.StringToHash("Base Layer.takeoff");
+        private static readonly int Land = Animator.StringToHash("Base Layer.land");
         internal static int For(string state) => state switch {
             "death" => Death, "hit" => Hit, "stand_to_sit" => Rest, "eating" => Eat,
+            "takeoff" => Takeoff, "fly" => Fly, "land" => Land,
             "attack" => Attack, "run_forward" => Run, "walk_forward" => Walk, _ => Idle
         };
     }

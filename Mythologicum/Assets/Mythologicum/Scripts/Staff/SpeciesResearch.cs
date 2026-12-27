@@ -124,6 +124,7 @@ namespace Mythologicum
                     : shelter == CreatureShelterMode.Cave ? "research.creature.sleep.cave"
                     : shelter == CreatureShelterMode.Burrow ? "research.creature.sleep.burrow"
                     : shelter == CreatureShelterMode.Gravestone ? "research.creature.sleep.grave"
+                : shelter == CreatureShelterMode.StonePerch ? "research.creature.sleep.perch"
                     : shelter == CreatureShelterMode.TreeCanopy ? "research.creature.sleep.tree"
                     : shelter == CreatureShelterMode.TreeShade ? "research.creature.sleep.shade" : "research.creature.sleep.ground"));
             }

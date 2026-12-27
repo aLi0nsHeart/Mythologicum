@@ -72,6 +72,7 @@ namespace Mythologicum
         {
             if(place)root.transform.position=grid.Scenery.Get(SceneryKind.Rock,cell).Position(grid);
             float height=.65f+NatureGeneration.Hash(cell.x,cell.y,seed+137)*.85f;
+            if (place) grid.Scenery.SetStoneTop(cell,height);
             float radius=grid.CellSize*(.28f+.09f*NatureGeneration.Hash(cell.x,cell.y,seed+149));
             float yaw=NatureGeneration.Hash(cell.x,cell.y,seed+163)*(float)(Math.PI*2);
             // Keep the lightweight terrain-fitted collision hull for navigation and demolition.

@@ -14,6 +14,12 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 | Yurei | Yokai | 120 / 35 / 60 | Hunts goats and visitors; very slow hunger; graveyard habitat and gravestone sleep | 1-20 |
 | Oni | Yokai | 400 / 90 / 100 | Hunts goats and visitors; rapid hunger; seeks to break vulnerable fences | 1-3 |
 | Bjarndýrakóngur | Nordic folklore | 220 / 48 / 58 | Hunts live prey on rocky ground and sleeps in a cave | 1 |
+| Gargoyle (Groteske) | Medieval bestiary | 155 / 32 / 45 | Swoops on live prey and sleeps on a boulder or gravestone | 1 |
+
+**Gargoyle** and **Groteske** are names for the same Western Europe species.
+Use `Gargoyle.asset` for both. The Research Centre accepts either name.
+Press **R** during placement to cycle between the two models. Each animal
+keeps its appearance when moved or saved. Both require a roofed aviary.
 
 Find **Bjarndýrakóngur** in Northern Europe on Capture or Dangerous expeditions.
 Its territory is Iceland. Edit `Bjarndyrakongur.asset` to tune this species
