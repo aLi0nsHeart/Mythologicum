@@ -152,6 +152,20 @@ public static class CreatureAvailabilityValidation
         }
     }
 
+    static void CheckYurei(CreatureAgent actor)
+    {
+        var rig = actor.GetComponentInChildren<Animator>(true);
+        Check(rig != null && rig.avatar != null && rig.avatar.isValid && rig.avatar.isHuman && !rig.applyRootMotion,
+            "Yurei uses a humanoid rig driven by park movement");
+        var skin = rig.GetComponentInChildren<SkinnedMeshRenderer>(true);
+        Check(skin != null && skin.sharedMesh != null && skin.sharedMesh.name == "YureiGhost" && skin.sharedMaterial != null,
+            "Yurei uses the hatless Halloween mesh");
+        var clips = rig.runtimeAnimatorController.animationClips;
+        Check(clips.Length >= 3 && clips.All(c => c != null && c.isHumanMotion), "Yurei has retargetable humanoid clips");
+        foreach (var state in new[] { "idle", "walk_forward", "run_forward" })
+            Check(rig.HasState(0, Animator.StringToHash("Base Layer." + state)), "Yurei animation " + state);
+    }
+
     static void CheckPegasus(CreatureAgent actor)
     {
         var id = actor.Definition.name;
@@ -317,12 +331,23 @@ public static class CreatureAvailabilityValidation
             "Bakotsu imports its Japanese graveyard profile");
         var graves=Field<GravestoneConstruction>(park,"graves");
         var home=new Vector2Int(9,23);
-        Check(graves.TryPlace(home) && graves.TryPlace(new Vector2Int(12,23)), "Place Bakotsu gravestones");
+        var ghostHome=new Vector2Int(12,23);
+        Check(graves.TryPlace(home) && graves.TryPlace(ghostHome), "Place Bakotsu and Yurei gravestones");
         Check(world.TrySpawnForTesting(bakotsu,home), "Spawn Bakotsu");
         var horse=world.Agents.Last();
         CheckSkeletonVariant(horse,0,Array.Empty<string>(),true);
+        var yurei = catalog.Single(c => c.name == "Yurei");
+        Check(yurei.active && yurei.territoryRegion == "east-asia" && park.Progression.Eligible("east-asia", "dangerous").Contains(yurei.name)
+            && yurei.canPhaseFences && yurei.requiredGravestones == 2 && !yurei.needsFood && !yurei.Thirst.needsWater
+            && book.OpenSpecies(yurei), "Yurei is available in East Asia with its original care requirements");
+        book.Close();
+        Check(world.TrySpawnForTesting(yurei, ghostHome), "Spawn Yurei");
+        var ghost = world.Agents.Last();
+        CheckYurei(ghost);
         horse.Energy.Spend(100);
-        for(int i=0;i<200 && !world.IsHiddenInShelter(horse);i++) world.Tick(.05f);
+        ghost.Energy.Spend(100);
+        for(int i=0;i<200 && (!world.IsHiddenInShelter(horse) || !world.IsHiddenInShelter(ghost));i++) world.Tick(.05f);
+        Check(ghost.Activity == CreatureActivity.Sleeping && world.IsHiddenInShelter(ghost), "Yurei rests inside its gravestone");
         Check(horse.Activity==CreatureActivity.Sleeping && world.IsHiddenInShelter(horse), "Bakotsu rests inside its gravestone");
         CheckOrcTraits(catalog);
         var pairs = new[] {
@@ -390,6 +415,15 @@ public static class CreatureAvailabilityValidation
         var restoredHorse=loadedWorld.Agents.Single(actor=>actor.Definition.name=="Bakotsu");
         CheckSkeletonVariant(restoredHorse,0,Array.Empty<string>());
         Check(loadedWorld.IsHiddenInShelter(restoredHorse), "Bakotsu keeps its gravestone on reload");
+        var restoredGhost = loadedWorld.Agents.Single(a => a.Definition.name == "Yurei");
+        Check(loadedWorld.IsHiddenInShelter(restoredGhost), "Yurei keeps its gravestone on reload");
+        // The sleeping model is inactive. Exercise the animator after the ghost emerges.
+        restoredGhost.Energy.Tick(1f, 0f, 1f, true, 100f);
+        for (int i = 0; i < 80 && restoredGhost.GetComponentInChildren<Animator>() == null; i++)
+            loadedWorld.Tick(.05f);
+        Check(!loadedWorld.IsHiddenInShelter(restoredGhost) && restoredGhost.GetComponentInChildren<Animator>() != null,
+            "Yurei emerges from the gravestone after reloading");
+        CheckYurei(restoredGhost);
         foreach (var (id, _, models, gear) in pairs)
             for (int v = 0; v < 2; v++)
                 CheckOrcModel(loadedWorld.Agents.Single(a => a.Definition.name == id && a.VisualVariant == v), models[v], gear[v]);

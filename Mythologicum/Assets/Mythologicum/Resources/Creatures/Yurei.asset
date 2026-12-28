@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9f13e9dcb024d109430b42831e1204c, type: 3}
   m_Name: Yurei
   m_EditorClassIdentifier: 
-  active: 0
+  active: 1
   displayName: creature.name.yurei
   visitorAppeal:
     thrill: 0.7
@@ -72,7 +72,10 @@ MonoBehaviour:
   feedingSeconds: 4
   fleeSafeDistance: 6
   agitatedSpeedMultiplier: 1.35
-  visualPrefab: {fileID: 6301792873368401774, guid: ee5da915ea95fcf49b04e9f492f6478c, type: 3}
+  visualPrefab: {fileID: 406353945839398179, guid: 771384285e034d042a9cb21963ff524f, type: 3}
+  portraitDiameter: 0.55
+  portraitOffset: {x: 0, y: 0.075, z: 0.045}
+  portraitCameraDirection: {x: -0.24, y: 0.04, z: 1}
   visualScale: {x: 1, y: 1, z: 1}
   color: {r: 0.46, g: 0.65, b: 0.32, a: 1}
   bodyScale: {x: 0.85, y: 0.85, z: 1.2}

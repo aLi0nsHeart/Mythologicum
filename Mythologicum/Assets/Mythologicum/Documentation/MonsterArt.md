@@ -1,18 +1,26 @@
 # Yokai monster art
 
 The original tt-3d **Low Poly Japanese Yokai Stater pack**, Asset Store product 386276,
-supplied three prototype models. Oni now uses two polyperfect rigs. The former
-`Prefabs/Creatures/Oni/Oni.prefab` remains in the project pending cleanup.
+supplied three prototype models. Oni and Yurei now use polyperfect rigs.
+The former `Prefabs/Creatures/Oni/Oni.prefab` and
+`Prefabs/Creatures/Yurei/Yurei.prefab` remain in the project pending cleanup.
 
 | Gameplay species | Visual prefab | Gameplay definition |
 | --- | --- | --- |
 | Hitotsume | `Prefabs/Creatures/Hitotume/Hitotume.prefab` | `Resources/Creatures/Hitotsume.asset` |
-| Yurei | `Prefabs/Creatures/Yurei/Yurei.prefab` | `Resources/Creatures/Yurei.asset` |
+| Yurei | `Prefabs/Creatures/Yurei/YureiGhost.prefab` | `Resources/Creatures/Yurei.asset` |
 | Oni | `Prefabs/Creatures/OniRed/OniRed.prefab` and `Prefabs/Creatures/OniBlue/OniBlue.prefab` | `Resources/Creatures/Oni.asset` |
 
 Chupacabra has returned to the capsule placeholder: its species asset has no visual prefab. Its climbing, tree sleep and hunter identity remain independent of the humanoid models.
 
-## Yurei rename and source assets
+## Yurei
+
+The current model is the Poly Halloween adult ghost. Its humanoid avatar
+comes from the local `SKM_Man_Ghost_Halloween.fbx`. The prefab renders
+`YureiGhost.asset`, a skinned mesh with the hat and band removed. Keep that
+mesh assigned when editing the rig. The original FBX mesh includes the hat.
+
+## Legacy Yurei rename and source assets
 
 The former Kuchisakeonna folders and asset filenames under **Models**, **Prefabs**, **Materials** and **Textures** were renamed to **Yurei**. Prefab and material display names were updated. All original `.meta` GUIDs were preserved, keeping mesh, material, texture, avatar and prefab references intact.
 
@@ -22,9 +30,14 @@ Original textures/colors remain intact. The imported materials use URP Lit, and 
 
 ## Animation coverage
 
-The source pack contains humanoid rigs but no dedicated animation clips. All three prefabs use `Animations/Creatures/Yokai/Yokai.controller`, sharing civilian idle/walk/run clips from `Animations/People`, with root motion disabled. Gameplay chooses the supported locomotion state.
+The Halloween ghost has a humanoid rig and no supplied clips. Yurei keeps
+`Animations/Creatures/Yokai/Yokai.controller`, sharing civilian idle, walk
+and run clips from `Animations/People` with the original prototype rigs.
+Root motion stays off so the simulation controls movement. The two current
+Oni models use their own controllers.
 
-Dedicated attack, scare, eating, grave sleep, phasing and fence-breaking character clips are not supplied. Unsupported actions therefore use safe animation fallbacks while the simulation performs its timed action and movement. Death stops unsupported animation and uses a lying-down fallback. These limitations affect visual polish, not species identity or fence permissions.
+Yurei uses the existing simulation effects for phasing and disappearing
+inside a gravestone. Death uses the lying-down fallback.
 
 ## Validation
 

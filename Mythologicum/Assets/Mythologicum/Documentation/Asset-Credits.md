@@ -202,7 +202,22 @@ The shared import stores the following 11 source prefabs under `Assets/polyperfe
 | Halloween | Scarecrow_B, Scarecrow_A | Two scarecrow variants |
 | Modular Parts/Fences | Wall_Graveyard_2m, Wall_Graveyard_Pillar | Park perimeter and opening posts |
 
-Project copies live under `Assets/Mythologicum` in the `Environment/PolyHalloween` folders under Models, Prefabs and UI. The two menu images were rendered from Gravestone_Old_Classic_Cross and Scarecrow_B. All 11 models share the project's Poly Nature copy of M_Universal_A and Universal_A_Alb. No monster models or animations are used.
+Project copies live under `Assets/Mythologicum` in the `Environment/PolyHalloween` folders under Models, Prefabs and UI. The two menu images were rendered from Gravestone_Old_Classic_Cross and Scarecrow_B. All 11 models share the project's Poly Nature copy of M_Universal_A and Universal_A_Alb.
+
+Yurei uses the adult ghost from Poly Halloween 1.1 (Unity Asset Store package
+236625), imported as `Assets/polyperfect/Poly Christmas/Meshes/People/SKM_Man_Ghost_Halloween.fbx`.
+The project copy in `Models/Creatures/Yurei` supplies the humanoid avatar.
+`YureiGhost.asset` contains the skinned mesh with the hat and band removed.
+`Prefabs/Creatures/Yurei/YureiGhost.prefab` uses that mesh and the shared
+Poly Nature palette above.
+
+## City People FREE Samples — Denys Almaral
+
+Version 1.2.0, Unity Asset Store package 260446. Yurei reuses the existing
+`Animations/Creatures/Yokai/Yokai.controller` with `idle_m_1_200f.fbx`,
+`locom_m_basicWalk_30f.fbx` and `locom_m_running_20f.fbx` from
+`Animations/People`. The project also holds their reference rig,
+`Tpose_lpMale_rig.FBX`. Source folder `Assets/DenysAlmaral/CityPeople/Animations`.
 
 ## Poly Nature — polyperfect
 
