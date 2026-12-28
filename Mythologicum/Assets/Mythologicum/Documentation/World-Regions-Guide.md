@@ -41,6 +41,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | East Africa | Nandi Bear, Dingonek, Marozi, Catoblepas |
 | Southern Africa | Grootslang, Inkanyamba, Aigamuxa, Catoblepas |
 | West Asia | Manticore |
+| South Asia | Vetala (India) |
 | East Asia | Hitotsume, Yurei, Oni, Kappa, Allghoi Khorkhoi |
 
 The table records authored assignments. Each park filters these assignments

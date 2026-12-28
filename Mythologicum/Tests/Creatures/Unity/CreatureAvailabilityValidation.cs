@@ -55,15 +55,19 @@ public static class CreatureAvailabilityValidation
         EditorApplication.EnterPlaymode();
     }
 
-    static void CheckDraugrVariant(CreatureAgent actor, int variant)
+    static void CheckSkeletonVariant(CreatureAgent actor, int variant, string[] equipment, bool checkStates = false)
     {
         // Occupied gravestones hide the model until the sleeping creature wakes.
         var animator = actor.GetComponentInChildren<Animator>(true);
+        var label = actor.Definition.name + " variant " + variant;
         Check(actor.VisualVariant == variant && animator != null && animator.runtimeAnimatorController != null && !animator.applyRootMotion,
-            "Draugr variant uses its animated model");
-        var weapons = animator.GetComponentsInChildren<MeshRenderer>(true).Select(mesh => mesh.name).ToArray();
-        var expected = new[] { new[] { "Sword", "Shield" }, new[] { "Crossbow" }, new[] { "Poleaxe" } };
-        Check(expected[variant].All(item => weapons.Contains("Skeleton " + item)), "Draugr equipment " + variant);
+            label + " uses its animated model");
+        var weapons = animator.GetComponentsInChildren<MeshRenderer>(true).Select(mesh => mesh.name)
+            .Where(name => name.StartsWith("Skeleton ")).ToArray();
+        Check(weapons.Length == equipment.Length && equipment.All(item => weapons.Contains("Skeleton " + item)), label + " equipment");
+        if (checkStates)
+            foreach (var state in new[] { "idle", "walk_forward", "run_forward", "attack", "hit", "death", "stand_to_sit" })
+                Check(animator.HasState(0, Animator.StringToHash("Base Layer." + state)), label + " animation " + state);
     }
 
     static IEnumerator Test()
@@ -149,13 +153,23 @@ public static class CreatureAvailabilityValidation
         Check(draugr.active && draugr.VisualVariantCount==3 && draugr.mythology==CreatureMythology.Nordic
             && !draugr.needsFood && !draugr.Thirst.needsWater && draugr.Shelter.mode==CreatureShelterMode.Gravestone
             && draugr.canPhaseFences && draugr.requiredGravestones==2, "Draugr imports its undead profile");
-        for(int variant=0;variant<3;variant++)
+        var draugrEquipment = new[] { new[] { "Sword", "Shield" }, new[] { "Crossbow" }, new[] { "Poleaxe" } };
+        for(int variant=0;variant<draugrEquipment.Length;variant++)
         {
             Check(world.TrySpawnForTesting(draugr,new Vector2Int(22,12+variant*6),variant), "Spawn Draugr variant");
-            CheckDraugrVariant(world.Agents.Last(),variant);
-            var animator=world.Agents.Last().GetComponentInChildren<Animator>();
-            foreach(var state in new[] { "idle", "walk_forward", "run_forward", "attack", "hit", "death", "stand_to_sit" })
-                Check(animator.HasState(0, Animator.StringToHash("Base Layer." + state)), "Draugr animation " + state);
+            CheckSkeletonVariant(world.Agents.Last(),variant,draugrEquipment[variant],true);
+        }
+        var vetala=catalog.Single(c=>c.name=="Vetala");
+        Check(vetala.active && vetala.VisualVariantCount==2 && vetala.VisualFor(0)!=vetala.VisualFor(1)
+            && vetala.mythology==CreatureMythology.Indian && vetala.territoryRegion=="south-asia"
+            && !vetala.needsFood && !vetala.Thirst.needsWater && vetala.canPhaseFences && vetala.requiredGravestones==2
+            && vetala.Shelter.mode==CreatureShelterMode.Gravestone && vetala.Shelter.requiredForSleep
+            && vetala.Shelter.retreatWhenAfraid, "Vetala imports both forms and requires graveyard shelter");
+        var vetalaEquipment = new[] { Array.Empty<string>(), new[] { "Club" } };
+        for(int variant=0;variant<vetalaEquipment.Length;variant++)
+        {
+            Check(world.TrySpawnForTesting(vetala,new Vector2Int(26,14+variant*5),variant), "Spawn Vetala variant");
+            CheckSkeletonVariant(world.Agents.Last(),variant,vetalaEquipment[variant],true);
         }
         var inbox=park.Progression.Inbox;
         foreach (var species in new[]{hidden,goat})
@@ -177,8 +191,10 @@ public static class CreatureAvailabilityValidation
               Object.FindFirstObjectByType<BuildModeController>()?.IsReady!=true) yield return null;
         var loaded=Object.FindFirstObjectByType<BuildModeController>();
         var loadedWorld=Field<CreatureWorld>(loaded,"creatureWorld");
-        for(int variant=0;variant<3;variant++)
-            CheckDraugrVariant(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Draugr" && actor.VisualVariant==variant),variant);
+        for(int variant=0;variant<draugrEquipment.Length;variant++)
+            CheckSkeletonVariant(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Draugr" && actor.VisualVariant==variant),variant,draugrEquipment[variant]);
+        for(int variant=0;variant<vetalaEquipment.Length;variant++)
+            CheckSkeletonVariant(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Vetala" && actor.VisualVariant==variant),variant,vetalaEquipment[variant]);
         var letters=loaded.Progression.Inbox.Entries;
         Check(letters.Any(n=>n.key=="creature-study:Goat") && !letters.Any(n=>n.key=="creature-study:"+hidden.name),
             "Only active species letters shown after load");

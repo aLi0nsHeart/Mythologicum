@@ -50,6 +50,21 @@ from `Textures_Creatures_AO`, `Textures_Creatures_EMIT` and `Textures_Creatures_
 All four weapons share the project's `Materials/Creatures/Revenant/SkeletonStaff.mat`
 and its three `Weapons_Skeleton` maps listed above.
 
+Vetala uses `Meshes/Skeletons/SKM_Skeleton_Basic.fbx` and
+`Meshes/Skeletons/SKM_Skeleton_Grunt.fbx` at native scale. Both use their
+original rigs and Idle, Walk, Run, Attack, Hit and Death clips. Basic is
+unarmed. Grunt carries `Meshes/_Weapons/SM_Club_Skeleton.fbx` on its right
+hand following `_Prefabs/Creatures/Skeleton_Grunt.prefab` and
+`_Prefabs/Weapons/Club_Skeleton.prefab`. The club shares the project's
+`SkeletonStaff.mat` and the `Weapons_Skeleton` maps listed above.
+
+| Vetala map under `Textures/Creatures/` | Basic | Grunt |
+| --- | --- | --- |
+| Colour | `Skeleton_Basic_COL_2k.png` | `Skeleton_Grunt_COL_2k.png` |
+| Ambient occlusion | `Textures_Creatures_AO/Skeleton_Basic_AO_2k.png` | `Textures_Creatures_AO/Skeleton_Grunt_AO_2k.png` |
+| Emission | `Textures_Creatures_EMIT/Skeleton_Basic_EMIT_2k.png` | `Textures_Creatures_EMIT/Skeleton_Grunt_EMIT_2k.png` |
+| Metallic | — | `Textures_Creatures_METAL/Skeleton_Grunt_METAL_2k.png` |
+
 Gargoyle (also called Groteske) uses both `Meshes/Gargoyles/SKM_Gargoyle.fbx`
 and `Meshes/Gargoyles/SKM_Gargoyle_Boss.fbx`. Both variants use their own
 rig, Idle, Walk, Run, Attack, Hit, Death, TakingOff, Flying and Landing clips.
@@ -73,8 +88,8 @@ Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
 `Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`,
 `Creatures/NandiBear`, `Creatures/Bjarndyrakongur`, `Creatures/Waldschrat`,
 `Creatures/Kelpie`, `Creatures/Gargoyle`, `Creatures/Groteske`, `Creatures/Gryphon`,
-`Creatures/Catoblepas`, `Creatures/Revenant` or `Creatures/Draugr`. Each uses project
-URP materials and an Animator Controller. Revenant and Draugr hold a still
+`Creatures/Catoblepas`, `Creatures/Revenant`, `Creatures/Draugr` or `Creatures/Vetala`.
+Each uses project URP materials and an Animator Controller. Revenant, Draugr and Vetala hold a still
 idle pose during sedation.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear

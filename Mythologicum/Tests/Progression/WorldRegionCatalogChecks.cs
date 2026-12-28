@@ -46,7 +46,7 @@ public static class WorldRegionCatalogChecks
         }
         var expectedSpecies = new[] { "Chupacabra", "Hitotsume", "Yurei", "Oni", "Kappa", "Nokk", "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm", "Gargoyle",
             "AllghoiKhorkhoi", "MokeleMbembe", "NinkiNanka", "Abada", "NandiBear", "Dingonek", "Marozi", "Grootslang", "Inkanyamba", "Aigamuxa", "Manticore",
-            "Wendigo", "Thunderbird", "Kalupelik", "Illhveli", "Aspidochelone", "Bjarndyrakongur", "Gryphon", "Catoblepas", "Revenant", "Draugr" };
+            "Wendigo", "Thunderbird", "Kalupelik", "Illhveli", "Aspidochelone", "Bjarndyrakongur", "Gryphon", "Catoblepas", "Revenant", "Draugr", "Vetala" };
         var actualSpecies = new HashSet<string>(regions.SelectMany(region => region.species));
         Check(actualSpecies.SetEquals(expectedSpecies) && !actualSpecies.Contains("Goat"), "The new grouping retains every mythological species and excludes domestic goats.");
         Check(regions.Single(region => region.id == "northern-europe").species.Contains("Bjarndyrakongur"),
@@ -57,7 +57,9 @@ public static class WorldRegionCatalogChecks
             "Both Gryphon forms share one Southern Europe entry.");
         Check(regions.Single(region => region.id == "eastern-europe").species.SequenceEqual(new[]{"Revenant"}),
             "Revenant is available in Eastern Europe.");
-        Check(regions.Count(region => region.species.Length == 0) == 8, "Empty future regions stay represented without invented species.");
+        Check(regions.Single(region => region.id == "south-asia").species.Count(id => id == "Vetala") == 1,
+            "Both Vetala forms share one South Asia entry.");
+        Check(regions.Count(region => region.species.Length == 0) == 7, "Empty future regions stay represented without invented species.");
         Check(regions.Where(region => region.continent == ExpeditionContinent.Americas).All(region => region.species.Contains("Chupacabra")),
             "New American areas include Chupacabra while preserving its old North/South acquisition paths.");
         var copy = WorldRegionCatalog.CreateDefaults();

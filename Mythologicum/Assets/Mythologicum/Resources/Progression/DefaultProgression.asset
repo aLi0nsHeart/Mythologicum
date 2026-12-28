@@ -153,7 +153,8 @@ MonoBehaviour:
       continent: 3
       accessCost: 350
       mapPosition: {x: .72, y: .47}
-      species: []
+      species:
+      - Vetala
     - id: east-asia
       name: expedition.region.east_asia
       continent: 3
