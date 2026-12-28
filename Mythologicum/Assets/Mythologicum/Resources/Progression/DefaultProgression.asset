@@ -140,6 +140,7 @@ MonoBehaviour:
       - Inkanyamba
       - Aigamuxa
       - Catoblepas
+      - AntjieSomers
     - id: west-asia
       name: expedition.region.west_asia
       continent: 3

@@ -211,9 +211,16 @@ The project copy in `Models/Creatures/Yurei` supplies the humanoid avatar.
 `Prefabs/Creatures/Yurei/YureiGhost.prefab` uses that mesh and the shared
 Poly Nature palette above.
 
+Antjie Somers uses the **Man_Killer_Halloween** humanoid from the same
+Poly Halloween package. The source file is
+`Assets/polyperfect/Poly Christmas/Meshes/People/SKM_Man_Killer_Halloween.fbx`.
+The local copy under `Models/Creatures/AntjieSomers` supplies the mesh and
+avatar for `Prefabs/Creatures/AntjieSomers/AntjieSomers.prefab`. It shares
+the Poly Nature material `M_Universal_A` and texture `Universal_A_Alb.png`.
+
 ## City People FREE Samples — Denys Almaral
 
-Version 1.2.0, Unity Asset Store package 260446. Yurei reuses the existing
+Version 1.2.0, Unity Asset Store package 260446. Yurei and Antjie Somers reuse the existing
 `Animations/Creatures/Yokai/Yokai.controller` with `idle_m_1_200f.fbx`,
 `locom_m_basicWalk_30f.fbx` and `locom_m_running_20f.fbx` from
 `Animations/People`. The project also holds their reference rig,

@@ -1,4 +1,4 @@
-# Yokai monster art
+# Yokai and Halloween creature art
 
 The original tt-3d **Low Poly Japanese Yokai Stater pack**, Asset Store product 386276,
 supplied three prototype models. Oni and Yurei now use polyperfect rigs.
@@ -9,6 +9,7 @@ The former `Prefabs/Creatures/Oni/Oni.prefab` and
 | --- | --- | --- |
 | Hitotsume | `Prefabs/Creatures/Hitotume/Hitotume.prefab` | `Resources/Creatures/Hitotsume.asset` |
 | Yurei | `Prefabs/Creatures/Yurei/YureiGhost.prefab` | `Resources/Creatures/Yurei.asset` |
+| Antjie Somers | `Prefabs/Creatures/AntjieSomers/AntjieSomers.prefab` | `Resources/Creatures/AntjieSomers.asset` |
 | Oni | `Prefabs/Creatures/OniRed/OniRed.prefab` and `Prefabs/Creatures/OniBlue/OniBlue.prefab` | `Resources/Creatures/Oni.asset` |
 
 Chupacabra has returned to the capsule placeholder: its species asset has no visual prefab. Its climbing, tree sleep and hunter identity remain independent of the humanoid models.
@@ -30,11 +31,16 @@ Original textures/colors remain intact. The imported materials use URP Lit, and 
 
 ## Animation coverage
 
-The Halloween ghost has a humanoid rig and no supplied clips. Yurei keeps
+The Halloween ghost and killer have humanoid rigs and no supplied clips.
+Yurei and Antjie Somers use
 `Animations/Creatures/Yokai/Yokai.controller`, sharing civilian idle, walk
 and run clips from `Animations/People` with the original prototype rigs.
 Root motion stays off so the simulation controls movement. The two current
 Oni models use their own controllers.
+
+Antjie Somers uses Hitotsume's procedural jump for scares. Adjust the jump
+height, forward distance, squash and duration on `AntjieSomers.asset`.
+The same motion plays for people and scarecrows.
 
 Yurei uses the existing simulation effects for phasing and disappearing
 inside a gravestone. Death uses the lying-down fallback.

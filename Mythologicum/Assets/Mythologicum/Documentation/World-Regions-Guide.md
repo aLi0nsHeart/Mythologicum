@@ -39,7 +39,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | West Africa | Ninki Nanka, Catoblepas |
 | Central Africa | Mokele-Mbembe, Abada, Catoblepas |
 | East Africa | Nandi Bear, Dingonek, Marozi, Catoblepas, Zimwi (Tanzania), Ethiopian Pegasus (Ethiopia) |
-| Southern Africa | Grootslang, Inkanyamba, Aigamuxa, Catoblepas |
+| Southern Africa | Grootslang, Inkanyamba, Aigamuxa, Catoblepas, Antjie Somers (South Africa) |
 | West Asia | Manticore |
 | South Asia | Vetala (India), Rakshasa (India) |
 | East Asia | Hitotsume, Yurei, Oni, Kappa, Allghoi Khorkhoi, Bakotsu, Fuzhu |

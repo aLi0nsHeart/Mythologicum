@@ -24,13 +24,14 @@ public static class AfricanProgressionChecks
             { "MokeleMbembe", 4 }, { "NinkiNanka", 3 }, { "Abada", 1 },
             { "NandiBear", 3 }, { "Dingonek", 4 }, { "Marozi", 2 },
             { "Grootslang", 5 }, { "Inkanyamba", 3 }, { "Aigamuxa", 2 },
-            { "Manticore", 4 }, { "Chupacabra", 2 }, { "Catoblepas", 3 }, { "Zimwi", 3 }, { "EthiopianPegasus", 4 }
+            { "Manticore", 4 }, { "Chupacabra", 2 }, { "Catoblepas", 3 }, { "Zimwi", 3 }, { "EthiopianPegasus", 4 },
+            { "AntjieSomers", 2 }
         };
         var pools = new Dictionary<string, string[]> {
             { "west-africa", new[] { "NinkiNanka", "Catoblepas" } },
             { "central-africa", new[] { "MokeleMbembe", "Abada", "Catoblepas" } },
             { "east-africa", new[] { "NandiBear", "Dingonek", "Marozi", "Catoblepas", "Zimwi", "EthiopianPegasus" } },
-            { "south-africa", new[] { "Grootslang", "Inkanyamba", "Aigamuxa", "Catoblepas" } },
+            { "south-africa", new[] { "Grootslang", "Inkanyamba", "Aigamuxa", "Catoblepas", "AntjieSomers" } },
             { "west-asia", new[] { "Manticore" } }
         };
         var rolls = new Queue<double>();
@@ -46,8 +47,8 @@ public static class AfricanProgressionChecks
             && park.Region("central-africa").name == "expedition.region.central_africa",
             "West Africa and Central Africa have separate canonical expedition labels.");
         Check(pools.Count(pair => pair.Key != "west-asia") == 4
-            && pools.Where(pair => pair.Key != "west-asia").SelectMany(pair => pair.Value).Distinct().Count() == 12,
-            "Twelve African species are available across four populated African regions.");
+            && pools.Where(pair => pair.Key != "west-asia").SelectMany(pair => pair.Value).Distinct().Count() == 13,
+            "Thirteen African species are available across four populated African regions.");
         Check(park.BuyTeam(centre), "A team can be bought through the ordinary centre.");
         foreach (var pool in pools)
         {

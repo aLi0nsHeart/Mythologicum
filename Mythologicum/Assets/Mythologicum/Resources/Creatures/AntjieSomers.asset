@@ -1,0 +1,133 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9f13e9dcb024d109430b42831e1204c, type: 3}
+  m_Name: AntjieSomers
+  m_EditorClassIdentifier:
+  active: 1
+  displayName: creature.name.antjiesomers
+  visitorAppeal:
+    thrill: 0.8
+    wonder: 0.4
+    adventure: 0.7
+    children: 0.2
+  diet: 3
+  tags: 2
+  preyTags: 4
+  fearedTags: 0
+  manuallyPlaceable: 1
+  pettable: 0
+  rating: 2
+  initialHunger: 45
+  hungerPerSecond: 0.8
+  huntThreshold: 40
+  foodRelief: 60
+  grazeSeconds: 3
+  initialEnergy: 100
+  energyDrainPerSecond: 0.35
+  strenuousEnergyMultiplier: 3
+  sleepThreshold: 20
+  wakeThreshold: 85
+  sleepRecoveryPerSecond: 8
+  requiresTreeForSleep: 0
+  canClimbWoodenFences: 1
+  settlingSeconds: 45
+  treeClimbSeconds: 1.5
+  fenceClimbSeconds: 2
+  failedClimbSeconds: 1.2
+  climbRetrySeconds: 8
+  climbEnergyCost: 5
+  fearGainPerSecond: 50
+  fearRecoveryPerSecond: 15
+  fleeThreshold: 20
+  walkSpeed: 1.8
+  runSpeed: 5.5
+  visionRange: 14
+  fearRange: 14
+  interactionRange: 1.2
+  decisionInterval: 0.35
+  minimumSpace: 80
+  requiredTrees: 0
+  environmentRadius: 12
+  minimumCompanions: 0
+  maximumCompanions: 0
+  herdRange: 12
+  socializingSeconds: 3
+  socializingEnergyMultiplier: 2
+  happinessThreshold: 50
+  happinessChangePerSecond: 4
+  pauseMinSeconds: 1.5
+  pauseMaxSeconds: 4
+  preyMemorySeconds: 5
+  attackSeconds: 0.8
+  feedingSeconds: 4
+  fleeSafeDistance: 6
+  agitatedSpeedMultiplier: 1.35
+  visualPrefab: {fileID: 5319649896823530538, guid: 851b2db9700a5d648bd7a1a18bcf0d27, type: 3}
+  portraitDiameter: 0.55
+  portraitOffset: {x: 0, y: 0.075, z: 0.045}
+  portraitCameraDirection: {x: -0.24, y: 0.04, z: 1}
+  visualScale: {x: 1, y: 1, z: 1}
+  color: {r: 0.46, g: 0.65, b: 0.32, a: 1}
+  bodyScale: {x: 0.85, y: 0.85, z: 1.2}
+  phaseHungerThreshold: 80
+  damage: 0
+  origin: creature.origin.southern_africa
+  mythology: 15
+  territory: creature.territory.south_africa
+  territoryRegion: south-africa
+  habitatCategory: 0
+  feedsOnFear: 1
+  needsFood: 1
+  canUseScarecrows: 1
+  scareApproachDistance: 1.5
+  scareJumpHeight: 1.4
+  scareJumpForward: 0.65
+  scareJumpSquash: 0.25
+  threat: 30
+  requiredGravestones: 0
+  scareSeconds: 1.5
+  requiresGravestoneForSleep: 0
+  scareCooldownSeconds: 8
+  canPhaseFences: 0
+  canBreakFences: 0
+  scareRange: 6
+  maximumHealth: 110
+  randomEscapeChance: 0.12
+  thirst:
+    needsWater: 1
+    initialThirst: 15
+    thirstPerSecond: 0.06
+    drinkThreshold: 55
+    criticalThirst: 85
+    satisfiedThirst: 5
+    drinkReliefPerSecond: 20
+    drinkSeconds: 3
+    searchRadius: 40
+  habitat:
+    preferences:
+    - biome: 2
+      minimumFraction: 0.20
+      maximumFraction: 1
+      weight: 1
+    - biome: 0
+      minimumFraction: 0.20
+      maximumFraction: 1
+      weight: 1
+  shelter:
+    mode: 3
+    requiredForSleep: 0
+    retreatWhenAfraid: 1
+    searchRadius: 32
+    retreatSafeDistance: 4
+    treeHeight: 1.8
+    calmFearThreshold: 10
+    fearRecoveryMultiplier: 3

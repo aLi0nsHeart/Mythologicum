@@ -47,7 +47,7 @@ public static class WorldRegionCatalogChecks
         var expectedSpecies = new[] { "Chupacabra", "Hitotsume", "Yurei", "Oni", "Kappa", "Nokk", "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm", "Gargoyle",
             "AllghoiKhorkhoi", "MokeleMbembe", "NinkiNanka", "Abada", "NandiBear", "Dingonek", "Marozi", "Grootslang", "Inkanyamba", "Aigamuxa", "Manticore",
             "Wendigo", "Thunderbird", "Kalupelik", "Illhveli", "Aspidochelone", "Bjarndyrakongur", "Gryphon", "Catoblepas", "Revenant", "Draugr", "Vetala", "Bakotsu", "CeryneianHind", "Fuzhu", "Ogre", "Rakshasa", "Zimwi",
-            "Pegasus", "EthiopianPegasus" };
+            "Pegasus", "EthiopianPegasus", "AntjieSomers" };
         var actualSpecies = new HashSet<string>(regions.SelectMany(region => region.species));
         Check(actualSpecies.SetEquals(expectedSpecies) && !actualSpecies.Contains("Goat"), "The new grouping retains every mythological species and excludes domestic goats.");
         Check(regions.Single(region => region.id == "northern-europe").species.Contains("Bjarndyrakongur"),
@@ -57,6 +57,8 @@ public static class WorldRegionCatalogChecks
         Check(regions.Single(region => region.id == "southern-europe").species.SequenceEqual(new[]{"Gryphon", "CeryneianHind", "Pegasus"})
             && regions.Single(region => region.id == "east-africa").species.Contains("EthiopianPegasus"),
             "Pegasus and Ethiopian Pegasus have separate expedition regions.");
+        Check(regions.Single(region => region.id == "south-africa").species.Contains("AntjieSomers"),
+            "Antjie Somers is available in Southern Africa.");
         Check(regions.Single(region => region.id == "eastern-europe").species.SequenceEqual(new[]{"Revenant"}),
             "Revenant is available in Eastern Europe.");
         Check(regions.Single(region => region.id == "south-asia").species.Count(id => id == "Vetala") == 1,

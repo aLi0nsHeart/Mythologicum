@@ -29,7 +29,7 @@ namespace Mythologicum
             Region("west-africa", ExpeditionContinent.Africa, .46f, .43f, "NinkiNanka", "Catoblepas"),
             Region("central-africa", ExpeditionContinent.Africa, .54f, .36f, "MokeleMbembe", "Abada", "Catoblepas"),
             Region("east-africa", ExpeditionContinent.Africa, .61f, .36f, "NandiBear", "Dingonek", "Marozi", "Catoblepas", "Zimwi", "EthiopianPegasus"),
-            Region("south-africa", ExpeditionContinent.Africa, .55f, .18f, "Grootslang", "Inkanyamba", "Aigamuxa", "Catoblepas"),
+            Region("south-africa", ExpeditionContinent.Africa, .55f, .18f, "Grootslang", "Inkanyamba", "Aigamuxa", "Catoblepas", "AntjieSomers"),
             Region("west-asia", ExpeditionContinent.Asia, .63f, .57f, "Manticore"),
             Region("central-asia", ExpeditionContinent.Asia, .70f, .72f),
             Region("south-asia", ExpeditionContinent.Asia, .72f, .47f, "Vetala", "Rakshasa"),

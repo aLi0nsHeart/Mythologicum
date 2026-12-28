@@ -1,7 +1,7 @@
 # African creatures and the Manticore
 
 The permanent map has five African regions: North, West, Central, East and
-Southern Africa. The ten African species populate four of them.
+Southern Africa. The thirteen African species populate four of them.
 North Africa is reserved for future creatures. The Manticore is available
 separately through West Asia. See [World Regions](World-Regions-Guide.md) for
 the fixed global list and migration of older permits and expeditions.
@@ -14,9 +14,12 @@ the fixed global list and migration of older permits and expeditions.
 | East Africa | NandiBear | 3 | Solitary forest predator; cave shelter |
 | East Africa | Dingonek | 4 | Large aquatic predator; water shelter and reachable shores |
 | East Africa | Marozi | 2 | Social spotted feline predator; grass/thicket, tree shade and a total group of 2–5 |
+| East Africa | Zimwi | 3 | Savanna fear feeder that needs trees and can use a scarecrow |
+| East Africa | EthiopianPegasus | 4 | Flying herbivore that prefers sandy grassland and tree shade |
 | Southern Africa | Grootslang | 5 | Large cave-dwelling predator; substantial space and reinforced containment |
 | Southern Africa | Inkanyamba | 3 | Water serpent; water shelter and a mixed shoreline habitat |
 | Southern Africa | Aigamuxa | 2 | Solitary desert predator; sandy open ground and ground sleep |
+| Southern Africa | AntjieSomers | 2 | Solitary fear feeder that prefers grass, thicket and tree shade |
 | West, Central, East and Southern Africa | Catoblepas | 3 | Heavy wetland herbivore that grazes on edible plants and sleeps on the ground, alone or in a group of up to three |
 | West Asia | Manticore | 4 | Carnivore comfortable alone or paired; cave shelter, climbing and open habitat |
 
@@ -35,6 +38,11 @@ The Nandi Bear uses **Bear Fantasy Forest** from polyperfect at its native
 scale. Select **Capture** or **Dangerous** in East Africa to obtain one.
 Feeding and drinking use the same low stance. The resting pose is visible
 during sedation. The bear stays hidden while asleep inside its cave.
+
+Choose **Survey** or **Capture** in Southern Africa for Antjie Somers.
+The scare jump frightens nearby visitors and staff without damaging them.
+Place a scarecrow within reach so Antjie can feed inside the enclosure.
+Supply drinking water and use a fence that prevents climbing.
 
 ## Designer controls
 

@@ -99,12 +99,13 @@ public static class CreatureAvailabilityValidation
         }
     }
 
-    static void CheckOrcTraits(CreatureDefinition[] catalog)
+    static void CheckCreatureTraits(CreatureDefinition[] catalog)
     {
         var oni = catalog.Single(c => c.name == "Oni");
         var ogre = catalog.Single(c => c.name == "Ogre");
         var rakshasa = catalog.Single(c => c.name == "Rakshasa");
         var zimwi = catalog.Single(c => c.name == "Zimwi");
+        var antjie = catalog.Single(c => c.name == "AntjieSomers");
         Check(oni.damage > ogre.damage && oni.canBreakFences && ogre.maximumHealth > oni.maximumHealth
             && ogre.energyDrainPerSecond < oni.energyDrainPerSecond, "Oni strength and Ogre endurance");
         Check(zimwi.mythology == CreatureMythology.EastAfrican && zimwi.damage == 0 && zimwi.feedsOnFear
@@ -120,7 +121,7 @@ public static class CreatureAvailabilityValidation
         guest.threat = 1;
         var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
         var world = new CreatureWorld(grid, fences, new ParkBuildingNetwork(grid, fences), null,
-            material, new[] { zimwi, rakshasa }, environment, simulation, new OpenField());
+            material, new[] { zimwi, rakshasa, antjie }, environment, simulation, new OpenField());
         try
         {
             Check(world.TrySpawn(zimwi, new Vector2Int(4, 4), visualVariant: 1), "Spawn Drummer");
@@ -142,6 +143,25 @@ public static class CreatureAvailabilityValidation
             Check(!(bool)phase.Invoke(world, new object[] { hunter }), "Fed Rakshasa stays grounded");
             hunter.Vitals.Restore(65, 0);
             Check((bool)phase.Invoke(world, new object[] { hunter }), "Hungry Rakshasa can phase");
+
+            Check(world.TrySpawn(antjie, new Vector2Int(2, 12)), "Spawn hungry Antjie Somers");
+            var fright = world.Agents.Last();
+            fright.Vitals.Restore(90, 0);
+            var visitor = world.SpawnExternal(guest, new Vector2Int(3, 12));
+            visitor.transform.position = fright.transform.position + Vector3.right * 1.35f;
+            float health = visitor.Health.Current;
+            for (int i = 0; i < 10 && fright.Activity != CreatureActivity.Scaring; i++) world.Tick(.1f);
+            Check(fright.Activity == CreatureActivity.Scaring && visitor.Vitals.Fear > 0, "Antjie Somers scares a nearby visitor");
+            for (int i = 0; i < 20; i++) world.Tick(.1f);
+            Check(fright.Vitals.Hunger < 40 && visitor.Health.Current == health, "A completed scare feeds Antjie Somers without injury");
+            world.RemoveExternal(visitor);
+            world.RemoveExternal(observer);
+            Check(world.TrySpawn(antjie, new Vector2Int(16, 14)), "Spawn isolated Antjie Somers");
+            var solitary = world.Agents.Last();
+            Check(environment.AddScarecrow(solitary.Cell), "Give Antjie Somers a scarecrow");
+            solitary.Vitals.Restore(90, 0);
+            for (int i = 0; i < 30 && solitary.Vitals.Hunger > 40; i++) world.Tick(.1f);
+            Check(solitary.Vitals.Hunger < 40, "Antjie Somers can feed on a scarecrow without people");
         }
         finally
         {
@@ -152,18 +172,18 @@ public static class CreatureAvailabilityValidation
         }
     }
 
-    static void CheckYurei(CreatureAgent actor)
+    static void CheckHumanoid(CreatureAgent actor, string expectedMesh)
     {
         var rig = actor.GetComponentInChildren<Animator>(true);
         Check(rig != null && rig.avatar != null && rig.avatar.isValid && rig.avatar.isHuman && !rig.applyRootMotion,
-            "Yurei uses a humanoid rig driven by park movement");
+            actor.Definition.name + " uses a humanoid rig driven by park movement");
         var skin = rig.GetComponentInChildren<SkinnedMeshRenderer>(true);
-        Check(skin != null && skin.sharedMesh != null && skin.sharedMesh.name == "YureiGhost" && skin.sharedMaterial != null,
-            "Yurei uses the hatless Halloween mesh");
+        Check(skin != null && skin.sharedMesh != null && skin.sharedMesh.name == expectedMesh && skin.sharedMaterial != null,
+            actor.Definition.name + " uses " + expectedMesh);
         var clips = rig.runtimeAnimatorController.animationClips;
-        Check(clips.Length >= 3 && clips.All(c => c != null && c.isHumanMotion), "Yurei has retargetable humanoid clips");
+        Check(clips.Length >= 3 && clips.All(c => c != null && c.isHumanMotion), actor.Definition.name + " has retargetable humanoid clips");
         foreach (var state in new[] { "idle", "walk_forward", "run_forward" })
-            Check(rig.HasState(0, Animator.StringToHash("Base Layer." + state)), "Yurei animation " + state);
+            Check(rig.HasState(0, Animator.StringToHash("Base Layer." + state)), actor.Definition.name + " animation " + state);
     }
 
     static void CheckPegasus(CreatureAgent actor)
@@ -343,13 +363,13 @@ public static class CreatureAvailabilityValidation
         book.Close();
         Check(world.TrySpawnForTesting(yurei, ghostHome), "Spawn Yurei");
         var ghost = world.Agents.Last();
-        CheckYurei(ghost);
+        CheckHumanoid(ghost, "YureiGhost");
         horse.Energy.Spend(100);
         ghost.Energy.Spend(100);
         for(int i=0;i<200 && (!world.IsHiddenInShelter(horse) || !world.IsHiddenInShelter(ghost));i++) world.Tick(.05f);
         Check(ghost.Activity == CreatureActivity.Sleeping && world.IsHiddenInShelter(ghost), "Yurei rests inside its gravestone");
         Check(horse.Activity==CreatureActivity.Sleeping && world.IsHiddenInShelter(horse), "Bakotsu rests inside its gravestone");
-        CheckOrcTraits(catalog);
+        CheckCreatureTraits(catalog);
         var pairs = new[] {
             ("Oni", "east-asia", new[] { "OniRed", "OniBlue" }, new[] { Array.Empty<string>(), Array.Empty<string>() }),
             ("Ogre", "western-europe", new[] { "OgreSpearman", "OgreAxeman" }, new[] { new[] { "Catcher" }, new[] { "Bardiche" } }),
@@ -385,6 +405,18 @@ public static class CreatureAvailabilityValidation
             Check(world.TrySpawnForTesting(species, new Vector2Int(14, z)), "Spawn " + id);
             CheckPegasus(world.Agents.Last());
         }
+        var antjie = catalog.Single(c => c.name == "AntjieSomers");
+        Check(antjie.active && antjie.territoryRegion == "south-africa" && antjie.rating == 2
+            && park.Progression.Eligible("south-africa", "survey").Contains(antjie.name)
+            && book.OpenSpecies(antjie), "Antjie Somers is available in Southern Africa");
+        book.Close();
+        Check(antjie.feedsOnFear && antjie.DietCategory == CreatureDiet.Fear && antjie.canUseScarecrows
+            && antjie.damage == 0 && antjie.canClimbWoodenFences && antjie.Thirst.needsWater
+            && antjie.mythology == CreatureMythology.SouthernAfrican && antjie.Shelter.mode == CreatureShelterMode.TreeShade,
+            "Antjie Somers care and containment");
+        Check(world.TrySpawnForTesting(antjie, new Vector2Int(4, 20)), "Spawn Antjie Somers");
+        var fright = world.Agents.Last();
+        CheckHumanoid(fright, "man-killer-halloween");
         var inbox=park.Progression.Inbox;
         foreach (var species in new[]{hidden,goat})
             inbox.PostLocalized("creature-study:"+species.name,ParkNoticeKind.ResearchFinished,
@@ -423,7 +455,8 @@ public static class CreatureAvailabilityValidation
             loadedWorld.Tick(.05f);
         Check(!loadedWorld.IsHiddenInShelter(restoredGhost) && restoredGhost.GetComponentInChildren<Animator>() != null,
             "Yurei emerges from the gravestone after reloading");
-        CheckYurei(restoredGhost);
+        CheckHumanoid(restoredGhost, "YureiGhost");
+        CheckHumanoid(loadedWorld.Agents.Single(a => a.Definition.name == "AntjieSomers"), "man-killer-halloween");
         foreach (var (id, _, models, gear) in pairs)
             for (int v = 0; v < 2; v++)
                 CheckOrcModel(loadedWorld.Agents.Single(a => a.Definition.name == id && a.VisualVariant == v), models[v], gear[v]);

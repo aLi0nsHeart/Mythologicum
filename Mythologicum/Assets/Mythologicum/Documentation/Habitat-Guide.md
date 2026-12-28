@@ -93,6 +93,7 @@ radius. Fences affect access, rather than assigning a creature to an enclosure.
 | Chupacabra | Climbs into a tree to sleep or retreat. | At least 35% Thicket and 10% Dirt. |
 | Goat | Can sleep on clear ground. | At least 40% Grass. |
 | Hitotsume | Prefers tree shade; can sleep on clear ground. | At least 20% Thicket and 20% Grass. |
+| Antjie Somers | Prefers tree shade and can sleep on clear ground. Provide drinking water and a reachable scarecrow. | Solitary, 80 m² with at least 20% Thicket and 20% Grass. Can climb wooden fences. |
 | Yurei | Uses a gravestone. | At least 25% Dirt and 20% Stone. |
 | Revenant, Draugr and Vetala | Sleep inside gravestones and retreat there when frightened. | At least 60 m², 25% Dirt, 20% Stone and two gravestones within 12 m. Use sanctified fences to prevent phasing. |
 | Bakotsu | Sleeps inside a gravestone and retreats there when frightened. | At least 160 m², 25% Dirt, 20% Stone and two gravestones within 12 m. Use sanctified fences to prevent phasing. |
