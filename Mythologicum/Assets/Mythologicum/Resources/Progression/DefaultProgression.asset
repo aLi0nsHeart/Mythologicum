@@ -94,6 +94,7 @@ MonoBehaviour:
       species:
       - Gryphon
       - CeryneianHind
+      - Pegasus
     - id: north-africa
       name: expedition.region.north_africa
       continent: 2
@@ -128,6 +129,7 @@ MonoBehaviour:
       - Marozi
       - Catoblepas
       - Zimwi
+      - EthiopianPegasus
     - id: south-africa
       name: expedition.region.south_africa
       continent: 2

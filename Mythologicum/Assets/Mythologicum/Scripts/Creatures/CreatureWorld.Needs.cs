@@ -40,8 +40,12 @@ namespace Mythologicum
         }
         private bool ContinuePlantJourney(CreatureAgent actor,Vector3 position)
         {
-            if(InteractionReached(actor,position)) {actor.Activity=CreatureActivity.Grazing;actor.Goal=null;return true;}
-            if(!SetGoal(actor,position,true))return false;
+            // A normal flight goal converts a ground point to cruising height. Land at the reserved feeding spot.
+            bool flying = FlightEnabled(actor);
+            if (InteractionReached(actor,position) && (!flying || FlightState(actor).Landed))
+            { actor.Activity=CreatureActivity.Grazing; actor.Goal=null; return true; }
+            if (flying ? !PlanAir(actor, FlightBase(actor.Definition, position), true) : !SetGoal(actor,position,true))
+                return false;
             actor.Activity=CreatureActivity.Searching;return true;
         }
 

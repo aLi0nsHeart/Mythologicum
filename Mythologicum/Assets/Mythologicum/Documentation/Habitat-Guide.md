@@ -101,6 +101,8 @@ radius. Fences affect access, rather than assigning a creature to an enclosure.
 | Rakshasa | Sleeps in tree shade and wants eight trees nearby. | Jungle with at least 40% Thicket and 15% Swamp. |
 | Zimwi | Sleeps in tree shade and wants two trees nearby. Provide a reachable scarecrow. | Tropical savanna with at least 50% Grass and 20% Dirt. |
 | Unicorn | Requires a clear sleeping spot beside a reachable tree. | At least 60% Grass, at most 20% Stone. |
+| Pegasus | Roofed aviary with tree shade, edible plants and water. | 300 m² per animal, at least 60% open ground, at least 60% Grass and at most 20% Stone. |
+| Ethiopian Pegasus | Roofed aviary with tree shade, edible plants and water. | 300 m² per animal, at least 60% open ground, at least 35% Sand and 25% Grass. |
 | Ceryneian Hind | Rests beside a tree and retreats into shade when frightened. | 220 m², two trees within 12 m, at least 60% Grass, at most 20% Stone and at least 60% open ground. Provide edible bushes or reeds and drinking water. |
 | Fuzhu | Sleeps and takes shelter beside a tree. | 220 m², two trees within 12 m, at least 35% Grass, 20% Swamp and 45% open ground. Leave a clear bank for drinking and provide edible bushes or reeds. |
 | Waldschrat | Requires tree shade. | At least 50% Thicket and 15% Grass. |

@@ -152,6 +152,20 @@ public static class CreatureAvailabilityValidation
         }
     }
 
+    static void CheckPegasus(CreatureAgent actor)
+    {
+        var id = actor.Definition.name;
+        var rig = actor.GetComponentInChildren<Animator>(true);
+        Check(rig != null && !rig.applyRootMotion, id + " uses simulation movement");
+        foreach (var state in new[] { "idle", "walk_forward", "run_forward", "takeoff", "fly", "land",
+            "eating", "stand_to_sit", "attack", "hit", "death" })
+            Check(rig.HasState(0, Animator.StringToHash("Base Layer." + state)), id + " animation " + state);
+        var skin = rig.GetComponentInChildren<SkinnedMeshRenderer>(true);
+        var horns = skin.bones.Single(b => b.name == "def_head").Find("Swept horns");
+        Check(id == "EthiopianPegasus" ? horns != null && horns.GetComponent<MeshFilter>().sharedMesh != null
+            && skin.sharedMaterial.name == id : horns == null, id + " has the correct head and coat");
+    }
+
     static void CheckFuzhuBlossoms(CreatureAgent actor)
     {
         var skin=actor.GetComponentInChildren<SkinnedMeshRenderer>();
@@ -332,6 +346,20 @@ public static class CreatureAvailabilityValidation
                 CheckOrcModel(actor, models[v], gear[v]);
             }
         }
+        var wingedHorses = new[] { ("Pegasus", "southern-europe", HabitatBiome.Grass, 10),
+            ("EthiopianPegasus", "east-africa", HabitatBiome.Sand, 21) };
+        foreach (var (id, regionId, ground, z) in wingedHorses)
+        {
+            var species = catalog.Single(c => c.name == id);
+            Check(species.active && species.VisualVariantCount == 1 && species.territoryRegion == regionId
+                && park.Progression.Eligible(regionId, "dangerous").Contains(id) && book.OpenSpecies(species), id + " availability");
+            book.Close();
+            Check(species.Flight.canFly && !species.Flight.buildsNest && !species.Flight.swoopHunting
+                && species.Shelter.mode == CreatureShelterMode.TreeShade && species.DietCategory == CreatureDiet.Herbivore
+                && species.Habitat.preferences.Any(p => p.biome == ground && p.minimumFraction > 0), id + " care");
+            Check(world.TrySpawnForTesting(species, new Vector2Int(14, z)), "Spawn " + id);
+            CheckPegasus(world.Agents.Last());
+        }
         var inbox=park.Progression.Inbox;
         foreach (var species in new[]{hidden,goat})
             inbox.PostLocalized("creature-study:"+species.name,ParkNoticeKind.ResearchFinished,
@@ -365,6 +393,8 @@ public static class CreatureAvailabilityValidation
         foreach (var (id, _, models, gear) in pairs)
             for (int v = 0; v < 2; v++)
                 CheckOrcModel(loadedWorld.Agents.Single(a => a.Definition.name == id && a.VisualVariant == v), models[v], gear[v]);
+        foreach (var (id, _, _, _) in wingedHorses)
+            CheckPegasus(loadedWorld.Agents.Single(a => a.Definition.name == id));
         var letters=loaded.Progression.Inbox.Entries;
         Check(letters.Any(n=>n.key=="creature-study:Goat") && !letters.Any(n=>n.key=="creature-study:"+hidden.name),
             "Only active species letters shown after load");

@@ -65,6 +65,16 @@ Male, Archer and Warrior_Drummer and from `Textures_Creatures_AO` for the
 other four. All except Archer also use the corresponding `_AO_2k.png` in
 `Textures_Creatures_AO`.
 
+Pegasus and Ethiopian Pegasus share `Meshes/Horses Fantasy/SKM_Horse_Pegasus.fbx`,
+`Textures/Creatures/Horse_Pegasus_COL_2k.png` and
+`Textures/Creatures/Textures_Creatures_AO/Horse_Pegasus_AO_2k.png`. Project
+copies live in `Creatures/Pegasus` under Models, Textures, Materials, Animations
+and Prefabs. The controller uses Idle, Walk, Run, Attack, Death, Hit, TakingOff,
+FlyingInPlace and Landing. A synchronized layer offsets the baked flight height
+so the simulation controls altitude. Grazing and resting poses derive from
+Idle. The Ethiopian Pegasus prefab adds a red sand tint and a project-made
+pair of swept horns attached to the animated head.
+
 Ceryneian Hind uses `Meshes/Stags/SKM_Stag_Fantasy_Common.fbx` at native scale,
 including the rig and Idle, Walk, Run, Eat, Attack, Hit and Death clips.
 The FBX also retains Jog. The coat uses `Textures/Creatures/Stag_Fantasy_Common_COL_2k.png`

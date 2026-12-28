@@ -116,7 +116,16 @@ public static class CreatureCareRosterValidation
                     if (source.feedsOnFear) Check(environment.AddScarecrow(food), "practice scarecrow for " + source.name);
                     else Check(plants.TryPlace(plants.Get("food-bush"), food), "edible bush for " + source.name);
                     species.needsFood = true; actor.Vitals.Restore(100, 0); Set(actor, "DecisionTimer", 0f); frames = 0;
+                    bool flyingGrazer = source.Flight.canFly && source.diet == CreatureDiet.Herbivore;
+                    if (flyingGrazer)
+                    {
+                        Set(actor, "Activity", CreatureActivity.Wandering);
+                        world.RestoreFlightAltitude(actor, 4f);
+                        Check(actor.IsAirborne, "Begin the grazing trip in flight: " + source.name);
+                    }
                     while (actor.Vitals.Hunger >= 100 && frames++ < 1000) { world.Tick(.05f); yield return null; }
+                    if (flyingGrazer)
+                        Observe(world.FlightAltitude(actor) < .05f, "Lands beside the plant to eat: " + source.name);
                     Observe(actor.Vitals.Hunger < 100, "appropriate food relieves hunger: " + source.name
                         + "; activity=" + actor.Activity + " route=" + actor.Motion.Path.Count + " result=" + actor.Motion.Result);
                 }

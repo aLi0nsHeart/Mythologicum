@@ -23,6 +23,8 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 | Bjarndýrakóngur | Nordic folklore | 220 / 48 / 58 | Hunts live prey on rocky ground and sleeps in a cave | 1 |
 | Gargoyle (Groteske) | Medieval bestiary | 155 / 32 / 45 | Swoops on live prey and sleeps on a boulder or gravestone | 1 |
 | Gryphon (Hyppogryph) | Greek mythology | 190 / 36 / 32 | Hunts schools of fish from the air and builds a tree nest | 1 |
+| Pegasus | Greek mythology | 180 / 18 / 8 | Lands in grassy meadows to browse and sleeps in tree shade | 1–4 |
+| Ethiopian Pegasus | East African folklore | 180 / 24 / 12 | Horned flying herbivore that prefers open sandy grassland | 1–4 |
 | Catoblepas | Medieval bestiary | 240 / 40 / 35 | Eats edible shrubs and reeds, sleeps on the ground and can break fences | 1–3 |
 | Ceryneian Hind | Greek mythology | 130 / 20 / 5 | Browses bushes and reeds, flees predators and rests in tree shade | 1–5 |
 | Fuzhu | Chinese mythology | 130 / 20 / 5 | Browses bushes and reeds near swamps and rests in tree shade | 1–5 |
@@ -51,6 +53,12 @@ the portrait and require no separate placement or care.
 It can live alone or with up to four others within 18 metres. Give it room to
 run and leave a clear spot beside a tree for sleeping. Keep it away from
 predators. It senses danger within 10 metres and runs at 8 metres per second.
+
+**Pegasus** (Greece, Southern Europe) and **Ethiopian Pegasus** (Ethiopia,
+East Africa) have separate expedition stock and research. Both use a roofed
+aviary. Set out edible plants with room to land beside them, drinking water
+and a shade tree. Both sleep on the ground with their wings folded. Their
+flight profiles disable hunting, prey carrying and nest building.
 
 **Gryphon** has two forms, the lion-bodied Gryphon and horse-bodied Hyppogryph.
 Both use `Gryphon.asset`, one Southern Europe expedition entry and shared research.
