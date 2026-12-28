@@ -22,6 +22,12 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 | Gryphon (Hyppogryph) | Greek mythology | 190 / 36 / 32 | Hunts schools of fish from the air and builds a tree nest | 1 |
 | Catoblepas | Medieval bestiary | 240 / 40 / 35 | Eats edible shrubs and reeds, sleeps on the ground and can break fences | 1–3 |
 | Ceryneian Hind | Greek mythology | 130 / 20 / 5 | Browses bushes and reeds, flees predators and rests in tree shade | 1–5 |
+| Fuzhu | Chinese mythology | 130 / 20 / 5 | Browses bushes and reeds near swamps and rests in tree shade | 1–5 |
+
+**Fuzhu (夫諸)** comes from China in the East Asia expedition region.
+Its pink plum blossoms move with the icy antlers. The prefab keeps all the
+flowers on a single mesh under `DEF_head/Plum Blossoms`. They appear in
+the portrait and require no separate placement or care.
 
 **Ceryneian Hind** comes from Greece in the Southern Europe expedition region.
 It can live alone or with up to four others within 18 metres. Give it room to

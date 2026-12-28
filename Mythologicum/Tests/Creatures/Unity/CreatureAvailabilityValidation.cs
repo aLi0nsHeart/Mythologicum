@@ -70,6 +70,14 @@ public static class CreatureAvailabilityValidation
                 Check(animator.HasState(0, Animator.StringToHash("Base Layer." + state)), label + " animation " + state);
     }
 
+    static void CheckFuzhuBlossoms(CreatureAgent actor)
+    {
+        var skin=actor.GetComponentInChildren<SkinnedMeshRenderer>();
+        var blossoms=skin.bones.Single(bone=>bone.name=="DEF_head").Find("Plum Blossoms");
+        Check(blossoms!=null && blossoms.GetComponent<MeshFilter>().sharedMesh!=null
+            && blossoms.GetComponent<MeshRenderer>().sharedMaterial!=null, "Fuzhu blossoms follow the animated head");
+    }
+
     static IEnumerator Test()
     {
         while (!Object.FindFirstObjectByType<MainMenuPresentation>()) yield return null;
@@ -187,6 +195,15 @@ public static class CreatureAvailabilityValidation
             && hindSkin.sharedMaterials.All(material=>material!=null), "Hind has coat, antler and hoof materials");
         foreach(var state in new[] { "idle", "walk_forward", "run_forward", "eating", "stand_to_sit", "attack", "hit", "death" })
             Check(hindAnimator.HasState(0, Animator.StringToHash("Base Layer." + state)), "Ceryneian Hind animation " + state);
+        var fuzhu=catalog.Single(c=>c.name=="Fuzhu");
+        Check(fuzhu.active && !fuzhu.IsDomestic && fuzhu.mythology==CreatureMythology.Chinese
+            && fuzhu.territoryRegion=="east-asia" && fuzhu.territory=="creature.territory.china"
+            && fuzhu.DietCategory==CreatureDiet.Herbivore && fuzhu.Thirst.needsWater
+            && fuzhu.Shelter.mode==CreatureShelterMode.TreeShade
+            && fuzhu.Habitat.preferences.Any(p=>p.biome==HabitatBiome.Swamp && p.minimumFraction>0),
+            "Fuzhu imports its Chinese wetland profile");
+        Check(world.TrySpawnForTesting(fuzhu,new Vector2Int(16,25)), "Spawn Fuzhu");
+        CheckFuzhuBlossoms(world.Agents.Last());
         var bakotsu=catalog.Single(c=>c.name=="Bakotsu");
         Check(bakotsu.active && bakotsu.mythology==CreatureMythology.Yokai && bakotsu.territoryRegion=="east-asia"
             && bakotsu.territory=="creature.territory.japan" && bakotsu.Shelter.mode==CreatureShelterMode.Gravestone
@@ -227,6 +244,7 @@ public static class CreatureAvailabilityValidation
             CheckSkeletonVariant(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Vetala" && actor.VisualVariant==variant),variant,vetalaEquipment[variant]);
         Check(loadedWorld.Agents.Single(actor=>actor.Definition.name=="CeryneianHind").GetComponentInChildren<Animator>()!=null,
             "Restore Ceryneian Hind");
+        CheckFuzhuBlossoms(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Fuzhu"));
         var restoredHorse=loadedWorld.Agents.Single(actor=>actor.Definition.name=="Bakotsu");
         CheckSkeletonVariant(restoredHorse,0,Array.Empty<string>());
         Check(loadedWorld.IsHiddenInShelter(restoredHorse), "Bakotsu keeps its gravestone on reload");

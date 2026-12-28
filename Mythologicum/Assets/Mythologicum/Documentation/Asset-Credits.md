@@ -28,6 +28,13 @@ The project mesh `Models/Creatures/CeryneianHind/CeryneianHind.asset` separates
 the antlers and hooves for gold and bronze materials. The standing rest loop
 adapts the stag's idle pose with a lowered neck and gentle breathing.
 
+Fuzhu uses `Meshes/Stags/SKM_Stag_Fantasy_Frost.fbx` at native scale, including
+the rig and Idle, Walk, Run, Eat, Attack, Hit and Death clips. The FBX also
+retains Jog. The coat uses `Textures/Creatures/Stag_Fantasy_Frost_COL_2k.png`
+and `Textures/Creatures/Textures_Creatures_AO/Stag_Fantasy_Frost_AO_2k.png`.
+The standing rest loop adapts the stag's idle pose. The plum blossoms, buds
+and leaves are original Mythologicum geometry attached to the head joint.
+
 Bakotsu uses `Meshes/Horses Fantasy/SKM_Horse_Skeleton.fbx` at native scale,
 including the rig and Idle, Walk, Run, Attack, Hit and Death clips. The FBX
 retains the initial pose and an alternative dramatic death. The material uses
@@ -104,7 +111,8 @@ Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
 `Creatures/NandiBear`, `Creatures/Bjarndyrakongur`, `Creatures/Waldschrat`,
 `Creatures/Kelpie`, `Creatures/Gargoyle`, `Creatures/Groteske`, `Creatures/Gryphon`,
 `Creatures/Catoblepas`, `Creatures/Revenant`, `Creatures/Draugr`, `Creatures/Vetala`,
-`Creatures/Bakotsu` or `Creatures/CeryneianHind`. Each uses project URP materials and an Animator Controller.
+`Creatures/Bakotsu`, `Creatures/CeryneianHind` or `Creatures/Fuzhu`. Each uses
+project URP materials and an Animator Controller.
 Revenant, Draugr, Vetala and Bakotsu hold a still idle pose during sedation.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear

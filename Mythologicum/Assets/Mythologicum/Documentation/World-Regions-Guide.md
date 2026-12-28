@@ -42,7 +42,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | Southern Africa | Grootslang, Inkanyamba, Aigamuxa, Catoblepas |
 | West Asia | Manticore |
 | South Asia | Vetala (India) |
-| East Asia | Hitotsume, Yurei, Oni, Kappa, Allghoi Khorkhoi, Bakotsu |
+| East Asia | Hitotsume, Yurei, Oni, Kappa, Allghoi Khorkhoi, Bakotsu, Fuzhu |
 
 The table records authored assignments. Each park filters these assignments
 by the **Active** checkbox on each creature asset. Domestic feeders stay out

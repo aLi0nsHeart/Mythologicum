@@ -99,6 +99,7 @@ radius. Fences affect access, rather than assigning a creature to an enclosure.
 | Oni | Requires a cave. | At least 25% Stone and 20% Dirt. |
 | Unicorn | Requires a clear sleeping spot beside a reachable tree. | At least 60% Grass, at most 20% Stone. |
 | Ceryneian Hind | Rests beside a tree and retreats into shade when frightened. | 220 m², two trees within 12 m, at least 60% Grass, at most 20% Stone and at least 60% open ground. Provide edible bushes or reeds and drinking water. |
+| Fuzhu | Sleeps and takes shelter beside a tree. | 220 m², two trees within 12 m, at least 35% Grass, 20% Swamp and 45% open ground. Leave a clear bank for drinking and provide edible bushes or reeds. |
 | Waldschrat | Requires tree shade. | At least 50% Thicket and 15% Grass. |
 | Wolpertinger | Digs or reuses a burrow. | At least 40% Grass and 20% Dirt, at most 20% Stone. |
 | Kappa | Requires reachable water. | No ground mix required; wants 40 m² of water at least 0.4 m deep. |

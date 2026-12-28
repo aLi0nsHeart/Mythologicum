@@ -168,6 +168,7 @@ MonoBehaviour:
       - Kappa
       - AllghoiKhorkhoi
       - Bakotsu
+      - Fuzhu
     - id: southeast-asia
       name: expedition.region.southeast_asia
       continent: 3
