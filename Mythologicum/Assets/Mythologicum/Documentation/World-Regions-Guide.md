@@ -35,7 +35,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | Northern Europe | Illhveli, Bjarndýrakóngur, Draugr |
 | Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle |
 | Eastern Europe | Revenant |
-| Southern Europe | Gryphon (Hyppogryph) |
+| Southern Europe | Gryphon (Hyppogryph), Ceryneian Hind |
 | West Africa | Ninki Nanka, Catoblepas |
 | Central Africa | Mokele-Mbembe, Abada, Catoblepas |
 | East Africa | Nandi Bear, Dingonek, Marozi, Catoblepas |

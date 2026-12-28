@@ -92,6 +92,7 @@ MonoBehaviour:
       mapPosition: {x: .52, y: .63}
       species:
       - Gryphon
+      - CeryneianHind
     - id: north-africa
       name: expedition.region.north_africa
       continent: 2

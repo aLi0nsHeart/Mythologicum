@@ -20,6 +20,14 @@ The source model also includes Jog. The material uses the colour map
 `Textures/Creatures/Textures_Creatures_AO/Bull_Fantasy_AO_2k.png` and emission map
 `Textures/Creatures/Textures_Creatures_EMIT/Bull_Fantasy_EMIT_2k.png`.
 
+Ceryneian Hind uses `Meshes/Stags/SKM_Stag_Fantasy_Common.fbx` at native scale,
+including the rig and Idle, Walk, Run, Eat, Attack, Hit and Death clips.
+The FBX also retains Jog. The coat uses `Textures/Creatures/Stag_Fantasy_Common_COL_2k.png`
+and `Textures/Creatures/Textures_Creatures_AO/Stag_Fantasy_Common_AO_2k.png`.
+The project mesh `Models/Creatures/CeryneianHind/CeryneianHind.asset` separates
+the antlers and hooves for gold and bronze materials. The standing rest loop
+adapts the stag's idle pose with a lowered neck and gentle breathing.
+
 Bakotsu uses `Meshes/Horses Fantasy/SKM_Horse_Skeleton.fbx` at native scale,
 including the rig and Idle, Walk, Run, Attack, Hit and Death clips. The FBX
 retains the initial pose and an alternative dramatic death. The material uses
@@ -95,8 +103,8 @@ Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
 `Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`,
 `Creatures/NandiBear`, `Creatures/Bjarndyrakongur`, `Creatures/Waldschrat`,
 `Creatures/Kelpie`, `Creatures/Gargoyle`, `Creatures/Groteske`, `Creatures/Gryphon`,
-`Creatures/Catoblepas`, `Creatures/Revenant`, `Creatures/Draugr`, `Creatures/Vetala`
-or `Creatures/Bakotsu`. Each uses project URP materials and an Animator Controller.
+`Creatures/Catoblepas`, `Creatures/Revenant`, `Creatures/Draugr`, `Creatures/Vetala`,
+`Creatures/Bakotsu` or `Creatures/CeryneianHind`. Each uses project URP materials and an Animator Controller.
 Revenant, Draugr, Vetala and Bakotsu hold a still idle pose during sedation.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear

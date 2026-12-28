@@ -171,6 +171,22 @@ public static class CreatureAvailabilityValidation
             Check(world.TrySpawnForTesting(vetala,new Vector2Int(26,14+variant*5),variant), "Spawn Vetala variant");
             CheckSkeletonVariant(world.Agents.Last(),variant,vetalaEquipment[variant],true);
         }
+        var hind=catalog.Single(c=>c.name=="CeryneianHind");
+        Check(hind.active && !hind.IsDomestic && hind.mythology==CreatureMythology.Greek
+            && hind.territoryRegion=="southern-europe" && hind.territory=="creature.territory.greece"
+            && hind.DietCategory==CreatureDiet.Herbivore && hind.Thirst.needsWater
+            && hind.Shelter.mode==CreatureShelterMode.TreeShade && hind.Shelter.requiredForSleep,
+            "Ceryneian Hind imports its Greek meadow profile");
+        Check(world.TrySpawnForTesting(hind,new Vector2Int(7,15)), "Spawn Ceryneian Hind");
+        var deer=world.Agents.Last();
+        var hindAnimator=deer.GetComponentInChildren<Animator>();
+        var hindSkin=deer.GetComponentInChildren<SkinnedMeshRenderer>();
+        Check(hindAnimator!=null && !hindAnimator.applyRootMotion && hindSkin!=null,
+            "Ceryneian Hind uses a skinned model with simulation movement");
+        Check(hindSkin.sharedMesh.subMeshCount==3 && hindSkin.sharedMaterials.Length==3
+            && hindSkin.sharedMaterials.All(material=>material!=null), "Hind has coat, antler and hoof materials");
+        foreach(var state in new[] { "idle", "walk_forward", "run_forward", "eating", "stand_to_sit", "attack", "hit", "death" })
+            Check(hindAnimator.HasState(0, Animator.StringToHash("Base Layer." + state)), "Ceryneian Hind animation " + state);
         var bakotsu=catalog.Single(c=>c.name=="Bakotsu");
         Check(bakotsu.active && bakotsu.mythology==CreatureMythology.Yokai && bakotsu.territoryRegion=="east-asia"
             && bakotsu.territory=="creature.territory.japan" && bakotsu.Shelter.mode==CreatureShelterMode.Gravestone
@@ -209,6 +225,8 @@ public static class CreatureAvailabilityValidation
             CheckSkeletonVariant(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Draugr" && actor.VisualVariant==variant),variant,draugrEquipment[variant]);
         for(int variant=0;variant<vetalaEquipment.Length;variant++)
             CheckSkeletonVariant(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Vetala" && actor.VisualVariant==variant),variant,vetalaEquipment[variant]);
+        Check(loadedWorld.Agents.Single(actor=>actor.Definition.name=="CeryneianHind").GetComponentInChildren<Animator>()!=null,
+            "Restore Ceryneian Hind");
         var restoredHorse=loadedWorld.Agents.Single(actor=>actor.Definition.name=="Bakotsu");
         CheckSkeletonVariant(restoredHorse,0,Array.Empty<string>());
         Check(loadedWorld.IsHiddenInShelter(restoredHorse), "Bakotsu keeps its gravestone on reload");

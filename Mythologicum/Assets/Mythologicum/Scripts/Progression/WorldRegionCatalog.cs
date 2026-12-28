@@ -24,7 +24,7 @@ namespace Mythologicum
             Region("northern-europe", ExpeditionContinent.Europe, .53f, .86f, "Illhveli", "Bjarndyrakongur", "Draugr"),
             Region("western-europe", ExpeditionContinent.Europe, .49f, .70f, "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm", "Gargoyle"),
             Region("eastern-europe", ExpeditionContinent.Europe, .57f, .72f, "Revenant"),
-            Region("southern-europe", ExpeditionContinent.Europe, .52f, .63f, "Gryphon"),
+            Region("southern-europe", ExpeditionContinent.Europe, .52f, .63f, "Gryphon", "CeryneianHind"),
             Region("north-africa", ExpeditionContinent.Africa, .51f, .53f),
             Region("west-africa", ExpeditionContinent.Africa, .46f, .43f, "NinkiNanka", "Catoblepas"),
             Region("central-africa", ExpeditionContinent.Africa, .54f, .36f, "MokeleMbembe", "Abada", "Catoblepas"),
