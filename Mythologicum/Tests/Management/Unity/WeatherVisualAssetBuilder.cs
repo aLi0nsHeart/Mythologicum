@@ -17,23 +17,24 @@ public static class WeatherVisualAssetBuilder
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var sky = new Material(Shader.Find("Mythologicum/Weather Sky")) { name = "Weather sky" };
-            sky.SetTexture("_Sunny", AssetDatabase.LoadAssetAtPath<Cubemap>("Assets/skybox DEMO/textures/2048x1024/20.png"));
-            sky.SetTexture("_Rainy", AssetDatabase.LoadAssetAtPath<Cubemap>("Assets/skybox DEMO/textures/2048x1024/18.png"));
-            sky.SetTexture("_Dry", AssetDatabase.LoadAssetAtPath<Cubemap>("Assets/skybox DEMO/textures/4096x2048/4.png"));
-            sky.SetTexture("_Foggy", AssetDatabase.LoadAssetAtPath<Cubemap>("Assets/skybox DEMO/textures/2048x1024/19.png"));
-            sky.SetColor("_Tint", new Color(.5f, .5f, .5f)); sky.SetFloat("_Exposure", 1);
+            const string skies = "Assets/Mythologicum/Textures/Environment/FarlandSkies/CloudyCrown_";
+            sky.SetTexture("_Sunny", AssetDatabase.LoadAssetAtPath<Cubemap>(skies + "Midday.png"));
+            sky.SetTexture("_Rainy", AssetDatabase.LoadAssetAtPath<Cubemap>(skies + "Midnight.png"));
+            sky.SetTexture("_Dry", AssetDatabase.LoadAssetAtPath<Cubemap>(skies + "Daybreak.png"));
+            sky.SetTexture("_Foggy", AssetDatabase.LoadAssetAtPath<Cubemap>(skies + "Sunset.png"));
+            sky.SetColor("_Tint", Color.white); sky.SetFloat("_Exposure", 1);
             Save(sky, "WeatherSky.mat");
             var rain = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = "Weather rain" };
             WeatherParticleUtility.MakeAlphaBlended(rain); rain.SetColor("_BaseColor", Color.white);
             Save(rain, "Rain.mat");
             var sunny = State("Sunny", new Color(1, .95f, .83f), 1.3f, new Color(.56f, .63f, .72f),
-                new Color(.64f, .75f, .82f), .0035f, new Color(.5f, .5f, .5f), 1, 0);
+                new Color(.64f, .75f, .82f), .0035f, Color.white, 1, 0);
             var rainy = State("Rainy", new Color(.72f, .81f, .96f), .65f, new Color(.4f, .46f, .54f),
-                new Color(.49f, .57f, .64f), .0065f, new Color(.5f, .53f, .58f), .9f, .8f);
+                new Color(.49f, .57f, .64f), .0065f, Color.white, 1, .8f);
             var dry = State("Dry", new Color(1, .66f, .35f), 1.25f, new Color(.68f, .57f, .45f),
-                new Color(.82f, .7f, .48f), .0045f, new Color(.58f, .5f, .4f), 1, 0);
+                new Color(.82f, .7f, .48f), .0045f, Color.white, 1, 0);
             var foggy = State("Foggy", new Color(.85f, .91f, 1), .8f, new Color(.58f, .64f, .68f),
-                new Color(.68f, .75f, .78f), .015f, new Color(.5f, .53f, .56f), .9f, 0);
+                new Color(.68f, .75f, .78f), .015f, Color.white, 1, 0);
             var root = new GameObject("Park weather rig");
             var manager = root.AddComponent<WeatherManager>(); manager.DefaultTransitionDuration = 12;
             root.AddComponent<LightModule>(); root.AddComponent<FogModule>(); root.AddComponent<ParkWeatherSkyModule>();

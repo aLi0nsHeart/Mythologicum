@@ -24,19 +24,19 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _Dry:
-        m_Texture: {fileID: 8900000, guid: 051b980d46087174980ad6d1a5b36f06, type: 3}
+        m_Texture: {fileID: 8900000, guid: 402365744cd14b5bb676e15a73296f66, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Foggy:
-        m_Texture: {fileID: 8900000, guid: b8bee2f31b7cea94097fef4608e066db, type: 3}
+        m_Texture: {fileID: 8900000, guid: 19b09fc751e347dea2a86835fe9f1da5, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Rainy:
-        m_Texture: {fileID: 8900000, guid: 7b9cbe58f3309ed4d9bf69d7309bf64f, type: 3}
+        m_Texture: {fileID: 8900000, guid: a8fa566704df47fab314aadacfe280b2, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Sunny:
-        m_Texture: {fileID: 8900000, guid: 85c18138a01899d41a1862e9b1d167c7, type: 3}
+        m_Texture: {fileID: 8900000, guid: 068146b1f4de4fa6997392eebdf7b39e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -44,7 +44,7 @@ Material:
     - _Exposure: 1
     - _Rotation: 0
     m_Colors:
-    - _Tint: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    - _Tint: {r: 1, g: 1, b: 1, a: 1}
     - _WeatherWeights: {r: 1, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

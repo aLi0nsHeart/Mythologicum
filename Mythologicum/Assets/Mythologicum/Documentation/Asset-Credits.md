@@ -1,5 +1,22 @@
 # Third-party art credits
 
+## Farland Skies - Cloudy Crown
+
+Version 1.0, Unity Asset Store package 60004. Source folders are under
+`Assets/FarlandSkies/Skyboxes`. Each sky uses all six matching PNGs from its
+`Textures` folder. Each project copy is a cubemap strip in
+`Assets/Mythologicum/Textures/Environment/FarlandSkies`.
+
+| Park weather | Source folder | Project texture |
+| --- | --- | --- |
+| Sunny | CloudyCrown_01_Midday | CloudyCrown_Midday.png |
+| Rainy | CloudyCrown_03_Midnight | CloudyCrown_Midnight.png |
+| Misty (Foggy) | CloudyCrown_04_Sunset | CloudyCrown_Sunset.png |
+| Dry | CloudyCrown_05_Daybreak | CloudyCrown_Daybreak.png |
+
+The weather sky and distant city haze share these cubemaps. The project uses
+its own weather shaders and transitions. The Evening set and demo are unused.
+
 ## Low Poly Animated Fantasy Creatures — polyperfect
 
 Version 2.2, Unity Asset Store package 292803. Imported under

@@ -10,7 +10,6 @@ namespace Mythologicum.Editor
     public static class DaylightSceneSetup
     {
         private const string ScenePath = "Assets/Mythologicum/Scenes/GameScene.unity";
-        private const string SkyPath = "Assets/Mythologicum/Materials/Lighting/DaylightSky.mat";
         private const string ProfilePath = "Assets/Mythologicum/Settings/DaylightVolume.asset";
 
         private static void Folder(string path)
@@ -27,23 +26,10 @@ namespace Mythologicum.Editor
             var scene = EditorSceneManager.GetActiveScene();
             if (scene.path != ScenePath)
                 throw new InvalidOperationException("Open GameScene before applying its daylight preset.");
-            Folder("Assets/Mythologicum/Materials/Lighting");
+            var weather = WeatherVisualDefinition.Current;
+            if (weather == null || weather.skyMaterial == null)
+                throw new InvalidOperationException("Assign the sky material in Resources/Weather/WeatherVisuals first.");
             Folder("Assets/Mythologicum/Settings");
-            var sky = AssetDatabase.LoadAssetAtPath<Material>(SkyPath);
-            if (sky == null)
-            {
-                sky = new Material(Shader.Find("Skybox/Procedural")) { name = "Daylight Sky" };
-                AssetDatabase.CreateAsset(sky, SkyPath);
-            }
-            sky.SetFloat("_SunDisk", 2f);
-            sky.EnableKeyword("_SUNDISK_HIGH_QUALITY");
-            sky.SetFloat("_SunSize", 0.035f);
-            sky.SetFloat("_SunSizeConvergence", 5f);
-            sky.SetFloat("_AtmosphereThickness", 1f);
-            sky.SetFloat("_Exposure", 1.1f);
-            sky.SetColor("_SkyTint", new Color(0.5f, 0.5f, 0.5f));
-            sky.SetColor("_GroundColor", new Color(0.55f, 0.67f, 0.74f));
-            EditorUtility.SetDirty(sky);
 
             Light sun = null;
             foreach (var light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -63,7 +49,7 @@ namespace Mythologicum.Editor
             sun.shadowNearPlane = 0.2f;
             sun.GetUniversalAdditionalLightData().usePipelineSettings = false;
             RenderSettings.sun = sun;
-            RenderSettings.skybox = sky;
+            RenderSettings.skybox = weather.skyMaterial;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.62f, 0.72f, 0.84f);
             RenderSettings.ambientEquatorColor = new Color(0.45f, 0.52f, 0.57f);

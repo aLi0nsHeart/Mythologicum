@@ -7,7 +7,7 @@ Shader "Mythologicum/Weather Sky"
         _Dry ("Dry sky", Cube) = "grey" {}
         _Foggy ("Foggy sky", Cube) = "grey" {}
         _WeatherWeights ("Weather weights", Vector) = (1,0,0,0)
-        _Tint ("Sky tint", Color) = (.5,.5,.5,1)
+        _Tint ("Sky tint", Color) = (1,1,1,1)
         _Exposure ("Exposure", Range(0,8)) = 1
         _Rotation ("Rotation", Range(0,360)) = 0
     }
@@ -42,7 +42,7 @@ Shader "Mythologicum/Weather Sky"
                 if (_WeatherWeights.y > .0001) sky += texCUBE(_Rainy, input.direction).rgb * _WeatherWeights.y;
                 if (_WeatherWeights.z > .0001) sky += texCUBE(_Dry, input.direction).rgb * _WeatherWeights.z;
                 if (_WeatherWeights.w > .0001) sky += texCUBE(_Foggy, input.direction).rgb * _WeatherWeights.w;
-                return half4(sky * _Tint.rgb * (2 * _Exposure), 1);
+                return half4(sky * _Tint.rgb * _Exposure, 1);
             }
             ENDCG
         }

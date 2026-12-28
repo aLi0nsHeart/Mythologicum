@@ -7,11 +7,11 @@ The saved `ParkWeather` forecast remains the only weather clock; the imported pa
 
 Select `Assets/Mythologicum/Resources/Weather/WeatherVisuals.asset`:
 
-- **Sunny / Rainy / Dry / Foggy** reference the four editable appearance presets in the same folder. Select a preset to adjust sunlight colour/intensity, ambient light, fog colour/density, sky tint/exposure, rain intensity/colour/speed and light wind tilt.
+- **Sunny / Rainy / Dry / Foggy** reference the four editable appearance presets in the same folder. Select a preset to adjust sunlight, ambient light, sky tint and exposure, rain and wind. White sky tint and exposure 1 preserve the artwork. The park disables global fog and uses local city smog.
 - **Transition Seconds** is the blend duration in simulation seconds (12 by default). Pausing stops the blend and rain animation; faster game speeds advance them.
-- **Dry Elevation Offset** lowers the sun relative to the scene's authored light. The default -20 degrees, orange light and warm sky produce a summer-evening look. Other weather restores the authored sun angle.
+- **Dry Elevation Offset** lowers the sun relative to the scene's authored light. The default -20 degrees and orange light accompany Daybreak. Other weather restores the authored sun angle.
 - **Rain Density / Rain Drop Width / Minimum and Maximum Rain Screen Size** control the budget and readability of the rain. The maximum size prevents nearby drops from filling the screen while zooming.
-- **Sky Material** points to `WeatherSky.mat`. Its four cubemap slots use the imported skybox DEMO skies: 20 (Sunny), 18 (Rainy), 4 (Dry) and 19 (Foggy). Replace any slot to change that weather's sky. Rotation turns the sky artwork.
+- **Sky Material** points to `WeatherSky.mat`. Sunny uses Midday, Rainy uses Midnight, Dry uses Daybreak and Foggy (Misty) uses Sunset. The GameScene preview uses Midday. Rotation turns all four skies together.
 - **Rig** points to `WeatherRig.prefab`. Open it to adjust the imported Rain Module's emission rate, spawn height and radius. Its Rain anchor reference follows the camera's ground focus at runtime, including the water-surface camera elevation, rather than moving the emitter high above the camera.
 
 The sky blends continuously between cubemaps, even if a transition is interrupted. Only active cubemap contributions are sampled. Sun, sky, fog and rain use the same appearance target. The original source presets and sky materials are never changed during gameplay; each park owns a runtime sky instance, released when leaving the scene. The main menu keeps its own environment.
@@ -22,9 +22,9 @@ Audio, snow and lightning modules are intentionally not attached. Weather audio 
 
 ## Imported dependencies
 
-The integration uses URP Dynamic Weather System's `WeatherManager`, `WeatherStateData`, `LightModule`, `FogModule` and `RainModule`, with a Mythologicum sky module for four-way cubemap blending. Source packs remain intact in `Assets/DynamicWeatherSystem` and `Assets/skybox DEMO`, including their documentation and demos; the game's runtime configuration lives entirely in Mythologicum's folders. Keeping the original imports makes future vendor updates and comparisons possible.
+The integration uses URP Dynamic Weather System's `WeatherManager`, `WeatherStateData`, `LightModule`, `FogModule` and `RainModule`, with a Mythologicum sky module for four-way cubemap blending. The sky artwork comes from Farland Skies - Cloudy Crown. Runtime sky textures are self-contained in `Assets/Mythologicum/Textures/Environment/FarlandSkies`.
 
-The selected sky images are already imported as cubemaps. The new sky and rain material assets reference their shaders directly so the required shaders are dependencies of player builds.
+To rebuild a Cloudy Crown cubemap, pack the six original 2048-pixel square faces in a single horizontal strip in this order — Left, Right, Up, Down, Front, Back. Copy at pixel size, ignoring image DPI. Import as an sRGB Cube with automatic layout, seamless mipmaps and a 1024-pixel face limit. The resulting cubemaps are ready at load time. The city smog samples the same skies with the same weather weights, tint and exposure.
 
 Graphics Settings uses Custom fog shader retention with the existing Linear, Exponential and Exponential Squared modes all retained. Automatic scene-only stripping removed the Exponential Squared variant because the authored scenes start with Linear fog; the weather pack changes modes at runtime. A standalone player check verifies that fog remains visible after building.
 

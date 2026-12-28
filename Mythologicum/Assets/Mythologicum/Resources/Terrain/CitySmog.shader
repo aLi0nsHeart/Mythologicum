@@ -9,7 +9,7 @@ Shader "Mythologicum/City Smog"
         _Dry ("Dry sky", Cube) = "grey" {}
         _Foggy ("Foggy sky", Cube) = "grey" {}
         _WeatherWeights ("Weather weights", Vector) = (0,0,0,0)
-        _Tint ("Sky tint", Color) = (.5,.5,.5,1)
+        _Tint ("Sky tint", Color) = (1,1,1,1)
         _Exposure ("Exposure", Float) = 1
         _Rotation ("Rotation", Float) = 0
     }
@@ -83,7 +83,7 @@ Shader "Mythologicum/City Smog"
                     if (_WeatherWeights.y > .0001) sky += SAMPLE_TEXTURECUBE_LOD(_Rainy,sampler_Rainy,dir,0).rgb * _WeatherWeights.y;
                     if (_WeatherWeights.z > .0001) sky += SAMPLE_TEXTURECUBE_LOD(_Dry,sampler_Dry,dir,0).rgb * _WeatherWeights.z;
                     if (_WeatherWeights.w > .0001) sky += SAMPLE_TEXTURECUBE_LOD(_Foggy,sampler_Foggy,dir,0).rgb * _WeatherWeights.w;
-                    smog = lerp(smog, sky * _Tint.rgb * (2 * _Exposure), skyBlend);
+                    smog = lerp(smog, sky * _Tint.rgb * _Exposure, skyBlend);
                 }
                 return half4(smog, haze);
             }

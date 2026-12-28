@@ -55,8 +55,10 @@ public static class WeatherVisualValidation
         Material menuSky = RenderSettings.skybox; var menuFogMode = RenderSettings.fogMode; bool menuFog = RenderSettings.fog;
         var settings = WeatherVisualDefinition.Current;
         Check(settings != null && settings.rig != null && settings.skyMaterial != null, "Visual settings, rig and sky material import correctly");
-        foreach (var name in new[] { "_Sunny", "_Rainy", "_Dry", "_Foggy" })
-            Check(settings.skyMaterial.GetTexture(name) is Cubemap cube && cube.width > 0, name + " uses an actual imported sky cubemap");
+        foreach (var (slot, sky) in new[] { ("_Sunny", "Midday"), ("_Rainy", "Midnight"), ("_Dry", "Daybreak"), ("_Foggy", "Sunset") })
+            Check(settings.skyMaterial.GetTexture(slot) is Cubemap cube && cube.width > 0 &&
+                AssetDatabase.GetAssetPath(cube) == "Assets/Mythologicum/Textures/Environment/FarlandSkies/CloudyCrown_" + sky + ".png",
+                slot + " uses the project copy of Cloudy Crown " + sky);
         var sourceJson = Enumerable.Range(0, 4).Select(i => JsonUtility.ToJson(settings.State((WeatherKind)i))).ToArray();
         Object.FindFirstObjectByType<SceneNavigation>().StartConfiguredGame(new MapGenerationOptions {
             width = 50, depth = 50, relief = 0, forestDensity = 0, featureSize = 28, seed = 134781 });
@@ -78,7 +80,7 @@ public static class WeatherVisualValidation
             var state = settings.State(kind);
             Near(state.lightIntensity, sun.intensity, kind + " drives sunlight intensity");
             Check(Vector4.Distance(sun.color, state.lightColor) < .002f, kind + " drives sunlight colour");
-            Near(state.fogDensity, RenderSettings.fogDensity, kind + " drives scene fog");
+            Check(!RenderSettings.fog, kind + " leaves global fog off so the city smog stays local");
             Near(state.rainIntensity, visuals.Rain.CurrentIntensity, kind + " drives precipitation");
             var weights = visuals.Manager.GetModule<ParkWeatherSkyModule>().Weights;
             Near(1, weights[(int)kind], kind + " selects its imported sky");
