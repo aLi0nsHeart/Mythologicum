@@ -66,6 +66,7 @@ MonoBehaviour:
       species:
       - Illhveli
       - Bjarndyrakongur
+      - Draugr
     - id: western-europe
       name: expedition.region.western_europe
       continent: 1

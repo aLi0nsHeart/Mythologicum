@@ -13,6 +13,7 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 | Hitotsume | Yokai | 80 / 0 / 20 | Feeds by frightening visitors; eager to escape; climbs wood | 1 |
 | Yurei (inactive) | Yokai | 120 / 35 / 60 | Needs no food or water, phases through fences and sleeps inside gravestones | 1-20 |
 | Revenant | European folklore | 150 / 35 / 60 | Needs no food or water, phases through fences and sleeps inside gravestones | 1-20 |
+| Draugr | Nordic folklore | 180 / 40 / 60 | Needs no food or water, phases through fences and sleeps inside gravestones | 1-20 |
 | Oni | Yokai | 400 / 90 / 100 | Hunts goats and visitors; rapid hunger; seeks to break vulnerable fences | 1-3 |
 | Bjarndýrakóngur | Nordic folklore | 220 / 48 / 58 | Hunts live prey on rocky ground and sleeps in a cave | 1 |
 | Gargoyle (Groteske) | Medieval bestiary | 155 / 32 / 45 | Swoops on live prey and sleeps on a boulder or gravestone | 1 |
@@ -24,6 +25,12 @@ Both use `Gryphon.asset`, one Southern Europe expedition entry and shared resear
 Use **R** in developer placement to cycle between them. The **Aquatic** settings
 for preferred water area and minimum swim depth specify how much fishing water
 the bird needs and which depths qualify. Leave swimming disabled.
+
+**Draugr** is one Northern European species. Each individual keeps its model
+and equipment on reload. The Soldier (0) carries a sword and shield, the
+Archer (1) a crossbow and the Boss (2) a poleaxe. The three variants share
+combat stats and attack range. The Soldier represents the species in the
+encyclopedia. Keep the variant order stable for existing saves.
 
 **Gargoyle** and **Groteske** are names for the same Western Europe species.
 Use `Gargoyle.asset` for both. The Research Centre accepts either name.
@@ -61,6 +68,11 @@ starts at the head joint or, if absent, the model centre. The Nandi Bear uses
 this to keep its eyes and muzzle in frame below the branches. A width of zero
 restores automatic framing. These controls leave the encyclopedia scale unchanged.
 
+Use **Portrait Camera Direction** to choose a different view for a species.
+It points from the portrait centre towards the camera. Positive Z faces the
+creature head-on. A slightly negative Y lets the camera look under the Draugr's
+helmet. Set all three components to zero to restore the default view.
+
 The encyclopedia compares each silhouette with an adult visitor scaled to
 **1.80 metres**. Both share the same ground line and scale. The displayed length
 and height measure the visible side view, including horns, tails and other
@@ -85,7 +97,7 @@ that definition's font and the normal localization fallbacks.
 
 ## Hunger, fear and health
 
-Hunger runs from **0 (full)** to **100 (starving)**. **Initial Hunger**, **Hunger Per Second**, **Hunt Threshold** and **Food Relief** tune the feeding loop. Goat grazing uses **Graze Seconds**. Carnivores pursue matching **Prey Tags**. Revenants and Yurei never gain hunger. Oni gains 4 per second.
+Hunger runs from **0 (full)** to **100 (starving)**. **Initial Hunger**, **Hunger Per Second**, **Hunt Threshold** and **Food Relief** tune the feeding loop. Goat grazing uses **Graze Seconds**. Carnivores pursue matching **Prey Tags**. Draugr, Revenants and Yurei never gain hunger. Oni gains 4 per second.
 
 Hitotsume has **Fear** diet and **Feeds On Fear** enabled. It approaches a visitor, performs a timed scare, and gains hunger relief from a successful fright without dealing damage. **Scare Range** is 6 metres, **Scare Seconds** is 1.5 and **Scare Cooldown Seconds** is 8. A scare is distinct from an attack.
 
@@ -97,7 +109,7 @@ Fear runs from **0 (calm)** to **100 (terrified)**. A visible creature with a hi
 
 Chupacabras want **2 trees within 12 metres**, **100 square metres** of reachable space and a group of 2-3. They must reach and climb a tree before sleeping restores energy.
 
-Revenants and Yurei each want **2 gravestones within 12 metres** and **60 square metres** of reachable space. Place gravestones from **Enclosures > Place gravestones**. Both species sleep inside a reachable gravestone and retreat there when frightened. Removing the occupied gravestone wakes the creature. Neither species can sleep on bare ground.
+Draugr, Revenants and Yurei each want **2 gravestones within 12 metres** and **60 square metres** of reachable space. Place gravestones from **Enclosures > Place gravestones**. All three species sleep inside a reachable gravestone and retreat there when frightened. Removing the occupied gravestone wakes the creature. None can sleep on bare ground.
 
 Oni wants **500 square metres** of reachable space per animal and tolerates groups up to 3. Hitotsume prefers solitude and 80 square metres. Goats need 48 square metres and prefer 2-8 other goats. Goat, Hitotsume and Oni sleep on the ground.
 
@@ -109,7 +121,7 @@ Energy runs from **100 (rested)** to **0 (exhausted)**; exhaustion is its invers
 
 Casual exploration uses walking routes. Local food and sleep sites are preferred. **Settling Seconds** delays non-urgent climbing for newly placed animals (45 seconds by default); severe hunger, exhaustion, fleeing and a deliberate escape intention can override that caution. Gaps remain ordinary ground.
 
-| Fence | Health | Climbing | Digging | Revenant and Yurei phasing |
+| Fence | Health | Climbing | Digging | Draugr, Revenant and Yurei phasing |
 | --- | --- | --- | --- | --- |
 | Wooden | 120 | Allowed | Allowed | Allowed |
 | Spiked | 220 | Blocked | Allowed | Allowed |
@@ -119,7 +131,7 @@ Casual exploration uses walking routes. Local food and sleep sites are preferred
 | Aviary | 500 | Blocked | Allowed | Allowed |
 | Aquarium | 650 | Blocked | Blocked | Allowed |
 
-These permissions apply to creatures with the corresponding ability. Revenants and Yurei can phase through eligible barriers at any hunger level. Phasing leaves the fence intact.
+These permissions apply to creatures with the corresponding ability. Draugr, Revenants and Yurei can phase through eligible barriers at any hunger level. Phasing leaves the fence intact.
 
 All standard fences take full damage from creature strikes. Reinforced fences give keepers more time to repair damage. At zero health the barrier disappears and its edge becomes traversable.
 

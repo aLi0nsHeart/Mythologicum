@@ -32,7 +32,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | North America | Chupacabra, Wendigo, Thunderbird, Kalupelik |
 | Central America, Caribbean, South America | Chupacabra |
 | British Isles | Aspidochelone, Kelpie |
-| Northern Europe | Illhveli, Bjarndýrakóngur |
+| Northern Europe | Illhveli, Bjarndýrakóngur, Draugr |
 | Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle |
 | Eastern Europe | Revenant |
 | Southern Europe | Gryphon (Hyppogryph) |

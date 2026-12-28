@@ -57,8 +57,10 @@ namespace Mythologicum
                 Sample(body, false);
                 var size = new Vector2(bounds.size.z, bounds.size.y);
                 GetPortraitFrame(body.transform, definition, out Vector3 centre, out float diameter);
-                var eye = ((definition.tags & CreatureTags.Fish) != 0
-                    ? new Vector3(1f, 1.15f, .3f) : new Vector3(-.66f, .12f, .85f)).normalized;
+                var eye = definition.portraitCameraDirection.normalized;
+                if (eye.x * eye.x + eye.z * eye.z < .0001f)
+                    eye = ((definition.tags & CreatureTags.Fish) != 0
+                        ? new Vector3(1f, 1.15f, .3f) : new Vector3(-.66f, .12f, .85f)).normalized;
                 portrait = Render(definition.name + " portrait", eye, centre, Vector2.one * diameter, 256, 256, false);
                 var silhouette = Silhouette(definition.name, Vector3.left, size);
                 return new CreaturePreview(portrait, silhouette, size);

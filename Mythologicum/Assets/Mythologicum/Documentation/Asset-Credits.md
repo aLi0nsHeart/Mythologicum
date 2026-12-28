@@ -33,6 +33,23 @@ The two materials use the following maps under `Textures/Creatures/`.
 | Emission | `Textures_Creatures_EMIT/Skeleton_Mage_EMIT_2k.png` | — |
 | Metallic | — | `Textures_Creatures_METAL/Weapons_Skeleton_METAL_2k.png` |
 
+Draugr uses the following three skeletons at native scale. Each uses its own
+rig and Idle, Walk, Run, Attack, Hit and Death clips. Weapon placement follows
+the corresponding pack prefabs under `_Prefabs/Creatures` and `_Prefabs/Weapons`.
+
+| Variant | Model in `Meshes/Skeletons/` | Equipment in `Meshes/_Weapons/` |
+| --- | --- | --- |
+| Soldier | `SKM_Skeleton_Soldier.fbx` | `SM_Sword_Skeleton.fbx`, `SM_Shield_Skeleton.fbx` |
+| Archer | `SKM_Skeleton_Archer.fbx` | `SM_Crossbow_Skeleton.fbx` |
+| Boss | `SKM_Skeleton_Soldier_Boss.fbx` | `SM_Poleaxe_Skeleton.fbx` |
+
+Under `Textures/Creatures/`, each body uses its model name without `SKM_`
+for the colour (`_COL_2k.png`), ambient occlusion (`_AO_2k.png`), emission
+(`_EMIT_2k.png`) and metallic (`_METAL_2k.png`) maps. The last three come
+from `Textures_Creatures_AO`, `Textures_Creatures_EMIT` and `Textures_Creatures_METAL`.
+All four weapons share the project's `Materials/Creatures/Revenant/SkeletonStaff.mat`
+and its three `Weapons_Skeleton` maps listed above.
+
 Gargoyle (also called Groteske) uses both `Meshes/Gargoyles/SKM_Gargoyle.fbx`
 and `Meshes/Gargoyles/SKM_Gargoyle_Boss.fbx`. Both variants use their own
 rig, Idle, Walk, Run, Attack, Hit, Death, TakingOff, Flying and Landing clips.
@@ -56,8 +73,9 @@ Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
 `Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`,
 `Creatures/NandiBear`, `Creatures/Bjarndyrakongur`, `Creatures/Waldschrat`,
 `Creatures/Kelpie`, `Creatures/Gargoyle`, `Creatures/Groteske`, `Creatures/Gryphon`,
-`Creatures/Catoblepas` or `Creatures/Revenant`. Each uses project URP materials
-and an Animator Controller. The Revenant holds a still idle pose during sedation.
+`Creatures/Catoblepas`, `Creatures/Revenant` or `Creatures/Draugr`. Each uses project
+URP materials and an Animator Controller. Revenant and Draugr hold a still
+idle pose during sedation.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear
 feeding and resting loops adapt poses from the hit and death clips respectively.

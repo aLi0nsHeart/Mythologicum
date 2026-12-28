@@ -55,6 +55,17 @@ public static class CreatureAvailabilityValidation
         EditorApplication.EnterPlaymode();
     }
 
+    static void CheckDraugrVariant(CreatureAgent actor, int variant)
+    {
+        // Occupied gravestones hide the model until the sleeping creature wakes.
+        var animator = actor.GetComponentInChildren<Animator>(true);
+        Check(actor.VisualVariant == variant && animator != null && animator.runtimeAnimatorController != null && !animator.applyRootMotion,
+            "Draugr variant uses its animated model");
+        var weapons = animator.GetComponentsInChildren<MeshRenderer>(true).Select(mesh => mesh.name).ToArray();
+        var expected = new[] { new[] { "Sword", "Shield" }, new[] { "Crossbow" }, new[] { "Poleaxe" } };
+        Check(expected[variant].All(item => weapons.Contains("Skeleton " + item)), "Draugr equipment " + variant);
+    }
+
     static IEnumerator Test()
     {
         while (!Object.FindFirstObjectByType<MainMenuPresentation>()) yield return null;
@@ -134,6 +145,18 @@ public static class CreatureAvailabilityValidation
         var world=Field<CreatureWorld>(park,"creatureWorld");
         Check(Field<CreatureDefinition>(park,"selectedCreature")==test.Key &&
             world.TrySpawnForTesting(test.Key,new Vector2Int(16,16)), "Developer placement");
+        var draugr=catalog.Single(c=>c.name=="Draugr");
+        Check(draugr.active && draugr.VisualVariantCount==3 && draugr.mythology==CreatureMythology.Nordic
+            && !draugr.needsFood && !draugr.Thirst.needsWater && draugr.Shelter.mode==CreatureShelterMode.Gravestone
+            && draugr.canPhaseFences && draugr.requiredGravestones==2, "Draugr imports its undead profile");
+        for(int variant=0;variant<3;variant++)
+        {
+            Check(world.TrySpawnForTesting(draugr,new Vector2Int(22,12+variant*6),variant), "Spawn Draugr variant");
+            CheckDraugrVariant(world.Agents.Last(),variant);
+            var animator=world.Agents.Last().GetComponentInChildren<Animator>();
+            foreach(var state in new[] { "idle", "walk_forward", "run_forward", "attack", "hit", "death", "stand_to_sit" })
+                Check(animator.HasState(0, Animator.StringToHash("Base Layer." + state)), "Draugr animation " + state);
+        }
         var inbox=park.Progression.Inbox;
         foreach (var species in new[]{hidden,goat})
             inbox.PostLocalized("creature-study:"+species.name,ParkNoticeKind.ResearchFinished,
@@ -154,6 +177,8 @@ public static class CreatureAvailabilityValidation
               Object.FindFirstObjectByType<BuildModeController>()?.IsReady!=true) yield return null;
         var loaded=Object.FindFirstObjectByType<BuildModeController>();
         var loadedWorld=Field<CreatureWorld>(loaded,"creatureWorld");
+        for(int variant=0;variant<3;variant++)
+            CheckDraugrVariant(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Draugr" && actor.VisualVariant==variant),variant);
         var letters=loaded.Progression.Inbox.Entries;
         Check(letters.Any(n=>n.key=="creature-study:Goat") && !letters.Any(n=>n.key=="creature-study:"+hidden.name),
             "Only active species letters shown after load");

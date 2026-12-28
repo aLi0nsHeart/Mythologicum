@@ -260,6 +260,8 @@ namespace Mythologicum
         public float portraitDiameter;
         [Tooltip("Offset from the head joint in model axes when a portrait width is set.")]
         public Vector3 portraitOffset;
+        [Tooltip("Direction from the portrait centre to the camera in model axes. Zero uses the default view.")]
+        public Vector3 portraitCameraDirection;
 
         [Header("Placeholder appearance and simulation bounds")]
         public Color color = new Color(0.85f, 0.8f, 0.65f);

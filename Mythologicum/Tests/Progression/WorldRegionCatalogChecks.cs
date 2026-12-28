@@ -46,11 +46,13 @@ public static class WorldRegionCatalogChecks
         }
         var expectedSpecies = new[] { "Chupacabra", "Hitotsume", "Yurei", "Oni", "Kappa", "Nokk", "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm", "Gargoyle",
             "AllghoiKhorkhoi", "MokeleMbembe", "NinkiNanka", "Abada", "NandiBear", "Dingonek", "Marozi", "Grootslang", "Inkanyamba", "Aigamuxa", "Manticore",
-            "Wendigo", "Thunderbird", "Kalupelik", "Illhveli", "Aspidochelone", "Bjarndyrakongur", "Gryphon", "Catoblepas", "Revenant" };
+            "Wendigo", "Thunderbird", "Kalupelik", "Illhveli", "Aspidochelone", "Bjarndyrakongur", "Gryphon", "Catoblepas", "Revenant", "Draugr" };
         var actualSpecies = new HashSet<string>(regions.SelectMany(region => region.species));
         Check(actualSpecies.SetEquals(expectedSpecies) && !actualSpecies.Contains("Goat"), "The new grouping retains every mythological species and excludes domestic goats.");
         Check(regions.Single(region => region.id == "northern-europe").species.Contains("Bjarndyrakongur"),
             "The Bear King is found in Northern Europe.");
+        Check(regions.Single(region => region.id == "northern-europe").species.Count(id => id == "Draugr") == 1,
+            "All three Draugr forms share one Northern Europe entry.");
         Check(regions.Single(region => region.id == "southern-europe").species.SequenceEqual(new[]{"Gryphon"}),
             "Both Gryphon forms share one Southern Europe entry.");
         Check(regions.Single(region => region.id == "eastern-europe").species.SequenceEqual(new[]{"Revenant"}),
