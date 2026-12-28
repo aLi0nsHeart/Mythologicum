@@ -70,6 +70,88 @@ public static class CreatureAvailabilityValidation
                 Check(animator.HasState(0, Animator.StringToHash("Base Layer." + state)), label + " animation " + state);
     }
 
+    static void CheckOrcModel(CreatureAgent actor, string model, params string[] equipment)
+    {
+        var rig = actor.GetComponentInChildren<Animator>(true);
+        Check(rig != null && rig.runtimeAnimatorController.name == model && !rig.applyRootMotion, model + " animated rig");
+        var props = rig.GetComponentsInChildren<MeshRenderer>(true).Select(m => m.name).ToArray();
+        Check(props.Length == equipment.Length && equipment.All(props.Contains), model + " equipment");
+        foreach (var state in new[] { "idle", "walk_forward", "run_forward", "attack", "hit", "death", "stand_to_sit" })
+            Check(rig.HasState(0, Animator.StringToHash("Base Layer." + state)), model + " animation " + state);
+        if (actor.Definition.feedsOnFear)
+            Check(rig.HasState(0, Animator.StringToHash("Base Layer.scare")), model + " scare animation");
+        if (model == "RakshasaSorcerer")
+            Check(rig.HasState(0, Animator.StringToHash("Base Layer.cast")), model + " casting animation");
+    }
+
+    // The isolated field is flat, has no barriers and lies outside the park's baked NavMesh.
+    sealed class OpenField : ICreaturePathfinder
+    {
+        public int Revision => 1;
+        public bool CanTravel(CreatureTravelProfile profile, Vector3 from, Vector3 to) => true;
+        public CreaturePathResult FindPath(CreatureTravelProfile profile, Vector3 start, Vector3 destination,
+            CreaturePassage permissions, List<CreatureWaypoint> result)
+        {
+            result.Clear();
+            result.Add(new CreatureWaypoint(start));
+            result.Add(new CreatureWaypoint(destination));
+            return CreaturePathResult.Complete;
+        }
+    }
+
+    static void CheckOrcTraits(CreatureDefinition[] catalog)
+    {
+        var oni = catalog.Single(c => c.name == "Oni");
+        var ogre = catalog.Single(c => c.name == "Ogre");
+        var rakshasa = catalog.Single(c => c.name == "Rakshasa");
+        var zimwi = catalog.Single(c => c.name == "Zimwi");
+        Check(oni.damage > ogre.damage && oni.canBreakFences && ogre.maximumHealth > oni.maximumHealth
+            && ogre.energyDrainPerSecond < oni.energyDrainPerSecond, "Oni strength and Ogre endurance");
+        Check(zimwi.mythology == CreatureMythology.EastAfrican && zimwi.damage == 0 && zimwi.feedsOnFear
+            && zimwi.Shelter.mode == CreatureShelterMode.TreeShade && zimwi.canUseScarecrows, "Zimwi care settings");
+
+        var grid = new SquareBuildGrid(new Vector3(1100, 0, -1600), 2f, 18, 16);
+        var fences = new FenceLayout(grid);
+        var environment = new EnvironmentGrid(grid);
+        var simulation = ScriptableObject.CreateInstance<CreatureSimulationDefinition>();
+        simulation.placementSpacingTiles = 0;
+        var guest = ScriptableObject.CreateInstance<CreatureDefinition>();
+        guest.tags = CreatureTags.Visitor;
+        guest.threat = 1;
+        var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+        var world = new CreatureWorld(grid, fences, new ParkBuildingNetwork(grid, fences), null,
+            material, new[] { zimwi, rakshasa }, environment, simulation, new OpenField());
+        try
+        {
+            Check(world.TrySpawn(zimwi, new Vector2Int(4, 4), visualVariant: 1), "Spawn Drummer");
+            var drummer = world.Agents.Last();
+            Check(environment.AddScarecrow(drummer.Cell), "Add practice target");
+            drummer.Vitals.Restore(90, 0);
+            var observer = world.SpawnExternal(guest, new Vector2Int(12, 4));
+            Check(observer != null && world.FindThreat(observer, 20) == null, "Distant visitor overlooks Zimwi");
+            for (int i = 0; i < 10 && drummer.Activity != CreatureActivity.Scaring; i++) world.Tick(.1f);
+            Check(drummer.Activity == CreatureActivity.Scaring, "Drummer practises on a reachable scarecrow");
+            Check(world.FindThreat(observer, 20) == drummer, "A scare exposes Zimwi at a distance");
+            for (int i = 0; i < 23; i++) world.Tick(.1f);
+            Check(world.FindThreat(observer, 20) == drummer && drummer.Vitals.Hunger < 40, "Scare grants food and reveals Zimwi during cooldown");
+
+            Check(world.TrySpawn(rakshasa, new Vector2Int(13, 10)), "Spawn Rakshasa");
+            var hunter = world.Agents.Last();
+            var phase = typeof(CreatureWorld).GetMethod("CanPhase", BindingFlags.Instance | BindingFlags.NonPublic);
+            hunter.Vitals.Restore(64, 0);
+            Check(!(bool)phase.Invoke(world, new object[] { hunter }), "Fed Rakshasa stays grounded");
+            hunter.Vitals.Restore(65, 0);
+            Check((bool)phase.Invoke(world, new object[] { hunter }), "Hungry Rakshasa can phase");
+        }
+        finally
+        {
+            world.Dispose();
+            Object.Destroy(guest);
+            Object.Destroy(simulation);
+            Object.Destroy(material);
+        }
+    }
+
     static void CheckFuzhuBlossoms(CreatureAgent actor)
     {
         var skin=actor.GetComponentInChildren<SkinnedMeshRenderer>();
@@ -218,6 +300,28 @@ public static class CreatureAvailabilityValidation
         horse.Energy.Spend(100);
         for(int i=0;i<200 && !world.IsHiddenInShelter(horse);i++) world.Tick(.05f);
         Check(horse.Activity==CreatureActivity.Sleeping && world.IsHiddenInShelter(horse), "Bakotsu rests inside its gravestone");
+        CheckOrcTraits(catalog);
+        var pairs = new[] {
+            ("Oni", "east-asia", new[] { "OniRed", "OniBlue" }, new[] { Array.Empty<string>(), Array.Empty<string>() }),
+            ("Ogre", "western-europe", new[] { "OgreSpearman", "OgreAxeman" }, new[] { new[] { "Catcher" }, new[] { "Bardiche" } }),
+            ("Rakshasa", "south-asia", new[] { "RakshasaArcher", "RakshasaSorcerer" }, new[] { new[] { "Bow", "Arrow" }, new[] { "Staff" } }),
+            ("Zimwi", "east-africa", new[] { "ZimwiCleaver", "ZimwiDrummer" }, new[] { new[] { "Cleaver", "Shield" }, new[] { "Drum", "Drum_Stick", "Banner" } })
+        };
+        for (int i = 0; i < pairs.Length; i++)
+        {
+            var (id, regionId, models, gear) = pairs[i];
+            var species = catalog.Single(c => c.name == id);
+            Check(species.active && species.VisualVariantCount == 2 && species.territoryRegion == regionId
+                && park.Progression.Eligible(regionId, "dangerous").Contains(id) && book.OpenSpecies(species), id + " availability");
+            book.Close();
+            for (int v = 0; v < 2; v++)
+            {
+                Check(world.TrySpawnForTesting(species, new Vector2Int(4 + i * 8, 4 + v * 24), v), "Spawn " + models[v]);
+                var actor = world.Agents.Last();
+                Check(actor.VisualVariant == v, models[v] + " selection");
+                CheckOrcModel(actor, models[v], gear[v]);
+            }
+        }
         var inbox=park.Progression.Inbox;
         foreach (var species in new[]{hidden,goat})
             inbox.PostLocalized("creature-study:"+species.name,ParkNoticeKind.ResearchFinished,
@@ -248,6 +352,9 @@ public static class CreatureAvailabilityValidation
         var restoredHorse=loadedWorld.Agents.Single(actor=>actor.Definition.name=="Bakotsu");
         CheckSkeletonVariant(restoredHorse,0,Array.Empty<string>());
         Check(loadedWorld.IsHiddenInShelter(restoredHorse), "Bakotsu keeps its gravestone on reload");
+        foreach (var (id, _, models, gear) in pairs)
+            for (int v = 0; v < 2; v++)
+                CheckOrcModel(loadedWorld.Agents.Single(a => a.Definition.name == id && a.VisualVariant == v), models[v], gear[v]);
         var letters=loaded.Progression.Inbox.Entries;
         Check(letters.Any(n=>n.key=="creature-study:Goat") && !letters.Any(n=>n.key=="creature-study:"+hidden.name),
             "Only active species letters shown after load");

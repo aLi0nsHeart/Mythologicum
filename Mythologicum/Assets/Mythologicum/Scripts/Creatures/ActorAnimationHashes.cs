@@ -8,6 +8,8 @@ namespace Mythologicum
         internal static readonly int Idle = Animator.StringToHash("Base Layer.idle");
         internal static readonly int Death = Animator.StringToHash("Base Layer.death");
         internal static readonly int Hit = Animator.StringToHash("Base Layer.hit");
+        internal static readonly int Cast = Animator.StringToHash("Base Layer.cast");
+        internal static readonly int Scare = Animator.StringToHash("Base Layer.scare");
         private static readonly int Rest = Animator.StringToHash("Base Layer.stand_to_sit");
         private static readonly int Eat = Animator.StringToHash("Base Layer.eating");
         private static readonly int Attack = Animator.StringToHash("Base Layer.attack");
@@ -19,6 +21,7 @@ namespace Mythologicum
         internal static int For(string state) => state switch {
             "death" => Death, "hit" => Hit, "stand_to_sit" => Rest, "eating" => Eat,
             "takeoff" => Takeoff, "fly" => Fly, "land" => Land,
+            "cast" => Cast, "scare" => Scare,
             "attack" => Attack, "run_forward" => Run, "walk_forward" => Walk, _ => Idle
         };
     }

@@ -118,10 +118,17 @@ namespace Mythologicum
             return false;
         }
 
+        internal bool DisguisedFromVisitors(CreatureAgent actor, float distance)
+            => actor.Definition.disguisesThreat && actor.Definition.feedsOnFear
+                && actor.Activity != CreatureActivity.Scaring && time >= actor.ScareAfter
+                && distance > ScareDistance(actor);
+
         private bool AnimateScare(CreatureAgent agent)
         {
             if (!agent.Alive || agent.Activity != CreatureActivity.Scaring || agent.IsSedated)
             { RestoreScarePose(agent); return false; }
+            if (agent.BodyAnimator != null && agent.BodyAnimator.HasState(0, ActorAnimationHashes.Scare))
+                return false;
             if (!agent.ScarePoseActive)
             {
                 agent.ScareBodyScale = agent.Body.localScale; agent.ScarePoseActive = true;

@@ -20,6 +20,34 @@ The source model also includes Jog. The material uses the colour map
 `Textures/Creatures/Textures_Creatures_AO/Bull_Fantasy_AO_2k.png` and emission map
 `Textures/Creatures/Textures_Creatures_EMIT/Bull_Fantasy_EMIT_2k.png`.
 
+The following pairs use polyperfect's Orc rigs. The source column identifies
+`Meshes/Orcs/SKM_Orc_<source>.fbx` and the matching socket layout in
+`_Prefabs/Creatures/Orc_<source>.prefab`. Equipment names refer to
+`Meshes/_Weapons/SM_<item>_Orc.fbx`.
+
+| Species and variant | Project folder | Source | Equipment |
+| --- | --- | --- | --- |
+| Oni · Red | OniRed | Female | None |
+| Oni · Blue | OniBlue | Male | None |
+| Ogre · Spearman | OgreSpearman | Warrior_Catcher | Catcher |
+| Ogre · Axeman | OgreAxeman | Warrior | Bardiche |
+| Rakshasa · Archer | RakshasaArcher | Archer | Bow, Arrow |
+| Rakshasa · Sorcerer | RakshasaSorcerer | Shaman | Staff |
+| Zimwi · Cleaver Warrior | ZimwiCleaver | Warrior_Cleaver | Cleaver, Shield |
+| Zimwi · Drummer | ZimwiDrummer | Warrior_Drummer | Drum, Drum_Stick, Banner |
+
+Each project folder appears under `Creatures` in Models, Textures, Materials,
+Animations and Prefabs. The skinned mesh separates tinted skin from the original
+clothing and equipment. All eight use Idle, Walk, Run, Attack, Hit and Death.
+Warrior supplies Death1 and Death2. Shaman adds Cast and Warrior_Drummer adds
+Play. The controllers reuse Idle for resting and eating.
+
+Each uses `Textures/Creatures/Orc_<source>_COL_2k.png` and the corresponding
+`_METAL_2k.png`. Metallic maps come from `Textures_Creatures_METAL` for Female,
+Male, Archer and Warrior_Drummer and from `Textures_Creatures_AO` for the
+other four. All except Archer also use the corresponding `_AO_2k.png` in
+`Textures_Creatures_AO`.
+
 Ceryneian Hind uses `Meshes/Stags/SKM_Stag_Fantasy_Common.fbx` at native scale,
 including the rig and Idle, Walk, Run, Eat, Attack, Hit and Death clips.
 The FBX also retains Jog. The coat uses `Textures/Creatures/Stag_Fantasy_Common_COL_2k.png`

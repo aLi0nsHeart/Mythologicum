@@ -1,12 +1,14 @@
 # Yokai monster art
 
-The three supplied models from tt-3d's **Low Poly Japanese Yokai Stater pack**, Asset Store product 386276, now represent independent playable species:
+The original tt-3d **Low Poly Japanese Yokai Stater pack**, Asset Store product 386276,
+supplied three prototype models. Oni now uses two polyperfect rigs. The former
+`Prefabs/Creatures/Oni/Oni.prefab` remains in the project pending cleanup.
 
 | Gameplay species | Visual prefab | Gameplay definition |
 | --- | --- | --- |
 | Hitotsume | `Prefabs/Creatures/Hitotume/Hitotume.prefab` | `Resources/Creatures/Hitotsume.asset` |
 | Yurei | `Prefabs/Creatures/Yurei/Yurei.prefab` | `Resources/Creatures/Yurei.asset` |
-| Oni | `Prefabs/Creatures/Oni/Oni.prefab` | `Resources/Creatures/Oni.asset` |
+| Oni | `Prefabs/Creatures/OniRed/OniRed.prefab` and `Prefabs/Creatures/OniBlue/OniBlue.prefab` | `Resources/Creatures/Oni.asset` |
 
 Chupacabra has returned to the capsule placeholder: its species asset has no visual prefab. Its climbing, tree sleep and hunter identity remain independent of the humanoid models.
 

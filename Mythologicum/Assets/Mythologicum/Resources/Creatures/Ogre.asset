@@ -1,0 +1,129 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9f13e9dcb024d109430b42831e1204c, type: 3}
+  m_Name: Ogre
+  m_EditorClassIdentifier:
+  active: 1
+  displayName: creature.name.ogre
+  visitorAppeal:
+    thrill: 1
+    wonder: 0.45
+    adventure: 0.95
+    children: 0.1
+  diet: 0
+  needsFood: 1
+  tags: 2
+  preyTags: 29
+  fearedTags: 0
+  manuallyPlaceable: 1
+  pettable: 0
+  rating: 4
+  initialHunger: 55
+  hungerPerSecond: 2
+  huntThreshold: 50
+  foodRelief: 60
+  grazeSeconds: 3
+  initialEnergy: 100
+  energyDrainPerSecond: 0.18
+  strenuousEnergyMultiplier: 2
+  sleepThreshold: 20
+  wakeThreshold: 85
+  sleepRecoveryPerSecond: 8
+  requiresTreeForSleep: 0
+  canClimbWoodenFences: 0
+  settlingSeconds: 45
+  treeClimbSeconds: 1.5
+  fenceClimbSeconds: 2
+  failedClimbSeconds: 1.2
+  climbRetrySeconds: 8
+  climbEnergyCost: 5
+  fearGainPerSecond: 50
+  fearRecoveryPerSecond: 15
+  fleeThreshold: 20
+  walkSpeed: 1.6
+  runSpeed: 5.4
+  visionRange: 14
+  fearRange: 14
+  interactionRange: 1.2
+  decisionInterval: 0.35
+  minimumSpace: 500
+  requiredTrees: 6
+  environmentRadius: 12
+  minimumCompanions: 0
+  maximumCompanions: 2
+  herdRange: 1000
+  socializingSeconds: 3
+  socializingEnergyMultiplier: 2
+  happinessThreshold: 50
+  happinessChangePerSecond: 4
+  pauseMinSeconds: 1.5
+  pauseMaxSeconds: 4
+  preyMemorySeconds: 5
+  attackSeconds: 1.1
+  feedingSeconds: 4
+  fleeSafeDistance: 6
+  agitatedSpeedMultiplier: 1.35
+  visualPrefab: {fileID: 8021270546597891756, guid: 17ae391eca92a57448631951aa1f6f7a, type: 3}
+  additionalVisuals:
+  - {fileID: 1053822678372877287, guid: 3580bcbfc134b7048b1129c026f1e816, type: 3}
+  portraitDiameter: 0.9
+  portraitOffset: {x: 0, y: 0.06, z: 0.13}
+  portraitCameraDirection: {x: -0.22, y: 0, z: 1}
+  visualScale: {x: 1.35, y: 1.35, z: 1.35}
+  color: {r: 0.46, g: 0.65, b: 0.32, a: 1}
+  bodyScale: {x: 1.3, y: 1.4, z: 1.3}
+  phaseHungerThreshold: 80
+  damage: 60
+  origin: creature.origin.european
+  mythology: 19
+  territory: creature.territory.france
+  territoryRegion: western-europe
+  habitatCategory: 0
+  feedsOnFear: 0
+  threat: 80
+  requiredGravestones: 0
+  scareSeconds: 1.5
+  requiresGravestoneForSleep: 0
+  scareCooldownSeconds: 8
+  canPhaseFences: 0
+  canBreakFences: 1
+  scareRange: 3
+  maximumHealth: 480
+  thirst:
+    needsWater: 1
+    initialThirst: 15
+    thirstPerSecond: 0.12
+    drinkThreshold: 55
+    criticalThirst: 85
+    satisfiedThirst: 5
+    drinkReliefPerSecond: 20
+    drinkSeconds: 3
+    searchRadius: 40
+  habitat:
+    preferences:
+    - biome: 2
+      minimumFraction: 0.25
+      maximumFraction: 1
+      weight: 1
+    - biome: 0
+      minimumFraction: 0.3
+      maximumFraction: 1
+      weight: 1
+  shelter:
+    mode: 6
+    requiredForSleep: 1
+    retreatWhenAfraid: 1
+    searchRadius: 32
+    retreatSafeDistance: 4
+    treeHeight: 1.8
+    calmFearThreshold: 10
+    fearRecoveryMultiplier: 3

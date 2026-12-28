@@ -16,13 +16,31 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 | Draugr | Nordic folklore | 180 / 40 / 60 | Needs no food or water, phases through fences and sleeps inside gravestones | 1-20 |
 | Vetala | Indian mythology | 120 / 30 / 60 | Needs no food or water, phases through fences and sleeps inside gravestones | 1-20 |
 | Bakotsu | Yokai | 150 / 35 / 60 | Skeletal horse that needs no food or water, phases through fences and sleeps inside gravestones | 1-5 |
-| Oni | Yokai | 400 / 90 / 100 | Hunts goats and visitors; rapid hunger; seeks to break vulnerable fences | 1-3 |
+| Oni | Yokai | 400 / 90 / 100 | Powerful strikes, rapid hunger and a mountain cave | 1–3 |
+| Ogre | European folklore | 480 / 60 / 80 | Enduring forest hunter that sleeps in a cave | 1–3 |
+| Rakshasa | Indian mythology | 240 / 50 / 70 | Can phase through ordinary fences when hungry | 1–3 |
+| Zimwi | East African folklore | 220 / 0 / 45 | Approaches unnoticed and feeds on fright | 1–3 |
 | Bjarndýrakóngur | Nordic folklore | 220 / 48 / 58 | Hunts live prey on rocky ground and sleeps in a cave | 1 |
 | Gargoyle (Groteske) | Medieval bestiary | 155 / 32 / 45 | Swoops on live prey and sleeps on a boulder or gravestone | 1 |
 | Gryphon (Hyppogryph) | Greek mythology | 190 / 36 / 32 | Hunts schools of fish from the air and builds a tree nest | 1 |
 | Catoblepas | Medieval bestiary | 240 / 40 / 35 | Eats edible shrubs and reeds, sleeps on the ground and can break fences | 1–3 |
 | Ceryneian Hind | Greek mythology | 130 / 20 / 5 | Browses bushes and reeds, flees predators and rests in tree shade | 1–5 |
 | Fuzhu | Chinese mythology | 130 / 20 / 5 | Browses bushes and reeds near swamps and rests in tree shade | 1–5 |
+
+Each pair below shares a research record and expedition stock. Variant order is
+also the saved visual index, starting at zero.
+
+- **Oni** from Japan retains its original ID and strength. Red Oni and Blue Oni
+  have the same powerful strike when trying to escape.
+- **Ogre** from France has a grey Spearman and a green Axeman. Both lose 0.18
+  energy per second with a 2× multiplier for strenuous activity.
+- **Rakshasa** from India has a brown Archer and a golden Sorcerer. At 65 hunger
+  both can phase through ordinary fences. Sanctified fencing blocks phasing.
+  The Sorcerer casts during the crossing. Weapons use the ordinary hunting range.
+- **Zimwi** from Tanzania has an ochre Cleaver Warrior and a dark grey Drummer.
+  With `disguisesThreat` enabled, visitors recognise the threat within 2.5 m,
+  during a scare and for the following eight seconds. Keepers can supply a
+  scarecrow for practice. The cleaver and drum are used to startle, with zero damage.
 
 **Fuzhu (夫諸)** comes from China in the East Asia expedition region.
 Its pink plum blossoms move with the icy antlers. The prefab keeps all the

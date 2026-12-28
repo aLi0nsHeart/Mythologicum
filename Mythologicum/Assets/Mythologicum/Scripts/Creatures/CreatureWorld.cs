@@ -1156,6 +1156,8 @@ namespace Mythologicum
             string state = !agent.Alive ? "death"
                 : agent.Activity == CreatureActivity.Sleeping || agent.IsSedated ? "stand_to_sit"
                 : agent.HitAnimationUntil > time ? "hit"
+                : agent.Activity == CreatureActivity.Scaring ? "scare"
+                : agent.Activity == CreatureActivity.PhasingFence && agent.BodyAnimator.HasState(0, ActorAnimationHashes.Cast) ? "cast"
                 : agent.Activity == CreatureActivity.Grazing || agent.Activity == CreatureActivity.Feeding || agent.Activity == CreatureActivity.Drinking ? "eating"
                 : agent.Activity == CreatureActivity.Attacking || agent.Activity == CreatureActivity.AttackingFence ? "attack"
                 : agent.DrivingTransport!=null ? "idle"

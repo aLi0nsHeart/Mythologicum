@@ -78,6 +78,7 @@ MonoBehaviour:
       - Waldschrat
       - Tatzelwurm
       - Gargoyle
+      - Ogre
     - id: eastern-europe
       name: expedition.region.eastern_europe
       continent: 1
@@ -126,6 +127,7 @@ MonoBehaviour:
       - Dingonek
       - Marozi
       - Catoblepas
+      - Zimwi
     - id: south-africa
       name: expedition.region.south_africa
       continent: 2
@@ -156,6 +158,7 @@ MonoBehaviour:
       mapPosition: {x: .72, y: .47}
       species:
       - Vetala
+      - Rakshasa
     - id: east-asia
       name: expedition.region.east_asia
       continent: 3

@@ -383,6 +383,7 @@ namespace Mythologicum
                     if (!other.Alive || other.IsSedated||!creatures.HighwalkThreatRelevant(guest.Actor,other)) continue;
                     float distance = Distance(guest.Actor.transform.position, other.transform.position);
                     if (distance > Definition.fearRange || distance > nearest
+                        || creatures.DisguisedFromVisitors(other, distance)
                         || best != null && distance == nearest && other.PerceptionOrder > best.PerceptionOrder
                         || !creatures.CanSee(guest.Actor, other, Definition.fearRange)) continue;
                     if (!GroundRegion(guest.Actor.Cell).Contains(other.Cell)

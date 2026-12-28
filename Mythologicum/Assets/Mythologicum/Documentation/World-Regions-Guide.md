@@ -33,15 +33,15 @@ remain visible for future content; their expedition permits cannot be purchased.
 | Central America, Caribbean, South America | Chupacabra |
 | British Isles | Aspidochelone, Kelpie |
 | Northern Europe | Illhveli, Bjarndýrakóngur, Draugr |
-| Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle |
+| Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle, Ogre (France) |
 | Eastern Europe | Revenant |
 | Southern Europe | Gryphon (Hyppogryph), Ceryneian Hind |
 | West Africa | Ninki Nanka, Catoblepas |
 | Central Africa | Mokele-Mbembe, Abada, Catoblepas |
-| East Africa | Nandi Bear, Dingonek, Marozi, Catoblepas |
+| East Africa | Nandi Bear, Dingonek, Marozi, Catoblepas, Zimwi (Tanzania) |
 | Southern Africa | Grootslang, Inkanyamba, Aigamuxa, Catoblepas |
 | West Asia | Manticore |
-| South Asia | Vetala (India) |
+| South Asia | Vetala (India), Rakshasa (India) |
 | East Asia | Hitotsume, Yurei, Oni, Kappa, Allghoi Khorkhoi, Bakotsu, Fuzhu |
 
 The table records authored assignments. Each park filters these assignments

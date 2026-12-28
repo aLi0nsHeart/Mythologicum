@@ -90,6 +90,7 @@ namespace Mythologicum
                         || AuthorizedPettingGuest(observer, other)) continue;
                     float distance = HorizontalDistance(observer.transform.position, other.transform.position);
                     if (distance > range || distance > best
+                        || (observer.Definition.tags & CreatureTags.Visitor) != 0 && DisguisedFromVisitors(other, distance)
                         || closest != null && distance == best && other.PerceptionOrder > closest.PerceptionOrder
                         || !CanSee(observer, other, range)) continue;
                     bool exposed = observer.Definition.Aquatic.canSwim || other.Definition.Aquatic.canSwim

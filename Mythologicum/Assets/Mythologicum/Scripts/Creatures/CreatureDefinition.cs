@@ -88,6 +88,8 @@ namespace Mythologicum
         [Header("Fear feeding")]
         [Tooltip("Relieves hunger by successfully frightening people rather than dealing damage.")]
         public bool feedsOnFear;
+        [Tooltip("Visitors only recognise the danger at scare distance or during and just after a scare.")]
+        public bool disguisesThreat;
         [Min(0.1f)] public float scareRange = 3f;
         [Min(0.1f)] public float scareSeconds = 1.5f;
         [Min(0.1f)] public float scareCooldownSeconds = 8f;
