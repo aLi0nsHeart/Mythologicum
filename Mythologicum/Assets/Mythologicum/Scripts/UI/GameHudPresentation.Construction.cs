@@ -86,7 +86,7 @@ namespace Mythologicum
             PlaceExisting(developerChoice, LeftDock, new Rect(16, 34, 46, 46));
             StyleConstructionButton(developerChoice, ConstructionIconDefinition.Current.IconFor("category.Creatures"), true);
         }
-        public void StyleConstructionButton(Button button, Sprite icon, bool iconOnly = false)
+        public void StyleConstructionButton(Button button, Sprite icon, bool iconOnly = false, bool fullColor = false)
         {
             if (constructionTiles.TryGetValue(button, out var existing)) { existing.Icon.sprite = icon; return; }
             // Keep the original label as the model/tooltip source. Existing placement and
@@ -96,7 +96,7 @@ namespace Mythologicum
             float padding = iconOnly ? Definition.categoryIconPadding : Definition.choiceIconPadding;
             float captionHeight = iconOnly ? 0 : Definition.choiceCaptionHeight;
             var picture = Picture(button.transform, "Construction symbol", Rect.zero, icon);
-            picture.color = Skin.palette.gold;
+            picture.color = fullColor ? Color.white : Skin.palette.gold;
             picture.rectTransform.pivot = new Vector2(.5f, .5f);
             picture.rectTransform.anchorMin = Vector2.zero; picture.rectTransform.anchorMax = Vector2.one;
             picture.rectTransform.offsetMin = new Vector2(padding, padding + captionHeight);
@@ -108,7 +108,8 @@ namespace Mythologicum
             caption.rectTransform.pivot = new Vector2(.5f, 0); caption.rectTransform.anchoredPosition = new Vector2(0, padding);
             caption.rectTransform.sizeDelta = new Vector2(-padding * 2, captionHeight);
             caption.gameObject.SetActive(!iconOnly);
-            var skin = ExhibitionButtonSkin.Apply(button, Skin, picture, caption);
+            var skin = fullColor ? ExhibitionButtonSkin.Apply(button, Skin, caption)
+                : ExhibitionButtonSkin.Apply(button, Skin, picture, caption);
             constructionTiles.Add(button, new ConstructionTile { Icon = picture, Caption = caption, Skin = skin });
             UIHoverTooltip.Attach(button);
         }

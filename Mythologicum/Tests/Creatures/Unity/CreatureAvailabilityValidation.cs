@@ -234,6 +234,16 @@ public static class CreatureAvailabilityValidation
         palette.Toggle(ConstructionCategory.Creatures);
         var buttons=Field<List<KeyValuePair<CreatureDefinition,Button>>>(palette,"creatureButtons");
         Check(buttons.Count==catalog.Length && buttons.All(b=>b.Value.interactable), "All species available to developers");
+        foreach (var pair in buttons)
+        {
+            var symbol = pair.Value.transform.Find("Construction symbol").GetComponent<Image>();
+            if (CreaturePreviewCache.TryGet(pair.Key, out var preview) && preview.Portrait != null)
+                Check(symbol.sprite != null && symbol.sprite.texture == preview.Portrait && symbol.preserveAspect
+                    && !symbol.raycastTarget && symbol.color == Color.white && symbol.canvasRenderer.GetColor() == Color.white,
+                    pair.Key.name + " developer tile uses the full-colour profile portrait");
+            else
+                Check(symbol.sprite != null, pair.Key.name + " developer tile has a fallback icon");
+        }
         var test=buttons.Single(b=>b.Key==hidden);
         test.Value.onClick.Invoke();
         var world=Field<CreatureWorld>(park,"creatureWorld");

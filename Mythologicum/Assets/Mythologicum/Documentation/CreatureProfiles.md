@@ -88,8 +88,10 @@ These are prototype balancing values. Chupacabra damage equals goat health, so o
 ## Creature portraits and scale
 
 The first park of a session generates a portrait and a side silhouette for each
-visual variant from its prefab or procedural placeholder. The encyclopedia
-uses the primary **Visual Prefab**. Inspection uses the individual's model.
+visual variant from its prefab or procedural placeholder. The encyclopedia and
+developer placement menu use the primary **Visual Prefab**. Each placement
+tile shares the cached portrait texture and falls back to the creature icon
+if the portrait is unavailable. Inspection uses the individual's model.
 Add alternatives in **Additional Visuals** and keep their order stable for
 saved parks. New spawns choose randomly. For developer placement, use **R**
 to cycle models. All variants share the same species and research. Changing a

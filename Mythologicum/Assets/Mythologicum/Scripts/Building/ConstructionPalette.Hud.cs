@@ -52,7 +52,8 @@ namespace Mythologicum
                 foreach (var button in buttons) if (hudStyled.Add(button))
                 {
                     var choice = DescribeChoice(category, button); hudChoices[button] = choice;
-                    hud.StyleConstructionButton(button, choice.Artwork ?? ConstructionIconDefinition.Current.IconFor(choice.IconId, choice.Technology?.Invoke()));
+                    hud.StyleConstructionButton(button, choice.Artwork ?? ConstructionIconDefinition.Current.IconFor(choice.IconId, choice.Technology?.Invoke()),
+                        fullColor: category == ConstructionCategory.Creatures && choice.Artwork != null);
                     hud.RefreshConstructionTile(button, choice.Title());
                 }
             }
@@ -139,7 +140,11 @@ namespace Mythologicum
             foreach (var pair in decorationButtons) if (pair.Value == button)
             { var definition = pair.Key; return new HudChoice { Artwork = definition.icon, IconId = "decoration." + definition.id, Title = () => definition.DisplayName, Decoration = definition }; }
             foreach (var pair in creatureButtons) if (pair.Value == button)
-            { var definition = pair.Key; return new HudChoice { IconId = "category.Creatures", Title = () => definition.DisplayName }; }
+            {
+                var definition = pair.Key;
+                CreaturePreviewCache.TryGet(definition, out var preview);
+                return new HudChoice { Artwork = preview?.PortraitIcon, IconId = "category.Creatures", Title = () => definition.DisplayName };
+            }
             if (terrainButtons.TryGetValue(button, out var mode))
                 return new HudChoice { IconId = "terrain." + mode, Title = () => Loc.Text("enum.TerrainBrushMode." + mode), BeforeEntrance = true };
             if (button == windowChoice || button == windowAttractionChoice)

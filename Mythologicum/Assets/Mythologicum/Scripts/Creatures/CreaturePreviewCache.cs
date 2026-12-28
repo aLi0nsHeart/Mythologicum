@@ -11,10 +11,29 @@ namespace Mythologicum
     public sealed class CreaturePreview
     {
         public Texture2D Portrait { get; }
+        private Sprite portraitIcon;
+        // The construction ribbon uses Image. Share the profile texture without a CPU copy.
+        internal Sprite PortraitIcon
+        {
+            get
+            {
+                if (portraitIcon == null && Portrait != null)
+                    portraitIcon = Sprite.Create(Portrait, new Rect(0, 0, Portrait.width, Portrait.height),
+                        new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+                return portraitIcon;
+            }
+        }
         public Texture2D Silhouette { get; }
         public Vector2 Size { get; }
         internal CreaturePreview(Texture2D portrait, Texture2D silhouette, Vector2 size)
         { Portrait = portrait; Silhouette = silhouette; Size = size; }
+
+        internal void Release()
+        {
+            if (portraitIcon != null) Object.Destroy(portraitIcon);
+            if (Portrait != null) Object.Destroy(Portrait);
+            if (Silhouette != null) Object.Destroy(Silhouette);
+        }
     }
 
     public static class CreaturePreviewCache
@@ -40,11 +59,7 @@ namespace Mythologicum
 
         private static void Clear()
         {
-            foreach (var image in images.Values)
-            {
-                if (image.Portrait != null) Object.Destroy(image.Portrait);
-                if (image.Silhouette != null) Object.Destroy(image.Silhouette);
-            }
+            foreach (var image in images.Values) image.Release();
             images.Clear();
             if (Human != null) Object.Destroy(Human);
             Human = null;
