@@ -8,8 +8,8 @@ outside its current pen can still matter when it becomes reachable.
 
 Living species now have **Thirst**, from 0 (hydrated) to 100 (dehydrated).
 The creature information panel also shows Hydration, which is the opposite
-value. Thirst increases gradually and contributes to happiness. Draugr, Revenants, Vetala and
-Yurei have no water requirement.
+value. Thirst increases gradually and contributes to happiness. Bakotsu,
+Draugr, Revenants, Vetala and Yurei have no water requirement.
 
 Creatures drink from reachable swamp edges or water troughs. Keep a clear ground
 tile beside the source. Fences can block drinking access; public visitor paths
@@ -95,6 +95,7 @@ radius. Fences affect access, rather than assigning a creature to an enclosure.
 | Hitotsume | Prefers tree shade; can sleep on clear ground. | At least 20% Thicket and 20% Grass. |
 | Yurei | Uses a gravestone. | At least 25% Dirt and 20% Stone. |
 | Revenant, Draugr and Vetala | Sleep inside gravestones and retreat there when frightened. | At least 60 m², 25% Dirt, 20% Stone and two gravestones within 12 m. Use sanctified fences to prevent phasing. |
+| Bakotsu | Sleeps inside a gravestone and retreats there when frightened. | At least 160 m², 25% Dirt, 20% Stone and two gravestones within 12 m. Use sanctified fences to prevent phasing. |
 | Oni | Requires a cave. | At least 25% Stone and 20% Dirt. |
 | Unicorn | Requires a clear sleeping spot beside a reachable tree. | At least 60% Grass, at most 20% Stone. |
 | Waldschrat | Requires tree shade. | At least 50% Thicket and 15% Grass. |

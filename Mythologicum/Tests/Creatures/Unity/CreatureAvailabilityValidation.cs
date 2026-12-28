@@ -171,6 +171,20 @@ public static class CreatureAvailabilityValidation
             Check(world.TrySpawnForTesting(vetala,new Vector2Int(26,14+variant*5),variant), "Spawn Vetala variant");
             CheckSkeletonVariant(world.Agents.Last(),variant,vetalaEquipment[variant],true);
         }
+        var bakotsu=catalog.Single(c=>c.name=="Bakotsu");
+        Check(bakotsu.active && bakotsu.mythology==CreatureMythology.Yokai && bakotsu.territoryRegion=="east-asia"
+            && bakotsu.territory=="creature.territory.japan" && bakotsu.Shelter.mode==CreatureShelterMode.Gravestone
+            && bakotsu.requiredGravestones==2 && bakotsu.canPhaseFences && !bakotsu.needsFood && !bakotsu.Thirst.needsWater,
+            "Bakotsu imports its Japanese graveyard profile");
+        var graves=Field<GravestoneConstruction>(park,"graves");
+        var home=new Vector2Int(9,23);
+        Check(graves.TryPlace(home) && graves.TryPlace(new Vector2Int(12,23)), "Place Bakotsu gravestones");
+        Check(world.TrySpawnForTesting(bakotsu,home), "Spawn Bakotsu");
+        var horse=world.Agents.Last();
+        CheckSkeletonVariant(horse,0,Array.Empty<string>(),true);
+        horse.Energy.Spend(100);
+        for(int i=0;i<200 && !world.IsHiddenInShelter(horse);i++) world.Tick(.05f);
+        Check(horse.Activity==CreatureActivity.Sleeping && world.IsHiddenInShelter(horse), "Bakotsu rests inside its gravestone");
         var inbox=park.Progression.Inbox;
         foreach (var species in new[]{hidden,goat})
             inbox.PostLocalized("creature-study:"+species.name,ParkNoticeKind.ResearchFinished,
@@ -195,6 +209,9 @@ public static class CreatureAvailabilityValidation
             CheckSkeletonVariant(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Draugr" && actor.VisualVariant==variant),variant,draugrEquipment[variant]);
         for(int variant=0;variant<vetalaEquipment.Length;variant++)
             CheckSkeletonVariant(loadedWorld.Agents.Single(actor=>actor.Definition.name=="Vetala" && actor.VisualVariant==variant),variant,vetalaEquipment[variant]);
+        var restoredHorse=loadedWorld.Agents.Single(actor=>actor.Definition.name=="Bakotsu");
+        CheckSkeletonVariant(restoredHorse,0,Array.Empty<string>());
+        Check(loadedWorld.IsHiddenInShelter(restoredHorse), "Bakotsu keeps its gravestone on reload");
         var letters=loaded.Progression.Inbox.Entries;
         Check(letters.Any(n=>n.key=="creature-study:Goat") && !letters.Any(n=>n.key=="creature-study:"+hidden.name),
             "Only active species letters shown after load");

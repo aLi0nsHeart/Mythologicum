@@ -20,6 +20,13 @@ The source model also includes Jog. The material uses the colour map
 `Textures/Creatures/Textures_Creatures_AO/Bull_Fantasy_AO_2k.png` and emission map
 `Textures/Creatures/Textures_Creatures_EMIT/Bull_Fantasy_EMIT_2k.png`.
 
+Bakotsu uses `Meshes/Horses Fantasy/SKM_Horse_Skeleton.fbx` at native scale,
+including the rig and Idle, Walk, Run, Attack, Hit and Death clips. The FBX
+retains the initial pose and an alternative dramatic death. The material uses
+`Textures/Creatures/Horse_Skeleton_COL_2k.png`,
+`Textures/Creatures/Textures_Creatures_AO/Horse_Skeleton_AO_2k.png` and
+`Textures/Creatures/Textures_Creatures_EMIT/Horse_Skeleton_EMIT_2k.png`.
+
 Revenant uses `Meshes/Skeletons/SKM_Skeleton_Mage.fbx` at native scale with its
 rig and Idle, Walk, Run, Attack, Hit and Death clips. The staff comes from
 `Meshes/_Weapons/SM_Staff_Skeleton.fbx`. The right-hand attachment follows
@@ -88,9 +95,9 @@ Project copies are under `Assets/Mythologicum` in `Models`, `Textures`,
 `Materials`, `Animations` and `Prefabs`, each in `Creatures/Unicorn`,
 `Creatures/NandiBear`, `Creatures/Bjarndyrakongur`, `Creatures/Waldschrat`,
 `Creatures/Kelpie`, `Creatures/Gargoyle`, `Creatures/Groteske`, `Creatures/Gryphon`,
-`Creatures/Catoblepas`, `Creatures/Revenant`, `Creatures/Draugr` or `Creatures/Vetala`.
-Each uses project URP materials and an Animator Controller. Revenant, Draugr and Vetala hold a still
-idle pose during sedation.
+`Creatures/Catoblepas`, `Creatures/Revenant`, `Creatures/Draugr`, `Creatures/Vetala`
+or `Creatures/Bakotsu`. Each uses project URP materials and an Animator Controller.
+Revenant, Draugr, Vetala and Bakotsu hold a still idle pose during sedation.
 Unicorn grazing and standing rest are adapted from its idle animation. Its
 FBX also retains the initial pose and alternative dramatic death. Nandi Bear
 feeding and resting loops adapt poses from the hit and death clips respectively.

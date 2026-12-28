@@ -33,7 +33,7 @@ namespace Mythologicum
             Region("west-asia", ExpeditionContinent.Asia, .63f, .57f, "Manticore"),
             Region("central-asia", ExpeditionContinent.Asia, .70f, .72f),
             Region("south-asia", ExpeditionContinent.Asia, .72f, .47f, "Vetala"),
-            Region("east-asia", ExpeditionContinent.Asia, .84f, .65f, "Hitotsume", "Yurei", "Oni", "Kappa", "AllghoiKhorkhoi"),
+            Region("east-asia", ExpeditionContinent.Asia, .84f, .65f, "Hitotsume", "Yurei", "Oni", "Kappa", "AllghoiKhorkhoi", "Bakotsu"),
             Region("southeast-asia", ExpeditionContinent.Asia, .82f, .38f),
             Region("north-asia", ExpeditionContinent.Asia, .78f, .86f),
             Region("australia-new-zealand", ExpeditionContinent.Oceania, .87f, .18f),
