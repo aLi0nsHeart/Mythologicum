@@ -180,6 +180,34 @@ importer uses the red channel for all three colour channels to preserve the
 contrast of the mane and markings. Feeding and resting adapt the horse's idle clip.
 The pack's showcase, scripts, icons and override controllers are unused.
 
+### Gnome
+
+The seven forms share one species. Keep the variant order below for saved parks.
+The source models are `Meshes/Dwarves/SKM_Dwarf_<source>.fbx`. Their equipment
+comes from `Meshes/_Weapons/SM_<item>_Dwarf.fbx`. The placement of each item
+comes from the matching creature and weapon prefabs under `_Prefabs`.
+
+| Variant | Local prefab | Source | Equipment |
+| --- | --- | --- | --- |
+| 0 | GnomeGardener | Casual_Male | Custom pointed cap |
+| 1 | GnomeHerbalist | Casual_Woman | Custom pointed cap |
+| 2 | GnomeMiner | Miner_Male | Pickaxe, Chest |
+| 3 | GnomeRanger | Ranger_Male | Crossbow |
+| 4 | GnomeSmith | Berserk_Male | Hammer, Axe |
+| 5 | GnomeHammer | Warrior_Male | Hammer_War |
+| 6 | GnomeGuard | Warrior_Woman | Shield, Axe_War |
+
+Source textures include `Textures/Creatures/Dwarf_<source>_COL_2k.png`,
+`Textures_Creatures_AO/Dwarf_<source>_AO_2k.png` and, except for Casual_Woman,
+`Textures_Creatures_METAL/Dwarf_<source>_METAL_2k.png` under the same texture
+directory. Unity imports these maps at up to 512 pixels for the scaled-down
+models. The local files retain the full source resolution. Local assets live
+in `Creatures/Gnome` under Models, Textures, Materials, Animations and Prefabs.
+The skinned meshes separate clothing,
+headwear and hair for recolouring. The pointed caps follow the head bone.
+Each controller uses the model's Idle, Walk, Run, Attack1, Hit and Death
+clips and reuses Idle for eating and resting.
+
 ## Fish - PolyPack — Alstra Infinite
 
 School of Fish uses `Models/FishV1.fbx` through `Models/FishV4.fbx` and

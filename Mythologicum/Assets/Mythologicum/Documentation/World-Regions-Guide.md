@@ -33,7 +33,7 @@ remain visible for future content; their expedition permits cannot be purchased.
 | Central America, Caribbean, South America | Chupacabra |
 | British Isles | Aspidochelone, Kelpie |
 | Northern Europe | Illhveli, Bjarndýrakóngur, Draugr |
-| Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle, Ogre (France) |
+| Western Europe | Wolpertinger, Unicorn, Waldschrat, Tatzelwurm, Gargoyle, Ogre (France), Gnome (Germany) |
 | Eastern Europe | Revenant |
 | Southern Europe | Gryphon (Hyppogryph), Ceryneian Hind, Pegasus (Greece) |
 | West Africa | Ninki Nanka, Catoblepas |

@@ -70,7 +70,7 @@ public static class CreatureAvailabilityValidation
                 Check(animator.HasState(0, Animator.StringToHash("Base Layer." + state)), label + " animation " + state);
     }
 
-    static void CheckOrcModel(CreatureAgent actor, string model, params string[] equipment)
+    static void CheckFantasyModel(CreatureAgent actor, string model, params string[] equipment)
     {
         var rig = actor.GetComponentInChildren<Animator>(true);
         Check(rig != null && rig.runtimeAnimatorController.name == model && !rig.applyRootMotion, model + " animated rig");
@@ -106,6 +106,7 @@ public static class CreatureAvailabilityValidation
         var rakshasa = catalog.Single(c => c.name == "Rakshasa");
         var zimwi = catalog.Single(c => c.name == "Zimwi");
         var antjie = catalog.Single(c => c.name == "AntjieSomers");
+        var gnome = catalog.Single(c => c.name == "Gnome");
         Check(oni.damage > ogre.damage && oni.canBreakFences && ogre.maximumHealth > oni.maximumHealth
             && ogre.energyDrainPerSecond < oni.energyDrainPerSecond, "Oni strength and Ogre endurance");
         Check(zimwi.mythology == CreatureMythology.EastAfrican && zimwi.damage == 0 && zimwi.feedsOnFear
@@ -121,7 +122,7 @@ public static class CreatureAvailabilityValidation
         guest.threat = 1;
         var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
         var world = new CreatureWorld(grid, fences, new ParkBuildingNetwork(grid, fences), null,
-            material, new[] { zimwi, rakshasa, antjie }, environment, simulation, new OpenField());
+            material, new[] { zimwi, rakshasa, antjie, gnome }, environment, simulation, new OpenField());
         try
         {
             Check(world.TrySpawn(zimwi, new Vector2Int(4, 4), visualVariant: 1), "Spawn Drummer");
@@ -162,6 +163,13 @@ public static class CreatureAvailabilityValidation
             solitary.Vitals.Restore(90, 0);
             for (int i = 0; i < 30 && solitary.Vitals.Hunger > 40; i++) world.Tick(.1f);
             Check(solitary.Vitals.Hunger < 40, "Antjie Somers can feed on a scarecrow without people");
+
+            Check(world.TrySpawn(gnome, new Vector2Int(16, 2), visualVariant: 2), "Spawn Gnome Miner");
+            var miner = world.Agents.Last();
+            miner.Energy.Spend(100);
+            for (int i = 0; i < 100 && !world.IsHiddenInShelter(miner); i++) world.Tick(.1f);
+            Check(miner.Activity == CreatureActivity.Sleeping && world.IsHiddenInShelter(miner),
+                "A tired Gnome digs a burrow on clear ground and sleeps inside");
         }
         finally
         {
@@ -388,7 +396,7 @@ public static class CreatureAvailabilityValidation
                 Check(world.TrySpawnForTesting(species, new Vector2Int(4 + i * 8, 4 + v * 24), v), "Spawn " + models[v]);
                 var actor = world.Agents.Last();
                 Check(actor.VisualVariant == v, models[v] + " selection");
-                CheckOrcModel(actor, models[v], gear[v]);
+                CheckFantasyModel(actor, models[v], gear[v]);
             }
         }
         var wingedHorses = new[] { ("Pegasus", "southern-europe", HabitatBiome.Grass, 10),
@@ -417,6 +425,36 @@ public static class CreatureAvailabilityValidation
         Check(world.TrySpawnForTesting(antjie, new Vector2Int(4, 20)), "Spawn Antjie Somers");
         var fright = world.Agents.Last();
         CheckHumanoid(fright, "man-killer-halloween");
+        var gnome = catalog.Single(c => c.name == "Gnome");
+        var gnomes = new[] {
+            ("GnomeGardener", new[] { "PointedCap" }),
+            ("GnomeHerbalist", new[] { "PointedCap" }),
+            ("GnomeMiner", new[] { "SM_Pickaxe_Dwarf", "SM_Chest_Dwarf" }),
+            ("GnomeRanger", new[] { "Crossbow_Dwarf_Base", "Crossbow_Dwarf_Armrest", "Crossbow_Dwarf_Arms",
+                "Crossbow_Dwarf_Bolt", "Crossbow_Dwarf_Trigger" }),
+            ("GnomeSmith", new[] { "SM_Hammer_Dwarf", "SM_Axe_Dwarf" }),
+            ("GnomeHammer", new[] { "SM_Hammer_War_Dwarf" }),
+            ("GnomeGuard", new[] { "SM_Shield_Dwarf", "SM_Axe_War_Dwarf" }) };
+        Check(gnome.active && gnome.VisualVariantCount == gnomes.Length && gnome.territoryRegion == "western-europe"
+            && park.Progression.Eligible("western-europe", "survey").Contains(gnome.name)
+            && book.OpenSpecies(gnome), "One Gnome article and Western Europe survey entry");
+        book.Close();
+        Check(gnome.DietCategory == CreatureDiet.Herbivore && gnome.Thirst.needsWater && gnome.requiresBurrowForSleep
+            && gnome.Shelter.mode == CreatureShelterMode.Burrow && gnome.canBurrowFences
+            && gnome.minimumCompanions == 1 && gnome.maximumCompanions == 7, "Gnome colony care");
+        for (int v = 0; v < gnomes.Length; v++)
+        {
+            var (model, gear) = gnomes[v];
+            Check(Enumerable.Range(1, grid.Depth - 2).Any(z =>
+                world.TrySpawnForTesting(gnome, new Vector2Int(2 + v * 4, z), v)), "Spawn " + model);
+            var actor = world.Agents.Last();
+            var skin = actor.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            Check(actor.VisualVariant == v && skin.sharedMesh.name == model && skin.sharedMaterials.Length > 1
+                && skin.sharedMaterials.All(m => m != null), model + " palette");
+            CheckFantasyModel(actor, model, gear);
+            Check(CreaturePreviewCache.TryGet(gnome, out var portrait, v) && portrait.Portrait != null
+                && portrait.Silhouette != null && portrait.Size.y > .5f && portrait.Size.y < .85f, model + " preview and height");
+        }
         var inbox=park.Progression.Inbox;
         foreach (var species in new[]{hidden,goat})
             inbox.PostLocalized("creature-study:"+species.name,ParkNoticeKind.ResearchFinished,
@@ -459,7 +497,10 @@ public static class CreatureAvailabilityValidation
         CheckHumanoid(loadedWorld.Agents.Single(a => a.Definition.name == "AntjieSomers"), "man-killer-halloween");
         foreach (var (id, _, models, gear) in pairs)
             for (int v = 0; v < 2; v++)
-                CheckOrcModel(loadedWorld.Agents.Single(a => a.Definition.name == id && a.VisualVariant == v), models[v], gear[v]);
+                CheckFantasyModel(loadedWorld.Agents.Single(a => a.Definition.name == id && a.VisualVariant == v), models[v], gear[v]);
+        for (int v = 0; v < gnomes.Length; v++)
+            CheckFantasyModel(loadedWorld.Agents.Single(a => a.Definition.name == "Gnome" && a.VisualVariant == v),
+                gnomes[v].Item1, gnomes[v].Item2);
         foreach (var (id, _, _, _) in wingedHorses)
             CheckPegasus(loadedWorld.Agents.Single(a => a.Definition.name == id));
         var letters=loaded.Progression.Inbox.Entries;

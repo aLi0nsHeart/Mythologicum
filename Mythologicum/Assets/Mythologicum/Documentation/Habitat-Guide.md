@@ -108,6 +108,7 @@ radius. Fences affect access, rather than assigning a creature to an enclosure.
 | Fuzhu | Sleeps and takes shelter beside a tree. | 220 m², two trees within 12 m, at least 35% Grass, 20% Swamp and 45% open ground. Leave a clear bank for drinking and provide edible bushes or reeds. |
 | Waldschrat | Requires tree shade. | At least 50% Thicket and 15% Grass. |
 | Wolpertinger | Digs or reuses a burrow. | At least 40% Grass and 20% Dirt, at most 20% Stone. |
+| Gnome | Digs or reuses a burrow. Supply edible bushes or reeds and drinking water. Use deep fences. | 2–8 Gnomes, 32 m² per individual and two nearby trees. At least 40% Grass and 20% Dirt, at most 20% Stone. |
 | Kappa | Requires reachable water. | No ground mix required; wants 40 m² of water at least 0.4 m deep. |
 | Kelpie | Requires reachable water. | No ground mix required; wants 96 m² of water at least 0.65 m deep. |
 | Bjarndýrakóngur | Requires a cave. | At least 40% Stone and 20% Grass. No tree requirement. |
@@ -119,7 +120,7 @@ Place caves through **Building > Enclosures > Cave**. Caves start with room for
 three compatible occupants. Give each species enough reachable shelter capacity
 for its group, alongside its existing space and herd requirements.
 
-Wolpertingers dig their own burrows on suitable natural ground. Digging leaves a
+Gnomes and Wolpertingers dig their own burrows on suitable natural ground. Digging leaves a
 small visible dirt mound. They reuse reachable, available burrows for sleep and
 retreat, and make a new one when they cannot find a suitable existing site.
 Burrows start with one occupant each. Stone and water are unsuitable for digging.

@@ -79,6 +79,7 @@ MonoBehaviour:
       - Tatzelwurm
       - Gargoyle
       - Ogre
+      - Gnome
     - id: eastern-europe
       name: expedition.region.eastern_europe
       continent: 1
