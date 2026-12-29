@@ -81,6 +81,19 @@ The map generator offers **Automatic**, **None** and **Central pond**. Automatic
 
 Natural ground includes grass, dirt, thicket, stone and sand, with swamp/sand/dirt shoreline patches. The starter trees come from the **Urban Trees** list in `TerrainArt.asset`. Rocks, food bushes and reeds are seeded in the interior. Natural pond bottoms remain editable biomes. Constructed aquarium floors keep their separate restrictions. The water mask updates when terrain or aquarium geometry changes.
 
+## Water appearance
+
+Natural ponds and aquarium pools share the **Water** material on
+`Resources/Terrain/TerrainArt.asset`. Set **Water Tint** there for deep water
+colour and opacity. On `Materials/Terrain/LowPolyWater.mat`, tune **Shallows**,
+**Depth to full tint**, **Foam depth**, **Foam strength** and the wave settings.
+Wave height and wavelength use metres. Frequency uses cycles per second.
+The park camera supplies the depth texture for the shore effect.
+
+Waves only change the rendered surface. Swimming, drinking, tank construction
+and saved elevations use the level water plane. Painting Swamp still changes
+the biome without creating a water surface.
+
 ## Check in Unity
 
 1. Start a new Free Play park, choose Central pond and inspect the map preview. Create the park; inspect all four city sides and the clear, level iron boundary.

@@ -17,7 +17,8 @@ namespace Mythologicum
         public Material grass,cliff,soil;
         [Header("Painted habitats (optional materials; empty uses tinted existing ground art)")]
         public Material thicket,stone,sand,swamp;
-        [Header("Constructed aquarium water (separate from swamp)")] public Material water;
+        [Header("Natural ponds and aquarium pools")]
+        [Tooltip("Surface material. Leave empty to use flat transparent water.")] public Material water;
         [Tooltip("Optional fixed aquarium-floor material. Empty uses tinted sand artwork.")] public Material aquariumFloor;
         public Color aquariumFloorTint = new Color(.63f,.65f,.56f);
         public Color swampTint = new Color(.2f,.29f,.15f);
@@ -30,6 +31,7 @@ namespace Mythologicum
         [Min(.5f),Tooltip("Size in metres of the broad boundary undulations.")]
         public float biomeBlendNoiseScale=5;
         public Color dirtTint=new Color(.45f,.29f,.16f),thicketTint=new Color(.18f,.32f,.12f),stoneTint=new Color(.53f,.55f,.53f),sandTint=new Color(.82f,.72f,.44f);
+        [Tooltip("Deep water colour and opacity. Adjust the shallows, waves and foam on the water material.")]
         public Color waterTint=new Color(.13f,.47f,.61f,.7f);
         [Min(1f)] public float thicketCoverScale=1.45f;
         public GameObject[] borderTrees = Array.Empty<GameObject>();

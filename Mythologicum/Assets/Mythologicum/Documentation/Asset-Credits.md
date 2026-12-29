@@ -1,5 +1,19 @@
 # Third-party art credits
 
+## Low Poly Water
+
+Version 1.0, Unity Asset Store package 107563. The source folder is
+`Assets/LowPolyWater_Pack`. Natural ponds and aquarium pools use the following
+assets under `Assets/Mythologicum`.
+
+| Pack source | Project use |
+| --- | --- |
+| `Shaders/WaterShaded.shader` and `Scripts/LowPolyWater.cs` | `Resources/Terrain/LowPolyWater.shader` adapts the lighting, scrolling foam, depth blend and sine waves for URP. Wave motion runs on the GPU. |
+| `Materials/LowPolyWaterMaterial.mat` | `Materials/Terrain/LowPolyWater.mat` adapts the water controls to park scale and keeps the park's deep water tint. |
+| `Textures/Foam.tga` | `Textures/Terrain/WaterFoam.tga` supplies both layers of shore foam. |
+
+The demo island, ocean plane, camera animation and plane generator are unused.
+
 ## Farland Skies - Cloudy Crown
 
 Version 1.0, Unity Asset Store package 60004. Source folders are under

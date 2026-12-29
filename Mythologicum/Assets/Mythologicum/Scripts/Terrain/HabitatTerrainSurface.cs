@@ -144,18 +144,72 @@ namespace Mythologicum
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
                     waterChunks.Add(group.Key, chunk = item.GetComponent<RuntimeGroundMesh>());
                 }
-                var vertices = new List<Vector3>(); var triangles = new List<int>();
-                foreach (var cell in group.Value)
-                {
-                    var a = grid.Origin + new Vector3(cell.x * grid.CellSize, 0, cell.y * grid.CellSize);
-                    a.y = grid.Habitat.WaterLevel(cell);
-                    GroundMeshBuilder.AddQuad(vertices, triangles, a, a + Vector3.forward * grid.CellSize,
-                        a + new Vector3(grid.CellSize, 0, grid.CellSize), a + Vector3.right * grid.CellSize);
-                }
-                chunk.gameObject.SetActive(true); chunk.Set(GroundMeshBuilder.Finish(chunk.name, vertices, triangles));
+                chunk.gameObject.SetActive(true);
+                chunk.Set(BuildWaterMesh(chunk.name, group.Value));
             }
             waterRevision = grid.Habitat.WaterRevision;
         }
+
+        private Mesh BuildWaterMesh(string name, List<Vector2Int> cells)
+        {
+            var vertices = new List<Vector3>(cells.Count * 3);
+            var triangles = new List<int>(cells.Count * 12);
+            var weights = new List<Color32>(vertices.Capacity);
+            var corners = new Dictionary<Vector3, int>(cells.Count * 2);
+            foreach (var cell in cells)
+            {
+                float level = grid.Habitat.WaterLevel(cell);
+                int a = Corner(cell.x, cell.y, level);
+                int b = Corner(cell.x, cell.y + 1, level);
+                int c = Corner(cell.x + 1, cell.y + 1, level);
+                int d = Corner(cell.x + 1, cell.y, level);
+
+                // Irregular facets keep moving highlights from tracing the construction grid.
+                float x = .32f + .36f * NatureGeneration.Hash(cell.x, cell.y, 1);
+                float z = .32f + .36f * NatureGeneration.Hash(cell.x, cell.y, 2);
+                int centre = vertices.Count;
+                vertices.Add(vertices[a] + new Vector3(x, 0, z) * grid.CellSize);
+                weights.Add(new Color32(255, 255, 255, 255));
+                Face(a, b, centre);
+                Face(b, c, centre);
+                Face(c, d, centre);
+                Face(d, a, centre);
+            }
+            var mesh = GroundMeshBuilder.Finish(name, vertices, triangles);
+            mesh.SetColors(weights);
+            if (waterMaterial.HasProperty("_WaveHeight"))
+            {
+                var bounds = mesh.bounds;
+                bounds.Expand(Vector3.up * (2 * waterMaterial.GetFloat("_WaveHeight")));
+                mesh.bounds = bounds;
+            }
+            return mesh;
+
+            int Corner(int x, int z, float level)
+            {
+                var point = grid.Origin + new Vector3(x, 0, z) * grid.CellSize;
+                point.y = level;
+                if (corners.TryGetValue(point, out int index)) return index;
+                index = vertices.Count;
+                corners.Add(point, index);
+                vertices.Add(point);
+                // Consult the full park at chunk seams. Dry banks and tank rims stay fixed.
+                bool interior = grid.Habitat.WaterLevel(new Vector2Int(x, z)) == level
+                    && grid.Habitat.WaterLevel(new Vector2Int(x - 1, z)) == level
+                    && grid.Habitat.WaterLevel(new Vector2Int(x, z - 1)) == level
+                    && grid.Habitat.WaterLevel(new Vector2Int(x - 1, z - 1)) == level;
+                weights.Add(new Color32(255, 255, 255, interior ? (byte)255 : (byte)0));
+                return index;
+            }
+
+            void Face(int from, int to, int centre)
+            {
+                triangles.Add(from);
+                triangles.Add(to);
+                triangles.Add(centre);
+            }
+        }
+
         public void Dispose()
         {
             if (root != null) UnityEngine.Object.Destroy(root);

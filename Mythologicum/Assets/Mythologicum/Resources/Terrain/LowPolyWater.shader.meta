@@ -1,0 +1,7 @@
+fileFormatVersion: 2
+guid: 58c9db30aa034bbcbb8f3bf82142c51e
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures:
+  - _ShoreTex: {fileID: 2800000, guid: 6eb0c2d423d8493fb2ee59b25cf10332, type: 3}
+  nonModifiableTextures: []

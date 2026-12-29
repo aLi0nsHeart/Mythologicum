@@ -86,6 +86,7 @@ public sealed class AquariumRenderSmoke : MonoBehaviour
             Check(fences.TryPlace(new FenceEdge(C(32, z), false), FenceKind.Aquarium), "east tank wall " + z);
         }
         Call(park, "RefreshSpecialEnclosures"); Call(park, "RefreshTerrainAttachments"); Physics.SyncTransforms();
+        Field<GroundVegetation>(park, "groundVegetation").Refresh();
         Check(grid.Habitat.WaterDepth(C(24, 20)) > 3.9f, "completed walls excavate the real tank");
         var galleryDefinition = definitions.Single(d => d.kind == BuildingKind.UnderwaterGallery).Copy();
         galleryDefinition.visualPrefab = null;
@@ -107,6 +108,8 @@ public sealed class AquariumRenderSmoke : MonoBehaviour
         var waterRenderer = GameObject.Find("Habitat terrain surfaces").GetComponentsInChildren<MeshRenderer>()
             .First(r => r.sharedMaterial.name == "Aquarium pool water");
         var water = waterRenderer.sharedMaterial;
+        Check(water.shader.name == "Mythologicum/Low Poly Water" && water.GetTexture("_ShoreTex") != null
+            && water.GetFloat("_WaveHeight") > 0, "the terrain material includes waves and shore foam");
         Check(water.shader.isSupported && water.GetFloat("_ZWrite") == 0 && water.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT"),
             "the built player retains a transparent, non-depth-writing water shader variant");
         foreach (var renderer in glass.Concat(tunnelGlass)) {
@@ -130,6 +133,53 @@ public sealed class AquariumRenderSmoke : MonoBehaviour
             }
         }
         Check(paths.TryRemoveTunnel(grid.Tunnels.Records.Single()), "glass tunnel remains demolishable");
+
+        var pond = C(10, 36);
+        float level = grid.Origin.y - .1f;
+        Check(grid.Terrain.TryExcavateBasin(grid, new Vector2(pond.x, pond.y), 7, 0, 2.5f, null, out _),
+            "excavated a shallow basin across a chunk boundary");
+        grid.Habitat.ConfigureNaturalWater(true, level);
+        Call(park, "RefreshTerrainAttachments");
+        Field<GroundVegetation>(park, "groundVegetation").Refresh();
+        yield return null;
+        var surface = Field<HabitatTerrainSurface>(park, "habitatSurface");
+        var pondMeshes = surface.Root.GetComponentsInChildren<MeshRenderer>()
+            .Where(r => r.sharedMaterial == water && r.bounds.center.y < grid.Origin.y - .05f)
+            .Select(r => r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+        Check(grid.Habitat.IsNaturalPond(pond) && pondMeshes.Length >= 2, "natural ponds share the pool shader");
+        var weights = new Dictionary<Vector3, byte>();
+        foreach (var mesh in pondMeshes)
+        {
+            var vertices = mesh.vertices;
+            var colors = mesh.colors32;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                if (weights.TryGetValue(vertices[i], out byte previous) && previous != colors[i].a)
+                    throw new Exception("Inconsistent wave weights at " + vertices[i]);
+                weights[vertices[i]] = colors[i].a;
+            }
+        }
+        Check(weights.Values.Contains((byte)0) && weights.Values.Contains((byte)255),
+            "pond edges stay fixed while interior vertices can move");
+        Vector3 focus = grid.CellCenter(pond);
+        focus.y = level;
+        Camera.main.transform.position = focus + new Vector3(9, 15, -20);
+        Camera.main.transform.LookAt(focus);
+        var pondImage = Capture("NaturalPond");
+        Check(pondImage.Count(p => p.r > .9f && p.b > .9f && p.g < .1f) < pondImage.Length / 1000,
+            "natural pond renders without missing-shader magenta");
+        float height = water.GetFloat("_WaveHeight");
+        water.SetFloat("_WaveHeight", 0);
+        var flat = Capture(null);
+        water.SetFloat("_WaveHeight", height);
+        Check(pondImage.Where((p, i) => Mathf.Abs(p.g - flat[i].g) > .01f).Count() > 100,
+            "wave displacement changes the rendered pond");
+        float strength = water.GetFloat("_FoamStrength");
+        water.SetFloat("_FoamStrength", 0);
+        var still = Capture(null);
+        water.SetFloat("_FoamStrength", strength);
+        Check(pondImage.Where((p, i) => p.r - still[i].r > .04f).Count() > 100,
+            "depth-based shore foam is visible");
     }
     private static Color[] Capture(string name)
     {

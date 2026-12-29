@@ -19,7 +19,7 @@ MonoBehaviour:
   stone: {fileID: 2100000, guid: 6ad37c0fed7e1bd43acec602b0e24399, type: 2}
   sand: {fileID: 2100000, guid: b8eb53c3d3031094096fb4c540299d64, type: 2}
   swamp: {fileID: 2100000, guid: de544036db2958243a5dee3ea312c134, type: 2}
-  water: {fileID: 0}
+  water: {fileID: 2100000, guid: d5ebf0c187214400b30caf9a85b8faf0, type: 2}
   aquariumFloor: {fileID: 2100000, guid: 98ff317cf25ca474296042a1a1a2648d, type: 2}
   aquariumFloorTint: {r: 0.63, g: 0.65, b: 0.56, a: 1}
   swampTint: {r: 0.2, g: 0.29, b: 0.15, a: 1}
