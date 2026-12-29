@@ -95,7 +95,7 @@ namespace Mythologicum
             if (grid.ContentAt(cell) == BuildCellContent.Building) return false;
             if (grid.Habitat.IsWater(cell)) return profile.Medium != CreatureTravelMedium.Ground
                 && grid.Habitat.WaterDepth(cell) >= profile.MinimumWaterDepth;
-            return profile.Medium != CreatureTravelMedium.Water;
+            return profile.Medium != CreatureTravelMedium.Water && grid.Terrain?.IsCliff(cell) != true;
         }
         public Vector3 Surface(CreatureTravelProfile profile, Vector3 point)
         {
@@ -170,6 +170,18 @@ namespace Mythologicum
         public IEnumerable<CreaturePassageLink> Passages(CreatureTravelProfile profile)
         {
             if (profile.Medium == CreatureTravelMedium.Air) yield break;
+            if (grid.Terrain != null && profile.Medium != CreatureTravelMedium.Water)
+            {
+                foreach (var rim in grid.Terrain.CliffDrops)
+                foreach (var foot in rim.Value)
+                {
+                    var top = grid.CellCenter(rim.Key);
+                    var bottom = grid.CellCenter(foot);
+                    if (!CanStand(profile, top) || !CanStand(profile, bottom) || !CliffClear(top, bottom, profile.Radius)) continue;
+                    yield return new CreaturePassageLink(rim.Key, top, bottom, CreaturePassage.Drop);
+                    yield return new CreaturePassageLink(rim.Key, bottom, top, CreaturePassage.ScaleCliff);
+                }
+            }
             foreach (var edge in boundaryEdges)
             {
                 if (!grid.Contains(edge.CellA) || !grid.Contains(edge.CellB)) continue;
@@ -184,6 +196,22 @@ namespace Mythologicum
                     yield return new CreaturePassageLink(edge, a, b, CreaturePassage.Burrow);
                 if (fences.CanBreak(edge)) yield return new CreaturePassageLink(edge, a, b, CreaturePassage.Break);
             }
+        }
+
+        public bool CliffClear(Vector3 from, Vector3 to, float radius)
+        {
+            if (FirstFence(from, to, out _, out _)) return false;
+            int steps = Mathf.CeilToInt(new Vector2(to.x - from.x, to.z - from.z).magnitude * 2 / grid.CellSize);
+            for (int i = 0; i <= steps; i++)
+            {
+                var p = Vector3.Lerp(from, to, (float)i / Mathf.Max(1, steps));
+                var cell = grid.WorldToCell(p);
+                if (!grid.Contains(cell) || grid.Habitat.IsWater(cell) || grid.Habitat.HasTankFloor(cell)
+                    || grid.ContentAt(cell) == BuildCellContent.Building) return false;
+                p.y = grid.GroundHeight(p) + radius + .05f;
+                if (Physics.CheckSphere(p, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            }
+            return true;
         }
 
         // Physical movement can enter the planner's clearance margin when inertia

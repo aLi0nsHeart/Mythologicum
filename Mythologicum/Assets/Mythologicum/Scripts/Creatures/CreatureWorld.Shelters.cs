@@ -108,27 +108,37 @@ namespace Mythologicum
         }
 
         private Vector3 StonePerchPosition(CreatureAgent actor, Vector2Int cell) =>
-            grid.Scenery.ResourcePosition(grid,cell) + Vector3.up * (grid.Scenery.StoneTops[cell] + actor.Definition.bodyScale.y);
+            grid.Scenery.StoneTops.TryGetValue(cell, out float top)
+                ? grid.Scenery.ResourcePosition(grid,cell) + Vector3.up * (top + actor.Definition.bodyScale.y)
+                : FlightBase(actor.Definition, grid.CellCenter(cell));
 
-        private bool FindStonePerch(CreatureAgent actor, bool checkRoute, out Vector2Int site)
+        private bool FindStonePerch(CreatureAgent actor, bool checkRoute, out Vector2Int site, bool cliffsOnly = false)
         {
             site = default;
-            if (!FlightEnabled(actor) || grid.Scenery.StoneTops.Count == 0) return false;
+            if (!FlightEnabled(actor) || grid.Scenery.StoneTops.Count == 0 && grid.Terrain?.HasCliffs != true) return false;
             var region = AbilityRegion(actor);
             float nearest = actor.Definition.Shelter.searchRadius;
             bool found = false;
-            foreach (var cell in grid.Scenery.StoneTops.Keys)
+            Vector2Int best = default;
+            if (!cliffsOnly)
+                foreach (var cell in grid.Scenery.StoneTops.Keys)
+                    Consider(cell);
+            if (grid.Terrain?.HasCliffs == true)
+                foreach (var cell in grid.Terrain.CliffDrops.Keys)
+                    if (IsCliffPerch(cell) && !grid.Scenery.StoneTops.ContainsKey(cell)) Consider(cell);
+            site = best;
+            return found;
+
+            void Consider(Vector2Int cell)
             {
-                if (!region.Contains(cell)) continue;
+                if (!region.Contains(cell) || found && !checkRoute) return;
                 var point = StonePerchPosition(actor, cell);
                 float distance = HorizontalDistance(actor.transform.position, point);
                 if (distance > nearest || SiteReserved(actor, cell, CreatureShelterMode.StonePerch)
-                    || !airNavigation.PointClear(TravelProfile(actor), point)) continue;
-                if (!checkRoute) { site = cell; return true; }
-                if (airNavigation.Find(TravelProfile(actor), actor.transform.position, point, movementScratch) != CreaturePathResult.Complete) continue;
-                site = cell; nearest = distance; found = true;
+                    || !airNavigation.PointClear(TravelProfile(actor), point)) return;
+                if (checkRoute && airNavigation.Find(TravelProfile(actor), actor.transform.position, point, movementScratch) != CreaturePathResult.Complete) return;
+                best = cell; nearest = distance; found = true;
             }
-            return found;
         }
 
         private void LandOnStone(CreatureAgent actor, Vector2Int cell)
@@ -153,7 +163,7 @@ namespace Mythologicum
                 actor.StateTimer = PauseDuration(actor);
                 return;
             }
-            if (actor.SleepTree.HasValue && grid.Scenery.StoneTops.ContainsKey(actor.SleepTree.Value)
+            if (actor.SleepTree.HasValue && (grid.Scenery.StoneTops.ContainsKey(actor.SleepTree.Value) || IsCliffPerch(actor.SleepTree.Value))
                 && !SiteReserved(actor, actor.SleepTree.Value, CreatureShelterMode.StonePerch))
             {
                 var target = StonePerchPosition(actor, actor.SleepTree.Value);

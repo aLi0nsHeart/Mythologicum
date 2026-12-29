@@ -69,7 +69,7 @@ namespace Mythologicum
             var biome = habitat.BiomeAt(cell);
             bool water = habitat.IsWater(cell);
             bool pond = water && biome != HabitatBiome.Aquarium;
-            bool available = grid.IsAvailable(cell, water) && environment.TreesAt(cell) == 0
+            bool available = (water || grid.Terrain?.IsCliff(cell) != true) && grid.IsAvailable(cell, water) && environment.TreesAt(cell) == 0
                 && environment.GravestonesAt(cell) == 0 && !(blocked?.Invoke(cell) ?? false);
             if (biome == HabitatBiome.Aquarium && !water) available = false;
 

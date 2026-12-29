@@ -113,7 +113,7 @@ radius. Fences affect access, rather than assigning a creature to an enclosure.
 | Kelpie | Requires reachable water. | No ground mix required; wants 96 m² of water at least 0.65 m deep. |
 | Bjarndýrakóngur | Requires a cave. | At least 40% Stone and 20% Grass. No tree requirement. |
 | Catoblepas | Sleeps on the ground. | At least 260 m² with 35% Swamp, 25% Grass and 40% open ground. Provide edible bushes or reeds and access to drinking water. |
-| Gargoyle (Groteske) | One reachable boulder or gravestone per sleeper in a roofed aviary. | At least 300 m² and 40% Stone. Painted ground and small stones in ground cover do not provide perches. |
+| Gargoyle (Groteske) | One reachable boulder, gravestone or cliff ledge per sleeper in a roofed aviary. | At least 300 m² and 40% Stone. Painted ground and small stones in ground cover do not provide perches. |
 | Gryphon (Hyppogryph) | Builds a nest in a tree. Provide one tree per bird with clearance below the aviary roof. | 400 m², at least 20% Grass and 48 m² of water at least 0.65 m deep. Stock the pond with schools of fish. Swamp paint and troughs cannot supply fishing water. |
 
 Place caves through **Building > Enclosures > Cave**. Caves start with room for

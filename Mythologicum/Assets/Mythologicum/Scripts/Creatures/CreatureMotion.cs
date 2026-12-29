@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Mythologicum
 {
     public enum CreatureTravelMedium { Ground, Amphibious, Water, Air }
-    [Flags] public enum CreaturePassage { None = 0, Climb = 1, Phase = 2, Burrow = 4, Break = 8 }
+    [Flags] public enum CreaturePassage { None = 0, Climb = 1, Phase = 2, Burrow = 4, Break = 8, Drop = 16, ScaleCliff = 32 }
     public enum CreaturePathResult { Complete, Pending, Unreachable }
 
     /// <summary>Navigation capabilities in metres; no construction coordinates or behaviour state.</summary>
@@ -31,6 +31,7 @@ namespace Mythologicum
         public Vector3 Entry { get; }
         public Vector3 Exit { get; }
         public CreaturePassage Passage { get; }
+        public bool IsCliff => Passage == CreaturePassage.Drop || Passage == CreaturePassage.ScaleCliff;
         public CreaturePassageLink(object identity, Vector3 entry, Vector3 exit, CreaturePassage passage)
         { Identity = identity; Entry = entry; Exit = exit; Passage = passage; }
     }
@@ -98,6 +99,8 @@ namespace Mythologicum
         public CreaturePassage Permissions { get; internal set; }
         public bool RequestWalkingOnly { get; internal set; }
         public Vector3 TraversalStart, TraversalEnd;
+        internal float CliffTime, CliffDuration;
+        internal int CliffTerrainRevision, CliffFenceRevision;
         public CreaturePassageLink ActivePassage { get; internal set; }
         public void Clear()
         { Path.Clear(); Destination = null; ActivePassage = null; PursuitActive = false; TrackedPrey = null;

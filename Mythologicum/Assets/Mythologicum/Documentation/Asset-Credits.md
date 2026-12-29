@@ -1,5 +1,17 @@
 # Third-party art credits
 
+## Low Poly Cliff Pack
+
+Broken Vector, version 1.1, Unity Asset Store package 67289. From
+`Assets/BrokenVector/LowPolyCliffPack`, the park uses `Clifftile Straight 1`,
+`Clifftile Straight 2`, `Clifftile Straight 3`, `Clifftile Diagonal`,
+`Clifftile Convex` and `Clifftile Concave` under
+`Assets/Mythologicum/Models/Environment/Cliffs`. The pack's `Colorscheme Grey.png`
+is copied to `Textures/Terrain/CliffGrey.png` and used by the project URP material
+`Materials/Terrain/CliffGrey.mat`. The runtime fits the readable meshes to local
+elevations, caps their open edges and combines them by terrain chunk. The upper
+ledges use the park's blended biome material. No pack scripts or prefabs are required.
+
 ## Low Poly Water
 
 Version 1.0, Unity Asset Store package 107563. The source folder is

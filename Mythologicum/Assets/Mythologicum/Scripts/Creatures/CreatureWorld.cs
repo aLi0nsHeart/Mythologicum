@@ -102,6 +102,7 @@ namespace Mythologicum
             reachableRegions.Clear();
             climbingRegions.Clear();
             abilityRegions.Clear();
+            cliffHabitat.Clear();
             gridRevision = grid.Revision; fenceRevision = fences.Revision;
             // Habitat caches use authored cells; physical movement validates world segments independently.
             foreach (CreatureAgent agent in agents) GroundActor(agent);
@@ -462,7 +463,7 @@ namespace Mythologicum
             if (agent.StateTimer > 0f) return;
             if (definition.minimumCompanions > 0 && TryBeginSocializing(agent)) return;
             if (TryPreferWater(agent)) return;
-            if (TryWanderWorld(agent, false))
+            if (TryCliffRest(agent) || TryWanderWorld(agent, false))
                 agent.Activity = CreatureActivity.Wandering;
             else agent.StateTimer = PauseDuration(agent);
         }
@@ -689,6 +690,8 @@ namespace Mythologicum
 
         private bool TickTraversal(CreatureAgent agent, float dt)
         {
+            if (agent.Motion.ActivePassage?.IsCliff == true) return TickCliffTraversal(agent, dt);
+            if (TrySlideFromCliff(agent)) return true;
             if (TickSpecialTraversal(agent)) return true;
             CreatureActivity activity = agent.Activity;
             if (activity != CreatureActivity.ClimbingTree && activity != CreatureActivity.DescendingTree
@@ -1077,7 +1080,8 @@ namespace Mythologicum
                 rotation = Quaternion.Euler(-25f + wave * 10f, 0f, wave * 6f);
                 offset = new Vector3(0.5f, 0f, 0f);
             }
-            else if (agent.Activity == CreatureActivity.ClimbingFence||agent.Activity==CreatureActivity.ClimbingHighwalk||agent.Activity==CreatureActivity.DescendingHighwalk)
+            else if (agent.Motion.ActivePassage?.Passage == CreaturePassage.ScaleCliff
+                || agent.Activity == CreatureActivity.ClimbingFence||agent.Activity==CreatureActivity.ClimbingHighwalk||agent.Activity==CreatureActivity.DescendingHighwalk)
                 rotation = Quaternion.Euler(-25f + wave * 14f, 0f, 0f);
             else if (agent.Activity == CreatureActivity.FailedClimb || agent.Activity == CreatureActivity.FailedFlight)
             {
@@ -1249,6 +1253,7 @@ namespace Mythologicum
             ||HorizontalDistance(actor.transform.position,GroundPosition(actor,cell))<=Mathf.Max(.12f,simulation.navigationArrivalDistance*2));
         private void GroundActor(CreatureAgent actor)
         {
+            if (actor.Motion.ActivePassage?.IsCliff == true) return;
             if (SwimmingEnabled(actor) && actor.SwimmingState?.Initialized == true && !SwimmingControlled(actor) && waterNavigation.Deep(actor.transform.position))
             { actor.transform.position = waterNavigation.Project(actor.Definition, actor.transform.position); actor.Cell = grid.WorldToCell(actor.transform.position); return; }
             if (FlightEnabled(actor) && actor.IsAirborne && !FlightControlled(actor)) { actor.Cell = grid.WorldToCell(actor.transform.position); return; }

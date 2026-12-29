@@ -50,7 +50,13 @@ Select `Assets/Mythologicum/Resources/Terrain/DefaultTerrain.asset` in the Proje
 - **Maximum Foundation Earthwork**: maximum cut/fill at a foundation corner, initially 4 metres.
 - **Heightmap**: optional readable grayscale texture instead of seeded hills. Black is low ground and white is high ground. The retained `Textures/Terrain/SquareTileTerrain/ExampleHeightmap.png` is an available example. Leave the field empty to use generated hills.
 
-Terrain settings affect new parks. Loading uses the saved elevations and movement limits. Foundations blend into a shoulder around their footprint. Placement can fail near incompatible foundations, steep ground, or a path that cannot retain its allowed slope. No manual terrain brush, water, bridge or tunnel tools are introduced in this version.
+Terrain settings affect new parks. Loading uses the saved elevations and movement limits. Foundations blend into a shoulder around their footprint. Placement can fail near incompatible foundations, steep ground, or a path that cannot retain its allowed slope.
+
+## Cliffs
+
+Use a narrow Raise or Lower brush on open ground. Once the steepest triangle in a tile exceeds **Maximum Walk Slope**, a rock face appears. Continue raising the high side to extend the face, or smooth it back into a walkable slope. Existing paths and reserved foundations retain their protections. The same rule applies to generated hills. Try seed 193 with 19 m relief and 12 m feature size for steep terrain.
+
+`TerrainArt.asset` references the Low Poly Cliff Pack meshes and material. `CliffSurface` fits straight, diagonal, concave and convex pieces to the elevations at each tile's corners. It closes the perimeter of each piece and combines the faces in each affected 16 × 16 chunk. The upper ledges share the terrain shader, so painting the plateau also updates the rim. Ground cover recedes and the shader displays exposed stone while preserving the original biome for habitat and undo. Cliffs regenerate from saved elevations.
 
 ## Implementation
 

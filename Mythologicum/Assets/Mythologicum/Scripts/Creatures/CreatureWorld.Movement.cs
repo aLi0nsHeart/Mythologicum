@@ -21,8 +21,8 @@ namespace Mythologicum
         }
         private CreaturePassage PassagePermissions(CreatureAgent actor, bool walkingOnly)
         {
-            if (walkingOnly) return CreaturePassage.None;
-            CreaturePassage result = CreaturePassage.None;
+            CreaturePassage result = CliffPermissions(actor);
+            if (walkingOnly) return result;
             if (CanClimbForNeeds(actor)) result |= CreaturePassage.Climb;
             if (CanPhase(actor)) result |= CreaturePassage.Phase;
             if (CanBurrow(actor)) result |= CreaturePassage.Burrow;
@@ -52,8 +52,9 @@ namespace Mythologicum
             motion.Destination = destination; actor.Goal = resource;
             var profile = TravelProfile(actor);
             using var routeProfile = Profiles.Route.Auto();
-            var result = pathfinder.FindPath(profile, actor.transform.position, destination, CreaturePassage.None, movementScratch);
-            if (result == CreaturePathResult.Unreachable && permissions != CreaturePassage.None)
+            var terrain = CliffPermissions(actor);
+            var result = pathfinder.FindPath(profile, actor.transform.position, destination, terrain, movementScratch);
+            if (result == CreaturePathResult.Unreachable && permissions != terrain)
                 result = pathfinder.FindPath(profile, actor.transform.position, destination, permissions, movementScratch);
             motion.Result = result; motion.Revision = pathfinder.Revision;
             motion.AwaitingSurface = result == CreaturePathResult.Pending;
@@ -165,6 +166,11 @@ namespace Mythologicum
                 if (motion.ImpactRemaining > 0)
                 { motion.ImpactRemaining = Mathf.Max(0, motion.ImpactRemaining - step); motion.DesiredSpeed = 0; continue; }
                 SkipReachedWaypoints(actor);
+                if (speed > 0 && motion.Path.Count > 0 && motion.Path[0].Passage?.IsCliff == true)
+                {
+                    if (!BeginCliffTraversal(actor, motion.Path[0].Passage)) FinishSegment(actor);
+                    return;
+                }
                 if (speed > 0 && motion.Path.Count > 0 && motion.Path[0].Passage != null
                     && motion.Path[0].Passage.Identity is FenceEdge edge && fences.HasFence(edge))
                 {
@@ -337,7 +343,7 @@ namespace Mythologicum
                 var target = end + Quaternion.Euler(0, UnityEngine.Random.Range(-85f, 85f), 0) * heading
                     * UnityEngine.Random.Range(radius * .5f, radius);
                 if (!movementGeometry.CanStand(TravelProfile(actor), target)) continue;
-                if (pathfinder.FindPath(TravelProfile(actor), end, target, CreaturePassage.None, movementScratch) != CreaturePathResult.Complete
+                if (pathfinder.FindPath(TravelProfile(actor), end, target, CliffPermissions(actor), movementScratch) != CreaturePathResult.Complete
                     || movementScratch.Count < 2) continue;
                 motion.Path.Append(movementScratch); motion.Destination = target; actor.Goal = grid.WorldToCell(target);
                 motion.WanderContinuations--; motion.ContinuationChecked = false; return;
@@ -398,7 +404,7 @@ namespace Mythologicum
         }
         private bool CanReachWorld(CreatureAgent actor, Vector3 point)
             => !MovementGoalBlocked(actor, point) && pathfinder.FindPath(TravelProfile(actor), actor.transform.position, point,
-                CreaturePassage.None, movementScratch) == CreaturePathResult.Complete;
+                CliffPermissions(actor), movementScratch) == CreaturePathResult.Complete;
         private readonly RaycastHit[] guardSightHits=new RaycastHit[32];
         private bool WorldLineClear(Vector3 from, Vector3 to, ParkBuildingRecord guardPost=null)
         {

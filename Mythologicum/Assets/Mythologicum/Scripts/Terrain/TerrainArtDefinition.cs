@@ -15,6 +15,11 @@ namespace Mythologicum
     public sealed class TerrainArtDefinition : ScriptableObject
     {
         public Material grass,cliff,soil;
+        [Header("Steep terrain")]
+        public Material cliffFace;
+        public Mesh[] cliffTiles;
+        public Mesh diagonalCliff;
+        public Mesh convexCliff, concaveCliff;
         [Header("Painted habitats (optional materials; empty uses tinted existing ground art)")]
         public Material thicket,stone,sand,swamp;
         [Header("Natural ponds and aquarium pools")]

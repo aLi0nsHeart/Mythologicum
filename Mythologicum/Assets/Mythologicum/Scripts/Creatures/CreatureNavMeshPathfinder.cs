@@ -84,7 +84,8 @@ namespace Mythologicum
             surface.pending = NavMeshBuilder.UpdateNavMeshDataAsync(surface.data, surface.settings, surface.sources, geometry.Bounds);
         }
         private static int Area(CreaturePassage passage) => passage == CreaturePassage.Climb ? 3
-            : passage == CreaturePassage.Phase ? 4 : passage == CreaturePassage.Burrow ? 5 : 6;
+            : passage == CreaturePassage.Phase ? 4 : passage == CreaturePassage.Burrow ? 5
+            : passage == CreaturePassage.Drop ? 7 : passage == CreaturePassage.ScaleCliff ? 8 : 6;
         private static int Mask(CreaturePassage permissions)
         {
             int mask = 1;
@@ -92,6 +93,8 @@ namespace Mythologicum
             if ((permissions & CreaturePassage.Phase) != 0) mask |= 1 << 4;
             if ((permissions & CreaturePassage.Burrow) != 0) mask |= 1 << 5;
             if ((permissions & CreaturePassage.Break) != 0) mask |= 1 << 6;
+            if ((permissions & CreaturePassage.Drop) != 0) mask |= 1 << 7;
+            if ((permissions & CreaturePassage.ScaleCliff) != 0) mask |= 1 << 8;
             return mask;
         }
         private static NavMeshQueryFilter Filter(SurfaceData surface, CreaturePassage permissions)
@@ -110,8 +113,9 @@ namespace Mythologicum
                 var axis = passage.Exit - passage.Entry; axis.y = 0;
                 var center = (passage.Entry + passage.Exit) * .5f;
                 if (Vector3.Dot(a.position - center, axis) >= 0 || Vector3.Dot(b.position - center, axis) <= 0) continue;
+                if (passage.IsCliff && !geometry.CliffClear(a.position, b.position, surface.profile.Radius)) continue;
                 var link = NavMesh.AddLink(new NavMeshLinkData { startPosition = a.position, endPosition = b.position,
-                    agentTypeID = surface.settings.agentTypeID, bidirectional = true, width = 0,
+                    agentTypeID = surface.settings.agentTypeID, bidirectional = !passage.IsCliff, width = 0,
                     area = Area(passage.Passage), costModifier = passage.Passage == CreaturePassage.Break ? 30 : 3 });
                 if (!NavMesh.IsLinkValid(link)) continue;
                 surface.links.Add(link);
@@ -148,7 +152,14 @@ namespace Mythologicum
             for (int i = 0; i < cornerCount; i++)
             {
                 var corner = cornerBuffer[i];
-                if (geometry.FirstFence(previous, corner, out var edge, out _) && geometry.Blocks(profile, edge))
+                // A cliff link is directional. Match both native endpoints, including their heights.
+                CreaturePassageLink cliff = null;
+                if ((permissions & (CreaturePassage.Drop | CreaturePassage.ScaleCliff)) != 0)
+                    foreach (var candidate in surface.passages)
+                        if (candidate.IsCliff && (candidate.Passage & permissions) != 0
+                            && (candidate.Entry - previous).sqrMagnitude < .04f && (candidate.Exit - corner).sqrMagnitude < .04f)
+                        { cliff = candidate; break; }
+                if (cliff == null && geometry.FirstFence(previous, corner, out var edge, out _) && geometry.Blocks(profile, edge))
                 {
                     CreaturePassageLink chosen = null;
                     foreach (var candidate in surface.passages)
@@ -162,7 +173,7 @@ namespace Mythologicum
                     Add(result, new CreatureWaypoint(chosen.Entry));
                     Add(result, new CreatureWaypoint(chosen.Exit, chosen));
                 }
-                Add(result, new CreatureWaypoint(corner)); previous = corner;
+                Add(result, new CreatureWaypoint(corner, cliff)); previous = corner;
             }
             Add(result, new CreatureWaypoint(endpoint));
             return CreaturePathResult.Complete;

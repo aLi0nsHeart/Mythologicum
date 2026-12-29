@@ -29,6 +29,9 @@ namespace Mythologicum
         }
         private HashSet<Vector2Int> AbilityRegion(CreatureAgent agent) => AbilityRegion(agent, HabitatSampleOrigin(agent, Navigation(agent)));
         private HashSet<Vector2Int> AbilityRegion(CreatureAgent agent, Vector2Int start)
+            => IncludeCliffHabitat(agent, AbilityRegionOnLevel(agent, start), true);
+
+        private HashSet<Vector2Int> AbilityRegionOnLevel(CreatureAgent agent, Vector2Int start)
         {
             if (agent.Definition.Flight.canFly) return FlyingRegion(agent, start);
             if (agent.Definition.Aquatic.canSwim) return SwimmingRegion(agent, start, true);
@@ -49,7 +52,7 @@ namespace Mythologicum
             {
                 case CreatureShelterMode.Water: return agent.Definition.Aquatic.IsSwimmable(grid, cell) ? 1 : 0;
                 case CreatureShelterMode.Gravestone: return environment.GravestonesAt(cell);
-                case CreatureShelterMode.StonePerch: return grid.Scenery.StoneTops.ContainsKey(cell) ? 1 : 0;
+                case CreatureShelterMode.StonePerch: return grid.Scenery.StoneTops.ContainsKey(cell) || IsCliffPerch(cell) ? 1 : 0;
                 case CreatureShelterMode.TreeCanopy:
                 case CreatureShelterMode.TreeShade: return environment.TreesAt(cell);
                 case CreatureShelterMode.Cave: return ShelterRegistry.Contains(cell, ConstructedShelterKind.Cave) ? 1 : 0;

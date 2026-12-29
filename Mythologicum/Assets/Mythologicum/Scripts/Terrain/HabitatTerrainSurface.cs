@@ -8,6 +8,7 @@ namespace Mythologicum
     /// <summary>Chunked, collider-free habitat overlays. Biome painting never rebuilds physical ground meshes.</summary>
     public sealed class HabitatTerrainSurface : IDisposable
     {
+        internal const float GroundLift = .012f;
         private readonly SquareBuildGrid grid;
         private readonly GameObject root;
         private readonly List<RuntimeGroundMesh> chunks = new List<RuntimeGroundMesh>();
@@ -16,6 +17,7 @@ namespace Mythologicum
         private readonly Color32[] pixels;
         private readonly TerrainArtDefinition art;
         private readonly BiomeBlendMap blends;
+        private readonly CliffSurface cliffs;
         private float warp=float.NaN,noiseScale=float.NaN;
         private int habitatRevision = -1, terrainRevision = -1;
         private readonly Material waterMaterial;
@@ -35,6 +37,7 @@ namespace Mythologicum
             var shader = Resources.Load<Shader>("Terrain/BiomeGround");
             if (shader == null) throw new InvalidOperationException("Missing terrain biome shader.");
             material = new Material(shader) { name = "Blended tile biomes" };
+            cliffs = new CliffSurface(grid, art, material);
             biomeMap = new Texture2D(grid.Width, grid.Depth, TextureFormat.RGBA32, false, true)
                 { name = "Exclusive tile biome IDs", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             pixels = new Color32[grid.Width * grid.Depth];
@@ -89,26 +92,41 @@ namespace Mythologicum
             {
                 bool initial=habitatRevision<0;
                 var minimum=new Vector2Int(grid.Width,grid.Depth);var maximum=new Vector2Int(-1,-1);
-                var cells = grid.Habitat.CellsSince(habitatRevision, terrainRevision);
+                // CellsSince deliberately skips pure elevation changes. The exposed-rock
+                // channel needs the edited terrain rectangle even when no paint changed.
+                var cells = terrainRevision != currentTerrain && habitatRevision + 1 == grid.Habitat.Revision
+                    ? grid.Terrain?.EditedCellsSince(terrainRevision) ?? new RectInt(0, 0, grid.Width, grid.Depth)
+                    : grid.Habitat.CellsSince(habitatRevision, terrainRevision);
+                bool updateWeights = false;
                 for (int z = cells.yMin; z < cells.yMax; z++) for (int x = cells.xMin; x < cells.xMax; x++)
                 {
                     int index=z*grid.Width+x;var cell=new Vector2Int(x,z);byte id=(byte)grid.Habitat.BiomeAt(cell);
-                    if(!initial&&pixels[index].r==id)continue;
-                    pixels[index]=new Color32(id,0,0,255);minimum=Vector2Int.Min(minimum,cell);maximum=Vector2Int.Max(maximum,cell);
+                    byte face = grid.Terrain?.IsCliff(cell) == true && !grid.Habitat.HasTankFloor(cell) ? (byte)255 : (byte)0;
+                    if(!initial && pixels[index].r == id && pixels[index].g == face)continue;
+                    updateWeights |= initial || pixels[index].r != id;
+                    pixels[index]=new Color32(id,face,0,255);minimum=Vector2Int.Min(minimum,cell);maximum=Vector2Int.Max(maximum,cell);
                 }
-                if(maximum.x>=0){biomeMap.SetPixels32(pixels);biomeMap.Apply(false,false);blends.Update(minimum,maximum);}
+                if(maximum.x>=0){biomeMap.SetPixels32(pixels);biomeMap.Apply(false,false);}
+                if(updateWeights)blends.Update(minimum,maximum);
                 habitatRevision = grid.Habitat.Revision;
             }
             // Painting updates only the small ID texture: no collider cooking or mesh allocation.
             if (terrainRevision != currentTerrain || floorRevision != grid.Habitat.FloorRevision)
             {
                 var region = floorRevision == grid.Habitat.FloorRevision ? grid.Terrain?.EditedCellsSince(terrainRevision) : null;
+                // Neighbouring ground carries the other half of the rim lighting blend.
+                var lightingRegion = region;
+                if (region.HasValue)
+                    lightingRegion = new RectInt(region.Value.xMin - 1, region.Value.yMin - 1,
+                        region.Value.width + 2, region.Value.height + 2);
                 int index = 0;
                 for (int z = 0; z < grid.Depth; z += 16) for (int x = 0; x < grid.Width; x += 16)
                 {
                     var chunk = chunks[index++];
-                    if (region.HasValue && !region.Value.Overlaps(new RectInt(x,z,16,16))) continue;
-                    chunk.Set(GroundMeshBuilder.Surface(grid, x, z, Math.Min(16, grid.Width-x), Math.Min(16, grid.Depth-z), Vector3.zero, .012f));
+                    var bounds = new RectInt(x,z,16,16);
+                    if (lightingRegion.HasValue && !lightingRegion.Value.Overlaps(bounds)) continue;
+                    if (!region.HasValue || region.Value.Overlaps(bounds)) cliffs.Refresh(chunk, x, z);
+                    chunk.Set(GroundMeshBuilder.Surface(grid, x, z, Math.Min(16, grid.Width-x), Math.Min(16, grid.Depth-z), Vector3.zero, GroundLift, biomeOverlay: true));
                 }
                 terrainRevision = currentTerrain;
                 floorRevision = grid.Habitat.FloorRevision;

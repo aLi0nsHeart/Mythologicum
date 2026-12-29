@@ -2196,14 +2196,14 @@ Provide {0:0.#} m² of fishing water at least {1:0.##} m deep inside the aviary.
 ","","","","","","","","","","",""
 "creature.alias.gargoyle","Groteske","","","","","","","","","","",""
 "creature.territory.france","France","","","","","","","","","","",""
-"creature.biography.gargoyle","A Gargoyle, also known as a Groteske, folds its wings so tightly in sleep that it passes for carved stone. Keep it in a roofed aviary with at least 300 m² of space and 40% stone ground. Provide live prey, drinking water and a separate boulder or gravestone for each sleeper.","","","","","","","","","","",""
+"creature.biography.gargoyle","A Gargoyle, also known as a Groteske, folds its wings so tightly in sleep that it passes for carved stone. Keep it in a roofed aviary with at least 300 m² of space and 40% stone ground. Provide live prey, drinking water and a separate boulder, gravestone or cliff ledge for each sleeper.","","","","","","","","","","",""
 "creature.biography.gargoyle.rumour","A mason in {1} counts the figures on the cathedral each morning. After a storm, one or two are usually missing. By dusk they are back, facing a different way.","","","","","","","","","","",""
-"creature.biography.gargoyle.observed","Keepers call {0} a Groteske as well. Both forms hunt from the air. When tired, each claims a boulder or gravestone and sits perfectly still with its wings folded.","","","","","","","","","","",""
+"creature.biography.gargoyle.observed","Keepers call {0} a Groteske as well. Both forms hunt from the air. When tired, each claims a boulder, gravestone or cliff ledge and sits perfectly still with its wings folded.","","","","","","","","","","",""
 "enum.CreatureShelterMode.StonePerch","Stone perch","","","","","","","","","","",""
 "habitat.creature.sleep.perch","
-Sleeps on a boulder or gravestone.
+Sleeps on a boulder, gravestone or cliff ledge.
 ","","","","","","","","","","",""
-"research.creature.sleep.perch","Provide one boulder or gravestone per sleeper. Stone ground alone is insufficient.
+"research.creature.sleep.perch","Provide one boulder, gravestone or cliff ledge per sleeper. Stone ground alone is insufficient.
 ","","","","","","","","","","",""
 "enum.CreatureTags.Fish","Fish","","","","","","","","","","",""
 "technology.keeper_swimming.name","Keeper swimming training","","","","","","","","","","",""

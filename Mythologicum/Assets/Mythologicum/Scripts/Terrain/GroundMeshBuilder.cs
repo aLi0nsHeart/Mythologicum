@@ -5,17 +5,28 @@ namespace Mythologicum
 {
     public static class GroundMeshBuilder
     {
-        public static Mesh Surface(SquareBuildGrid grid,int startX,int startZ,int width,int depth,Vector3 origin,float lift=0,bool skirts=false,bool separateSkirts=false,bool naturalSoil=false)
+        public static Mesh Surface(SquareBuildGrid grid,int startX,int startZ,int width,int depth,Vector3 origin,float lift=0,bool skirts=false,bool separateSkirts=false,bool naturalSoil=false,bool biomeOverlay=false)
         {
             int n = grid.Terrain == null ? 1 : GridHeightField.Subdivisions;
             var samples = new Vector3[(n + 1) * (n + 1)];
             int quads = width * depth * n * n;
+            var profile = biomeOverlay ? new Vector2[quads * 4] : null;
             var v=new List<Vector3>(quads * 4);var t=new List<int>(quads * 6);var soilTriangles=new List<int>();var soilVertices=new List<int>();
             for(int z=startZ;z<startZ+depth;z++)for(int x=startX;x<startX+width;x++)
             {
                 int firstVertex=v.Count;
                 bool soil=naturalSoil&&NatureGeneration.GroundIsSoil(x+.5f,z+.5f,grid.Terrain?.Seed??0);
                 AddCell(grid,new Vector2Int(x,z),origin,lift,v,soil ? soilTriangles : t,samples);
+                if (biomeOverlay && grid.Terrain?.IsCliff(new Vector2Int(x,z)) == true)
+                {
+                    // The blend shader also runs on the rock rims. Flag the underlying
+                    // surface as ground and feather the stone out at both ends of a drop.
+                    float low = v[firstVertex].y, high = low;
+                    for (int i = firstVertex + 1; i < v.Count; i++)
+                    { low = Mathf.Min(low, v[i].y); high = Mathf.Max(high, v[i].y); }
+                    for (int i = firstVertex; i < v.Count; i++)
+                        profile[i].y = Mathf.InverseLerp(low, high, v[i].y);
+                }
                 if(soil)for(int i=firstVertex;i<v.Count;i+=4)soilVertices.Add(i);
             }
             int topTriangles=t.Count,topVertices=v.Count;
@@ -38,6 +49,12 @@ namespace Mythologicum
             int skirtTriangles = t.Count - topTriangles;
             if (naturalSoil) t.AddRange(soilTriangles);
             var mesh=Finish("Terrain surface",v,t);
+            if (biomeOverlay)
+            {
+                if (grid.Terrain?.HasCliffs == true)
+                    MarkCliffEdges(grid, startX, startZ, width, depth, n, profile);
+                mesh.uv2 = profile;
+            }
             if(separateSkirts||naturalSoil)
             {
                 mesh.subMeshCount=naturalSoil?3:2;
@@ -50,6 +67,36 @@ namespace Mythologicum
             }
             return mesh;
         }
+        // Mark both sides of the contact line, including the soil in the adjacent
+        // chunk. The shader blends their lighting into the rim over a short distance.
+        private static void MarkCliffEdges(SquareBuildGrid grid, int startX, int startZ, int width, int depth,
+            int n, Vector2[] profile)
+        {
+            bool Rock(int x, int z)
+            {
+                var cell = new Vector2Int(x,z);
+                return grid.Terrain.IsCliff(cell) && !grid.Habitat.HasTankFloor(cell);
+            }
+
+            int index = 0;
+            for (int z = startZ; z < startZ + depth; z++)
+            for (int x = startX; x < startX + width; x++)
+            {
+                bool face = Rock(x,z);
+                bool left = face || Rock(x-1,z), right = face || Rock(x+1,z);
+                bool back = face || Rock(x,z-1), front = face || Rock(x,z+1);
+                // Match AddCell's four vertices per sub-quad.
+                for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++, index += 4)
+                {
+                    if (left && i == 0) profile[index].x = profile[index+1].x = -1;
+                    if (right && i == n-1) profile[index+2].x = profile[index+3].x = -1;
+                    if (back && j == 0) profile[index].x = profile[index+3].x = -1;
+                    if (front && j == n-1) profile[index+1].x = profile[index+2].x = -1;
+                }
+            }
+        }
+
         public static Mesh Cells(SquareBuildGrid grid,IEnumerable<Vector2Int> cells,float lift)
         {
             int n = grid.Terrain == null ? 1 : GridHeightField.Subdivisions;

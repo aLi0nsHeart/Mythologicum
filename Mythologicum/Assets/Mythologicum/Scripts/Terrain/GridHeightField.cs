@@ -72,6 +72,56 @@ namespace Mythologicum
         }
         public float MaximumSlope(Vector2Int cell)=>Contains(cell)?slopes[cell.y*Width+cell.x]:90f;
         public bool Walkable(Vector2Int cell,bool path=false)=>Contains(cell)&&MaximumSlope(cell)<=(path?MaximumPathSlope:MaximumWalkSlope)+.001f;
+        public bool IsCliff(Vector2Int cell) => Contains(cell) && !Walkable(cell);
+        private readonly HashSet<Vector2Int> cliffs = new HashSet<Vector2Int>();
+        private readonly Dictionary<Vector2Int, List<Vector2Int>> drops = new Dictionary<Vector2Int, List<Vector2Int>>();
+        private int cliffRevision = -1;
+        private static readonly Vector2Int[] sides = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+        public bool HasCliffs => cliffs.Count != 0;
+
+        private void UpdateSlope(int x, int z)
+        {
+            slopes[z * Width + x] = Slope(x, z);
+            var cell = new Vector2Int(x, z);
+            if (IsCliff(cell)) cliffs.Add(cell);
+            else cliffs.Remove(cell);
+        }
+
+        // A broad brush can create several steep cells between two safe landings.
+        // Cache the directed spans, not routes. Fences and occupancy are checked by navigation.
+        internal IReadOnlyDictionary<Vector2Int, List<Vector2Int>> CliffDrops
+        {
+            get
+            {
+                if (cliffRevision == Revision) return drops;
+                drops.Clear();
+                foreach (var face in cliffs)
+                foreach (var step in sides)
+                {
+                    var rim = face - step;
+                    if (!Walkable(rim) || !TryCliffFoot(rim, step, out var foot)) continue;
+                    if (!drops.TryGetValue(rim, out var exits)) drops.Add(rim, exits = new List<Vector2Int>());
+                    exits.Add(foot);
+                }
+                cliffRevision = Revision;
+                return drops;
+            }
+        }
+
+        internal bool TryCliffFoot(Vector2Int start, Vector2Int step, out Vector2Int foot)
+        {
+            foot = start + step;
+            float first = Sample(start.x + .5f, start.y + .5f), previous = first;
+            while (Contains(foot))
+            {
+                float height = Sample(foot.x + .5f, foot.y + .5f);
+                if (height >= previous - .001f) return false;
+                if (Walkable(foot)) return first - height > .1f;
+                previous = height;
+                foot += step;
+            }
+            return false;
+        }
         private bool Contains(Vector2Int cell)=>cell.x>=0&&cell.y>=0&&cell.x<Width&&cell.y<Depth;
         private float Slope(int x,int z,Dictionary<int,float> proposed=null)
         {
@@ -111,7 +161,7 @@ namespace Mythologicum
         private void Recalculate()
         {
             editedCells = null;
-            for(int z=0;z<Depth;z++)for(int x=0;x<Width;x++)slopes[z*Width+x]=Slope(x,z);
+            for(int z=0;z<Depth;z++)for(int x=0;x<Width;x++)UpdateSlope(x,z);
             Revision++;
             Changed?.Invoke();
         }
@@ -201,13 +251,11 @@ namespace Mythologicum
                 if (grid.ContentAt(cell) == BuildCellContent.Path && after > MaximumPathSlope + .001f
                     && (before <= MaximumPathSlope + .001f || after > before + .001f))
                 { reason = Loc.Text("park.grid_height_field.this_edit_would_make_an_existing_path_too_steep_use_a_wide"); return false; }
-                if (before <= MaximumWalkSlope + .001f && after > MaximumWalkSlope + .001f)
-                { reason = Loc.Text("park.grid_height_field.this_edit_would_make_walkable_ground_too_steep_use_a_wider"); return false; }
             }
 
             foreach (var change in proposed) heights[change.Key] = change.Value;
             // A node belongs to up to four tiles, including neighbours across mesh seams.
-            foreach (int index in affected) slopes[index] = Slope(index % Width, index / Width);
+            foreach (int index in affected) UpdateSlope(index % Width, index / Width);
             editedCells = new RectInt(minX, minZ, maxX - minX + 1, maxZ - minZ + 1);
             Revision++;
             Changed?.Invoke();

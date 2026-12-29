@@ -5,6 +5,23 @@ The construction grid is still used to author terrain, buildings, fences,
 resource anchors and enclosure/habitat measurements. It does not generate
 autonomous creature movement routes.
 
+## Cliffs
+
+Dry cliffs interrupt ordinary walking. The terrain exports downhill spans between
+walkable landings, including drops across multiple steep tiles. The navigation
+adapter checks barriers and places two directed Unity NavMesh links per clear span.
+Ground and amphibious creatures may descend. Creatures with `canClimbWoodenFences`
+can also ascend, with the duration scaled by height and `fenceClimbSeconds`.
+Falling costs no health. A new cliff under a walker can cause an immediate slide
+to a clear lower landing. Water-only creatures retain their swimming constraints.
+
+Food and shelter searches include reachable landings in the allowed direction.
+Flight uses ordinary air routes to the upper rim. Gargoyles can sleep there.
+Other fliers can pause there between flights and keep their usual nest requirements.
+
+Run `Tests/Creatures/Unity/CliffTrial.cs` in an isolated validation project under
+`LocalCache` by copying the file into `Assets/Editor` and running `-executeMethod CliffTrial.Start`.
+
 ## Responsibilities
 
 | Part | Responsibility |

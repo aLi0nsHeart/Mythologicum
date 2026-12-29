@@ -52,8 +52,8 @@ Shader "Mythologicum/Blended Tile Biomes"
             half4 _Tint0, _Tint1, _Tint2, _Tint3, _Tint4, _Tint5, _Tint6;
             float _BiomeWarp,_BiomeNoiseScale;
             CBUFFER_END
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 world : TEXCOORD0; half3 normal : TEXCOORD1; half fog : TEXCOORD2; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 cliff : TEXCOORD1; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 world : TEXCOORD0; half3 normal : TEXCOORD1; half fog : TEXCOORD2; half2 cliff : TEXCOORD3; };
             Varyings Vert(Attributes v)
             {
                 Varyings o;
@@ -61,12 +61,14 @@ Shader "Mythologicum/Blended Tile Biomes"
                 o.positionCS = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(v.normalOS);
                 o.fog = ComputeFogFactor(o.positionCS.z);
+                o.cliff = v.cliff;
                 return o;
             }
-            half Id(float2 cell)
+            half2 Tile(float2 cell)
             {
                 float2 uv = (clamp(cell, 0, _MapSize.xy-1) + .5) / _MapSize.xy;
-                return floor(SAMPLE_TEXTURE2D(_BiomeMap, sampler_BiomeMap, uv).r * 255 + .5);
+                half2 tile = SAMPLE_TEXTURE2D(_BiomeMap, sampler_BiomeMap, uv).rg;
+                return half2(floor(tile.r * 255 + .5), tile.g);
             }
             float Hash(float2 p){p=frac(p*float2(.1031,.11369));p+=dot(p,p.yx+19.19);return frac(p.x*p.y);}
             float Noise(float2 p)
@@ -82,7 +84,15 @@ Shader "Mythologicum/Blended Tile Biomes"
                 half3 b=SAMPLE_TEXTURE2D(_BiomeWeights1,sampler_BiomeWeights1,uv).rgb;
                 // Aquarium walls/floors are structural boundaries: distortion and land
                 // feathering must not paint grass over their excavated floor geometry.
-                half owner=Id(floor(cell)),aquarium=step(5.5,owner);a*=1-aquarium;b*=1-aquarium;b.z=aquarium;
+                half2 tile = Tile(floor(cell));
+                half owner=tile.r,aquarium=step(5.5,owner);a*=1-aquarium;b*=1-aquarium;b.z=aquarium;
+                // Cliff rims use the same world-space paint and noise as the plateau.
+                // UV1 marks the rim and carries the height along the rock profile.
+                half base = tile.g * smoothstep(.015, .27, i.cliff.y);
+                half rim = saturate(i.cliff.x);
+                half rock = lerp(base, 1, rim) * (1 - smoothstep(.75, .99, i.cliff.y));
+                a = lerp(a, half4(0,0,0,1), rock);
+                b *= 1-rock;
                 half empty=1-step(.0001,dot(a,half4(1,1,1,1))+dot(b,half3(1,1,1)));
                 a+=(1-step(.25,abs(half4(0,1,2,3)-owner)))*empty;
                 b.xy+=(1-step(.25,abs(half2(4,5)-owner)))*empty;
@@ -94,7 +104,9 @@ Shader "Mythologicum/Blended Tile Biomes"
                     + Tone(SAMPLE_TEXTURE2D(_Biome4,sampler_Biome4,i.world.xz*_UV4.xy+_UV4.zw).rgb,_Greyscale.z)*_Tint4.rgb*b.x
                     + Tone(SAMPLE_TEXTURE2D(_Biome5,sampler_Biome5,i.world.xz*_UV5.xy+_UV5.zw).rgb,_Greyscale.w)*_Tint5.rgb*b.y
                     + SAMPLE_TEXTURE2D(_Biome6,sampler_Biome6,i.world.xz*_UV6.xy+_UV6.zw).rgb*_Tint6.rgb*b.z;
-                half3 normal = normalize(i.normal);
+                // Use a common normal where the faceted ground meets the rock cap.
+                half contact = max(smoothstep(.62, .96, -i.cliff.x), rim * smoothstep(.9, .99, i.cliff.y));
+                half3 normal = normalize(lerp(i.normal, half3(0,1,0), contact));
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.world));
                 half3 lighting = SampleSH(normal) + light.color * saturate(dot(normal,light.direction)) * light.shadowAttenuation;
                 return half4(MixFog(albedo*lighting,i.fog),1);

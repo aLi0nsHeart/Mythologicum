@@ -14,6 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   grass: {fileID: 2100000, guid: 23ed380740b535b4bbecec8b9687198b, type: 2}
   cliff: {fileID: 2100000, guid: 6ad37c0fed7e1bd43acec602b0e24399, type: 2}
+  cliffFace: {fileID: 2100000, guid: 8677e7914cadc604abd2d818fc7aab06, type: 2}
+  cliffTiles:
+  - {fileID: 4300000, guid: c4d2ee8692574a7ea90c605ffb76324a, type: 3}
+  - {fileID: 4300000, guid: 563987f8010840a1a21f8072f1ce4ccb, type: 3}
+  - {fileID: 4300000, guid: ca815321cd58494c9e4ed4e676070296, type: 3}
+  diagonalCliff: {fileID: 4300000, guid: 3f35a7990d66439187ad235ce436a700, type: 3}
+  convexCliff: {fileID: 4300000, guid: 2a08fd7e36184ef5920a4a3d6bf6300a, type: 3}
+  concaveCliff: {fileID: 4300000, guid: 67956da052494668b73d8ac5177e35f2, type: 3}
   soil: {fileID: 2100000, guid: 55e9334b9c433c0449b0428fbc4efe41, type: 2}
   thicket: {fileID: 2100000, guid: 0f57be20769ac0a4e80344d5a056748c, type: 2}
   stone: {fileID: 2100000, guid: 6ad37c0fed7e1bd43acec602b0e24399, type: 2}

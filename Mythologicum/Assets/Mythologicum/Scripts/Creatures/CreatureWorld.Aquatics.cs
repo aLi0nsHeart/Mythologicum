@@ -59,6 +59,8 @@ namespace Mythologicum
             : actor.Definition.Aquatic.canSwim ? SwimmingNavigation(actor, false) : navigation;
         private HashSet<Vector2Int> StrictRegion(CreatureAgent actor) => StrictRegion(actor, HabitatSampleOrigin(actor, StrictNavigation(actor)));
         private HashSet<Vector2Int> StrictRegion(CreatureAgent actor, Vector2Int start)
+            => IncludeCliffHabitat(actor, StrictRegionOnLevel(actor, start), false);
+        private HashSet<Vector2Int> StrictRegionOnLevel(CreatureAgent actor, Vector2Int start)
             => actor.Definition.Flight.canFly ? FlyingRegion(actor, start)
                 : actor.Definition.Aquatic.canSwim ? SwimmingRegion(actor, start, false) : ReachableRegion(start);
 
