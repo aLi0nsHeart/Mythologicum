@@ -3,11 +3,15 @@ using UnityEngine;
 
 namespace Mythologicum
 {
+    public enum AntiAliasingOption { Off, FXAA, SMAALow, SMAAMedium, SMAAHigh }
+
     /// <summary>Player preferences, shared by the menu and every gameplay camera.</summary>
     public static class GameSettings
     {
         public const float DefaultMasterVolume = 1f, DefaultSensitivity = 1f, DefaultUIScale = 1f;
         public const int DefaultWindowMode = 1;
+        public const bool DefaultCartoonShader = true, DefaultVSync = false;
+        public const AntiAliasingOption DefaultAntiAliasing = AntiAliasingOption.SMAAHigh;
         public const GameLanguage DefaultLanguage = GameLanguage.ENGLISH;
         public static int DefaultQuality => Math.Max(0, QualitySettings.names.Length - 1);
         private const string Prefix = "Mythologicum.Settings.";
@@ -15,6 +19,12 @@ namespace Mythologicum
         private static float masterVolume = DefaultMasterVolume, moveSensitivity = DefaultSensitivity,
             rotationSensitivity = DefaultSensitivity, zoomSensitivity = DefaultSensitivity, uiScale = DefaultUIScale;
         private static int windowMode, quality;
+        private static bool cartoonShader, vSync;
+        private static AntiAliasingOption antiAliasing;
+        public static bool CartoonShader { get { EnsureLoaded(); return cartoonShader; } }
+        public static bool VSync { get { EnsureLoaded(); return vSync; } }
+        public static AntiAliasingOption AntiAliasing { get { EnsureLoaded(); return antiAliasing; } }
+        public static event Action AntiAliasingChanged;
         public static float MasterVolume { get { EnsureLoaded(); return masterVolume; } }
         public static float MoveSensitivity { get { EnsureLoaded(); return moveSensitivity; } }
         public static float RotationSensitivity { get { EnsureLoaded(); return rotationSensitivity; } }
@@ -38,6 +48,10 @@ namespace Mythologicum
         {
             if (loaded) return;
             loaded = true;
+            cartoonShader = PlayerPrefs.GetInt(Prefix + "CartoonShader", DefaultCartoonShader ? 1 : 0) != 0;
+            vSync = PlayerPrefs.GetInt(Prefix + "VSync", DefaultVSync ? 1 : 0) != 0;
+            antiAliasing = (AntiAliasingOption)PlayerPrefs.GetInt(Prefix + "AntiAliasing", (int)DefaultAntiAliasing);
+            if (!Enum.IsDefined(typeof(AntiAliasingOption), antiAliasing)) antiAliasing = DefaultAntiAliasing;
             masterVolume = SanitizeVolume(PlayerPrefs.GetFloat(Prefix + "Volume", DefaultMasterVolume));
             moveSensitivity = SanitizeSensitivity(PlayerPrefs.GetFloat(Prefix + "CameraMove", DefaultSensitivity));
             rotationSensitivity = SanitizeSensitivity(PlayerPrefs.GetFloat(Prefix + "CameraRotation", DefaultSensitivity));
@@ -63,6 +77,7 @@ namespace Mythologicum
             AudioListener.volume = masterVolume;
             ApplyDisplay();
             if (QualitySettings.GetQualityLevel() != quality) QualitySettings.SetQualityLevel(quality, true);
+            QualitySettings.vSyncCount = vSync ? 1 : 0;
         }
 
         public static float SanitizeVolume(float value) => Finite(value) ? Math.Max(0f, Math.Min(1f, value)) : DefaultMasterVolume;
@@ -85,10 +100,22 @@ namespace Mythologicum
         { EnsureLoaded(); uiScale = SanitizeUIScale(value); Record(); PlayerUIScale.RefreshAll(); }
         public static void SetWindowMode(int value)
         { EnsureLoaded(); windowMode = Math.Max(0, Math.Min(2, value)); ApplyDisplay(); Record(); }
+        public static void SetGraphics(bool cartoon, AntiAliasingOption aa, bool sync)
+        {
+            EnsureLoaded();
+            cartoonShader = cartoon;
+            vSync = sync;
+            QualitySettings.vSyncCount = sync ? 1 : 0;
+            antiAliasing = Enum.IsDefined(typeof(AntiAliasingOption), aa) ? aa : DefaultAntiAliasing;
+            AntiAliasingChanged?.Invoke();
+            Record();
+        }
         public static void SetQuality(int value)
         {
             EnsureLoaded(); quality = Math.Max(0, Math.Min(Math.Max(0, QualitySettings.names.Length - 1), value));
-            QualitySettings.SetQualityLevel(quality, true); Record();
+            QualitySettings.SetQualityLevel(quality, true);
+            QualitySettings.vSyncCount = vSync ? 1 : 0;
+            Record();
         }
 
         private static void ApplyDisplay()
@@ -107,7 +134,8 @@ namespace Mythologicum
             Loc.SetLanguage(DefaultLanguage);
             quality = DefaultQuality; windowMode = DefaultWindowMode;
             AudioListener.volume = masterVolume; ApplyDisplay(); QualitySettings.SetQualityLevel(quality, true);
-            Record(); Save();
+            SetGraphics(DefaultCartoonShader, DefaultAntiAliasing, DefaultVSync);
+            Save();
         }
         private static void Record()
         {
@@ -116,6 +144,9 @@ namespace Mythologicum
             PlayerPrefs.SetFloat(Prefix + "CameraRotation", rotationSensitivity);
             PlayerPrefs.SetFloat(Prefix + "CameraZoom", zoomSensitivity);
             PlayerPrefs.SetFloat(Prefix + "UIScale", uiScale);
+            PlayerPrefs.SetInt(Prefix + "CartoonShader", cartoonShader ? 1 : 0);
+            PlayerPrefs.SetInt(Prefix + "AntiAliasing", (int)antiAliasing);
+            PlayerPrefs.SetInt(Prefix + "VSync", vSync ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "WindowMode", windowMode); PlayerPrefs.SetInt(Prefix + "Quality", quality);
             var names=QualitySettings.names;
             if(quality>=0&&quality<names.Length)PlayerPrefs.SetString(Prefix+"QualityName",names[quality]);

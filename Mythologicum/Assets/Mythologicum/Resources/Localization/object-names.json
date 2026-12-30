@@ -4177,6 +4177,42 @@
                       "name":  "Exclusive fullscreen"
                   },
                   {
+                      "id":  "ui.settings.cartoon_shader",
+                      "name":  "Cartoon Shader"
+                  },
+                  {
+                      "id":  "ui.settings.anti_aliasing",
+                      "name":  "Anti-aliasing"
+                  },
+                  {
+                      "id":  "ui.settings.vsync",
+                      "name":  "VSync"
+                  },
+                  {
+                      "id":  "ui.settings.off",
+                      "name":  "Off"
+                  },
+                  {
+                      "id":  "ui.settings.on",
+                      "name":  "On"
+                  },
+                  {
+                      "id":  "ui.settings.fxaa",
+                      "name":  "FXAA"
+                  },
+                  {
+                      "id":  "ui.settings.smaa_low",
+                      "name":  "SMAA Low"
+                  },
+                  {
+                      "id":  "ui.settings.smaa_medium",
+                      "name":  "SMAA Medium"
+                  },
+                  {
+                      "id":  "ui.settings.smaa_high",
+                      "name":  "SMAA High"
+                  },
+                  {
                       "id":  "ui.settings.graphics_quality",
                       "name":  "Graphics quality"
                   },

@@ -51,9 +51,28 @@ namespace Mythologicum
         {
             view = GetComponent<Camera>();
             view.orthographic = false;
+            // Shoreline water needs scene depth even without city smog or the cartoon pass.
+            view.GetUniversalAdditionalCameraData().requiresDepthTexture = true;
             initialTilt = tilt;
             zoomLevel = Mathf.Clamp(initialZoom, minimumZoom, maximumZoom);
             ApplyPose();
+        }
+
+        private void OnEnable()
+        {
+            GameSettings.AntiAliasingChanged += ApplyAntiAliasing;
+            ApplyAntiAliasing();
+        }
+
+        private void ApplyAntiAliasing()
+        {
+            var data = view.GetUniversalAdditionalCameraData();
+            var option = GameSettings.AntiAliasing;
+            data.antialiasing = option == AntiAliasingOption.Off ? AntialiasingMode.None
+                : option == AntiAliasingOption.FXAA ? AntialiasingMode.FastApproximateAntialiasing
+                : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            data.antialiasingQuality = option == AntiAliasingOption.SMAALow ? AntialiasingQuality.Low
+                : option == AntiAliasingOption.SMAAMedium ? AntialiasingQuality.Medium : AntialiasingQuality.High;
         }
 
         private void Update()
@@ -188,7 +207,11 @@ namespace Mythologicum
             return Vector3.Lerp(offset, centred, Mathf.InverseLerp(limit, 2f * limit, offset.magnitude));
         }
 
-        private void OnDisable() => drag = CameraDrag.None;
+        private void OnDisable()
+        {
+            GameSettings.AntiAliasingChanged -= ApplyAntiAliasing;
+            drag = CameraDrag.None;
+        }
         private void OnApplicationFocus(bool focused) { if (!focused) drag = CameraDrag.None; }
 
         // A handful of press-edge samples help diagnose machine-specific keyboard
@@ -273,7 +296,6 @@ namespace Mythologicum
             float maxHeight = maximumZoom / Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad);
             float span = new Vector3(width + margin, maxHeight, depth + margin).magnitude;
             view.farClipPlane = Mathf.Max(view.farClipPlane, span + streets.SmogEnd + 32f);
-            if (view.TryGetComponent<UniversalAdditionalCameraData>(out var data)) data.requiresDepthTexture = true;
             ApplyPose();
         }
 

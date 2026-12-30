@@ -23,7 +23,7 @@ namespace Mythologicum
         private readonly Dictionary<GameplayAction, Button> bindingButtons = new Dictionary<GameplayAction, Button>();
         private readonly Vector3[] corners = new Vector3[4];
         private Slider volume, movement, rotation, zoom, interfaceScale;
-        private Dropdown display, quality, language;
+        private Dropdown display, quality, cartoon, antiAliasing, vSync, language;
         private Text title, volumeLabel, movementLabel, rotationLabel, zoomLabel, scaleLabel, notice, movementKeys;
         private bool refreshing, dropdownWasOpen;
         private GameObject lastSelection;
@@ -149,6 +149,16 @@ namespace Mythologicum
             RowLabel("Graphics quality label", "ui.settings.graphics_quality", out row);
             quality = art.Dropdown(row, "Quality", Definition.dropdownRectInRow, QualityNames(), value => Changed(() => Draft.Quality = value));
             Register(quality);
+            RowLabel("Cartoon Shader label", "ui.settings.cartoon_shader", out row);
+            cartoon = art.Dropdown(row, "Cartoon Shader", Definition.dropdownRectInRow, OnOffNames(), value => Changed(() => Draft.CartoonShader = value == 1));
+            Register(cartoon);
+            RowLabel("Anti-aliasing label", "ui.settings.anti_aliasing", out row);
+            antiAliasing = art.Dropdown(row, "Anti-aliasing", Definition.dropdownRectInRow, AntiAliasingNames(),
+                value => Changed(() => Draft.AntiAliasing = (AntiAliasingOption)value));
+            Register(antiAliasing);
+            RowLabel("VSync label", "ui.settings.vsync", out row);
+            vSync = art.Dropdown(row, "VSync", Definition.dropdownRectInRow, OnOffNames(), value => Changed(() => Draft.VSync = value == 1));
+            Register(vSync);
             Section("Interface", "ui.options.interface");
             scaleLabel = RowLabel("Interface scale label", out row);
             interfaceScale = art.Slider(row, "Interface scale", Definition.sliderRectInRow,
@@ -315,6 +325,10 @@ namespace Mythologicum
             rotation.SetValueWithoutNotify(Draft.RotationSensitivity); zoom.SetValueWithoutNotify(Draft.ZoomSensitivity);
             interfaceScale.SetValueWithoutNotify(Draft.UIScale);
             SetOptions(display, WindowModeNames()); SetOptions(quality, QualityNames()); SetOptions(language, LanguageNames());
+            SetOptions(cartoon, OnOffNames()); SetOptions(antiAliasing, AntiAliasingNames()); SetOptions(vSync, OnOffNames());
+            cartoon.SetValueWithoutNotify(Draft.CartoonShader ? 1 : 0);
+            antiAliasing.SetValueWithoutNotify((int)Draft.AntiAliasing);
+            vSync.SetValueWithoutNotify(Draft.VSync ? 1 : 0);
             language.SetValueWithoutNotify((int)Draft.Language); display.SetValueWithoutNotify(Draft.WindowMode); quality.SetValueWithoutNotify(Draft.Quality);
             Loc.Set(volumeLabel, "ui.settings.volume_value", Draft.MasterVolume);
             Loc.Set(movementLabel, "ui.settings.movement_value", Draft.MoveSensitivity);
@@ -334,6 +348,9 @@ namespace Mythologicum
             refreshing = false;
         }
         private static string[] WindowModeNames() => new[] { Loc.Text("ui.settings.windowed"), Loc.Text("ui.settings.borderless"), Loc.Text("ui.settings.exclusive") };
+        private static string[] OnOffNames() => new[] { Loc.Text("ui.settings.off"), Loc.Text("ui.settings.on") };
+        private static string[] AntiAliasingNames() => new[] { Loc.Text("ui.settings.off"), Loc.Text("ui.settings.fxaa"),
+            Loc.Text("ui.settings.smaa_low"), Loc.Text("ui.settings.smaa_medium"), Loc.Text("ui.settings.smaa_high") };
         private static string[] QualityNames()
         {
             var names = QualitySettings.names;
@@ -350,12 +367,16 @@ namespace Mythologicum
         private bool AnyDropdownOpen()
             => (display != null && display.transform.Find("Dropdown List") != null)
                 || (quality != null && quality.transform.Find("Dropdown List") != null)
+                || (cartoon != null && cartoon.transform.Find("Dropdown List") != null)
+                || (antiAliasing != null && antiAliasing.transform.Find("Dropdown List") != null)
+                || (vSync != null && vSync.transform.Find("Dropdown List") != null)
                 || (language != null && language.transform.Find("Dropdown List") != null);
         private void HideDropdowns()
         {
             // Dropdown.Hide selects its control even when no popup is open. Leave closed
             // selectors alone so scrolling/navigation cannot steal focus to an offscreen row.
-            HideDropdown(display); HideDropdown(quality); HideDropdown(language); dropdownWasOpen = false;
+            HideDropdown(display); HideDropdown(quality); HideDropdown(cartoon); HideDropdown(antiAliasing);
+            HideDropdown(vSync); HideDropdown(language); dropdownWasOpen = false;
         }
         private static void HideDropdown(Dropdown dropdown)
         { if (dropdown != null && dropdown.transform.Find("Dropdown List") != null) dropdown.Hide(); }

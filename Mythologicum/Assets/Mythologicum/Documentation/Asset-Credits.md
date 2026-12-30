@@ -1,5 +1,17 @@
 # Third-party art credits
 
+## Flat Kit: Toon Shading and Water
+
+Dustyroom, version 4.9.15, Unity Asset Store package 143368.
+The park uses Flat Kit's URP Stylized Surface
+lighting and Outline image effect. The project copies of `StylizedInput.hlsl`,
+`Lighting_DR.hlsl` and `OutlineCore.hlsl` live in
+`Assets/Mythologicum/Materials/FlatKit`. The first two come from
+`Assets/FlatKit/Shaders/StylizedSurface/LibraryUrp`. The third comes from
+`Assets/FlatKit/[Render Pipeline] URP/RenderFeatures/Outline`.
+Mythologicum combines them in `ParkIllustration.shader`. The original import,
+demo scenes and water shaders are unused at runtime.
+
 ## Low Poly Bird: Nests
 
 PULSAR BYTES, version 1.0, Unity Asset Store package 229812. From

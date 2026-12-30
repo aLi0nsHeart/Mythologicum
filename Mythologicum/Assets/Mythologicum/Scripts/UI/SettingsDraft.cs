@@ -15,6 +15,9 @@ namespace Mythologicum
         public float UIScale { get; set; }
         public int WindowMode { get; set; }
         public int Quality { get; set; }
+        public bool CartoonShader { get; set; }
+        public AntiAliasingOption AntiAliasing { get; set; }
+        public bool VSync { get; set; }
         public GameLanguage Language { get; set; }
 
         private SettingsDraft() { }
@@ -28,6 +31,7 @@ namespace Mythologicum
                 RotationSensitivity = GameSettings.RotationSensitivity, ZoomSensitivity = GameSettings.ZoomSensitivity,
                 UIScale = GameSettings.UIScale, WindowMode = GameSettings.WindowMode,
                 Quality = GameSettings.Quality, Language = GameSettings.Language,
+                CartoonShader = GameSettings.CartoonShader, AntiAliasing = GameSettings.AntiAliasing, VSync = GameSettings.VSync,
                 bindings = new Key[actions.Length]
             };
             foreach (var action in actions) draft.bindings[(int)action] = GameInput.GetKey(action);
@@ -43,6 +47,9 @@ namespace Mythologicum
             MoveSensitivity = RotationSensitivity = ZoomSensitivity = GameSettings.DefaultSensitivity;
             UIScale = GameSettings.DefaultUIScale; WindowMode = GameSettings.DefaultWindowMode;
             Quality = GameSettings.DefaultQuality; Language = GameSettings.DefaultLanguage;
+            CartoonShader = GameSettings.DefaultCartoonShader;
+            AntiAliasing = GameSettings.DefaultAntiAliasing;
+            VSync = GameSettings.DefaultVSync;
             ResetBindings();
         }
 
@@ -73,7 +80,7 @@ namespace Mythologicum
                 || ZoomSensitivity != GameSettings.SanitizeSensitivity(ZoomSensitivity)
                 || UIScale != GameSettings.SanitizeUIScale(UIScale)
                 || WindowMode < 0 || WindowMode > 2 || Quality < 0 || Quality >= Math.Max(1, QualitySettings.names.Length)
-                || !Enum.IsDefined(typeof(GameLanguage), Language))
+                || !Enum.IsDefined(typeof(AntiAliasingOption), AntiAliasing) || !Enum.IsDefined(typeof(GameLanguage), Language))
             { error = Loc.Text("ui.options.invalid_settings"); return false; }
             if (!GameInput.ValidateBindings(bindings, out error)) return false;
             if (!GameInput.TrySetBindings(bindings, out error)) return false;
@@ -83,6 +90,7 @@ namespace Mythologicum
             GameSettings.SetZoomSensitivity(ZoomSensitivity);
             GameSettings.SetWindowMode(WindowMode);
             GameSettings.SetQuality(Quality);
+            GameSettings.SetGraphics(CartoonShader, AntiAliasing, VSync);
             GameSettings.SetUIScale(UIScale);
             GameSettings.SetLanguage(Language);
             GameSettings.Save();

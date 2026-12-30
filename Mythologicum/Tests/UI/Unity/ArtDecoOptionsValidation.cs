@@ -204,6 +204,10 @@ public static class ArtDecoOptionsValidation
         Check(GameSettings.WindowMode == expectedMode && GameSettings.Quality == expectedQuality && QualitySettings.GetQualityLevel() == expectedQuality
             && Near(GameSettings.UIScale, expectedScale) && Loc.Language == GameLanguage.FRENCH,
             "Apply commits graphics, display, interface scale and language together");
+        Check(!GameSettings.CartoonShader && GameSettings.AntiAliasing == AntiAliasingOption.FXAA && GameSettings.VSync
+            && PlayerPrefs.GetInt("Mythologicum.Settings.CartoonShader", -1) == 0
+            && PlayerPrefs.GetInt("Mythologicum.Settings.AntiAliasing", -1) == (int)AntiAliasingOption.FXAA
+            && PlayerPrefs.GetInt("Mythologicum.Settings.VSync", -1) == 1, "Apply persists the graphics choices independently of quality");
         Check(GameInput.GetKey(GameplayAction.Buildings) == Key.F8 && PlayerPrefs.GetInt("Mythologicum.Controls.Buildings") == (int)Key.F8
             && Near(PlayerPrefs.GetFloat("Mythologicum.Settings.Volume"), .37f)
             && Near(PlayerPrefs.GetFloat("Mythologicum.Settings.CameraMove"), 1.4f)
@@ -211,7 +215,9 @@ public static class ArtDecoOptionsValidation
             "Apply persists the committed preferences and key binding");
         string committedState = RuntimeState();
         OpenMainOptions(main); yield return null;
-        Check(Near(Control<Slider>("Master volume").value, .37f) && Options.Draft.GetKey(GameplayAction.Buildings) == Key.F8,
+        Check(Control<Dropdown>("Cartoon Shader").value == 0 && Control<Dropdown>("VSync").value == 1
+            && Control<Dropdown>("Anti-aliasing").value == (int)AntiAliasingOption.FXAA
+            && Near(Control<Slider>("Master volume").value, .37f) && Options.Draft.GetKey(GameplayAction.Buildings) == Key.F8,
             "reopening Options creates its draft from the committed values");
         Click(Options.ResetButton); yield return null;
         Check(SettingsPresentation.IsOpen && Near(Options.Draft.MasterVolume, 1) && Options.Draft.GetKey(GameplayAction.Buildings) == GameInput.DefaultKey(GameplayAction.Buildings)
@@ -219,7 +225,8 @@ public static class ArtDecoOptionsValidation
         Click(Options.CancelButton); yield return null;
         Check(RuntimeState() == committedState, "Cancel after Reset leaves all committed preferences intact");
         OpenMainOptions(main); yield return null; Click(Options.ResetButton); yield return null; Click(Options.ApplyButton); yield return null;
-        Check(Near(GameSettings.MasterVolume, 1) && Near(GameSettings.MoveSensitivity, 1) && Near(GameSettings.RotationSensitivity, 1)
+        Check(GameSettings.CartoonShader && !GameSettings.VSync && GameSettings.AntiAliasing == AntiAliasingOption.SMAAHigh
+            && Near(GameSettings.MasterVolume, 1) && Near(GameSettings.MoveSensitivity, 1) && Near(GameSettings.RotationSensitivity, 1)
             && Near(GameSettings.ZoomSensitivity, 1) && Near(GameSettings.UIScale, 1) && Loc.Language == GameLanguage.ENGLISH
             && GameInput.GetKey(GameplayAction.Buildings) == GameInput.DefaultKey(GameplayAction.Buildings),
             "Reset followed by Apply commits all defaults including the gameplay keys");
@@ -234,6 +241,27 @@ public static class ArtDecoOptionsValidation
             { width = 50, depth = 50, seed = 120326, relief = 0, forestDensity = 0, featureSize = 28 });
         while (SceneTransition.IsLoading || Object.FindFirstObjectByType<BuildModeController>()?.IsReady != true) yield return null;
         var park = Object.FindFirstObjectByType<BuildModeController>(); park.enabled = false;
+        var cameraData = park.GetComponent<UniversalAdditionalCameraData>();
+        Check(cameraData.renderPostProcessing && cameraData.antialiasing == AntialiasingMode.SubpixelMorphologicalAntiAliasing
+            && cameraData.antialiasingQuality == AntialiasingQuality.High, "new parks use high quality SMAA by default");
+        foreach (AntiAliasingOption option in Enum.GetValues(typeof(AntiAliasingOption)))
+        {
+            var draft = SettingsDraft.Capture();
+            draft.AntiAliasing = option;
+            draft.CartoonShader = false;
+            draft.VSync = true;
+            Check(draft.Apply(out _) && !GameSettings.CartoonShader && cameraData.requiresDepthTexture && QualitySettings.vSyncCount == 1,
+                "live graphics changes apply with " + option);
+            var expected = option == AntiAliasingOption.Off ? AntialiasingMode.None
+                : option == AntiAliasingOption.FXAA ? AntialiasingMode.FastApproximateAntialiasing
+                : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            Check(cameraData.antialiasing == expected && (expected != AntialiasingMode.SubpixelMorphologicalAntiAliasing
+                || (int)cameraData.antialiasingQuality == (int)option - (int)AntiAliasingOption.SMAALow),
+                "gameplay camera updates immediately for " + option);
+            yield return null;
+        }
+        GameSettings.SetGraphics(GameSettings.DefaultCartoonShader, GameSettings.DefaultAntiAliasing, GameSettings.DefaultVSync);
+        GameSettings.Save();
         GameSaveMenu.TogglePause(); yield return null;
         var pause = Object.FindFirstObjectByType<PauseMenuPresentation>(); var frozen = pause.Backdrop.CapturedTexture; int captureCount = pause.Backdrop.CaptureCount;
         Click(FindButton(pause.transform, "Settings")); yield return null;
@@ -256,6 +284,11 @@ public static class ArtDecoOptionsValidation
         SetSlider("Interface scale", 1.15f);
         Options.ScrollTo("Quality"); var quality = Control<Dropdown>("Quality");
         quality.value = (quality.value + 1) % Mathf.Max(1, quality.options.Count);
+        Control<Dropdown>("Cartoon Shader").value = 0;
+        Control<Dropdown>("VSync").value = 1;
+        var aa = Control<Dropdown>("Anti-aliasing");
+        Check(aa.options.Count == Enum.GetValues(typeof(AntiAliasingOption)).Length, "every anti-aliasing option is available");
+        aa.value = (int)AntiAliasingOption.FXAA;
         Options.ScrollTo("Window mode"); var display = Control<Dropdown>("Window mode");
         display.value = (display.value + 1) % Mathf.Max(1, display.options.Count);
         Options.ScrollTo("Language"); Control<Dropdown>("Language").value = (int)GameLanguage.FRENCH;
@@ -274,7 +307,9 @@ public static class ArtDecoOptionsValidation
         text.Append(GameSettings.WindowMode).Append('|').Append(GameSettings.Quality).Append('|').Append(QualitySettings.GetQualityLevel()).Append('|').Append(Loc.Language).Append('|');
         foreach (string key in new[] { "Volume", "CameraMove", "CameraRotation", "CameraZoom", "UIScale" })
             text.Append(PlayerPrefs.GetFloat("Mythologicum.Settings." + key, -9999).ToString("R", culture)).Append('|');
-        foreach (string key in new[] { "WindowMode", "Quality" }) text.Append(PlayerPrefs.GetInt("Mythologicum.Settings." + key, -9999)).Append('|');
+        text.Append(GameSettings.CartoonShader).Append('|').Append(GameSettings.AntiAliasing).Append('|').Append(GameSettings.VSync).Append('|');
+        foreach (string key in new[] { "WindowMode", "Quality", "CartoonShader", "AntiAliasing", "VSync" })
+            text.Append(PlayerPrefs.GetInt("Mythologicum.Settings." + key, -9999)).Append('|');
         text.Append(PlayerPrefs.GetString("Mythologicum.Settings.Language", "missing")).Append('|');
         foreach (GameplayAction action in Enum.GetValues(typeof(GameplayAction)))
             text.Append((int)GameInput.GetKey(action)).Append(':').Append(PlayerPrefs.GetInt("Mythologicum.Controls." + action, -9999)).Append('|');

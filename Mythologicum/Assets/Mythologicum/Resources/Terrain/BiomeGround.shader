@@ -25,27 +25,8 @@ Shader "Mythologicum/Blended Tile Biomes"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry+1" }
-        Pass
-        {
-            Tags { "LightMode"="UniversalForward" }
-            HLSLPROGRAM
-            #pragma vertex Vert
-            #pragma fragment Frag
-            #pragma multi_compile_fog
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+        HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            TEXTURE2D(_BiomeMap); SAMPLER(sampler_BiomeMap);
-            TEXTURE2D(_BiomeWeights0);SAMPLER(sampler_BiomeWeights0);
-            TEXTURE2D(_BiomeWeights1);SAMPLER(sampler_BiomeWeights1);
-            TEXTURE2D(_Biome0); SAMPLER(sampler_Biome0);
-            TEXTURE2D(_Biome1); SAMPLER(sampler_Biome1);
-            TEXTURE2D(_Biome2); SAMPLER(sampler_Biome2);
-            TEXTURE2D(_Biome3); SAMPLER(sampler_Biome3);
-            TEXTURE2D(_Biome4); SAMPLER(sampler_Biome4);
-            TEXTURE2D(_Biome5); SAMPLER(sampler_Biome5);
-            TEXTURE2D(_Biome6); SAMPLER(sampler_Biome6);
             CBUFFER_START(UnityPerMaterial)
             float4 _Grid, _MapSize, _Greyscale;
             float4 _UV0, _UV1, _UV2, _UV3, _UV4, _UV5, _UV6;
@@ -64,6 +45,34 @@ Shader "Mythologicum/Blended Tile Biomes"
                 o.cliff = v.cliff;
                 return o;
             }
+            half3 GroundNormal(Varyings i)
+            {
+                // Use a common normal where the faceted ground meets the rock cap.
+                half contact = max(smoothstep(.62, .96, -i.cliff.x), saturate(i.cliff.x) * smoothstep(.9, .99, i.cliff.y));
+                return normalize(lerp(i.normal, half3(0,1,0), contact));
+            }
+        ENDHLSL
+
+        Pass
+        {
+            Tags { "LightMode"="UniversalForward" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_BiomeMap); SAMPLER(sampler_BiomeMap);
+            TEXTURE2D(_BiomeWeights0);SAMPLER(sampler_BiomeWeights0);
+            TEXTURE2D(_BiomeWeights1);SAMPLER(sampler_BiomeWeights1);
+            TEXTURE2D(_Biome0); SAMPLER(sampler_Biome0);
+            TEXTURE2D(_Biome1); SAMPLER(sampler_Biome1);
+            TEXTURE2D(_Biome2); SAMPLER(sampler_Biome2);
+            TEXTURE2D(_Biome3); SAMPLER(sampler_Biome3);
+            TEXTURE2D(_Biome4); SAMPLER(sampler_Biome4);
+            TEXTURE2D(_Biome5); SAMPLER(sampler_Biome5);
+            TEXTURE2D(_Biome6); SAMPLER(sampler_Biome6);
             half2 Tile(float2 cell)
             {
                 float2 uv = (clamp(cell, 0, _MapSize.xy-1) + .5) / _MapSize.xy;
@@ -104,13 +113,44 @@ Shader "Mythologicum/Blended Tile Biomes"
                     + Tone(SAMPLE_TEXTURE2D(_Biome4,sampler_Biome4,i.world.xz*_UV4.xy+_UV4.zw).rgb,_Greyscale.z)*_Tint4.rgb*b.x
                     + Tone(SAMPLE_TEXTURE2D(_Biome5,sampler_Biome5,i.world.xz*_UV5.xy+_UV5.zw).rgb,_Greyscale.w)*_Tint5.rgb*b.y
                     + SAMPLE_TEXTURE2D(_Biome6,sampler_Biome6,i.world.xz*_UV6.xy+_UV6.zw).rgb*_Tint6.rgb*b.z;
-                // Use a common normal where the faceted ground meets the rock cap.
-                half contact = max(smoothstep(.62, .96, -i.cliff.x), rim * smoothstep(.9, .99, i.cliff.y));
-                half3 normal = normalize(lerp(i.normal, half3(0,1,0), contact));
+                half3 normal = GroundNormal(i);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.world));
                 half3 lighting = SampleSH(normal) + light.color * saturate(dot(normal,light.direction)) * light.shadowAttenuation;
                 return half4(MixFog(albedo*lighting,i.fog),1);
             }
+            ENDHLSL
+        }
+        // Screen effects need the painted surface and rock caps in front of the
+        // lower, sloping collision mesh, with the same blended normals as the colour pass.
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment DepthNormals
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            half4 DepthNormals(Varyings i) : SV_Target
+            {
+                half3 normal = GroundNormal(i);
+                #if defined(_GBUFFER_NORMALS_OCT)
+                    float2 oct = PackNormalOctQuadEncode(normal);
+                    return half4(PackFloat2To888(saturate(oct * .5 + .5)), 0);
+                #else
+                    return half4(normal, 0);
+                #endif
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment DepthOnly
+            float DepthOnly(Varyings i) : SV_Target { return i.positionCS.z; }
             ENDHLSL
         }
     }

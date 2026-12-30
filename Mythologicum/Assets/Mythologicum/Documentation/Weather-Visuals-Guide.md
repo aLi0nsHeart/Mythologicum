@@ -3,6 +3,34 @@
 Gameplay automatically creates the weather rig at runtime. No scene edits or manual setup are needed.
 The saved `ParkWeather` forecast remains the only weather clock; the imported pack's independent `WeatherCycle` is not used.
 
+## Graphics options
+
+Choose **Options → Graphics** from the main menu or pause menu and click
+**Apply** to save changes on this computer. Both quality presets support
+the following controls.
+
+- **Cartoon Shader** combines Flat Kit cel shading and ink outlines. It is
+  on by default. Switch it off for the original park lighting.
+- **Anti-aliasing** offers Off, FXAA and SMAA at Low, Medium or High.
+  SMAA High preserves the game's original gameplay camera setting.
+- **VSync** synchronizes presentation with the display refresh rate on
+  supported platforms. It is off by default.
+
+Tune `Assets/Mythologicum/Materials/FlatKit/ParkIllustration.mat` in the
+Inspector while looking at the park in Game view. **Sunlit tint** and
+**Shaded tint** colour the two sides of the cel transition. **Shadow
+coverage** shifts that transition and **Edge softness** softens it.
+**Ink** alpha controls line strength. Raise **Minimum depth step** to
+suppress lines around small foliage. Keep **Full ink depth step** higher
+than the minimum. The fade distances are in world units from the camera.
+
+Both URP renderers run one full-screen pass on the gameplay camera before
+transparent objects when Cartoon Shader is enabled. The terrain colour and
+depth-normal passes share the same blended cliff rim normals so obscured
+rock faces cannot draw ink lines across the plateau.
+Weather still drives the light direction and colour.
+Portrait cameras and UI keep their own rendering.
+
 ## Designer settings
 
 Select `Assets/Mythologicum/Resources/Weather/WeatherVisuals.asset`:
