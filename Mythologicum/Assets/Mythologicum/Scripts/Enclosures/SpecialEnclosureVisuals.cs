@@ -73,11 +73,26 @@ namespace Mythologicum
                 if (grid.Habitat.HasWaterSurface(cell)) surface = Math.Max(surface, grid.Habitat.WaterLevel(cell));
             if (float.IsNegativeInfinity(surface)) return;
             var vertices = new List<Vector3>(); var triangles = new List<int>();
+            // The terrain cut and its collider stay on the grid boundary. Set the
+            // glass just inside the tank, still under the aquarium fence sill.
+            float inset = Mathf.Min(.04f, grid.CellSize * .1f);
+            Vector3 GlassCorner(Vector2Int node, Vector2Int inside, Vector2Int outside, Vector2Int along)
+            {
+                var offset = inside - outside;
+                // Shorten convex corners and extend re-entrant ones to meet the next pane.
+                if (!record.Contains(inside + along)) offset -= along;
+                else if (record.Contains(outside + along)) offset += along;
+                return grid.NodePosition(node) + new Vector3(offset.x * inset, 0, offset.y * inset);
+            }
             foreach (var edge in record.Boundary)
             {
-                var a = grid.NodePosition(edge.Start); var b = grid.NodePosition(edge.End);
+                bool insideA = record.Contains(edge.CellA);
+                var cell = insideA ? edge.CellA : edge.CellB;
+                var outside = insideA ? edge.CellB : edge.CellA;
+                var along = edge.End - edge.Start;
+                var a = GlassCorner(edge.Start, cell, outside, -along);
+                var b = GlassCorner(edge.End, cell, outside, along);
                 var c = b; var d = a;
-                var cell = record.Contains(edge.CellA) ? edge.CellA : edge.CellB;
                 a.y = b.y = grid.Habitat.HasTankFloor(cell) ? grid.Habitat.TankFloor(cell) : surface - rules.aquariumDepth;
                 c.y = Math.Max(c.y, surface + rules.aquariumWallFreeboard);
                 d.y = Math.Max(d.y, surface + rules.aquariumWallFreeboard);

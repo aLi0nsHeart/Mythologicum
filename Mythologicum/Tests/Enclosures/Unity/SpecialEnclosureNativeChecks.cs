@@ -85,7 +85,9 @@ public static class SpecialEnclosureNativeChecks
                 "a real breach disables the roof mesh immediately and releases air routes");
             fences.TryAdd(gap, FenceKind.Aviary); structures.Refresh();
 
-            var poolCells = Box(14, 3, 4, 4); var poolRing = Ring(fences, poolCells, FenceKind.Aquarium); var opening = poolRing[0];
+            var poolCells = Box(14, 3, 4, 4);
+            poolCells.Remove(C(17, 6)); // Exercise an inside corner as well as outside corners.
+            var poolRing = Ring(fences, poolCells, FenceKind.Aquarium); var opening = poolRing[0];
             fences.TryRemove(opening); structures.Refresh();
             Check(!poolCells.Any(grid.Habitat.HasWaterSurface), "an unfinished aquarium never mutates water or ground");
             var untouchedOutside = terrain.Node(13, 4); fences.TryAdd(opening, FenceKind.Aquarium); structures.Refresh();
@@ -94,7 +96,14 @@ public static class SpecialEnclosureNativeChecks
                 "closing a glass loop excavates and fills a real pool without moving outside rim terrain");
             Check(poolCells.All(cell => !grid.Habitat.IsSwamp(cell) && grid.Habitat.BiomeAt(cell) == HabitatBiome.Aquarium),
                 "the excavated aquarium has real water and the dedicated aquarium floor biome");
-            Check(ActiveMeshes(root).Any(item => item.name.StartsWith("Complete aquarium walls")), "a completed pool has visible retaining glass as well as water data");
+            var glass = ActiveMeshes(root).Single(item => item.name.StartsWith("Complete aquarium walls")).sharedMesh;
+            var rim = glass.vertices.Select(v => new Vector2(v.x, v.z)).Distinct().ToArray();
+            var lower = grid.NodePosition(C(14, 3));
+            var upper = grid.NodePosition(C(18, 7));
+            var notch = grid.NodePosition(C(17, 6));
+            Check(rim.Length == poolRing.Count, "retaining panes meet at every corner, including the inside corner");
+            Check(rim.All(p => p.x > lower.x && p.x < upper.x && p.y > lower.z && p.y < upper.z
+                && (p.x < notch.x || p.y < notch.z)), "glass stays inside the pool and clear of the vertical terrain cuts");
             surface = new HabitatTerrainSurface(grid, null, root.transform); surface.Refresh();
             var water = ActiveMeshes(root).Where(item => item.name.StartsWith("Pond water")).ToArray();
             Check(water.Length > 0 && water.All(item => item.sharedMesh != null && item.sharedMesh.triangles.Length > 0),
