@@ -12,13 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6391e99ef2384c1ca4f1d9c10fc4a040, type: 3}
   m_Name: UrbanPark
   m_EditorClassIdentifier:
-  flatBorderCells: 6
-  borderFeatherCells: 9
+  flatBorderCells: 1
+  borderFeatherCells: 3
   borderFeatherVariation: .4
   borderHeight: 3
   naturalWaterLevel: 1.5
-  pondChance: .55
-  pondRadiusFraction: .18
+  pondRadiusFraction: .135
   pondDepth: 3
   woodlandCoverage: .22
   cityRows: 3

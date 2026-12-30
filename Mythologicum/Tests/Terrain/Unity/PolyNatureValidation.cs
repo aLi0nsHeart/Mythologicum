@@ -98,18 +98,23 @@ public static class PolyNatureValidation
                 && m.GetTexture(m.HasProperty("_Base_Color") ? "_Base_Color" : "_BaseMap")), model.name);
         }
         while (!Object.FindFirstObjectByType<MainMenuPresentation>()) yield return null;
-        var options = new MapGenerationOptions {
-            width = 50, depth = 50, seed = 93742, relief = 4, forestDensity = 1, featureSize = 28,
-            cityPark = true, ponds = NaturalPondMode.CentralPond };
-        var previewField = options.CreateHeightField();
+        var navigation = Object.FindFirstObjectByType<SceneNavigation>();
+        var setup = NewGameSetup.Open(SceneTransition.GameplayCanvas, navigation.StartConfiguredGame);
+        setup.FlushPreview();
+        var options = setup.CurrentOptions;
+        var previewField = setup.PreviewField;
+        Check(options.cityPark && previewField.HasCliffs, "Default park terrain preview");
+        Check(!setup.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("Natural pond")), "No pond controls");
+        File.WriteAllBytes("Nature-Preview.png", ((Texture2D)setup.PreviewImage.texture).EncodeToPNG());
         var forest = options.Clone();
         forest.seed ^= art.forest.seed;
         var preview = UrbanLandscapeGeneration.Nature(forest, previewField);
         forest.forestDensity = 0;
         Check(UrbanLandscapeGeneration.Nature(forest, previewField).Trees.Count == 0, "Zero forest density");
-        Object.FindFirstObjectByType<SceneNavigation>().StartConfiguredGame(options);
+        setup.CreateButton.onClick.Invoke();
         while (SceneTransition.IsLoading || Object.FindFirstObjectByType<BuildModeController>()?.IsReady != true) yield return null;
         var park = Object.FindFirstObjectByType<BuildModeController>();
+        Check(park.Terrain.Capture().heights.SequenceEqual(previewField.Capture().heights), "Preview elevations match created park");
         park.enabled = false;
         Time.timeScale = 0;
         park.GetComponent<IsometricCameraController>().enabled = false;
@@ -137,13 +142,19 @@ public static class PolyNatureValidation
         palette.Refresh(false);
         var grid = Field<SquareBuildGrid>(park, "grid");
         var planted = generated.Select(t => t.cell).ToHashSet();
-        Check(planted.SetEquals(preview.Trees) && planted.Count == 151, "Preview and planted trees preserve this seed's original count");
+        Check(planted.SetEquals(preview.Trees), "Preview and planted trees agree");
         Check(planted.All(c => !grid.Habitat.IsWater(c) && !grid.OnMapEdge(c)), "No planting in water or on the fence line");
-        int band = UrbanParkDefinition.Current.flatBorderCells;
-        int outer = planted.Count(c => Mathf.Min(c.x, c.y, grid.Width-1-c.x, grid.Depth-1-c.y) < band);
-        Check(outer > planted.Count / 4 && outer < planted.Count / 2, "Tree coverage across both perimeter and interior");
-        Check(planted.Any(c => c.x < band) && planted.Any(c => c.y < band) &&
-              planted.Any(c => c.x >= grid.Width-band) && planted.Any(c => c.y >= grid.Depth-band), "All four sides have trees");
+        var groveSpecies = generated.ToDictionary(t => t.cell, t => t.prefab.Split('_')[1]);
+        int neighbours = 0;
+        foreach (var tree in groveSpecies)
+        for (int x = -1; x <= 1; x++)
+        for (int z = -1; z <= 1; z++)
+            if ((x != 0 || z != 0) && groveSpecies.TryGetValue(tree.Key + new Vector2Int(x,z), out var adjacent))
+            {
+                Check(tree.Value == adjacent, "Mixed species inside grove");
+                neighbours++;
+            }
+        Check(neighbours > planted.Count, "Trees grow in groups");
         var entrance = Field<BuildingDefinition[]>(park, "buildingCatalog").Single(d => d.kind == BuildingKind.ParkEntrance);
         var construction = Field<BuildingConstruction>(park, "buildingConstruction");
         foreach (var edge in new[] { new Vector2Int(25,0), new Vector2Int(25,49), new Vector2Int(0,25), new Vector2Int(49,25) })
@@ -161,8 +172,10 @@ public static class PolyNatureValidation
         while (ShaderUtil.anythingCompiling) yield return null;
         camera.Render();
         yield return null;
-        Shot(camera, "Nature-Park", center + new Vector3(25,56,-48), center);
-        Shot(camera, "Nature-Pond", center + new Vector3(7,14,-20), center);
+        Shot(camera, "Nature-Park", center + new Vector3(25,87,-57), center);
+        Shot(camera, "Nature-Overview", center + new Vector3(0,104,-4), center);
+        var pond = grid.CellCenter(grid.Habitat.WaterCells.OrderByDescending(c => grid.Habitat.WaterDepth(c)).First());
+        Shot(camera, "Nature-Pond", pond + new Vector3(7,14,-20), pond);
         var rockCell = rock.Capture().OrderByDescending(r => generated.Min(t => (t.cell-r).sqrMagnitude)).First();
         var rockPosition = grid.CellCenter(rockCell);
         Shot(camera, "Nature-Rock", rockPosition + new Vector3(-3,5,4), rockPosition);

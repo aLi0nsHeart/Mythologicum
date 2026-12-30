@@ -61,10 +61,6 @@ namespace Mythologicum
         public Rect reliefSliderRect = new Rect(300, 448, 450, 44);
         public Rect widthSliderRect = new Rect(300, 502, 450, 44);
         public Rect forestSliderRect = new Rect(300, 556, 450, 44);
-        public Rect pondLabelRect = new Rect(50,600,240,36);
-        public Vector2 pondButtonOrigin = new Vector2(300,600);
-        public Vector2 pondButtonSize = new Vector2(144,36);
-        [Min(0)] public float pondButtonGap = 8;
         [Header("Typography")]
         public Font font;
         [Min(12)] public int titleFontSize = 56;

@@ -74,10 +74,12 @@ namespace Mythologicum
             if(grid.CityPark&&ParkSaveStore.Pending==null&&decorations!=null)
             {
                 int band=UrbanParkDefinition.Current.flatBorderCells;
+                var clearings = new UrbanLandscapeGeneration.Clearings(grid.Width, grid.Terrain.Seed);
                 float density=selectedMapOptions?mapOptions.forestDensity:terrainArt?.forest.density??1f;
                 for(int z=band;z<grid.Depth-band;z++)for(int x=band;x<grid.Width-band;x++)
                 {
                     var cell=new Vector2Int(x,z);bool reeds=grid.Habitat.IsSwamp(cell);
+                    if (clearings.Open(x,z) || !grid.GroundWalkable(cell)) continue;
                     float feather=UrbanLandscapeGeneration.BorderBlend(x+.5f,z+.5f,grid.Width,grid.Depth,grid.Terrain.Seed);
                     if(NatureGeneration.Hash(x,z,grid.Terrain.Seed+1991)>density*feather*(reeds ? .16f : .018f))continue;
                     var item=decorations.Get(reeds?"reeds":"food-bush");if(item!=null)decorations.TryPlace(item,cell);

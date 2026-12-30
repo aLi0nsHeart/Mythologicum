@@ -39,20 +39,18 @@ using Object=UnityEngine.Object;
         while(Object.FindFirstObjectByType<MainMenuPresentation>()==null)yield return null;
         var navigation=Object.FindFirstObjectByType<SceneNavigation>();
         NewGameSetup.Open(SceneTransition.GameplayCanvas,options=>navigation.StartConfiguredGame(options));var setup=Object.FindFirstObjectByType<NewGameSetup>();
-        Check(setup.CurrentOptions.cityPark&&setup.PondButtons.Count==3,"new-game menu defaults to a city park and exposes three pond choices");
-        setup.PondButtons[2].onClick.Invoke();setup.FlushPreview();var options=setup.CurrentOptions;
-        Check(options.ponds==NaturalPondMode.CentralPond&&UrbanLandscapeGeneration.HasPond(options),"central pond selection changes the real generation options");
+        setup.FlushPreview();var options=setup.CurrentOptions;
+        Check(options.cityPark && !setup.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("Natural pond")), "no manual pond controls");
+        Check(setup.PreviewField.HasCliffs && setup.PreviewField.Capture().heights.Any(y=>y<UrbanParkDefinition.Current.naturalWaterLevel),"preview includes cliffs and low ground");
         yield return null;Capture("Urban-Map-Generation");setup.CreateButton.onClick.Invoke();
         while(SceneTransition.IsLoading||Object.FindFirstObjectByType<BuildModeController>()?.IsReady!=true)yield return null;
         var park=Object.FindFirstObjectByType<BuildModeController>();park.enabled=false;Time.timeScale=0;park.GetComponent<IsometricCameraController>().enabled=false;
         var grid=Field<SquareBuildGrid>(park,"grid");var construction=Field<BuildingConstruction>(park,"buildingConstruction");var network=construction.Network;var paths=Field<PathConstruction>(park,"paths");var visitors=Field<VisitorWorld>(park,"visitorWorld");
         var urban=Field<UrbanParkSurroundings>(park,"urbanSurroundings");
         var imported=Resources.Load<UrbanParkDefinition>("Terrain/UrbanPark");
-        Check(imported!=null&&imported==UrbanParkDefinition.Current&&imported.flatBorderCells==6&&imported.cityRows==3&&Mathf.Approximately(imported.naturalWaterLevel,1.5f),"Unity imports the urban settings asset and its later serialized fields");
-        Check(imported.borderFeatherCells==9&&imported.simplifiedCityRows==2&&imported.facadeCityRows==4&&imported.horizonGroundExtent>=2000,"Unity imports the feathering and distant city settings");
-        Check(UrbanLandscapeGeneration.BorderBlend(6,25,50,50,2471)==0&&UrbanLandscapeGeneration.BorderBlend(8,25,50,50,2471)<UrbanLandscapeGeneration.BorderBlend(12,25,50,50,2471),"the protected strip has a broad gradual transition rather than a three-cell step");
-        Check(Mathf.Abs(UrbanLandscapeGeneration.BorderBlend(10,18,50,50,2471)-UrbanLandscapeGeneration.BorderBlend(10,30,50,50,2471))>.001f,"the feathered inner edge varies along the boundary");
-        Check(MapGenerationMenuDefinition.Current.pondButtonSize.y==36,"Unity imports editable pond control dimensions");
+        Check(imported!=null&&imported==UrbanParkDefinition.Current&&imported.flatBorderCells==1&&imported.cityRows==3&&Mathf.Approximately(imported.naturalWaterLevel,1.5f),"Unity imports the urban settings asset and its later serialized fields");
+        Check(imported.borderFeatherCells==3&&imported.simplifiedCityRows==2&&imported.facadeCityRows==4&&imported.horizonGroundExtent>=2000,"Unity imports the feathering and distant city settings");
+        Check(UrbanLandscapeGeneration.BorderBlend(1,25,50,50,2471)==0 && UrbanLandscapeGeneration.BorderBlend(2,25,50,50,2471)>0,"only the first tile is protected");
         Check(grid.CityPark&&urban!=null,"the configured game builds its city surround");
         Check(urban.Root.GetComponentsInChildren<MeshRenderer>().Length<=12&&urban.Root.GetComponentsInChildren<Collider>().All(c=>!c.enabled),"city geometry is batched and has no gameplay colliders");
         var facadeView=urban.Root.transform.Find("Distant city facade images");
@@ -79,19 +77,17 @@ using Object=UnityEngine.Object;
         Check(!grid.Terrain.TryEdit(grid,new Vector2(1,1),2,3,TerrainBrushMode.Lower,0,out _),"terraforming cannot distort the city boundary strip");
         Check(!grid.Terrain.TryPlanEnclosedBasin(grid,new[]{V(1,1),V(2,1),V(1,2),V(2,2)},3,2,null,out _,out _),"aquarium excavation also preserves the city boundary strip");
         var wet=grid.Habitat.WaterSurfaceCells.ToArray();float water=grid.Origin.y+UrbanParkDefinition.Current.naturalWaterLevel;
-        Check(wet.Length>0&&wet.All(cell=>grid.Habitat.WaterLevel(cell)==water&&!grid.Habitat.HasTankFloor(cell)&&grid.Habitat.BiomeAt(cell)!=HabitatBiome.Aquarium),"the central natural pond shares one level and has no constructed aquarium floor");
+        Check(wet.Length>0&&wet.All(cell=>grid.Habitat.WaterLevel(cell)==water&&!grid.Habitat.HasTankFloor(cell)&&grid.Habitat.BiomeAt(cell)!=HabitatBiome.Aquarium),"natural water shares one level and has no constructed aquarium floor");
         bool dryBanks=true;var biomes=new HashSet<HabitatBiome>();
         for(int z=0;z<grid.Depth;z++)for(int x=0;x<grid.Width;x++)
         {var cell=V(x,z);biomes.Add(grid.Habitat.BiomeAt(cell));if(!grid.Habitat.HasWaterSurface(cell))dryBanks&=grid.Origin.y+Mathf.Min(grid.Terrain.Node(x,z),grid.Terrain.Node(x+1,z),grid.Terrain.Node(x,z+1),grid.Terrain.Node(x+1,z+1))>=water-.001f;}
         Check(dryBanks&&biomes.Count>=5,"dry pond banks stand above the common water level and natural biomes vary across the map");
-        var small=new MapGenerationOptions{width=32,depth=32,cityPark=true,ponds=NaturalPondMode.None,relief=0,forestDensity=0,seed=12};
+        var small=new MapGenerationOptions{width=32,depth=32,cityPark=true,relief=0,forestDensity=0,seed=12};
         var smallField=small.CreateHeightField();var model=new SquareBuildGrid(Vector3.zero,2,32,32,smallField){CityPark=true};model.Habitat.ConfigureNaturalWater(true,UrbanParkDefinition.Current.naturalWaterLevel);
-        Check(!model.Habitat.WaterCells.Any(),"None creates a pond-free initial landscape");
+        Check(!model.Habitat.WaterCells.Any(),"a flat map starts dry");
         Check(smallField.TryEdit(model,new Vector2(16,16),3,2,TerrainBrushMode.Lower,0,out _)&&model.Habitat.IsNaturalPond(V(16,16)),"lowering interior terrain below the common level creates natural water");
         Check(model.Habitat.TryApplyTankWaterSurfaces(new[]{new WaterSurfaceEdit(V(20,20),true,8)},out _,0)&&model.Habitat.WaterLevel(V(20,20))==8&&model.Habitat.WaterLevel(V(16,16))==UrbanParkDefinition.Current.naturalWaterLevel,"an aquarium can retain a different water level from the natural pond");
-        bool automaticWet=false,automaticDry=false;
-        for(int seed=0;seed<30;seed++){small.seed=seed;small.ponds=NaturalPondMode.Automatic;if(UrbanLandscapeGeneration.HasPond(small))automaticWet=true;else automaticDry=true;}
-        Check(automaticWet&&automaticDry,"automatic seeds produce both pond and pond-free maps");
+        Check(!model.CityBorderNode(2,16), "the second tile can be reshaped");
         var definition=Field<BuildingDefinition[]>(park,"buildingCatalog").Single(d=>d.kind==BuildingKind.ParkEntrance);
         foreach(var point in new[]{V(grid.Width/2,0),V(0,grid.Depth/2),V(grid.Width/2,grid.Depth-1),V(grid.Width-1,grid.Depth/2)})
         {

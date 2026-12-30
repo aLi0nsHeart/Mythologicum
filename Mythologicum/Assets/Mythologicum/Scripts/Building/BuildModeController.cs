@@ -143,12 +143,7 @@ namespace Mythologicum
             ChooseMap(bounds,out int mapWidth,out int mapDepth,out Vector3 origin);
             grid = new SquareBuildGrid(origin,cellSize,mapWidth,mapDepth,CreateTerrain(mapWidth,mapDepth));
             grid.CityPark=ParkSaveStore.Pending!=null?ParkSaveStore.Pending.cityPark:mapOptions?.cityPark==true;
-            if(grid.CityPark&&ParkSaveStore.Pending==null)
-            {
-                grid.Habitat.ConfigureNaturalWater(true,grid.Origin.y+UrbanParkDefinition.Current.naturalWaterLevel);
-                grid.Habitat.SeedBiomes(cell=>UrbanLandscapeGeneration.Biome(cell.x,cell.y,mapOptions?.seed??grid.Terrain.Seed,
-                    grid.Habitat.IsNaturalPond(cell)||grid.Habitat.IsNaturalPond(cell+Vector2Int.up)||grid.Habitat.IsNaturalPond(cell+Vector2Int.down)||grid.Habitat.IsNaturalPond(cell+Vector2Int.left)||grid.Habitat.IsNaturalPond(cell+Vector2Int.right)));
-            }
+            if (grid.CityPark && ParkSaveStore.Pending == null) UrbanLandscapeGeneration.PrepareHabitat(grid);
             Material groundMaterial = ground.GetComponent<Renderer>().sharedMaterial;
             CreateTerrainSurface(groundMaterial);
             SceneTransition.ReportPreparation(.3f,"ui.loading.services");

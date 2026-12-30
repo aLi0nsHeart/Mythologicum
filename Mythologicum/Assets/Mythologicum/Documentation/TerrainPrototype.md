@@ -35,7 +35,7 @@ changes the generation options submitted by Create Park.
 
 ## Designer settings
 
-`Resources/Terrain/TerrainArt.asset` controls the imported grass and cliff materials and the new-game forest border. Its forest settings set the border width (3 cells), density (88%), pine height (5-7 metres), and deterministic scatter seed. Border trees are ordinary enclosure trees: they count toward habitat, stay walkable, and can be removed with Demolish. The central map remains clear. Loading restores saved trees and does not regenerate cleared forest. Model, height and rotation are saved with newly placed trees.
+`Resources/Terrain/TerrainArt.asset` supplies the ground and cliff art, starter tree variants and forest seed. Free Play uses the [city park generator](Urban-Parks-Guide.md) for elevation, water, groves and meadows. Forest border width only applies to non-city maps. Generated trees count toward habitat and can be removed with Demolish. Loading restores saved trees, including their model, height and rotation.
 
 The imported pine is also part of `Resources/Environment/Vegetation.asset`, so the regular tree placer can use it. Grass uses the retained standalone texture. The cliff material samples one tile of the retained atlas for the map skirt. Materials use URP Lit; pine foliage uses alpha clipping and double-sided rendering.
 
@@ -54,7 +54,7 @@ Terrain settings affect new parks. Loading uses the saved elevations and movemen
 
 ## Cliffs
 
-Use a narrow Raise or Lower brush on open ground. Once the steepest triangle in a tile exceeds **Maximum Walk Slope**, a rock face appears. Continue raising the high side to extend the face, or smooth it back into a walkable slope. Existing paths and reserved foundations retain their protections. The same rule applies to generated hills. Try seed 193 with 19 m relief and 12 m feature size for steep terrain.
+Use a narrow Raise or Lower brush on open ground. Once the steepest triangle in a tile exceeds **Maximum Walk Slope**, a rock face appears. Continue raising the high side to extend the face, or smooth it back into a walkable slope. Existing paths and reserved foundations retain their protections. The same rule applies to generated hills. Try seed 2471 on the standard map with 7 m relief and 28 m feature size for natural ponds and ridges.
 
 `TerrainArt.asset` references the Low Poly Cliff Pack meshes and material. `CliffSurface` fits straight, diagonal, concave and convex pieces to the elevations at each tile's corners. It closes the perimeter of each piece and combines the faces in each affected 16 × 16 chunk. The upper ledges share the terrain shader, so painting the plateau also updates the rim. Ground cover recedes and the shader displays exposed stone while preserving the original biome for habitat and undo. Cliffs regenerate from saved elevations.
 

@@ -6,10 +6,10 @@ New parks created through **New Game > Free Play** use the urban landscape. Exis
 
 Select `Assets/Mythologicum/Resources/Terrain/UrbanPark.asset` in the Project window.
 
-- **Flat Border Cells / Border Height** define the protected, level entrance strip. The minimum strip is six construction cells, leaving space for the current entrance footprint. Terraforming cannot reshape this strip.
-- **Border Feather Cells / Border Feather Variation** control the broad, uneven transition beyond the flat strip. Terrain heights, rocks and forage ease into the interior. Tree placement extends across the flat ground. The map preview uses the same generation rules. Existing saves retain their trees.
-- **Natural Water Level** is the shared elevation of natural ponds, relative to the map origin. **Pond Chance**, **Pond Radius Fraction** and **Pond Depth** tune generation. Aquarium tanks retain their individual levels and excavated floors.
-- **Woodland Coverage** and the new-game vegetation slider determine the tree count for each seed. The generator distributes that count across five-by-five plots in proportion to usable land. The fence line and a seven-cell-wide opening halfway along each side stay clear for the entrance and its path. Trees elsewhere may need clearing before construction.
+- **Flat Border Cells / Border Height** define the protected perimeter. The default is one tile wide. The midpoint of each side has a wider, gently graded approach for the entrance and its door. Those approaches remain editable beyond the protected tile.
+- **Border Feather Cells / Border Feather Variation** control the transition from the perimeter into the rolling terrain. The default transition spans about three cells.
+- **Natural Water Level** sets the shared water elevation relative to the park origin. **Pond Radius Fraction** and **Pond Depth** tune the valleys. Hill height also affects the cliffs and basins. Aquarium tanks retain their individual levels and floors.
+- **Woodland Coverage** and forest density set the planting budget. Each grove uses a single family of mature starter trees, with varying models, heights and rotations. Grass meadows near an entrance stay free of trees, rocks and forage bushes. Standard and large parks also have a second meadow.
 - **City Rows** controls detailed inner rows (default three). **Simplified City Rows** adds two rows of plain solids, roofs and textured windows. **Facade City Rows** adds four rows made from facade images on cheap shells, with flat roof caps so high camera angles do not reveal paper-thin buildings. **Distant Block Scale** tunes their footprint and height. The detailed rows use shared brick house meshes. The distant skyline, ground, boundary and smog use separate mesh batches. These objects have no gameplay colliders and do not form enclosures.
 - **Horizon Ground Extent** extends the ground behind the skyline (default 2,000 metres).
 - **Smog Distance** controls how far beyond the park the skyline fades into the current weather colour. The default is 165 metres, capped at the outermost building row. Lower values bring the haze closer. The playable park stays clear. Open a new park or reload for changes to take effect.
@@ -77,7 +77,7 @@ and designer settings.
 
 ## Landscape and water
 
-The map generator offers **Automatic**, **None** and **Central pond**. Automatic deterministically chooses whether the seed has a pond. None starts without a pond, but lowering interior terrain below the common water level can still create water. Raising it above that level removes natural water. Banks with no water surface are above the water plane.
+The seed determines the hills, curved ridges, valleys and meadows shown in the preview. Natural ponds form wherever the ground dips below the water level. The flat preset starts dry. Raising or lowering the land changes the shoreline. Saved parks restore their existing heights and vegetation.
 
 Natural ground includes grass, dirt, thicket, stone and sand, with swamp/sand/dirt shoreline patches. The starter trees come from the **Urban Trees** list in `TerrainArt.asset`. Rocks, food bushes and reeds are seeded in the interior. Natural pond bottoms remain editable biomes. Constructed aquarium floors keep their separate restrictions. The water mask updates when terrain or aquarium geometry changes.
 
@@ -96,7 +96,7 @@ the biome without creating a water surface.
 
 ## Check in Unity
 
-1. Start a new Free Play park, choose Central pond and inspect the map preview. Create the park; inspect all four city sides and the clear, level iron boundary.
+1. Start a new Free Play park with rolling hills and inspect the map preview. Create the park and compare the pond locations, ridges and clearings with the preview. Check the level boundary on all four sides.
 2. Select Park entrance. Try the interior, then each edge; verify placement only succeeds on an edge, faces inward and opens a matching railing gap.
 3. Connect a public path. At one full star add a second entrance and connect it; check the doubled visitor limit and admissions at both doors. Remove its path and check that only open entrances contribute capacity.
 4. Inspect the pond shore. Terraform an interior clearing below/above the water plane. Build an aquarium separately and verify it keeps its own water level.

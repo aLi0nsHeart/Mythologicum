@@ -14,7 +14,8 @@ namespace Mythologicum
         public float forestDensity = .88f;
         // The new-game menu opts in; missing legacy save/configuration fields remain false.
         public bool cityPark;
-        public NaturalPondMode ponds;
+        // Legacy save metadata only. New landscapes use the water table.
+        [UnityEngine.HideInInspector] public NaturalPondMode ponds;
 
         public MapGenerationOptions Clone() => (MapGenerationOptions)MemberwiseClone();
 
@@ -24,7 +25,6 @@ namespace Mythologicum
             else if (!Finite(relief) || relief < 0f || relief > 20f) error = Loc.Text("park.map_generation_options.hill_height_must_be_between_0_and_20_metres");
             else if (!Finite(featureSize) || featureSize < 12f || featureSize > 64f) error = Loc.Text("park.map_generation_options.hill_width_must_be_between_12_and_64_metres");
             else if (!Finite(forestDensity) || forestDensity < 0f || forestDensity > 1f) error = Loc.Text("park.map_generation_options.forest_density_must_be_between_0_and_100");
-            else if(!Enum.IsDefined(typeof(NaturalPondMode),ponds))error=Loc.Text("urban.setup.invalid_pond");
             else { error = ""; return true; }
             return false;
         }

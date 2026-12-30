@@ -6,6 +6,7 @@ namespace Mythologicum
     public sealed class NatureLayout
     {
         public List<Vector2Int> Trees {get;} = new List<Vector2Int>();
+        internal readonly Dictionary<Vector2Int,int> Groves = new Dictionary<Vector2Int,int>();
         public List<Vector2Int> Rocks {get;} = new List<Vector2Int>();
     }
     /// <summary>Deterministic landscape decoration, shared by generation and the new-game preview.</summary>
@@ -61,11 +62,23 @@ namespace Mythologicum
             if(starters!=null&&starters.Length>0&&settings!=null)
             {
                 var pools = new Dictionary<HabitatBiome,GameObject[]>();
+                // Keep model variation, scale and rotation within one species per grove.
+                var families = new List<GameObject[]>();
+                if (grid.CityPark)
+                {
+                    foreach (var prefix in new[] { "Tree_Birch_", "Tree_Oak_", "Tree_Spruce_" })
+                    {
+                        var variants = Array.FindAll(starters, tree => tree != null &&
+                            tree.name.StartsWith(prefix, StringComparison.Ordinal));
+                        if (variants.Length > 0) families.Add(variants);
+                    }
+                }
                 foreach(var cell in plan.Trees)
                 {
                     if(rocks!=null&&rocks.Occupies(cell))continue;
                     var biome = grid.Habitat.BiomeAt(cell);
                     var choices = starters;
+                    if (families.Count > 0) choices = families[plan.Groves[cell] % families.Count];
                     if (!grid.CityPark && !pools.TryGetValue(biome, out choices))
                     {
                         string[] types = biome switch
