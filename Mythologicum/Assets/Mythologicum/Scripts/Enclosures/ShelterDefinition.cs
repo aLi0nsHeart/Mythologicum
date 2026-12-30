@@ -21,6 +21,10 @@ namespace Mythologicum
         [Min(1)] public int caveCapacity = 3;
         [Min(1)] public int burrowCapacity = 1;
         [Min(.05f)] public float burrowHeight = .3f;
+        [Tooltip("Egg-free woven bowls, centred on the base with a unit diameter. Burrows invert the same meshes.")]
+        public Mesh[] nestMeshes;
+        public Mesh burrowEntrance;
+        public Color twigColor = new Color(.52f, .34f, .18f);
         public Color rockColor = new Color(.38f, .39f, .35f);
         public Color entranceColor = new Color(.07f, .065f, .05f);
         public Color dirtColor = new Color(.38f, .25f, .13f);

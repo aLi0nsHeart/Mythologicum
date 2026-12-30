@@ -1,5 +1,16 @@
 # Third-party art credits
 
+## Low Poly Bird: Nests
+
+PULSAR BYTES, version 1.0, Unity Asset Store package 229812. From
+`Assets/Low Poly Bird Nests/Meshes`, the park uses the `Wood_Mat` submesh
+of `Nest_06.fbx`, `Nest_12.fbx` and `Nest_20.fbx` at LOD1. The standalone
+meshes under `Assets/Mythologicum/Models/Environment/BirdNests` have their
+prefab rotation applied, a centred base and a unit diameter. Creature-built
+nests use the upright bowls. Burrows invert them and use the park's soil
+material. `BurrowEntrance.asset` is an original soil arch and recessed tunnel.
+The pack's eggs, materials, prefabs and demo are unused at runtime.
+
 ## Low Poly Cliff Pack
 
 Broken Vector, version 1.1, Unity Asset Store package 67289. From

@@ -120,10 +120,15 @@ Place caves through **Building > Enclosures > Cave**. Caves start with room for
 three compatible occupants. Give each species enough reachable shelter capacity
 for its group, alongside its existing space and herd requirements.
 
-Gnomes and Wolpertingers dig their own burrows on suitable natural ground. Digging leaves a
-small visible dirt mound. They reuse reachable, available burrows for sleep and
+Nest builders weave an empty bowl at their chosen landing site. Gnomes and
+Wolpertingers dig burrows on suitable natural ground, leaving a low mound
+with a dark entrance. They reuse reachable, available burrows for sleep and
 retreat, and make a new one when they cannot find a suitable existing site.
 Burrows start with one occupant each. Stone and water are unsuitable for digging.
+
+`Resources/Environment/Shelters.asset` controls the woven shapes and colours.
+The same meshes appear upside down on burrows. Each site's location determines
+the shape and rotation, so rebuilding the view on load keeps its appearance.
 
 Shelter can also be a retreat when a creature is frightened. Canopies, caves,
 burrows and graves provide protection appropriate to that shelter type. Tree

@@ -17,6 +17,12 @@ MonoBehaviour:
   caveCapacity: 3
   burrowCapacity: 1
   burrowHeight: 0.3
+  nestMeshes:
+  - {fileID: 4300000, guid: d14cd2d9a0d3ba3419a8ac3b17e414f5, type: 2}
+  - {fileID: 4300000, guid: 2ad93b23f72ed73468517eece9fe96bd, type: 2}
+  - {fileID: 4300000, guid: b679524d0ea1f4c4b80954ab3c1a80d8, type: 2}
+  burrowEntrance: {fileID: 4300000, guid: 37dccaaf2222d5c469d97b006c31a436, type: 2}
+  twigColor: {r: 0.52, g: 0.34, b: 0.18, a: 1}
   rockColor: {r: 0.38, g: 0.39, b: 0.35, a: 1}
   entranceColor: {r: 0.07, g: 0.065, b: 0.05, a: 1}
   dirtColor: {r: 0.38, g: 0.25, b: 0.13, a: 1}

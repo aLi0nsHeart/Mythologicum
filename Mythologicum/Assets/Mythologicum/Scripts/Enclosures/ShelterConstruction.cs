@@ -11,7 +11,7 @@ namespace Mythologicum
         private readonly EnvironmentGrid environment;
         private readonly Transform parent;
         private readonly ShelterDefinition settings;
-        private readonly Material rock, opening, dirt;
+        private readonly Material rock, opening, dirt, twigs;
         private readonly Dictionary<Vector2Int, GameObject> views = new Dictionary<Vector2Int, GameObject>();
         private readonly Predicate<Vector2Int> foreignOccupancy;
         private bool disposed;
@@ -27,6 +27,7 @@ namespace Mythologicum
             rock = new Material(material) { name = "Shelter rock", color = this.settings.rockColor };
             opening = new Material(material) { name = "Shelter entrance", color = this.settings.entranceColor };
             dirt = new Material(material) { name = "Burrow soil", color = this.settings.dirtColor };
+            twigs = new Material(material) { name = "Nest branches", color = this.settings.twigColor };
         }
         public bool Occupies(Vector2Int cell) => Registry.Occupies(cell);
         public bool CanPlaceCave(Vector2Int cell) => CanPlace(cell);
@@ -52,10 +53,10 @@ namespace Mythologicum
             if (!suitable || !Registry.TryAdd(cell, kind, offset)) return false;
             var root = new GameObject(kind == ConstructedShelterKind.Cave ? "Cave shelter" : "Burrow mound");
             root.name = kind == ConstructedShelterKind.Nest ? "Creature-built nest" : root.name;
-            root.transform.SetParent(parent, false); root.transform.position = (kind==ConstructedShelterKind.Nest?grid.Scenery.ResourcePosition(grid,cell):grid.CellCenter(cell)) + Vector3.up * offset;
+            root.transform.SetParent(parent, false);
+            PositionShelter(root.transform, cell);
             if (kind == ConstructedShelterKind.Cave) CreateCaveVisual(root.transform);
-            else if (kind == ConstructedShelterKind.Nest) CreateNestVisual(root.transform);
-            else CreateBurrowVisual(root.transform);
+            else CreateWovenShelter(root.transform, cell, kind == ConstructedShelterKind.Burrow);
             var collider = root.AddComponent<BoxCollider>(); collider.isTrigger = true;
             float height = kind == ConstructedShelterKind.Cave ? settings.caveHeight : kind == ConstructedShelterKind.Nest ? .3f : settings.burrowHeight;
             collider.center = Vector3.up * height * .5f; collider.size = new Vector3(grid.CellSize * .88f, height, grid.CellSize * .88f);
@@ -67,18 +68,50 @@ namespace Mythologicum
         public bool TryRemove(Vector2Int cell) => views.TryGetValue(cell, out var root) && root != null && root.GetComponent<DemolitionTarget>().Demolish();
         public List<SavedShelter> Capture() => Registry.Capture();
         public bool Restore(SavedShelter saved) => saved != null && Enum.IsDefined(typeof(ConstructedShelterKind), saved.kind) && TryPlace(saved.cell, saved.kind, saved.height);
-        public void RefreshTerrain() { foreach (var pair in views) if (pair.Value != null) pair.Value.transform.position = (Registry.Contains(pair.Key,ConstructedShelterKind.Nest)?grid.Scenery.ResourcePosition(grid,pair.Key):grid.CellCenter(pair.Key)) + Vector3.up * Registry.HeightAt(pair.Key); }
-        private void CreateNestVisual(Transform owner)
+        public void RefreshTerrain()
         {
-            for (int i = 0; i < 16; i++)
+            foreach (var pair in views)
+                if (pair.Value != null) PositionShelter(pair.Value.transform, pair.Key);
+        }
+        private void PositionShelter(Transform owner, Vector2Int cell)
+        {
+            bool nest = Registry.Contains(cell, ConstructedShelterKind.Nest);
+            var point = nest ? grid.Scenery.ResourcePosition(grid, cell) : grid.CellCenter(cell);
+            owner.position = point + Vector3.up * Registry.HeightAt(cell);
+            if (!Registry.Contains(cell, ConstructedShelterKind.Burrow)) return;
+
+            // Keep the entrance flush with the ground, including after terraforming.
+            float radius = grid.CellSize * .3f;
+            var x = Vector3.right * radius;
+            var z = Vector3.forward * radius;
+            var normal = new Vector3(grid.GroundHeight(point - x) - grid.GroundHeight(point + x),
+                2 * radius, grid.GroundHeight(point - z) - grid.GroundHeight(point + z));
+            owner.rotation = Quaternion.FromToRotation(Vector3.up, normal);
+        }
+        private void CreateWovenShelter(Transform owner, Vector2Int cell, bool burrow)
+        {
+            // Stable across save/load without consuming the simulation's random stream.
+            uint hash = unchecked((uint)cell.x * 73856093u ^ (uint)cell.y * 19349663u);
+            var meshes = settings.nestMeshes;
+            if (meshes == null || meshes.Length == 0) meshes = ShelterDefinition.Current.nestMeshes;
+            var mesh = meshes?.Length > 0 ? meshes[hash % meshes.Length] : null;
+            if (mesh != null)
             {
-                float angle = i * Mathf.PI / 8;
-                var stick = new GameObject("Nest twigs"); stick.transform.SetParent(owner, false);
-                stick.transform.localPosition = new Vector3(Mathf.Cos(angle), .12f, Mathf.Sin(angle)) * (grid.CellSize * .36f);
-                stick.transform.localRotation = Quaternion.Euler(i % 2 == 0 ? 8 : -8, -angle * Mathf.Rad2Deg, 0);
-                Part(stick.transform, "Woven branch", PrimitiveType.Cube, Vector3.zero, new Vector3(.1f, .12f, grid.CellSize * .55f), dirt);
+                var bowl = new GameObject(mesh.name);
+                bowl.transform.SetParent(owner, false);
+                float width = grid.CellSize * (burrow ? .69f : .88f);
+                float height = burrow ? settings.burrowHeight : .3f;
+                // Bury the rim of the inverted bowl, or seat the nest floor at the bird's landing point.
+                float embed = burrow ? .45f : Registry.HeightAt(cell) > 0 ? .32f : .07f;
+                bowl.transform.localPosition = Vector3.up * (burrow ? height : -height * embed);
+                bowl.transform.localRotation = Quaternion.Euler(burrow ? 180 : 0, (hash >> 8) % 360, 0);
+                bowl.transform.localScale = new Vector3(width, height * (1 + embed) / mesh.bounds.size.y, width);
+                bowl.AddComponent<MeshFilter>().sharedMesh = mesh;
+                bowl.AddComponent<MeshRenderer>().sharedMaterial = burrow ? dirt : twigs;
             }
-            Part(owner, "Nest lining", PrimitiveType.Sphere, Vector3.zero, new Vector3(grid.CellSize * .65f, .15f, grid.CellSize * .65f), dirt);
+            if (burrow) CreateBurrowEntrance(owner);
+            else if (mesh == null) Part(owner, "Nest lining", PrimitiveType.Sphere, Vector3.zero,
+                new Vector3(grid.CellSize * .65f, .15f, grid.CellSize * .65f), twigs);
         }
         public void CreateCaveVisual(Transform owner)
         {
@@ -90,12 +123,15 @@ namespace Mythologicum
             Part(owner, "Cave roof", PrimitiveType.Sphere, new Vector3(0, height * .82f, .2f), new Vector3(width * 1.2f, height * .45f, grid.CellSize), rock);
             Part(owner, "Cave entrance ground", PrimitiveType.Cube, new Vector3(0, .04f, -.05f), new Vector3(width * .82f, .08f, grid.CellSize * .84f), dirt);
         }
-        public void CreateBurrowVisual(Transform owner)
+        private void CreateBurrowEntrance(Transform owner)
         {
-            Part(owner, "Persistent dirt mound", PrimitiveType.Sphere, new Vector3(0, settings.burrowHeight * .35f, 0),
-                new Vector3(grid.CellSize * .65f, settings.burrowHeight * 1.5f, grid.CellSize * .57f), dirt);
-            Part(owner, "Burrow entrance", PrimitiveType.Sphere, new Vector3(0, settings.burrowHeight * .28f, -grid.CellSize * .2f),
-                new Vector3(grid.CellSize * .23f, settings.burrowHeight * .8f, .08f), opening);
+            var entrance = new GameObject("Burrow entrance");
+            entrance.transform.SetParent(owner, false);
+            entrance.transform.localPosition = Vector3.back * (grid.CellSize * .045f);
+            entrance.transform.localScale = new Vector3(grid.CellSize, settings.burrowHeight, grid.CellSize);
+            entrance.AddComponent<MeshFilter>().sharedMesh = settings.burrowEntrance != null
+                ? settings.burrowEntrance : ShelterDefinition.Current.burrowEntrance;
+            entrance.AddComponent<MeshRenderer>().sharedMaterials = new[] { dirt, opening };
         }
         private static void Part(Transform owner, string name, PrimitiveType kind, Vector3 point, Vector3 size, Material material)
         {
@@ -108,6 +144,7 @@ namespace Mythologicum
             if (disposed) return; disposed = true;
             foreach (var pair in views) { Registry.TryRemove(pair.Key); if (pair.Value != null) UnityEngine.Object.Destroy(pair.Value); }
             views.Clear(); UnityEngine.Object.Destroy(rock); UnityEngine.Object.Destroy(opening); UnityEngine.Object.Destroy(dirt);
+            UnityEngine.Object.Destroy(twigs);
         }
     }
 }

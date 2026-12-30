@@ -126,12 +126,58 @@ public static class CreatureShelterNativeChecks
         finally { Object.Destroy(material); }
     }
 
+    public static void CheckWovenShelters(Material material)
+    {
+        var meshes = ShelterDefinition.Current.nestMeshes;
+        Check(meshes != null && meshes.Length > 0 && meshes.All(m => m != null && m.subMeshCount == 1
+            && UnityEditor.AssetDatabase.GetAssetPath(m).StartsWith("Assets/Mythologicum/Models/Environment/BirdNests/")),
+            "shelters use project-owned wood meshes");
+        var terrain = new GridHeightField(8, 8, 2);
+        var grid = new SquareBuildGrid(new Vector3(60000, 0, 60000), 2, 8, 8, terrain);
+        var environment = new EnvironmentGrid(grid);
+        var tree = V(2, 2);
+        environment.AddTree(tree);
+        environment.SetTreeHeight(tree, 4);
+        var root = new GameObject("Woven shelters");
+        var copy = new GameObject("Reloaded shelters");
+        using var sites = new ShelterConstruction(grid, environment, root.transform, material);
+        using var restored = new ShelterConstruction(grid, environment, copy.transform, material);
+        try
+        {
+            Check(sites.TryEnsureNest(tree, 4) && sites.TryEnsureBurrow(V(4, 4)), "construct both shelters");
+            MeshFilter Bowl(Transform site) => site.GetComponentsInChildren<MeshFilter>().Single(f => meshes.Contains(f.sharedMesh));
+            var nest = root.transform.GetChild(0);
+            var burrow = root.transform.GetChild(1);
+            Check(Bowl(nest).transform.up.y > .99f && nest.position.y == 4, "upright nest at the landing height");
+            var entrance = burrow.Find("Burrow entrance").GetComponent<MeshFilter>().sharedMesh;
+            Check(Bowl(burrow).transform.up.y < -.99f && entrance != null && entrance.subMeshCount == 2
+                && entrance == ShelterDefinition.Current.burrowEntrance, "inverted bowl with a soil arch and tunnel");
+            Check(root.GetComponentsInChildren<Collider>().All(c => !c.enabled || c.isTrigger), "art leaves access clear");
+            foreach (var record in sites.Capture())
+                Check(restored.Restore(JsonUtility.FromJson<SavedShelter>(JsonUtility.ToJson(record))), "restore shelter");
+            foreach (Transform site in root.transform)
+            {
+                var previous = Bowl(site);
+                var loaded = Bowl(copy.transform.Find(site.name));
+                Check(previous.sharedMesh == loaded.sharedMesh && previous.transform.rotation == loaded.transform.rotation,
+                    "shelter shape and orientation survive reload");
+            }
+            var slope = terrain.Capture();
+            slope.heights[4 * 9 + 5] = slope.heights[5 * 9 + 5] = .5f;
+            terrain.Restore(slope);
+            sites.RefreshTerrain();
+            Check(burrow.up.x < -.1f && burrow.position.y > 0 && nest.up.y > .99f, "mound follows the slope after terraforming");
+        }
+        finally { Object.Destroy(root); Object.Destroy(copy); }
+    }
+
     public static int RunChecks()
     {
         checks = 0; Check(Application.isPlaying, "the fixture uses normal Play-mode object lifetime");
         int index = 0;
         using (var f = new Fixture(CreatureShelterMode.Cave, index++))
         {
+            CheckWovenShelters(Field<Material>(f, "material"));
             f.Tick(20);
             Check(f.Actor.Energy.Energy == 0 && f.World.ShelterSatisfaction(f.Actor) == 0,
                 "a cave-dependent creature cannot recover energy without a cave");
