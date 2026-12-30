@@ -17,7 +17,8 @@ namespace Mythologicum
         private readonly FenceVisualCatalog visuals;
         private readonly Dictionary<FenceEdge, GameObject> objects = new Dictionary<FenceEdge, GameObject>();
         private static Mesh spikeMesh;
-        private readonly Dictionary<FenceKind,Material> terrainMaterials=new Dictionary<FenceKind,Material>();
+        private IronworkPalette ironwork;
+        private Material PanelMaterial => (ironwork ??= new IronworkPalette(material)).Material;
         private Material windowGlassMaterial;
         private Material windowFrameMaterial;
         private Material deepFoundationMaterial;
@@ -189,7 +190,7 @@ namespace Mythologicum
                 {
                     var glassWall = new GameObject(gate ? "Conforming aquarium gate" : "Conforming aquarium wall");
                     glassWall.transform.SetParent(parent, false);
-                    glassWall.AddComponent<GroundConformingVisual>().Initialize(grid, windowFrameMaterial, true, kind, gate, true, windowGlassMaterial, edge: edge);
+                    glassWall.AddComponent<GroundConformingVisual>().Initialize(grid, PanelMaterial, true, kind, gate, true, windowGlassMaterial, edge: edge);
                 }
                 else
                 {
@@ -201,13 +202,8 @@ namespace Mythologicum
             }
             if(grid.Terrain!=null)
             {
-                if(!terrainMaterials.TryGetValue(kind,out var shared))
-                {
-                    shared=new Material(material){color=kind==FenceKind.Heavy?new Color(.28f,.32f,.36f):kind==FenceKind.Sanctified
-                        ?new Color(.78f,.78f,.86f):kind==FenceKind.Aviary?new Color(.48f,.53f,.56f):new Color(.38f,.25f,.14f)};terrainMaterials[kind]=shared;
-                }
                 var visual=new GameObject(gate?"Conforming gate":"Conforming fence");visual.transform.SetParent(parent,false);
-                visual.AddComponent<GroundConformingVisual>().Initialize(grid,shared,true,kind,gate,
+                visual.AddComponent<GroundConformingVisual>().Initialize(grid,PanelMaterial,true,kind,gate,
                     foundationMaterial:kind==FenceKind.Deep?DeepFoundationMaterial():null,foundation:deepFoundation,edge:edge);return;
             }
             bool spiked = !gate && kind == FenceKind.Spiked;
@@ -269,7 +265,7 @@ namespace Mythologicum
             if(grid.Terrain!=null)
             {
                 var visual=new GameObject("Conforming viewing window");visual.transform.SetParent(parent,false);
-                visual.AddComponent<GroundConformingVisual>().Initialize(grid,windowFrameMaterial,true,kind,false,true,windowGlassMaterial,
+                visual.AddComponent<GroundConformingVisual>().Initialize(grid,PanelMaterial,true,kind,false,true,windowGlassMaterial,
                     kind==FenceKind.Deep?DeepFoundationMaterial():null,deepFoundation,edge);
                 return;
             }
@@ -394,7 +390,7 @@ namespace Mythologicum
         }
         public void Dispose()
         {
-            foreach(var m in terrainMaterials.Values)Object.Destroy(m);terrainMaterials.Clear();
+            ironwork?.Dispose();
             if(windowFrameMaterial!=null)Object.Destroy(windowFrameMaterial);
             if(windowGlassMaterial!=null)Object.Destroy(windowGlassMaterial);
             if(deepFoundationMaterial!=null)Object.Destroy(deepFoundationMaterial);

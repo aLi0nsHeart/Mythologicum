@@ -49,6 +49,13 @@ public static class SpecialEnclosureNativeChecks
         SpecialEnclosureConstruction restored = null;
         try
         {
+            var pavilion = Ring(fences, Box(3, 3, 1, 1), FenceKind.Aviary);
+            structures.Refresh();
+            var smallRoof = ActiveMeshes(root).Single(item => item.name.StartsWith("Complete aviary roof"));
+            Check(smallRoof.GetComponent<MeshRenderer>().bounds.max.y > map.FlightCeiling(C(3, 3)) + 1
+                && smallRoof.sharedMesh.normals.All(n => n.sqrMagnitude > .5f),
+                "a single bay has a raised lantern and valid ribs even without interior grid nodes");
+            foreach (var edge in pavilion) fences.TryRemove(edge);
             var cage = Box(3, 3, 6, 6); var aviary = Ring(fences, cage, FenceKind.Aviary); var gap = aviary[0];
             fences.TryRemove(gap); structures.Refresh();
             Check(!map.IsAviary(C(5, 5)) && !ActiveMeshes(root).Any(item => item.name.StartsWith("Complete aviary roof")),
@@ -58,6 +65,9 @@ public static class SpecialEnclosureNativeChecks
             var mesh = roof.sharedMesh;
             Check(map.IsAviary(C(5, 5)) && mesh != null && mesh.vertexCount > 100 && mesh.triangles.Length > 0,
                 "closing the final segment creates an actual large cage mesh");
+            Check(mesh.subMeshCount == 1 && mesh.uv.Distinct().Count() >= 5
+                && roof.GetComponent<MeshRenderer>().bounds.max.y > map.FlightCeiling(C(5, 5)) + 1,
+                "the vaulted ironwork and lantern share one palette mesh above the flight ceiling");
             Check(roof.GetComponent<MeshRenderer>().bounds.max.y >= map.FlightCeiling(C(5, 5)) - .01f
                 && Math.Abs(roof.GetComponent<MeshRenderer>().bounds.min.y - origin.y) < .1f,
                 "support posts and roof use world terrain coordinates even under a transformed parent");
@@ -82,8 +92,8 @@ public static class SpecialEnclosureNativeChecks
             Check(poolCells.All(grid.Habitat.IsWater) && poolCells.All(cell => grid.Habitat.WaterDepth(cell) >= .35f)
                 && grid.CellCenter(C(15,4)).y < origin.y-3 && terrain.Node(13, 4) == untouchedOutside,
                 "closing a glass loop excavates and fills a real pool without moving outside rim terrain");
-            Check(poolCells.All(cell => !grid.Habitat.IsSwamp(cell) && grid.Habitat.BiomeAt(cell) == HabitatBiome.Grass),
-                "the excavated aquarium has real water and preserves its ground biome");
+            Check(poolCells.All(cell => !grid.Habitat.IsSwamp(cell) && grid.Habitat.BiomeAt(cell) == HabitatBiome.Aquarium),
+                "the excavated aquarium has real water and the dedicated aquarium floor biome");
             Check(ActiveMeshes(root).Any(item => item.name.StartsWith("Complete aquarium walls")), "a completed pool has visible retaining glass as well as water data");
             surface = new HabitatTerrainSurface(grid, null, root.transform); surface.Refresh();
             var water = ActiveMeshes(root).Where(item => item.name.StartsWith("Pond water")).ToArray();

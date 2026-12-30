@@ -159,11 +159,13 @@ namespace Mythologicum
             Vector3 direction=(b-a).normalized;
             Vector3 side=Vector3.Cross(direction,Vector3.up).normalized;if(side.sqrMagnitude<.001f)side=Vector3.right;
             Vector3 up=Vector3.Cross(side,direction).normalized;side*=width/2;up*=depth/2;
-            var p=new[]{a-side-up,a-side+up,a+side+up,a+side-up,b-side-up,b-side+up,b+side+up,b+side-up};
+            // Avoid a temporary vertex array per bar when rebuilding long fences and aviary roofs.
+            Vector3 a0=a-side-up,a1=a-side+up,a2=a+side+up,a3=a+side-up;
+            Vector3 b0=b-side-up,b1=b-side+up,b2=b+side+up,b3=b+side-up;
             // This basis is right handed; faces must wind away from the beam's centre.
-            AddQuad(v,t,p[3],p[2],p[1],p[0]);AddQuad(v,t,p[4],p[5],p[6],p[7]);
-            AddQuad(v,t,p[1],p[5],p[4],p[0]);AddQuad(v,t,p[2],p[6],p[5],p[1]);
-            AddQuad(v,t,p[3],p[7],p[6],p[2]);AddQuad(v,t,p[0],p[4],p[7],p[3]);
+            AddQuad(v,t,a3,a2,a1,a0);AddQuad(v,t,b0,b1,b2,b3);
+            AddQuad(v,t,a1,b1,b0,a0);AddQuad(v,t,a2,b2,b1,a1);
+            AddQuad(v,t,a3,b3,b2,a2);AddQuad(v,t,a0,b0,b3,a3);
         }
     }
     /// <summary>Live, chunked ground colliders. Layer 2 excludes ground from obstacle queries, not from ground picking.</summary>

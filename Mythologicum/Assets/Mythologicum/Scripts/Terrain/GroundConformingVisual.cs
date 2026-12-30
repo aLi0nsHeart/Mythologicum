@@ -64,55 +64,15 @@ namespace Mythologicum
             }
             else
             {
-                float height=FenceConstruction.HeightFor(kind),half=grid.CellSize/2,post=kind==FenceKind.Heavy?.24f:.14f;
-                foreach(float x in new[]{-half+post/2,half-post/2})
-                    GroundMeshBuilder.Beam(v,t,Ground(x,0),Ground(x,0,height),post,post);
+                float height=FenceConstruction.HeightFor(kind),half=grid.CellSize/2,post=kind==FenceKind.Heavy?.16f:.125f;
+                var panel = new FencePanelMesh(kind, Ground(-half,0), Ground(half,0));
+                owner.Set(panel.Build(kind, gate, window));
                 if(window)
                 {
-                    foreach(float rail in new[]{.15f,.85f})
-                        GroundMeshBuilder.Beam(v,t,Ground(-half,0,height*rail),Ground(half,0,height*rail),post,post);
-                    var glass=new List<Vector3>();var triangles=new List<int>();
                     Vector3 a=Ground(-half+post,0,height*.15f),b=Ground(-half+post,0,height*.85f),
                         c=Ground(half-post,0,height*.85f),d=Ground(half-post,0,height*.15f);
-                    GroundMeshBuilder.AddQuad(glass,triangles,a,b,c,d);
-                    windowPane.Set(GroundMeshBuilder.Finish("Terrain-following viewing glass",glass,triangles));
-                }
-                else if(kind==FenceKind.Aviary)
-                {
-                    for(int i=1;i<8;i++)
-                    {
-                        float x=Mathf.Lerp(-half,half,i/8f);
-                        GroundMeshBuilder.Beam(v,t,Ground(x,0,.08f),Ground(x,0,height-.08f),.035f,.035f);
-                    }
-                    foreach(float rail in new[]{.1f,.5f,.9f})
-                        GroundMeshBuilder.Beam(v,t,Ground(-half,0,height*rail),Ground(half,0,height*rail),.035f,.035f);
-                }
-                else if(kind==FenceKind.Heavy&&!gate)
-                {
-                    for(int i=0;i<4;i++)
-                    {float a=-half+i*grid.CellSize/4,b=a+grid.CellSize/4;GroundMeshBuilder.Beam(v,t,Ground(a,0,height/2),Ground(b,0,height/2),.13f,height*.9f);}
-                }
-                else
-                {
-                    foreach(float rail in new[]{.35f,.8f})for(int i=0;i<4;i++)
-                    {float a=-half+i*grid.CellSize/4,b=a+grid.CellSize/4;GroundMeshBuilder.Beam(v,t,Ground(a,0,height*rail),Ground(b,0,height*rail),.12f,.12f);}
-                }
-                if(kind==FenceKind.Spiked)
-                    for(int i=0;i<=8;i++)
-                    {
-                        float x=-half+i*grid.CellSize/8;
-                        if(!window)GroundMeshBuilder.Beam(v,t,Ground(x,0),Ground(x,0,height-.25f),.07f,.07f);
-                        Vector3 a=Ground(x,0,height-.25f),tip=Ground(x,0,height+.05f);int start=v.Count;
-                        var p=new[]{a+new Vector3(-.09f,0,-.09f),a+new Vector3(-.09f,0,.09f),a+new Vector3(.09f,0,.09f),a+new Vector3(.09f,0,-.09f)};
-                        for(int side=0;side<4;side++){v.Add(p[side]);v.Add(p[(side+1)%4]);v.Add(tip);t.Add(start+side*3);t.Add(start+side*3+1);t.Add(start+side*3+2);}
-                    }
-                if(kind==FenceKind.Sanctified)
-                    foreach(float x in new[]{-half+post/2,half-post/2})
-                    {GroundMeshBuilder.Beam(v,t,Ground(x,0,height-.25f),Ground(x,0,height+.35f),.1f,.1f);GroundMeshBuilder.Beam(v,t,Ground(x-.3f,0,height+.1f),Ground(x+.3f,0,height+.1f),.1f,.1f);}
-                if(gate)
-                {
-                    GroundMeshBuilder.Beam(v,t,Ground(-half+.2f,0,.25f),Ground(half-.2f,0,height*.85f),.13f,.13f);
-                    GroundMeshBuilder.Beam(v,t,Ground(-half+.2f,0,height*.85f),Ground(half-.2f,0,.25f),.13f,.13f);
+                    GroundMeshBuilder.AddQuad(v,t,a,b,c,d);
+                    windowPane.Set(GroundMeshBuilder.Finish("Terrain-following viewing glass",v,t));
                 }
                 if(foundationMesh!=null)
                 {
@@ -126,7 +86,7 @@ namespace Mythologicum
                     foundationMesh.Set(GroundMeshBuilder.Finish("Terrain-following deep foundation",footing,triangles));
                 }
             }
-            owner.Set(GroundMeshBuilder.Finish(fence?"Terrain-following fence":"Terrain-following path",v,t));
+            if(!fence) owner.Set(GroundMeshBuilder.Finish("Terrain-following path",v,t));
         }
     }
 }
