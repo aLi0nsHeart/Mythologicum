@@ -48,8 +48,12 @@ namespace Mythologicum
                 var cell = new Vector2Int(x, z);
                 if (environment.TreesAt(cell) == 0) continue;
                 Vector3 center = grid.Scenery.Get(SceneryKind.Tree,cell).Position(grid); float width = grid.CellSize * .45f + radius;
-                if (Mathf.Abs(center.x - point.x) < width && Mathf.Abs(center.z - point.z) < width
-                    && point.y < grid.GroundHeight(center) + environment.TreeHeightAt(cell) + profile.Species.bodyScale.y - .025f) return false;
+                if (Mathf.Abs(center.x - point.x) >= width || Mathf.Abs(center.z - point.z) >= width) continue;
+                float height = environment.TreeHeightAt(cell);
+                float obstacleTop = profile.NestBase is Vector3 nestBase && grid.WorldToCell(nestBase) == cell
+                    ? grid.GroundHeight(nestBase) + CreatureShelterRegistry.NestHeight(height)
+                    : grid.GroundHeight(center) + height;
+                if (point.y < obstacleTop + profile.Species.bodyScale.y - .025f) return false;
             }
             return true;
         }

@@ -13,8 +13,10 @@ namespace Mythologicum
     {
         private readonly SquareBuildGrid grid;
         private readonly Dictionary<Vector2Int, ConstructedShelterKind> entries = new Dictionary<Vector2Int, ConstructedShelterKind>();
+        // Saves store the full supporting tree height. Apply the inset once, including for older parks.
         private readonly Dictionary<Vector2Int, float> heights = new Dictionary<Vector2Int, float>();
-        public float HeightAt(Vector2Int cell) => heights.TryGetValue(cell, out float value) ? value : 0;
+        internal static float NestHeight(float treeHeight) => treeHeight - Mathf.Min(treeHeight * .1f, .5f);
+        public float HeightAt(Vector2Int cell) => heights.TryGetValue(cell, out float value) ? NestHeight(value) : 0;
         public int Revision { get; private set; }
         public int CaveCapacity { get; }
         public int BurrowCapacity { get; }
@@ -34,7 +36,7 @@ namespace Mythologicum
         public List<SavedShelter> Capture()
         {
             var result = new List<SavedShelter>();
-            foreach (var entry in entries) result.Add(new SavedShelter { cell = entry.Key, kind = entry.Value, height = HeightAt(entry.Key) });
+            foreach (var entry in entries) result.Add(new SavedShelter { cell = entry.Key, kind = entry.Value, height = heights[entry.Key] });
             result.Sort((a,b) => a.cell.y != b.cell.y ? a.cell.y.CompareTo(b.cell.y) : a.cell.x.CompareTo(b.cell.x));
             return result;
         }

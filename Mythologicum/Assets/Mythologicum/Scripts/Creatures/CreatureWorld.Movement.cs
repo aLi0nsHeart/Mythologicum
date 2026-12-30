@@ -7,7 +7,7 @@ namespace Mythologicum
     {
         private readonly List<CreatureWaypoint> movementScratch = new List<CreatureWaypoint>();
         private static readonly float[] fleeAngles = { 0, 30, -30, 60, -60, 90, -90, 120, -120, 180 };
-        private CreatureTravelProfile TravelProfile(CreatureAgent actor)
+        private CreatureTravelProfile TravelProfile(CreatureAgent actor, Vector3? nestBase = null)
         {
             var species = actor.Definition;
             var medium = species.Flight.canFly ? CreatureTravelMedium.Air : species.Aquatic.canSwim
@@ -17,7 +17,10 @@ namespace Mythologicum
                 Mathf.Max(species.bodyScale.x, species.bodyScale.z) * .5f) / band) * band;
             float depth = medium == CreatureTravelMedium.Amphibious || medium == CreatureTravelMedium.Water
                 ? (species.Aquatic.canWadeShallows && !species.Aquatic.waterOnly ? 0 : Mathf.Ceil(species.Aquatic.minimumSwimDepth * 10) / 10f) : 0;
-            return new CreatureTravelProfile(medium, radius, depth, medium == CreatureTravelMedium.Air || SwimmingEnabled(actor) ? species : null);
+            if (medium == CreatureTravelMedium.Air && !nestBase.HasValue
+                && (actor.FlightState?.BuildingNest ?? actor.FlightState?.Nest) is Vector2Int site)
+                nestBase = grid.Scenery.ResourcePosition(grid, site);
+            return new CreatureTravelProfile(medium, radius, depth, medium == CreatureTravelMedium.Air || SwimmingEnabled(actor) ? species : null, nestBase);
         }
         private CreaturePassage PassagePermissions(CreatureAgent actor, bool walkingOnly)
         {

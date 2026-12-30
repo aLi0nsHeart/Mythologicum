@@ -47,9 +47,9 @@ namespace Mythologicum
             if (sleeping) { actor.transform.position = NestPosition(actor, cell); actor.Activity = CreatureActivity.Sleeping; actor.WantsSleep = true; state.Landed = true; state.Landing = true; }
             return true;
         }
-        private bool FindNestSite(CreatureAgent actor, out Vector2Int site, out float height)
+        private bool FindNestSite(CreatureAgent actor, out Vector2Int site, out Vector3 landing)
         {
-            site = default; height = 0; float best = float.MaxValue; var settings = actor.Definition.Flight;
+            site = default; landing = default; float best = float.MaxValue; var settings = actor.Definition.Flight;
             claimedFlightNestSites.Clear();
             foreach (var other in agents)
             {
@@ -73,10 +73,10 @@ namespace Mythologicum
                 if (distance > settings.nestSearchRadius) continue;
                 float score = distance - (tree > 0 ? settings.treePreference : 0) - cliff * settings.cliffPreference;
                 if (score >= best) continue;
-                point.y = airNavigation.Floor(actor.Definition, point) + tree;
-                if (!airNavigation.PointClear(TravelProfile(actor), point)
-                    || airNavigation.Find(TravelProfile(actor), actor.transform.position, point, movementScratch) != CreaturePathResult.Complete) continue;
-                best = score; site = cell; height = tree;
+                var profile = TravelProfile(actor, point);
+                point.y = airNavigation.Floor(actor.Definition, point) + CreatureShelterRegistry.NestHeight(tree);
+                if (airNavigation.Find(profile, actor.transform.position, point, movementScratch) != CreaturePathResult.Complete) continue;
+                best = score; site = cell; landing = point;
             }
             return best < float.MaxValue;
         }
@@ -96,7 +96,8 @@ namespace Mythologicum
                     actor.Activity = CreatureActivity.Resting; actor.DecisionTimer = 0;
                     return false;
                 }
-                Vector3 point = grid.Scenery.ResourcePosition(grid,cell); point.y = airNavigation.Floor(actor.Definition, point) + height;
+                Vector3 point = grid.Scenery.ResourcePosition(grid,cell);
+                point.y = airNavigation.Floor(actor.Definition, point) + CreatureShelterRegistry.NestHeight(height);
                 actor.Activity = CreatureActivity.BuildingNest;
                 if (Vector3.Distance(actor.transform.position, point) > settings.arrivalDistance)
                 {
@@ -119,10 +120,9 @@ namespace Mythologicum
                 && (actor.Activity == CreatureActivity.Resting || actor.Activity == CreatureActivity.SeekingSleep) && time >= state.NestAfter)
             {
                 state.NestAfter = time + settings.nestSearchRetrySeconds;
-                if (FindNestSite(actor, out var cell, out float height))
+                if (FindNestSite(actor, out var cell, out var point))
                 {
                     state.BuildingNest = cell; state.BuildRemaining = settings.nestBuildSeconds;
-                    Vector3 point = grid.Scenery.ResourcePosition(grid,cell); point.y = airNavigation.Floor(actor.Definition, point) + height;
                     actor.Activity = CreatureActivity.BuildingNest; PlanAir(actor, point, true);
                 }
             }

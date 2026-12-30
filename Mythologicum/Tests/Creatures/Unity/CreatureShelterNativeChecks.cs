@@ -148,7 +148,8 @@ public static class CreatureShelterNativeChecks
             MeshFilter Bowl(Transform site) => site.GetComponentsInChildren<MeshFilter>().Single(f => meshes.Contains(f.sharedMesh));
             var nest = root.transform.GetChild(0);
             var burrow = root.transform.GetChild(1);
-            Check(Bowl(nest).transform.up.y > .99f && nest.position.y == 4, "upright nest at the landing height");
+            Check(Bowl(nest).transform.up.y > .99f && Mathf.Approximately(nest.position.y, 3.6f),
+                "upright nest sits inside the upper canopy of a four-metre tree");
             var entrance = burrow.Find("Burrow entrance").GetComponent<MeshFilter>().sharedMesh;
             Check(Bowl(burrow).transform.up.y < -.99f && entrance != null && entrance.subMeshCount == 2
                 && entrance == ShelterDefinition.Current.burrowEntrance, "inverted bowl with a soil arch and tunnel");
@@ -159,8 +160,8 @@ public static class CreatureShelterNativeChecks
             {
                 var previous = Bowl(site);
                 var loaded = Bowl(copy.transform.Find(site.name));
-                Check(previous.sharedMesh == loaded.sharedMesh && previous.transform.rotation == loaded.transform.rotation,
-                    "shelter shape and orientation survive reload");
+                Check(previous.sharedMesh == loaded.sharedMesh && previous.transform.rotation == loaded.transform.rotation
+                    && previous.transform.position == loaded.transform.position, "shelter shape, orientation and height survive reload");
             }
             var slope = terrain.Capture();
             slope.heights[4 * 9 + 5] = slope.heights[5 * 9 + 5] = .5f;

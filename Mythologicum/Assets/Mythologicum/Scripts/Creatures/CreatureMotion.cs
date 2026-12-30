@@ -13,15 +13,17 @@ namespace Mythologicum
     {
         public readonly CreatureTravelMedium Medium;
         public readonly float Radius, MinimumWaterDepth;
-        // Volumetric travel depends on species clearance and habitat rules, not its current decision.
         public readonly CreatureDefinition Species;
-        public CreatureTravelProfile(CreatureTravelMedium medium, float radius, float minimumWaterDepth, CreatureDefinition species = null)
-        { Medium = medium; Radius = radius; MinimumWaterDepth = minimumWaterDepth; Species = species; }
+        // Only this tree's upper crown is accessible for nesting and takeoff.
+        public readonly Vector3? NestBase;
+        public CreatureTravelProfile(CreatureTravelMedium medium, float radius, float minimumWaterDepth,
+            CreatureDefinition species = null, Vector3? nestBase = null)
+        { Medium = medium; Radius = radius; MinimumWaterDepth = minimumWaterDepth; Species = species; NestBase = nestBase; }
         public bool Equals(CreatureTravelProfile other) => Medium == other.Medium && Radius == other.Radius
-            && MinimumWaterDepth == other.MinimumWaterDepth && Species == other.Species;
+            && MinimumWaterDepth == other.MinimumWaterDepth && Species == other.Species && NestBase.Equals(other.NestBase);
         public override bool Equals(object obj) => obj is CreatureTravelProfile other && Equals(other);
         public override int GetHashCode() => ((int)Medium * 397 ^ Radius.GetHashCode()) * 397
-            ^ MinimumWaterDepth.GetHashCode() ^ (Species == null ? 0 : Species.GetInstanceID());
+            ^ MinimumWaterDepth.GetHashCode() ^ (Species == null ? 0 : Species.GetInstanceID()) ^ NestBase.GetHashCode();
     }
 
     /// <summary>A physical passage with world-space entry and exit. The world adapter owns its opaque identity.</summary>

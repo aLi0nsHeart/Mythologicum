@@ -241,7 +241,8 @@ public static class AerialMovementValidation
             var tree = new Vector2Int(12,16);
             environment.AddTree(tree); environment.SetTreeHeight(tree,4);
             for(int i=0;i<400 && !world.CaptureFlightNest(bird).HasValue;i++) world.Tick(.05f);
-            Check(world.CaptureFlightNest(bird)==tree && shelters.Registry.HeightAt(tree)==4,"built nest on the tree");
+            Check(world.CaptureFlightNest(bird)==tree && Mathf.Approximately(shelters.Registry.HeightAt(tree),3.6f),
+                "built nest inside the upper crown");
             var entrance = BuildingDefinition.Defaults().Single(d=>d.kind==BuildingKind.ParkEntrance);
             Check(buildings.TryPlace(new BuildingFootprint(entrance,new Vector2Int(6,6),0))!=null,"place test entrance");
             var feeder = BuildingDefinition.Defaults().Single(d=>d.kind==BuildingKind.FishDispenser);
@@ -261,8 +262,9 @@ public static class AerialMovementValidation
             Check(carried && bird.Vitals.Hunger<50 && bird.Cell==tree,"Gryphon catches fish and returns to eat at its nest");
             bird.Energy.Spend(100);
             for(int i=0;i<400 && bird.Activity!=CreatureActivity.Sleeping;i++) world.Tick(.05f);
-            Check(bird.Activity==CreatureActivity.Sleeping && bird.Cell==tree && world.FlightAltitude(bird)>3.9f,
-                "Gryphon sleeps in its elevated nest");
+            Check(bird.Activity==CreatureActivity.Sleeping && bird.Cell==tree
+                && Mathf.Abs(world.FlightAltitude(bird)-shelters.Registry.HeightAt(tree)) < .01f,
+                "Gryphon sleeps at the nest height inside the tree");
             environment.RemoveTree(tree);
             for(int i=0;i<180;i++) world.Tick(.05f);
             Check(!world.CaptureFlightNest(bird).HasValue && bird.Activity!=CreatureActivity.Sleeping,

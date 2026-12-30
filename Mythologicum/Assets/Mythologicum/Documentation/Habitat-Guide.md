@@ -120,8 +120,11 @@ Place caves through **Building > Enclosures > Cave**. Caves start with room for
 three compatible occupants. Give each species enough reachable shelter capacity
 for its group, alongside its existing space and herd requirements.
 
-Nest builders weave an empty bowl at their chosen landing site. Gnomes and
-Wolpertingers dig burrows on suitable natural ground, leaving a low mound
+Nest builders weave an empty bowl at their chosen landing site. Tree nests sit
+10% of the tree height below the tip, up to 0.5 m down. The bird can enter that
+tree's upper canopy to land and take off. Other trees keep their full clearance.
+
+Gnomes and Wolpertingers dig burrows on suitable natural ground, leaving a low mound
 with a dark entrance. They reuse reachable, available burrows for sleep and
 retreat, and make a new one when they cannot find a suitable existing site.
 Burrows start with one occupant each. Stone and water are unsuitable for digging.
