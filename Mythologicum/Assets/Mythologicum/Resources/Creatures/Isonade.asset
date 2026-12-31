@@ -1,0 +1,148 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9f13e9dcb024d109430b42831e1204c, type: 3}
+  m_Name: Isonade
+  m_EditorClassIdentifier:
+  active: 1
+  displayName: creature.name.isonade
+  diet: 0
+  tags: 2
+  preyTags: 44
+  fearedTags: 0
+  manuallyPlaceable: 1
+  pettable: 0
+  rating: 4
+  origin: creature.origin.yokai
+  mythology: 2
+  territory: creature.territory.japan
+  territoryRegion: east-asia
+  habitatCategory: 0
+  maximumHealth: 450
+  damage: 120
+  threat: 95
+  visitorAppeal:
+    thrill: 1
+    wonder: 0.8
+    adventure: 0.9
+    children: 0.2
+  needsFood: 1
+  feedsOnFear: 0
+  initialHunger: 30
+  hungerPerSecond: 0.55
+  huntThreshold: 55
+  foodRelief: 70
+  grazeSeconds: 3
+  thirst:
+    needsWater: 0
+    initialThirst: 15
+    thirstPerSecond: 0.08
+    drinkThreshold: 55
+    criticalThirst: 85
+    satisfiedThirst: 5
+    drinkReliefPerSecond: 20
+    drinkSeconds: 3
+    searchRadius: 48
+  habitat:
+    preferences: []
+  aquatic:
+    continuousSwimming: 1
+    swimInThreeDimensions: 1
+    cruiseDepth: 0.95
+    depthVariation: 0.85
+    bottomClearance: 0.3
+    maximumPitch: 18
+    orbitRadius: 5.5
+    swimCycleRate: 4.5
+    breathesAir: 0
+    canSwim: 1
+    canWadeShallows: 1
+    minimumSwimDepth: 0.65
+    swimSpeed: 4.4
+    waterSearchRadius: 48
+    preferredWaterArea: 300
+    preferWater: 1
+    dragPreyToWater: 0
+    preferredPreyTags: 32
+    captureSeconds: 0.8
+    dragSpeedMultiplier: 0.7
+    drowningSeconds: 4
+    swimmingBodyOffset: -1.65
+    restingBodyOffset: -2.1
+    waterOnly: 1
+    swimInSwamp: 0
+  shelter:
+    mode: 7
+    requiredForSleep: 1
+    retreatWhenAfraid: 1
+    searchRadius: 48
+    retreatSafeDistance: 5
+    treeHeight: 1.8
+    calmFearThreshold: 10
+    fearRecoveryMultiplier: 3
+  initialEnergy: 90
+  energyDrainPerSecond: 0.35
+  strenuousEnergyMultiplier: 3
+  sleepThreshold: 20
+  wakeThreshold: 85
+  sleepRecoveryPerSecond: 8
+  settlingSeconds: 45
+  requiresTreeForSleep: 0
+  requiresGravestoneForSleep: 0
+  requiresBurrowForSleep: 0
+  prefersTreeShadeForSleep: 0
+  canClimbWoodenFences: 0
+  canPhaseFences: 0
+  canBreakFences: 0
+  canBurrowFences: 0
+  fearGainPerSecond: 50
+  fearRecoveryPerSecond: 15
+  fleeThreshold: 20
+  walkSpeed: 2.5
+  runSpeed: 5
+  visionRange: 22
+  fearRange: 5
+  interactionRange: 2.65
+  decisionInterval: 0.35
+  minimumSpace: 300
+  requiredTrees: 0
+  requiredGravestones: 0
+  environmentRadius: 18
+  minimumOpenGroundFraction: 0
+  minimumCompanions: 0
+  maximumCompanions: 0
+  herdRange: 20
+  socializingSeconds: 3
+  socializingEnergyMultiplier: 2
+  happinessThreshold: 50
+  happinessChangePerSecond: 4
+  randomEscapeChance: 0.0005
+  hungryEscapeChance: 0.3
+  agitatedEscapeChance: 0.35
+  crowdedEscapeChance: 0.35
+  escapeRetrySeconds: 30
+  pauseMinSeconds: 2
+  pauseMaxSeconds: 5
+  preyMemorySeconds: 6
+  attackSeconds: 0.65
+  feedingSeconds: 2.5
+  fleeSafeDistance: 7
+  agitatedSpeedMultiplier: 1.35
+  visualPrefab: {fileID: 7994405394295827621, guid: 87afda9b5dd427449b64289936bd2fbf, type: 3}
+  portraitDiameter: 1.64
+  portraitOffset: {x: 0, y: -0.26, z: 2.44}
+  portraitCameraDirection: {x: -1, y: 0.14, z: 0.68}
+  visualScale: {x: 1, y: 1, z: 1}
+  color: {r: .16, g: .35, b: .44, a: 1}
+  bodyScale: {x: 1.35, y: 1.1, z: 1.35}
+  placeholderKind: 0
+  placeholderAccentColor: {r: 0.18, g: 0.37, b: 0.41, a: 1}
+  placeholderDetailColor: {r: 0.18, g: 0.9, b: 0.87, a: 1}

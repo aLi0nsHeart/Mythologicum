@@ -262,12 +262,19 @@ clips and reuses Idle for eating and resting.
 School of Fish uses `Models/FishV1.fbx` through `Models/FishV4.fbx` and
 `Texture/PolyPackFish.png` from `Assets/Alstra Infinite/Fish - PolyPack`.
 Each source mesh forms one seven-fish school. The game supplies its own
-swimming animation and shared URP material. The shark, showcase, original
-prefabs and original material are unused.
+swimming animation and shared URP material. The showcase, original prefabs
+and original material are unused.
 
 The project copies live in `Assets/Mythologicum` under `Models`, `Materials`,
 `Textures` and `Prefabs`, each in `Creatures/FishSchool`. The conversion
 tool is `Tests/Creatures/Unity/FishSchoolBake.cs`.
+
+Isonade uses the same pack's `Models/SharkV1.fbx`. The conversion enlarges
+the tail, adds curved hooks and amber eyes, and builds a custom palette
+and two swimming blend shapes. The standalone assets live in
+`Creatures/Isonade` under the same four project folders. To rebuild them,
+copy the source FBX into `Assets/FishInput` in a disposable LocalCache
+project and run `IsonadeBake.Run` from `Tests/Creatures/Unity/IsonadeBake.cs`.
 
 ## Poly Halloween Pack — polyperfect
 

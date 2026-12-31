@@ -99,6 +99,66 @@ public static class CreatureAvailabilityValidation
         }
     }
 
+    static void CheckIsonade(CreatureDefinition species, CreatureDefinition fish)
+    {
+        Check(!species.IsDomestic && species.Aquatic.waterOnly && !species.Aquatic.breathesAir
+            && species.Aquatic.swimCycleRate == 4.5f && species.maximumCompanions == 0
+            && species.preyTags == (CreatureTags.Fish | CreatureTags.Visitor | CreatureTags.Staff),
+            "Isonade is a solitary aquatic predator");
+        Check(species.visualPrefab != null, "Isonade prefab imported");
+        foreach (var path in AssetDatabase.GetDependencies(AssetDatabase.GetAssetPath(species.visualPrefab)))
+            if (path.StartsWith("Assets/")) Check(path.StartsWith("Assets/Mythologicum/"), "External shark asset " + path);
+        Check(CreaturePreviewCache.TryGet(species, out var sharkPreview) && sharkPreview.Portrait != null
+            && sharkPreview.Silhouette != null && sharkPreview.Size.x > 5f, "Isonade portrait and side view");
+
+        var grid = new SquareBuildGrid(new Vector3(-20000, 0, -20000), 2, 20, 20, new GridHeightField(20, 20, 2));
+        var fences = new FenceLayout(grid);
+        var hungry = Object.Instantiate(species);
+        hungry.name = species.name;
+        hungry.initialHunger = 100;
+        var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+        var world = new CreatureWorld(grid, fences, new ParkBuildingNetwork(grid, fences), null, material, new[] { hungry, fish });
+        try
+        {
+            var start = new Vector2Int(9, 10);
+            Check(!world.TrySpawn(hungry, start), "Isonade cannot spawn on land");
+            grid.Habitat.ConfigureNaturalWater(true, 4f);
+            Check(world.TrySpawn(fish, new Vector2Int(12, 10)), "School spawns in deep water");
+            var school = world.Agents.Last();
+            Check(world.TrySpawn(hungry, start), "Isonade spawns in deep water");
+            var hunter = world.Agents.Last();
+            foreach (var swimmer in new[] { school, hunter })
+            {
+                var skin = swimmer.GetComponentInChildren<SkinnedMeshRenderer>();
+                world.Tick(.05f);
+                var wave = new Vector2(skin.GetBlendShapeWeight(0), skin.GetBlendShapeWeight(1));
+                world.Tick(.05f);
+                var next = new Vector2(skin.GetBlendShapeWeight(0), skin.GetBlendShapeWeight(1));
+                float rate = swimmer == hunter ? 4.5f : 10f;
+                Check(Mathf.Abs(Vector2.Angle(wave, next) - rate * .05f * Mathf.Rad2Deg) < .1f,
+                    swimmer.name + " swims at its own rate");
+            }
+            var tail = hunter.GetComponentInChildren<SkinnedMeshRenderer>();
+            bool lashed = false;
+            for (int i = 0; i < 2400 && hunter.Vitals.Hunger >= 90; i++)
+            {
+                var previous = new Vector2(tail.GetBlendShapeWeight(0), tail.GetBlendShapeWeight(1));
+                world.Tick(.05f);
+                if (hunter.Activity == CreatureActivity.Attacking)
+                    lashed |= Vector2.Angle(previous, new Vector2(tail.GetBlendShapeWeight(0), tail.GetBlendShapeWeight(1))) > 30f;
+            }
+            Check(lashed, "The hooked tail accelerates during a strike");
+            Check(hunter.Vitals.Hunger < 90 && (school == null || !school.Alive)
+                && world.IsSwimming(hunter), "Isonade hunts and feeds on the school underwater");
+        }
+        finally
+        {
+            world.Dispose();
+            Object.Destroy(hungry);
+            Object.Destroy(material);
+        }
+    }
+
     static void CheckCreatureTraits(CreatureDefinition[] catalog)
     {
         var oni = catalog.Single(c => c.name == "Oni");
@@ -236,6 +296,12 @@ public static class CreatureAvailabilityValidation
         }
         Check(book.OpenSpecies(catalog.Single(c=>c.name=="Goat")), "Goat article");
         book.Close();
+        var isonade = catalog.Single(c => c.name == "Isonade");
+        Check(isonade.active && isonade.territoryRegion == "east-asia"
+            && park.Progression.Eligible("east-asia", "dangerous").Contains(isonade.name)
+            && book.OpenSpecies(isonade), "Isonade article and East Asia expedition");
+        book.Close();
+        CheckIsonade(isonade, catalog.Single(c => c.name == "FishSchool"));
         var authored=Resources.Load<ProgressionDefinition>("Progression/DefaultProgression").rules;
         var map=Field<ProgressionPresentation>(park,"management");
         map.OpenExpeditions(null);

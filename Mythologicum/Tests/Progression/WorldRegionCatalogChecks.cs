@@ -47,7 +47,7 @@ public static class WorldRegionCatalogChecks
         var expectedSpecies = new[] { "Chupacabra", "Hitotsume", "Yurei", "Oni", "Kappa", "Nokk", "Wolpertinger", "Unicorn", "Waldschrat", "Tatzelwurm", "Gargoyle",
             "AllghoiKhorkhoi", "MokeleMbembe", "NinkiNanka", "Abada", "NandiBear", "Dingonek", "Marozi", "Grootslang", "Inkanyamba", "Aigamuxa", "Manticore",
             "Wendigo", "Thunderbird", "Kalupelik", "Illhveli", "Aspidochelone", "Bjarndyrakongur", "Gryphon", "Catoblepas", "Revenant", "Draugr", "Vetala", "Bakotsu", "CeryneianHind", "Fuzhu", "Ogre", "Rakshasa", "Zimwi",
-            "Pegasus", "EthiopianPegasus", "AntjieSomers", "Gnome" };
+            "Pegasus", "EthiopianPegasus", "AntjieSomers", "Gnome", "Isonade" };
         var actualSpecies = new HashSet<string>(regions.SelectMany(region => region.species));
         Check(actualSpecies.SetEquals(expectedSpecies) && !actualSpecies.Contains("Goat"), "The new grouping retains every mythological species and excludes domestic goats.");
         Check(regions.Single(region => region.id == "northern-europe").species.Contains("Bjarndyrakongur"),
@@ -69,6 +69,8 @@ public static class WorldRegionCatalogChecks
             "Bakotsu is available in East Asia.");
         Check(regions.Single(region => region.id == "east-asia").species.Contains("Fuzhu"),
             "Fuzhu is available in East Asia.");
+        Check(regions.Single(region => region.id == "east-asia").species.Contains("Isonade"),
+            "Isonade is available in East Asia.");
         Check(regions.Single(r => r.id == "western-europe").species.Contains("Ogre")
             && regions.Single(r => r.id == "south-asia").species.Contains("Rakshasa")
             && regions.Single(r => r.id == "east-africa").species.Contains("Zimwi")

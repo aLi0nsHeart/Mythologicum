@@ -262,9 +262,9 @@ namespace Mythologicum
             agent.Body = body.transform; agent.BodyRenderer = renderer;
             agent.HasVisualModel = model != null;
             agent.VisualVariant = visualVariant;
-            if ((definition.tags & CreatureTags.Fish) != 0 && body.TryGetComponent(out SkinnedMeshRenderer school)
-                && school.sharedMesh != null && school.sharedMesh.GetBlendShapeIndex("SwimSin") == 0
-                && school.sharedMesh.GetBlendShapeIndex("SwimCos") == 1) agent.SchoolRenderer = school;
+            if (definition.Aquatic.waterOnly && body.TryGetComponent(out SkinnedMeshRenderer swimmer)
+                && swimmer.sharedMesh != null && swimmer.sharedMesh.GetBlendShapeIndex("SwimSin") == 0
+                && swimmer.sharedMesh.GetBlendShapeIndex("SwimCos") == 1) agent.SwimRenderer = swimmer;
             agent.BodyAnimator = body.GetComponentInChildren<Animator>();
             if (agent.BodyAnimator != null) agent.BodyAnimator.applyRootMotion = false;
             agent.Definition = definition; agent.Vitals = new CreatureVitals(definition.StartingHunger,
@@ -1126,13 +1126,16 @@ namespace Mythologicum
             // The model's origin is at its feet; the simulation origin is at body height.
             agent.Body.localPosition = Vector3.down * agent.Definition.bodyScale.y;
             agent.Body.localRotation = Quaternion.identity;
-            if (agent.SchoolRenderer != null && agent.Alive && !agent.IsSedated)
+            if (agent.SwimRenderer != null && agent.Alive && !agent.IsSedated)
             {
-                // Both shapes carry the individual fish offsets. The simulation clock also handles pause and speed.
-                float phase = time * 10f + (agent.GetInstanceID() % 127) * .17f;
+                // The paired shapes move a wave along the body using the simulation clock.
+                float phase = time * agent.Definition.Aquatic.swimCycleRate + (agent.GetInstanceID() % 127) * .17f;
+                // One quick tail lash, ending back on the normal swim cycle.
+                if (agent.Activity == CreatureActivity.Attacking && agent.Definition.attackSeconds > 0f)
+                    phase += Mathf.SmoothStep(0f, 2f * Mathf.PI, 1f - agent.StateTimer / agent.Definition.attackSeconds);
                 float amplitude = agent.Activity == CreatureActivity.Sleeping ? 24f : 100f;
-                agent.SchoolRenderer.SetBlendShapeWeight(0, Mathf.Sin(phase) * amplitude);
-                agent.SchoolRenderer.SetBlendShapeWeight(1, Mathf.Cos(phase) * amplitude);
+                agent.SwimRenderer.SetBlendShapeWeight(0, Mathf.Sin(phase) * amplitude);
+                agent.SwimRenderer.SetBlendShapeWeight(1, Mathf.Cos(phase) * amplitude);
             }
             if (agent.CapturedBy != null && agent.CapturedBy.Definition.Aquatic.dragPreyToWater)
             {

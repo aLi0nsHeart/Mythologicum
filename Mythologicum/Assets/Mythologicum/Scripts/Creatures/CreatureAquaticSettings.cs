@@ -46,6 +46,8 @@ namespace Mythologicum
         [Range(0, 60)] public float maximumPitch = 35;
         [Tooltip("Cruise in loops instead of stopping in open water. Resting still restores energy.")]
         public bool continuousSwimming;
+        [Min(.1f), Tooltip("Speed of the SwimSin and SwimCos blend shapes in radians per simulation second.")]
+        public float swimCycleRate = 10f;
         [Range(.05f, 1)] public float restingSpeedMultiplier = .4f;
         [Min(.1f)] public float orbitRadius = 4.5f;
         [Min(.05f)] public float arrivalDistance = .25f;
@@ -124,6 +126,7 @@ namespace Mythologicum
             ambushOpenDetectionRange = Mathf.Max(.1f,Amount(ambushOpenDetectionRange));
             ambushCoverDetectionRange = Mathf.Max(.1f,Amount(ambushCoverDetectionRange));
             minimumSwimDepth = Mathf.Max(.05f, Amount(minimumSwimDepth));
+            swimCycleRate = Mathf.Max(.1f, Amount(swimCycleRate));
             swimSpeed = Mathf.Max(.1f, Amount(swimSpeed)); waterSearchRadius = Mathf.Max(.1f, Amount(waterSearchRadius));
             preferredWaterArea = Amount(preferredWaterArea);
             swimmingBodyOffset = Signed(swimmingBodyOffset); restingBodyOffset = Signed(restingBodyOffset);

@@ -13,6 +13,7 @@ Group sizes below include the selected animal. The Inspector's **Minimum/Maximum
 | Hitotsume | Yokai | 80 / 0 / 20 | Feeds by frightening visitors; eager to escape; climbs wood | 1 |
 | Antjie Somers | Southern African folklore | 110 / 0 / 30 | Feeds by startling visitors or staff, accepts scarecrows and climbs wooden fences | 1 |
 | Gnome | Central Europe | 50 / 0 / 2 | Social herbivore that digs sleeping burrows and can tunnel under fences | 2–8 |
+| Isonade | Yokai | 450 / 120 / 95 | Hunts fish schools and swimmers in water. Prefers at least 300 m² of water and sleeps submerged. | 1 |
 | Yurei | Yokai | 120 / 35 / 60 | Needs no food or water, phases through ordinary fences and sleeps inside gravestones | 1–20 |
 | Revenant | European folklore | 150 / 35 / 60 | Needs no food or water, phases through fences and sleeps inside gravestones | 1-20 |
 | Draugr | Nordic folklore | 180 / 40 / 60 | Needs no food or water, phases through fences and sleeps inside gravestones | 1-20 |
